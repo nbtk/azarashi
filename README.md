@@ -42,7 +42,7 @@ Seismic intensity lower limit: Seismic intensity of 6-lower
 Seismic intensity upper limit: or greater
 Shimane, Okayama, Hiroshima, Yamaguchi, Kagawa, Ehime, Kochi, Fukuoka, Saga, Nagasaki, Kumamoto, Oita, Miyazaki, Kagoshima, Chugoku, Shikoku, Kyushu
 ```
-To read from a receiver, give the path of the device and its baud rate. A u-blox receiver must track the L1S signal of QZSS and output `UBX-RXM-SFRBX` frames. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows the commands that turn both on.
+To read from a receiver, give the path of the device and its baud rate. A u-blox receiver must first be set to track the L1S signal of QZSS and to output `UBX-RXM-SFRBX` frames. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows example settings for an M10S and an F9P.
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600 --english
 ```
@@ -87,7 +87,7 @@ A mistake in the call, such as a format azarashi does not support, raises an exc
 
 A code value that is not in the specification does not raise an exception by itself. azarashi puts it in the report under a name that gives its number, such as `Undefined Volcano (Code: 999)`. The [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md) document lists every exception.
 ### English Text
-DCR messages are written in Japanese. azarashi gives them in English with JMA's own wording wherever JMA publishes one, and translates the rest itself. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) lists every translation that is azarashi's. If the two languages differ, the Japanese is authoritative.
+A DCR report is in Japanese unless you ask for English. azarashi gives the English with JMA's own wording wherever JMA publishes one, and translates the rest itself. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) lists every translation that is azarashi's. If the two languages differ, the Japanese is authoritative.
 
 - The Nankai Trough earthquake information has no English. `get_text('en')` returns `None` for it, and `--english` shows it in Japanese.
 - Attributes without `_en` in their names are mostly in Japanese in a DCR report. For English names of places and codes, use `labels.en` in the [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md).
