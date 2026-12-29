@@ -2,6 +2,7 @@
 import datetime
 import io
 import itertools
+import math
 import random
 
 import pytest
@@ -10,6 +11,7 @@ import azarashi
 from azarashi.decoders.galileo.inav import Part, are_in_a_row, part_of
 from azarashi.network.transmitter import Transmitter
 from azarashi.reports import ewss as reports
+from azarashi.streams import ewss as ewss_stream
 from ewss import A_SIZES
 from ewss import BROADCAST_2026_12_01
 from ewss import ITALY
@@ -64,7 +66,7 @@ def test_the_field_is_read_from_received_pages():
     assert parts[0] == Part(starts=True, is_long=False, data=0xa9634, page_of_week=None, pages_of_subframe=(11,))
     assert [part.starts for part in parts] == [True, False, False, False]
     # the satellite sent them one after another: the words 3, 5, 0 and 16
-    assert [part.pages_of_subframe for part in parts] == [(11,), (12,), (13,), (7, 14)]
+    assert [part.pages_of_subframe for part in parts] == [(11,), (12,), (13,), (14,)]
     assert are_in_a_row(parts) and not are_in_a_row(parts[::2])
 
 
@@ -86,6 +88,12 @@ def test_the_place_of_an_unknown_word_is_read_from_the_pattern():
         places = [part_of(page(SPARE, word=word.ljust(128, '0'), sync=sync)).pages_of_subframe
                   for sync in (*SYNC_PATTERNS, '11111101')]
         assert places == [(0, 3, 6, 9, 12), (1, 4, 7, 10, 13), (2, 5, 8, 11, 14), ()]
+
+
+def test_the_pattern_tells_which_of_its_two_pages_word_16_is():
+    places = [part_of(page(SPARE, word=f'{16:06b}'.ljust(128, '0'), sync=sync)).pages_of_subframe
+              for sync in (*SYNC_PATTERNS, '11111101')]
+    assert places == [(7, 14), (7,), (14,), (7, 14)]
 
 
 def test_a_page_with_a_wrong_crc_or_an_alert_page_has_no_part():
@@ -420,6 +428,190 @@ def test_losses_of_three_pages_do_not_make_another_message(received, changes):
 def test_a_message_is_read_wherever_it_starts():
     for first in (*range(15), *range(302392, 302400)):  # each page of a sub-frame, and over the end of a week
         assert len(_read(warning(copies=2, first=first, **ITALY))[0]) == 2
+
+
+class _Clock:
+    now = 1_800_000_000.0
+
+    def time(self):
+        return self.now
+
+
+@pytest.mark.parametrize('waited, read', [(2, True), (16, True), (16.1, False), (32, False)])
+@pytest.mark.parametrize('number', range(1, 8))
+def test_a_message_whose_next_page_comes_late_is_dropped(monkeypatch, number, waited, read):
+    clock = _Clock()
+    monkeypatch.setattr(ewss_stream, 'time', clock)
+    pending, joined = ewss_stream.Pending(), []
+    for i, frame in enumerate(warning(**ITALY)):
+        clock.now += waited if i == number else 2
+        joined.append(ewss_stream.add_frame(pending, frame))
+    assert [frames is not None for frames in joined] == [False] * 7 + [read]
+
+
+@pytest.mark.parametrize('takes', [5, 17, 60])
+def test_a_slow_callback_does_not_cost_the_message_of_another_satellite(monkeypatch, takes):
+    # what comes while the callback runs waits in the buffer of the device
+    clock = _Clock()
+    monkeypatch.setattr(ewss_stream, 'time', clock)
+    italy, france = (warning(svid=svid, copies=3, **{**ITALY, 'a2': a2}) for svid, a2 in ((1, 108), (2, 74)))
+    receiver = _Receiver(clock, [(clock.now + i * 2, frame) for i, both in enumerate(zip(italy, france, strict=True)) for frame in both])
+    received = []
+
+    def callback(report):
+        received.append(report.a2_country_region_name)
+        clock.now += takes
+
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        while True:
+            azarashi.decode_stream(receiver, 'ublox', callback=callback, ignore_ewss=False)
+    assert received == ['Italy', 'France'] * 3
+
+
+class _PolledDevice:
+    """Gives what has come by now, and otherwise waits for the timeout; the caller may do other work between two reads."""
+
+    def __init__(self, clock, sent, timeout):
+        self.clock, self.sent, self.timeout, self.buffer = clock, sent, timeout, b''
+
+    def read(self, size=1):
+        arrival = self.sent[0][0] if self.sent else math.inf
+        if not self.buffer and arrival > self.clock.now + self.timeout:
+            self.clock.now += self.timeout
+            return b''
+        while not self.buffer or self.sent and self.sent[0][0] <= self.clock.now:
+            arrival, frame = self.sent.pop(0)
+            self.clock.now = max(self.clock.now, arrival)
+            self.buffer += frame
+        data, self.buffer = self.buffer[:size], self.buffer[size:]
+        return data
+
+
+@pytest.mark.parametrize('received, whole, timeout, pause', [
+    *((range(24), 3, *wait) for wait in ((0, 0.1), (0, 5), (1, 0), (1, 1), (1, 20), (0.1, 60))),
+    # what waits in the buffer for a minute tells no more than a recording does, so not with a pause of 60 s
+    *(((0, 1, 17, 33, 34, 35, 36, 52), 0, *wait) for wait in ((0, 0.1), (0, 5), (1, 0), (1, 1), (1, 20))),
+])
+def test_a_device_that_is_read_now_and_then(monkeypatch, received, whole, timeout, pause):
+    # whatever the caller does between two reads, whole messages are read and pages far apart are not joined
+    clock = _Clock()
+    monkeypatch.setattr(ewss_stream, 'time', clock)
+    bits, period = message(camf(**ITALY)), 8 if whole else 10
+    sent = [(clock.now + i * 2, page(('1' if i % period == 0 else '0') + '1' + bits[i % period * 20:i % period * 20 + 20],
+                                     word=word_of(i), sync=SYNC_PATTERNS[i % 3])) for i in received]
+    device, received_reports, end = _PolledDevice(clock, sent, timeout), [], clock.now + 400
+    while clock.now < end:
+        try:
+            received_reports.append(azarashi.decode_stream(device, 'ublox', ignore_ewss=False))
+        except azarashi.AzarashiTimeoutError:
+            clock.now += pause
+    assert len(received_reports) == whole
+
+
+def test_a_file_that_grows_is_read_as_a_device_is(monkeypatch, tmp_path):
+    # reading on from its end finds nothing until more is written; 30 s later the words have the same places again
+    clock = _Clock()
+    monkeypatch.setattr(ewss_stream, 'time', clock)
+    path = tmp_path / 'growing.ubx'
+    with open(path, 'wb') as written, open(path, 'rb') as stream:
+        for wait, frames in ((2, warning(first=0, **ITALY)[:7]), (30, warning(first=15, **ITALY)[7:])):
+            for _ in range(wait):
+                clock.now += 1
+                with pytest.raises(azarashi.AzarashiNoMoreData):
+                    azarashi.decode_stream(stream, 'ublox', ignore_ewss=False)
+            written.write(b''.join(frames))
+            written.flush()
+        with pytest.raises(azarashi.AzarashiNoMoreData):
+            azarashi.decode_stream(stream, 'ublox', ignore_ewss=False)
+
+
+@pytest.mark.parametrize('step', [-9 * 3600, -60, 60, 9 * 3600])
+def test_a_clock_that_is_set_does_not_silence_what_comes_after(monkeypatch, step):
+    clock = _Clock()
+    monkeypatch.setattr(ewss_stream, 'time', clock)
+    device = _PolledDevice(clock, [], timeout=1)
+    with pytest.raises(azarashi.AzarashiTimeoutError):
+        azarashi.decode_stream(device, 'ublox', ignore_ewss=False)
+    clock.now += step
+    device.sent = [(clock.now + i * 2, frame) for i, frame in enumerate(warning(copies=3, **ITALY))]
+    device.timeout = 60  # no read finds nothing from here on
+    assert [azarashi.decode_stream(device, 'ublox', ignore_ewss=False).message_type for _ in range(3)] == ['EWSS'] * 3
+
+
+def test_pages_passed_over_without_ewss_are_missed(monkeypatch):
+    clock = _Clock()
+    monkeypatch.setattr(ewss_stream, 'time', clock)
+    frames = warning(first=0, **ITALY)
+    late = warning(first=15, **ITALY)  # the same words but for their times, 30 s later
+    sent = [(clock.now + i * 2, frame) for i, frame in enumerate(frames[:7])]
+    sent += [(clock.now + 13, FRAME), (clock.now + 43, FRAME), (clock.now + 44, late[7])]
+    receiver = _Receiver(clock, sent)
+    assert azarashi.decode_stream(receiver, 'ublox', ignore_ewss=False).message_type == 'DCR'
+    assert azarashi.decode_stream(receiver, 'ublox', ignore_ewss=True).message_type == 'DCR'
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(receiver, 'ublox', ignore_ewss=False)
+
+
+def test_losses_that_only_the_clock_shows_do_not_make_another_message(monkeypatch):
+    # with two spare pages between the copies, 15 pages lost three times leave the parts 1, 2, 8, 4, 5, 6, 7 and 3 in
+    # pages whose words are those of eight pages in a row; the decoder takes them for a message
+    bits = message(camf(**ITALY))
+    received = (0, 1, 17, 33, 34, 35, 36, 52)
+    frames = [page(('1' if i % 10 == 0 else '0') + '1' + bits[i % 10 * 20:i % 10 * 20 + 20],
+                   word=word_of(i), sync=SYNC_PATTERNS[i % 3]) for i in received]
+    clock = _Clock()
+    monkeypatch.setattr(ewss_stream, 'time', clock)
+    pending, joined = ewss_stream.Pending(), []
+    for i, frame in zip(received, frames, strict=True):
+        clock.now = 1_800_000_000 + i * 2
+        joined.append(ewss_stream.add_frame(pending, frame))
+    assert joined == [None] * 8
+    assert azarashi.decode(b''.join(frames), 'ublox').a8_hazard_duration == 'Unknown'  # not what was sent
+
+
+class _Receiver:
+    """Gives the frames one at a time, each at the time it was sent."""
+
+    def __init__(self, clock, sent):
+        self.clock, self.sent = clock, iter(sent)
+
+    def read(self, size=1):
+        sent, frame = next(self.sent, (0, b''))
+        self.clock.now = max(self.clock.now, sent)  # it waited in a buffer when nobody read
+        return frame
+
+
+@pytest.mark.parametrize('burst', [1, 3, 6, 15, 30, 120])  # pages lost in a row
+@pytest.mark.parametrize('spares', range(4))  # between two copies
+def test_every_whole_copy_is_read_and_nothing_else(monkeypatch, burst, spares):
+    # five satellites send an alert for ten minutes and then its update, and pages are lost for one of them or for all
+    rnd = random.Random(burst * 10 + spares)
+    alert = {**ITALY, 'a7': rnd.randrange(1, 10080), 'a11': rnd.randrange(1024), 'a14': rnd.randrange(32)}
+    sent, whole = [], []
+    for svid in range(1, 6):
+        copies = [message(camf(**{**alert, 'a1': 1 + (i * (8 + spares) >= 300), 'a5': 1 + svid % 3})) for i in range(75)]
+        fields = [field for bits in copies
+                  for field in [('1' if i == 0 else '0') + '1' + bits[i * 20:i * 20 + 20] for i in range(8)] + [SPARE] * spares]
+        lost = set()
+        for source in (rnd, random.Random(burst)):  # the second loses the same pages for every satellite
+            lost |= {start + i for start in range(600) if source.random() < 0.02 for i in range(burst)}
+        sent += [(1_800_000_000 + number * 2 + svid / 10,
+                  page(fields[number], svid=svid, word=word_of(number), sync=SYNC_PATTERNS[number % 3]))
+                 for number in range(600) if number not in lost]
+        starts = range(0, 593, 8 + spares)
+        whole += [(svid, copies[i]) for i, start in enumerate(starts) if lost.isdisjoint(range(start, start + 8))]
+    clock = _Clock()
+    monkeypatch.setattr(ewss_stream, 'time', clock)
+    receiver, received = _Receiver(clock, sorted(sent)), []
+    while True:
+        try:
+            report = azarashi.decode_stream(receiver, 'ublox', ignore_ewss=False)
+            received.append((report.satellite_svid, f'{int.from_bytes(report.message, "big"):0160b}'))
+        except azarashi.AzarashiNoMoreData:
+            break
+        except azarashi.AzarashiInvalidMessageError:
+            pass
+    assert sorted(received) == sorted(whole) and whole
 
 
 def test_a_gap_of_whole_subframes_is_seen_by_the_time():

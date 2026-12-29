@@ -81,7 +81,7 @@ azarashi.reset_reading_state(stream, msg_format='nmea')
 
 AzarashiTimeoutError を受けたときはリセットせず、次の読み取りで続きを受信してください。
 
-捨てるのは、読み終えていない行と UBX フレーム、1行に続けて書かれていてまだデコードしていない QZQSM センテンス、L1S アーカイブの読みかけの記録と、アーカイブの PRN と GPS 時刻です。どの形式で読んでいたものも捨てます。
+捨てるのは、読み終えていない行と UBX フレーム、集めている途中の EWSS のページ、1行に続けて書かれていてまだデコードしていない QZQSM センテンス、L1S アーカイブの読みかけの記録と、アーカイブの PRN と GPS 時刻です。どの形式で読んでいたものも捨てます。
 リセットのあと、azarashi は L1S アーカイブを先頭の PRN から読みます。
 
 ublox と l1s では、`read1()` を持たないストリームは、その `.buffer` から読みます。たとえば `sys.stdin` を渡すと、azarashi は `sys.stdin.buffer` から読みます。

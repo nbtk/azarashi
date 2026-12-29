@@ -4,6 +4,7 @@ from typing import Any
 
 from .state import ReaderStore
 from .state import pop_bytes
+from .ewss import Pending
 from .ewss import add_frame
 from .ewss import pending_frames
 from ..exceptions import AzarashiStopReading
@@ -29,9 +30,12 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
                                      reader_args: tuple[Any, ...] | None = None,
                                      ewss: bool = False) -> bytes:
     """The next frame that carries a DCR or DCX message, or with ewss the frames of a Galileo EWSS message, joined."""
-    if reader_args is None:
-        reader_args = ()
+    pending = pending_frames.get(reader)
+    with pending.reading():  # without ewss too: the pages passed over then are missed
+        return _next_message(reader, reader_args or (), pending if ewss else None)
 
+
+def _next_message(reader: Callable[..., bytes | None], reader_args: tuple[Any, ...], pending: Pending | None) -> bytes:
     header = RXM_SFRBX_HEADER
     buf = buffers.get(reader)
     match_count = 0
@@ -81,7 +85,7 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
                 continue
 
             if message[6] != GNSS_ID:  # not sent by QZSS
-                if ewss and intact and (frames := add_frame(pending_frames.get(reader), message)) is not None:
+                if pending is not None and intact and (frames := add_frame(pending, message)) is not None:
                     return frames
                 continue
 

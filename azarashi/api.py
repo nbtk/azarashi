@@ -25,7 +25,6 @@ from .decoders import l1s as l1s_decoder
 from .decoders import ubx as ublox_decoder
 from .exceptions import AzarashiArgumentTypeError
 from .exceptions import AzarashiInvalidMessageError
-from .exceptions import AzarashiReopenStream
 from .exceptions import AzarashiUnsupportedFormatError
 from ._legacy.arguments import takes_msg_type
 from .reports import Report
@@ -212,11 +211,7 @@ def decode_stream(stream: QzssDcrStream,
     while True:
         with lock:  # the state of a stream belongs to one thread at a time, message by message
             with reading_lock:  # shared buffers must yield one complete frame at a time
-                try:
-                    msg = extractor(reader, reader_args=reader_args)
-                except AzarashiReopenStream:
-                    _ewss_frames.discard(reader)  # a stream opened again does not go on with the same message
-                    raise
+                msg = extractor(reader, reader_args=reader_args)
             report = _decode(msg, msg_format, timestamp)
 
             if report.message_type == 'DCR':
