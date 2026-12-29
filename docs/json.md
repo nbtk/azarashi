@@ -465,13 +465,13 @@ DCX の楕円は、次の形です。
 | 2 | `second_ellipse` | 主楕円から作る第二楕円。下の表のとおり |
 | 3 | `hazard_details` | 災害別詳細 |
 
-第二楕円は、主楕円を動かし、拡げ、回して作ります。
+第二楕円は、主楕円を動かし、拡げ、主楕円の中心を軸に回して作ります。中心も一緒に回ります（CAMF Issue 1.2 の 3.7.3、Figure 8 から Figure 11）。
 
 | キー | CAMF | 形 | 単位 | `relative_to` | 意味 |
 |---|---|---|---|---|---|
-| `shift` | C7 | 数量 | `1` | `main_ellipse.semi_major_axis` | 第二楕円の中心を、主楕円の中心から半長軸に沿ってずらす距離。km は `value` × `main_ellipse.value.semi_major_axis_km` |
+| `shift` | C7 | 数量 | `1` | `main_ellipse.semi_major_axis` | 主楕円の中心から第二楕円の中心までの距離。km は `value` × `main_ellipse.value.semi_major_axis_km`。向きは `bearing` で決まります |
 | `scale_factor` | C8 | 数量 | `1` | `main_ellipse` | 軸の長さの倍率。第二楕円の半長軸は `value` × `semi_major_axis_km`、半短軸は `value` × `semi_minor_axis_km` |
-| `bearing` | C9 | 数量 | `deg` | `main_ellipse.azimuth` | 主楕円の方位からの回転角。第二楕円の方位は `main_ellipse.value.azimuth_deg` + `value`（東から北へ） |
+| `bearing` | C9 | 数量 | `deg` | `main_ellipse.azimuth` | 主楕円の方位からの回転角。`main_ellipse.value.azimuth_deg` + `value`（東から北へ）が、第二楕円の方位と、主楕円の中心から見た第二楕円の中心の向きになります |
 | `instruction` | C10 | コード | | | 第二楕円の中にいる人への指示 |
 
 JSON には、第二楕円の中心の緯度経度と、軸の長さは入りません。上の表の式で求めてください。

@@ -84,7 +84,7 @@ azarashi は、日本のライブラリの A11 を、10ビット全体で1つの
 
 `c7_shift_of_second_ellipse_centre` は、第二楕円の中心をずらす距離が、主楕円の半長軸の何倍かを表します。
 `c8_homothetic_factor_of_second_ellipse` は、第二楕円の軸の長さが、主楕円の軸の長さの何倍かを表します。
-`c9_bearing_angle_of_second_ellipse` は、主楕円の方位からの角度です。
+`c9_bearing_angle_of_second_ellipse` は、主楕円の方位からの角度です。`a16_ellipse_azimuth` に足した角度（東から北へ）が、第二楕円の方位と、主楕円の中心から見た第二楕円の中心の向きになります。
 
 ## D Fields
 | フィールド | 型 | 単位 |
