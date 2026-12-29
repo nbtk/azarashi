@@ -4,8 +4,8 @@ import json
 from importlib.resources import files
 
 from .model import JsonValue as JsonValue
-from .model import TYPE_NAMES, copy_json, dcr_model, dcx_model, is_test, message_id, report_name, series, texts
-from .model import DCR_TYPES, utc_milliseconds
+from .model import TYPE_NAMES, copy_json, dcr_model, dcx_model, ewss_model, is_test, message_id, report_name, series
+from .model import DCR_TYPES, EWSS_TYPES, texts, utc_milliseconds
 from .tables import code_tables as _code_tables
 from ..reports import Report
 
@@ -15,7 +15,12 @@ SCHEMA = "schemas/report-v2.schema.json"
 def record(report: Report) -> dict[str, JsonValue]:
     """The JSON v2 record of the report, a new dict at each call: what report.to_json_dict() returns."""
     name = report_name(report)
-    data = dcr_model(name, report) if name in DCR_TYPES else dcx_model(name, report)
+    if name in DCR_TYPES:
+        data = dcr_model(name, report)
+    elif name in EWSS_TYPES:
+        data = ewss_model(report)
+    else:
+        data = dcx_model(name, report)
     record: dict[str, object] = {
         "schema_version": 2,
         "type": TYPE_NAMES[name],
@@ -24,11 +29,14 @@ def record(report: Report) -> dict[str, JsonValue]:
     }
     if links := series(name, report):
         record["series"] = links
-    record["reception"] = {
+    system = TYPE_NAMES[name].split(".")[0]
+    reception: dict[str, object] = {
         "at": utc_milliseconds(report.timestamp),
-        "satellite": None if report.satellite_prn is None else {"system": "qzss", "prn": report.satellite_prn},
-        "nmea": report.nmea,
+        "satellite": None if report.satellite_prn is None else {"system": system, "prn": report.satellite_prn},
     }
+    if system == "qzss":  # QZQSM is a sentence of QZSS alone
+        reception["nmea"] = report.nmea
+    record["reception"] = reception
     record["texts"] = texts(report)
     record["data"] = data
     result = copy_json(record)

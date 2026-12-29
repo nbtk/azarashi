@@ -38,10 +38,11 @@ JSON の `texts` は、この辞書と同じ中身です。
 | DCR の南海トラフ地震に関連する情報 | 日本語 | 日本語 | `None` |
 | DCR の北西太平洋津波情報 | 英語 | `None` | 英語 |
 | DCX | 英語 | `None` | 英語 |
+| EWSS | 英語 | `None` | 英語 |
 
 - DCR の日本語は、`str(report)` と同じ文字列です。
 - DCR の英語は、気象庁が公表している英語です。気象庁の英語がない部分は、azarashi が訳しています。出典と方針は [English Translation Policy](english-translation-policy.md) にあります。
-- DCX の英語は、`str(report)` から「(ja)」の行を除いた文字列です。
+- DCX と EWSS の英語は、`str(report)` から「(ja)」の行を除いた文字列です。
 - 北西太平洋津波情報の英語は、`str(report)` と同じ文字列です。
 
 文章の中の時刻は、レポートによって JST か UTC かが違います。
@@ -56,6 +57,8 @@ JSON の `texts` は、この辞書と同じ中身です。
 | DCR の北西太平洋津波情報 | `report.get_text('en')` | UTC | --08-21T00:04Z |
 | DCX | `str(report)` | UTC | 2026-09-17T01:00:00Z |
 | DCX | `report.get_text('en')` | UTC | 2026-09-17T01:00:00Z |
+| EWSS | `str(report)` | UTC | 2026-12-01T11:00:00Z |
+| EWSS | `report.get_text('en')` | UTC | 2026-12-01T11:00:00Z |
 
 DCR の火山の活動時刻については、日付だけが有効なとき（Du=5）に限り、文章は UTC の日付をそのまま表示します。
 
@@ -99,7 +102,7 @@ azarashi は、この文書と [DCR](dcr.md)、[DCX](dcx.md) の文書に載っ�
 | `satellite_prn` | `int \| None` | 衛星の PRN |
 | `satellite_svid` | `int \| None` | u-blox の受信機が衛星に付けた番号 |
 | `preamble` | `str` | プリアンブル。`'A'`、`'B'`、`'C'` のどれか |
-| `message_type` | `str` | `'DCR'` か `'DCX'` |
+| `message_type` | `str` | `'DCR'`、`'DCX'`、`'EWSS'` のどれか |
 
 `hex` 形式のようにヘッダや衛星の情報を持たないメッセージでは、`message_header` と `satellite_id` と `satellite_prn` は `None` です。`satellite_svid` は u-blox から受け取ったときだけ値が入ります。
 
@@ -108,3 +111,5 @@ azarashi は、この文書と [DCR](dcr.md)、[DCX](dcx.md) の文書に載っ�
 
 - [DCR (MT43)](dcr.md): 気象庁が発表する防災気象情報です。災害種別ごとにクラスが分かれます。
 - [DCX (MT44)](dcx.md): 気象庁以外の機関が発表するメッセージです。発信元ごとにクラスが分かれます。
+
+このほかに、Galileo の衛星が送信する [EWSS](ewss.md) のメッセージがあります。`decode_stream()` は、`ignore_ewss=False` を指定したときだけ EWSS を読みます。

@@ -24,11 +24,11 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
 ```
 ## decode_stream()
 ```python
-azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=False, ignore_dcx=True, timestamp=None)
+azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=False, ignore_dcx=True, timestamp=None, ignore_ewss=True)
 ```
 - `stream`: メッセージを読み込むストリームです。シリアルデバイスは pySerial で開いて渡してください。ファイルは `open(path, 'rb')` のように、バイナリモードで開くことをおすすめします。
 - `msg_format`: 入力の形式です。`nmea`、`hex`、`ublox`、`l1s` のどれかを指定します。デフォルトは `nmea` です。`spresense` は `nmea` の別名です。
-  `ublox` では、`decode_stream()` は QZSS の L1S 信号の災危通報だけを読み、ほかのフレームを読み飛ばします。
+  `ublox` では、`decode_stream()` は QZSS の L1S 信号の災危通報だけを読み、ほかのフレームを読み飛ばします。`ignore_ewss=False` を指定すると、Galileo の EWSS も読みます。
   `l1s` は、拡張子が `.l1s` の L1S アーカイブです。受信時刻は記録ごとの GPS 時刻から決まるので、`timestamp` は指定できません。`decode_stream()` は、災危通報でない記録を読み飛ばします。
   `nmea` と `hex` では、`decode_stream()` は災危通報でないメッセージに AzarashiInvalidMessageError を送出します。
   `net` はストリームでは使えません。データグラムごとに `decode(data, 'net')` を呼んでください。
@@ -51,6 +51,7 @@ callback(report, *callback_args, **callback_kwargs)
 - `ignore_dcr`: DCR メッセージを無視するときは `True` を指定します。デフォルトは `False` です。
 - `ignore_dcx`: DCX メッセージを無視するかどうかです。デフォルトは `True` で、DCX メッセージを無視します。DCX メッセージも受け取るときは `False` を指定してください。
 - `timestamp`: ストリームのデータを受信した時刻です。デフォルトは現在時刻です。[記録しておいたデータ](cli.md#record-and-replay)を読み込むときに、記録した時刻を指定してください。この時刻はすべてのレポートに使われるので、リアルタイムに受信するときは指定しないでください。
+- `ignore_ewss`: [Galileo EWSS](ewss.md) のメッセージを無視するかどうかです。デフォルトは `True` で、無視します。受け取るときは `False` を指定してください。EWSS を読めるのは、形式が `ublox` のときだけです。
 
 `unique` に秒数を指定したとき、`decode_stream()` は、レポートの `timestamp` で経過時間を測ります。`decode_stream()` に `timestamp` を指定すると、レポートの `timestamp` が進まないので、`decode_stream()` は等しいレポートを再び通知しません。
 

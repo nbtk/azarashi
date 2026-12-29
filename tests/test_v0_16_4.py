@@ -42,7 +42,7 @@ def test_a_report_has_every_attribute_and_method_it_had(name):
 
 
 def test_the_camf_object_has_every_field_it_had():
-    reports = [report for report in REPORTS if hasattr(report, 'camf')]
+    reports = [report for report in REPORTS if report.message_type == 'DCX']
     missing = sorted({field for report in reports for field in EARLIER['camf'] if not hasattr(report.camf, field)})
     assert reports and missing == []
 

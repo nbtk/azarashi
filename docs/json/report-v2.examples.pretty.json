@@ -3231,6 +3231,190 @@
   },
   {
     "schema_version": 2,
+    "type": "galileo.ewss.emergency_warning",
+    "is_test": false,
+    "message_id": "galileo.ewss:4d848e8835808cbf27865c1ccf026000",
+    "series": {
+      "lifecycle": "issue",
+      "key": "108.4.71.2026-03-03T11:00Z"
+    },
+    "reception": {
+      "at": "2026-03-07T06:00:00.000Z",
+      "satellite": {
+        "system": "galileo",
+        "prn": 5
+      }
+    },
+    "texts": {
+      "en": "### EWSS Message ###\nA1 - Message type: Alert\nA2 - Country/region name: Italy\nA3 - Provider identifier: Undefined Provider Identifier (Code: 4)\nA4 - Hazard category and type: MET - Heat wave\nA4 - Hazard definition: A general term for temperature variations above (extreme heat).\nA5 - Severity: Moderate - Possible threat to life or property\nA6A7 - Hazard onset: 2026-03-03T11:00:00Z\nA8 - Hazard duration: 6H <= Duration < 12H\nA11 - Instruction code: IC-A-05; IC-B-13\nA11 - Instruction: Seek out a cellar or interior rooms on lower floors. Moderate intensity weather phenomena expected. BE AWARE, keep up to date with the latest weather forecast. Moderate damages to people and properties may occur, especially to those vulnerable or in exposed areas\nA12 - Ellipse centre latitude: 44.406043\nA13 - Ellipse centre longitude: 8.944313\nA14 - Ellipse semi - major axis: 1.788\nA15 - Ellipse semi - minor axis: 1.322\nA16 - Ellipse azimuth: -5.625\nA17 - Type of specific settings: B1 - Improved Resolution of Main Ellipse\nC1 - Refined latitude of centre of main ellipse: 44.406043\nC2 - Refined longitude of centre of main ellipse: 8.945686\nC3 - Refined length of semi major axis: 1.439\nC4 - Refined length of semi minor axis: 1.322"
+    },
+    "data": {
+      "message_type": {
+        "status": "valid",
+        "code": "1",
+        "table": "camf.a1_message_type",
+        "labels": {
+          "en": "Alert"
+        }
+      },
+      "country": {
+        "status": "valid",
+        "code": "108",
+        "table": "camf.a2_country_region_name",
+        "labels": {
+          "en": "Italy"
+        }
+      },
+      "severity": {
+        "status": "valid",
+        "code": "1",
+        "table": "camf.a5_severity",
+        "labels": {
+          "en": "Moderate - Possible threat to life or property"
+        }
+      },
+      "duration": {
+        "status": "valid",
+        "code": "2",
+        "table": "camf.a8_hazard_duration",
+        "labels": {
+          "en": "6H <= Duration < 12H"
+        }
+      },
+      "provider": {
+        "status": "undefined",
+        "code": "4",
+        "table": "camf.a3_provider_identifier.country_108",
+        "labels": {}
+      },
+      "hazard": {
+        "type": {
+          "status": "valid",
+          "code": "71",
+          "table": "camf.a4_hazard_type",
+          "labels": {
+            "en": "Heat wave"
+          }
+        },
+        "category": {
+          "status": "valid",
+          "code": "71",
+          "table": "camf.a4_hazard_category",
+          "labels": {
+            "en": "MET"
+          }
+        },
+        "definition": {
+          "status": "valid",
+          "code": "71",
+          "table": "camf.a4_hazard_definition",
+          "labels": {
+            "en": "A general term for temperature variations above (extreme heat)."
+          }
+        }
+      },
+      "onset": {
+        "status": "valid",
+        "value": "2026-03-03T11:00:00Z",
+        "precision": "minute",
+        "source": {
+          "week": 0,
+          "minute_of_week": 2101
+        }
+      },
+      "instruction": {
+        "library": {
+          "status": "valid",
+          "code": "0",
+          "table": "camf.a9_type_of_library",
+          "labels": {
+            "en": "International library"
+          }
+        },
+        "library_version": {
+          "status": "valid",
+          "code": "0",
+          "table": "camf.a10_library_version",
+          "labels": {
+            "en": "#1"
+          }
+        },
+        "content": {
+          "list_a": {
+            "status": "valid",
+            "code": "4",
+            "table": "camf.a11_instruction_library.international.version_0.list_a",
+            "labels": {
+              "en": "Seek out a cellar or interior rooms on lower floors."
+            },
+            "identifier": "IC-A-05"
+          },
+          "list_b": {
+            "status": "valid",
+            "code": "12",
+            "table": "camf.a11_instruction_library.international.version_0.list_b",
+            "labels": {
+              "en": "Moderate intensity weather phenomena expected. BE AWARE, keep up to date with the latest weather forecast. Moderate damages to people and properties may occur, especially to those vulnerable or in exposed areas"
+            },
+            "identifier": "IC-B-13"
+          }
+        },
+        "source": {
+          "a11": 140
+        }
+      },
+      "main_ellipse": {
+        "status": "valid",
+        "value": {
+          "centre": {
+            "latitude_deg": 44.406043,
+            "longitude_deg": 8.944313
+          },
+          "semi_major_axis_km": 1.788,
+          "semi_minor_axis_km": 1.322,
+          "azimuth_deg": -5.625
+        },
+        "source": {
+          "centre_latitude": 48935,
+          "centre_longitude": 68792,
+          "semi_major_axis": 7,
+          "semi_minor_axis": 6,
+          "azimuth": 30
+        }
+      },
+      "specific_settings": {
+        "type": {
+          "status": "valid",
+          "code": "0",
+          "table": "camf.a17_type_of_specific_settings",
+          "labels": {
+            "en": "B1 - Improved Resolution of Main Ellipse"
+          }
+        },
+        "refined_ellipse": {
+          "status": "valid",
+          "value": {
+            "centre": {
+              "latitude_deg": 44.406043,
+              "longitude_deg": 8.945686
+            },
+            "semi_major_axis_km": 1.439,
+            "semi_minor_axis_km": 1.322,
+            "azimuth_deg": -5.625
+          },
+          "source": {
+            "centre_latitude": 0,
+            "centre_longitude": 4,
+            "semi_major_axis": 6,
+            "semi_minor_axis": 0,
+            "azimuth": 30
+          }
+        }
+      }
+    }
+  },
+  {
+    "schema_version": 2,
     "type": "qzss.dcx.l_alert",
     "is_test": false,
     "message_id": "qzss.dcx:cde14816c7200000000000000000002a334000000000000010",

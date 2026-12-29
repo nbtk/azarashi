@@ -1,6 +1,7 @@
 """azarashi CLI tests."""
 import datetime
 import io
+import json
 import re
 import subprocess
 import sys
@@ -10,6 +11,8 @@ import pytest
 
 import azarashi
 from azarashi import __main__ as cli
+from ewss import ITALY
+from ewss import warning
 from samples import EEW
 from samples import EEW_HEX
 from samples import FRAME
@@ -252,3 +255,25 @@ def test_a_closed_pipe_ends_quietly(args, tmp_path):
     writer.wait(timeout=60)
     assert first.count(b'\n') == 1  # head took its line
     assert b'BrokenPipeError' not in err and b'Exception ignored' not in err
+
+
+def test_ewss_is_shown_only_when_it_is_asked_for(monkeypatch, capsys):
+    data = b''.join(warning(**ITALY)) + FRAME
+    code, out, err = _run(monkeypatch, capsys, ['ublox'], data)
+    assert code == 0 and 'EWSS' not in out and '\n緊急地震速報\n' in out
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '--ewss', '-s'], data)
+    assert code == 0 and '\n### EWSS Message ###\nA1 - Message type: Alert\n' in out and '\n緊急地震速報\n' in out
+    assert re.search(r'^# hex: [0-9A-F]{40}$', out, re.M) and re.search(r'^# hex: [0-9A-F]{63}$', out, re.M)
+
+
+def test_ewss_as_json(monkeypatch, capsys):
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '--ewss', '--json'], b''.join(warning(**ITALY)) + FRAME)
+    assert code == 0
+    assert [json.loads(line)['type'] for line in out.splitlines()] == [
+        'galileo.ewss.emergency_warning', 'qzss.dcr.earthquake_early_warning']
+
+
+def test_ewss_needs_the_ublox_format(monkeypatch, capsys):
+    with pytest.raises(SystemExit) as excinfo:
+        _run(monkeypatch, capsys, ['nmea', '--ewss'])
+    assert excinfo.value.code == 2 and '--ewss needs the ublox format' in capsys.readouterr().err

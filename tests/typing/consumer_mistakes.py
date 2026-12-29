@@ -9,7 +9,7 @@ from azarashi.network.transmitter import Transmitter
 
 report = azarashi.decode('$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05')
 
-issued = report.report_time                                  # a DCX message has no report time
+issued = report.report_time                                  # neither a DCX nor an EWSS message has a report time
 azarashi.decode(report.message, msg_format=0)                # msg_format is a str
 azarashi.decode_stream('$QZQSM,55,...')                      # a str is not a stream
 seconds: int = report.timestamp                              # a datetime

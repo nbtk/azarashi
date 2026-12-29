@@ -8,7 +8,7 @@ $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443F
 azarashi コマンドのオプションは、次のとおりです。
 ```shell
 usage: azarashi [-h] [-f INPUT] [-b BAUDRATE] [--record RECORD] [--time TIME]
-                [-s] [-u] [-r] [-x] [-v] [--json] [--english]
+                [-s] [-u] [-r] [-x] [--ewss] [-v] [--json] [--english]
                 {hex,nmea,ublox,l1s}
 
 azarashi CLI
@@ -29,6 +29,8 @@ options:
   -u, --unique          suppress duplicate messages (default: False)
   -r, --ignore-dcr      ignore dcr messages (default: False)
   -x, --ignore-dcx      ignore dcx messages (default: False)
+  --ewss                output Galileo EWSS messages too (ublox only,
+                        experimental) (default: False)
   -v, --verbose         verbose mode (default: False)
   --json                output one JSON record per line (NDJSON) (default:
                         False)
@@ -44,6 +46,7 @@ u-blox の受信機から読むときは、azarashi コマンドの形式に `ub
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
 azarashi コマンドは、受信機が出すフレームのうち、QZSS の L1S 信号の災危通報だけを読み、ほかのフレームを読み飛ばします。
+`--ewss` を指定すると、Galileo の衛星が送信する [EWSS](ewss.md) のメッセージも表示します。
 
 デバイスファイルの読み込み権限が足りないときは、sudo を使わずに、[Preparation](preparation.md) のとおりユーザを `dialout` グループに追加してください。
 ## Sony Spresense

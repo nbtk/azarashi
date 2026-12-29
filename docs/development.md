@@ -46,6 +46,12 @@ sentence = jma(11, [(53, 4, 2), (57, 40, 830303020300)])  # 洪水: 鬼怒川の
 frame = sfrbx(sentence)  # 同じメッセージの UBX-RXM-SFRBX
 ```
 
+Galileo EWSS のメッセージは、`tests/ewss.py` を使って、Galileo OS SIS ICD Issue 2.3 の配置で組み立てられます。LRC とページの CRC も自動で計算します。
+```python
+from ewss import ITALY, warning
+frames = warning(svid=5, **{**ITALY, 'a4': 68})  # 洪水の警報を運ぶ、衛星 E05 の8つのページ
+```
+
 ## Source Layout
 
 `definitions` と `decoders` は、どちらも、入力の形式・衛星システム・共通警報形式（CAMF）でディレクトリを分けています。
@@ -57,6 +63,7 @@ frame = sfrbx(sentence)  # 同じメッセージの UBX-RXM-SFRBX
 | 気象庁 DCR | `definitions/qzss/dcr/` | `decoders/qzss/dcr.py` |
 | DCX | `definitions/qzss/dcx/` | `decoders/qzss/dcx.py` |
 | CAMF 共通部分 | `definitions/camf/` | `decoders/camf/` |
+| Galileo EWSS | `definitions/galileo/` | `decoders/galileo/` |
 
 コード表を置く場所は、**どのフィールドがその表を引くか**で決めます。CAMF のフィールドが引く表は
 `definitions/camf/` に置きます。値を誰が決めるかは問いません。A3 の提供者は各国が割り当て、
@@ -80,16 +87,22 @@ JSON 出力のコードは `azarashi/json/` にあります。`__init__.py` は�
 
 `definitions/code_table.py` の `CodeTable` は、未定義コードの扱いを備えた辞書です。
 QZSS の PRN と UBX の SVID の対応は `definitions/qzss/ubx.py` に置きます。
-入力のデコーダーが対応している衛星システムは、今は QZSS だけです。QZSS に固有の context と補助処理は `decoders/qzss/` に置きます。
+QZSS に固有の context と補助処理は `decoders/qzss/` に置きます。
 モジュール名は `ubx` ですが、公開 API の形式名は `ublox` です。
 
-`definitions/camf/` には A1〜A11、A17、C7〜C10、D1〜D36 の表を置きます。共通処理は A12〜A15 の座標・
-半軸長の変換で、`decoders/camf/geometry.py` にあります。これらの表のコードの意味と変換は、CAMF Issue 1.2
+`definitions/camf/` には A1〜A11、A17、C7〜C10、D1〜D36 の表を置きます。A1〜A18 の
+読み取りは `decoders/camf/alert.py` に、レポートのフィールドと文章は `reports/camf.py` にあり、DCX と EWSS の両方が使います。
+A12〜A15 の座標・半軸長の変換は、`decoders/camf/geometry.py` にあります。これらの表のコードの意味と変換は、CAMF Issue 1.2
 （2026年3月、現行版）の 3.1、3.2、3.3、3.5、3.6、3.7 節と照合しています。
 公開されている [Issue 1.1](https://www.gsc-europa.eu/sites/default/files/sites/all/files/EWSS-CAMF_v1.1.pdf)
 は前の版です。表示の文言と、未定義の値の扱いは、azarashi が決めたものです。
-Galileo EWSS を追加する際も、伝送やビット位置の処理を各システムに置き、CAMF のフィールドの表は
-そのまま共有します。
+伝送とビット位置の処理は、各システムに置きます。
+
+EWSS の1通は、同じ衛星が続けて送る8つの I/NAV ページに分かれています。`streams/ewss.py` は、受信機のフレームを
+衛星ごとに集め、8つ揃ったらつないで返します。`decoders/galileo/inav.py` は、1つのページから22ビットの欄を取り出します。
+1通のビット配置と検査（LRC）は、`definitions/galileo/ewss.py` に、Galileo OS SIS ICD Issue 2.3 のとおりに書いてあります。
+2026年12月1日までの試験放送は、この配置とは違い、LRC もありませんでした。ICD どおりの電文は、まだ受信例がありません。
+そのため、テストは `tests/ewss.py` で ICD から組み立てた電文を使います。
 
 `tests/test_definition_values.py` は、コード表の値と未定義値の文言を参照スナップショットと比較します。
 表を更新する際は `tests/definition_values.json` の該当する期待値も、変更内容と照合して更新してください。

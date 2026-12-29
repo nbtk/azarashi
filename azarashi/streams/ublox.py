@@ -4,12 +4,15 @@ from typing import Any
 
 from .state import ReaderStore
 from .state import pop_bytes
+from .ewss import add_frame
+from .ewss import pending_frames
 from ..exceptions import AzarashiStopReading
 from ..exceptions import AzarashiTimeoutError
 from ..definitions.qzss.l1s import message_types
 from ..definitions.qzss.ubx import GNSS_ID
 from ..definitions.qzss.ubx import L1S_SIGNAL_ID
 from ..definitions.ubx import RXM_SFRBX_HEADER
+from ..definitions.ubx import is_checksum_valid
 
 buffers: ReaderStore[bytearray] = ReaderStore(bytearray)  # unread bytes per reader; retention follows ReaderStore
 #: a read that did not deliver: what was read is kept, so a later call resumes from it. A stream
@@ -22,16 +25,10 @@ def _is_sfrbx_payload_length(length: int) -> bool:
     return 8 <= length <= 8 + 4 * 255 and length % 4 == 0  # fixed part + numWords (U1) data words
 
 
-def _is_checksum_valid(message: bytes) -> bool:
-    ck_a = ck_b = 0
-    for b in message[2:-2]:
-        ck_a = (ck_a + b) & 0xff
-        ck_b = (ck_b + ck_a) & 0xff
-    return ck_a == message[-2] and ck_b == message[-1]
-
-
 def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
-                                     reader_args: tuple[Any, ...] | None = None) -> bytes:
+                                     reader_args: tuple[Any, ...] | None = None,
+                                     ewss: bool = False) -> bytes:
+    """The next frame that carries a DCR or DCX message, or with ewss the frames of a Galileo EWSS message, joined."""
     if reader_args is None:
         reader_args = ()
 
@@ -74,7 +71,8 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
                 raise
             message = header + message_length_bytes + payload
 
-            if not _is_checksum_valid(message):
+            intact = is_checksum_valid(message)
+            if not intact:
                 # the length itself may be corrupted: rescan these bytes rather than dropping what follows.
                 # a message that still looks like a DCR message is returned so that the decoder reports it.
                 buf[:0] = message[len(header):]
@@ -83,6 +81,8 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
                 continue
 
             if message[6] != GNSS_ID:  # not sent by QZSS
+                if ewss and intact and (frames := add_frame(pending_frames.get(reader), message)) is not None:
+                    return frames
                 continue
 
             if message[8] != L1S_SIGNAL_ID:  # not a L1S signal
