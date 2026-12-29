@@ -50,7 +50,7 @@ $ azarashi ublox -f /dev/ttyS0 -b 9600
 >>> report.disaster_category, report.magnitude, report.seismic_epicenter
 ('緊急地震速報', '7.2', '日向灘')
 ```
-ストリームから読み続けるときは `decode_stream()` を使います。シリアルデバイスは pySerial で開いて渡してください。レポートができるたびに `callback` が呼ばれます。
+ストリームから読み続けるときは `decode_stream()` を使います。シリアルデバイスは pySerial で開いて渡してください。レポートができるたびに `callback` が呼ばれます。`decode_stream()` は、`ignore_dcx=False` を指定しないと DCX のメッセージを読み飛ばします。
 ```python
 import azarashi
 import serial
@@ -58,7 +58,7 @@ import serial
 with serial.Serial('/dev/ttyS0', 9600) as ser:
     while True:
         try:
-            azarashi.decode_stream(ser, msg_format='ublox', callback=print)
+            azarashi.decode_stream(ser, msg_format='ublox', callback=print, ignore_dcx=False)
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}')
         except azarashi.AzarashiReopenStream as e:

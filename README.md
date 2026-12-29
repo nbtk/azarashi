@@ -7,7 +7,7 @@ English | [日本語](https://github.com/nbtk/azarashi/blob/main/README.ja.md)
 # Azarashi
 A QZSS DCR Decoder.
 ## Description
-azarashi decodes the disaster and crisis alerts that Japan's QZSS (Michibiki) satellites broadcast. The alerts come straight from the satellites, so receiving them takes no internet connection. azarashi reads UBX frames from u-blox receivers, NMEA sentences from Sony Spresense, hexadecimal strings, and L1S archives. It gives each message as readable text, as a Python object, and as JSON.
+azarashi decodes the disaster and crisis alerts that Japan's QZSS (Michibiki) satellites broadcast. The alerts come straight from the satellites, so receiving them takes no internet connection. The signal can be received in Japan, Southeast Asia and Oceania. azarashi reads UBX frames from u-blox receivers, NMEA sentences from Sony Spresense, hexadecimal strings, and L1S archives. It gives each message as readable text, as a Python object, and as JSON.
 
 QZSS calls the service the Satellite Report for Disaster and Crisis Management, or DC Report for short. It has two kinds of message, and azarashi supports both.
 
@@ -42,7 +42,7 @@ Seismic intensity lower limit: Seismic intensity of 6-lower
 Seismic intensity upper limit: or greater
 Shimane, Okayama, Hiroshima, Yamaguchi, Kagawa, Ehime, Kochi, Fukuoka, Saga, Nagasaki, Kumamoto, Oita, Miyazaki, Kagoshima, Chugoku, Shikoku, Kyushu
 ```
-To read from a receiver, give the path of the device and its baud rate.
+To read from a receiver, give the path of the device and its baud rate. A u-blox receiver must track the L1S signal of QZSS and output `UBX-RXM-SFRBX` frames. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows the commands that turn both on.
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600 --english
 ```
@@ -77,7 +77,7 @@ with serial.Serial('/dev/ttyS0', 9600) as ser:
 ```
 The three exception classes in this example say what to do next.
 
-- `AzarashiReadOn`: no report came of this read. The message was damaged, for example, or is of a kind azarashi does not decode. The stream is fine, so call `decode_stream()` again to go on to the next message.
+- `AzarashiReadOn`: this read gave no report. The message was damaged, for example, or is of a kind azarashi does not decode. The stream is fine, so call `decode_stream()` again to go on to the next message.
 - `AzarashiReopenStream`: reading the stream itself failed, for example because a USB device was unplugged. That stream cannot be read any more, so close it and open it again.
 - `AzarashiStopReading`: there is nothing left to read, for example at the end of a recorded file. No more data will come.
 
@@ -87,7 +87,7 @@ A mistake in the call, such as a format azarashi does not support, raises an exc
 
 A code value that is not in the specification does not raise an exception by itself. azarashi puts it in the report under a name that gives its number, such as `Undefined Volcano (Code: 999)`. The [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md) document lists every exception.
 ### English Text
-DCR messages are written in Japanese. azarashi gives them in English with JMA's own wording wherever JMA publishes one, and translates the rest itself. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) lists every translation that is azarashi's. If the two languages differ, the Japanese is the meaning.
+DCR messages are written in Japanese. azarashi gives them in English with JMA's own wording wherever JMA publishes one, and translates the rest itself. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) lists every translation that is azarashi's. If the two languages differ, the Japanese is authoritative.
 
 - The Nankai Trough earthquake information has no English. `get_text('en')` returns `None` for it, and `--english` shows it in Japanese.
 - Attributes without `_en` in their names are mostly in Japanese in a DCR report. For English names of places and codes, use `labels.en` in the [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md).
