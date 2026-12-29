@@ -357,6 +357,16 @@ def test_b4_tables_fit_their_fields(table, codes):
     assert sorted(table) == list(range(codes))
 
 
+def test_an_outage_of_unknown_duration():
+    # EWSS CAMF Issue 1.2, 18.4.35.29: 01101 is Unknown, and the codes after it are reserved
+    unknown, reserved = (_decode(dcx([(131, 5, code)], **ELLIPSE, a4=55, a17=3)) for code in (13, 14))
+    assert unknown.d29_outage_estimated_duration == 'Unknown'
+    assert reserved.d29_outage_estimated_duration == 'Undefined outage estimated duration (Code: 14)'
+    details = unknown.to_json_dict()['data']['specific_settings']['hazard_details']['outage_estimated_duration']
+    assert details == {'status': 'special', 'value': None, 'code': '13',
+                       'table': 'camf.d29_outage_estimated_duration', 'labels': {'en': 'Unknown'}}
+
+
 def test_b4_every_hazard_type_is_listed():
     listed = {a4 for hazards, _ in B4_FIELDS for a4 in hazards}
     for a4 in range(128):

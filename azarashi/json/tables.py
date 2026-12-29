@@ -139,6 +139,8 @@ def _camf(name: str, source: str, special: tuple[int, ...] = ()) -> Table:
 B4_NAMES = sorted((n for n in vars(d_fields) if re.fullmatch(r"d\d+_[a-z0-9_]+", n) and not n.endswith("_value")),
                   key=lambda n: int(n.split("_")[0][1:]))
 
+B4_SPECIAL = {"d29_outage_estimated_duration": (13,), "d30_nuclear_event_scale": (0,)}  # Unknown
+
 CAMF_TABLES = [
     _camf("a1_message_type", "Annex C 1"),
     _camf("a2_country_region_name", "Annex C 2"),
@@ -154,7 +156,7 @@ CAMF_TABLES = [
     _camf("c8_homothetic_factor_of_second_ellipse", "Annex C 18.3.2"),
     _camf("c9_bearing_angle_of_second_ellipse", "Annex C 18.3.3"),
     _camf("c10_instruction_library_for_second_ellipse", "Annex C 18.3.4", special=(0,)),
-    *(_camf(name, f"Annex C 18.4.35.{name.split('_')[0][1:]}", special=(0,) if name == "d30_nuclear_event_scale" else ())
+    *(_camf(name, f"Annex C 18.4.35.{name.split('_')[0][1:]}", special=B4_SPECIAL.get(name, ()))
       for name in B4_NAMES),
 ]
 

@@ -158,7 +158,7 @@
   ["camf.d_fields", "d26_number_of_cases_per_100000_inhabitants", "b344d8a478759b607a677971c844087d8562468bb9f10183c86aff64fbb46506"],
   ["camf.d_fields", "d27_noise_range", "372a44c17b3536c78024b30200d59ddc3aeae3fe2c36856749ef70dc453318cb"],
   ["camf.d_fields", "d28_air_quality_index", "ff2df5267af4abd11a5ad988d9f94dab297b90e7626af302b74d8519a68d7627"],
-  ["camf.d_fields", "d29_outage_estimated_duration", "0a44c366c82791a0f137351e8a2a67a954c745ebbea8fdf83244816950be4e2f"],
+  ["camf.d_fields", "d29_outage_estimated_duration", "43b56f740b4a405515668371a641a560f5cf356f206b4d2b4cf22aa706911305"],
   ["camf.d_fields", "d30_nuclear_event_scale", "0fbf948f92223583ee4af8a73c1f27dc27b3ecb407d03e66ba0c4ed2c1485ea1"],
   ["camf.d_fields", "d31_chemical_hazard_type", "ab01c5aa7f8b618d6703ee03f0a3574bca520d9f876685e14254905af6af7064"],
   ["camf.d_fields", "d32_biohazard_level", "c06cc87b564e63033d782735a11bd4084ae3874d76ce4bac41ac8d46b64819a1"],

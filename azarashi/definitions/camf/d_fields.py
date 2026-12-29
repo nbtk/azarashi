@@ -419,6 +419,7 @@ d29_outage_estimated_duration = CodeTable(
         10: '24 h ≤ duration < 2 days',
         11: '2 days ≤ duration < 7 days',
         12: '7 days ≤ duration',
+        13: 'Unknown',
     },
     undefined='Undefined outage estimated duration (Code: %d)'
 )
