@@ -50,7 +50,7 @@ a2_country_region_name = CodeTable(
         45: "Christmas Island",
         46: "The Cocos (Keeling) Islands",
         47: "Colombia",
-        48: "The Comoros the",
+        48: "The Comoros",
         49: "Mayotte",
         50: "The Congo",
         51: "The Democratic Republic of the Congo",
