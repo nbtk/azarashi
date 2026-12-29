@@ -43,6 +43,9 @@ elif isinstance(report, reports.dcx.AlertBase):
     instruction_a: str | None = report.a11_international_library_a
     instruction_b_code: str | None = report.a11_international_library_b_code
     instruction_b: str | None = report.a11_international_library_b
+elif isinstance(report, reports.ewss.EmergencyWarning):
+    ewss_onset: datetime.datetime | None = report.a6a7_hazard_onset_datetime
+    ewss_hazard: int = report.camf.a4
 elif isinstance(report, qzss_dc_report.dcx.NullMsg):  # the earlier module name; an alert field here is a type error
     null_kind: str = report.dcx_message_type
 elif isinstance(report, qzss_dc_report.QzssDcReportJmaTsunami):  # an earlier class name, where v0.16.4 had it

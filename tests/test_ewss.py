@@ -1,24 +1,29 @@
 """Galileo EWSS messages: the pages of a receiver, the message they make, and its report."""
 import datetime
 import io
+import itertools
 import random
 
 import pytest
 
 import azarashi
-from azarashi.decoders.galileo.inav import Part, part_of
+from azarashi.decoders.galileo.inav import Part, are_in_a_row, part_of
+from azarashi.network.transmitter import Transmitter
 from azarashi.reports import ewss as reports
 from ewss import A_SIZES
 from ewss import BROADCAST_2026_12_01
 from ewss import ITALY
 from ewss import SPARE
+from ewss import SYNC_PATTERNS
 from ewss import camf
 from ewss import crc24q
 from ewss import message
 from ewss import page
 from ewss import pages
 from ewss import warning
+from ewss import word_of
 from qzqsm import sfrbx
+from qzqsm import ubx
 from samples import FRAME
 from samples import L_ALERT
 from test_dcx_fields import B4_FIELDS
@@ -56,8 +61,31 @@ def _interleave(*messages):
 
 def test_the_field_is_read_from_received_pages():
     parts = [part_of(frame) for frame in RECEIVED_PAGES]
-    assert parts[0] == Part(starts=True, is_long=False, data=0xa9634)
+    assert parts[0] == Part(starts=True, is_long=False, data=0xa9634, page_of_week=None, pages_of_subframe=(11,))
     assert [part.starts for part in parts] == [True, False, False, False]
+    # the satellite sent them one after another: the words 3, 5, 0 and 16
+    assert [part.pages_of_subframe for part in parts] == [(11,), (12,), (13,), (7, 14)]
+    assert are_in_a_row(parts) and not are_in_a_row(parts[::2])
+
+
+def test_the_place_of_a_page_is_read_from_its_word():
+    # Table 40, whose first page starts at second 1; words 0, 5 and 6 give the time of week
+    def place(word):
+        part = part_of(page(SPARE, word=word.ljust(128, '0')))
+        return part.page_of_week, part.pages_of_subframe
+
+    assert [place(word_of(302385 + i)) for i in range(15)] == [
+        (None, (0,)), (None, (1,)), (302387, (2,)), (None, (3,)), (None, (4,)), (None, (5,)), (None, (6,)), (None, (7, 14)),
+        (302393, (8,)), (None, (9,)), (None, (10,)), (None, (11,)), (302397, (12,)), (302398, (13,)), (None, (7, 14))]
+    assert [place(f'{kind:06b}') for kind in (9, 10, 18, 20)] == [(None, (3,)), (None, (4,)), (None, (5,)), (None, (6,))]
+
+
+def test_the_place_of_an_unknown_word_is_read_from_the_pattern():
+    # 23 is no kind of word yet, 63 is a dummy word, and the time of the spare word is not valid
+    for word in (f'{23:06b}', f'{63:06b}', '00000001' + '1' * 120):
+        places = [part_of(page(SPARE, word=word.ljust(128, '0'), sync=sync)).pages_of_subframe
+                  for sync in (*SYNC_PATTERNS, '11111101')]
+        assert places == [(0, 3, 6, 9, 12), (1, 4, 7, 10, 13), (2, 5, 8, 11, 14), ()]
 
 
 def test_a_page_with_a_wrong_crc_or_an_alert_page_has_no_part():
@@ -65,6 +93,9 @@ def test_a_page_with_a_wrong_crc_or_an_alert_page_has_no_part():
     assert part_of(page(field)) is not None
     assert part_of(page(field, crc='0' * 24)) is None
     assert part_of(page(field, page_type='1')) is None
+    frame = page(field)
+    halves = frame[:14] + frame[30:46] + frame[14:30] + frame[46:]
+    assert part_of(halves) is None and part_of(frame[:14] + frame[30:46] * 2 + frame[46:]) is None
 
 
 def test_the_builder_makes_pages_as_they_are_received():
@@ -74,10 +105,11 @@ def test_the_builder_makes_pages_as_they_are_received():
         bits = f"{int.from_bytes(b''.join(words), 'big'):0256b}"
         even, odd = bits[:114], bits[128:]
         assert crc24q(even + odd[:82]) == odd[82:106]
-        built = page(odd[58:80], svid=7, word=even[2:] + odd[2:18])
+        built = page(odd[58:80], svid=7, word=even[2:] + odd[2:18], sync=odd[106:114])
         built_bits = f"{int.from_bytes(b''.join(built[i:i + 4][::-1] for i in range(14, 46, 4)), 'big'):0256b}"
         assert len(built) == len(frame) and built[:7] == frame[:7]
         assert built_bits[:114] == even and built_bits[128:146] == odd[:18] and built_bits[186:208] == odd[58:80]
+        assert built_bits[234:242] == odd[106:114] and odd[106:114] in SYNC_PATTERNS
 
 
 def test_the_builder_makes_the_lrc_the_icd_describes():
@@ -168,7 +200,7 @@ def test_the_json_record():
     assert (record['schema_version'], record['type'], record['is_test']) == (2, 'galileo.ewss.emergency_warning', False)
     assert record['message_id'] == 'galileo.ewss:4d848e8835808cbf27865c1ccf026000'
     assert record['reception'] == {'at': '2026-12-01T11:10:15.000Z', 'satellite': {'system': 'galileo', 'prn': 5}}
-    assert record['series'] == {'lifecycle': 'issue', 'key': '108.4.71.2026-12-01T11:00Z'}
+    assert record['series'] == {'lifecycle': 'issue', 'key': '108.4.71.0.2101'}
     assert record['data']['main_ellipse']['value']['centre'] == {'latitude_deg': 44.406043, 'longitude_deg': 8.944313}
     assert record['data']['onset']['value'] == '2026-12-01T11:00:00Z'
     assert 'version' not in record['data'] and _record(a1=0)['is_test'] is True
@@ -184,26 +216,24 @@ def test_the_json_data_is_that_of_the_same_camf_from_qzss():
         assert galileo['is_test'] == qzss['is_test']
 
 
-def test_the_series_key_holds_over_the_end_of_a_week():
-    # CAMF Issue 1.2, 3.4: A2, A3, A4 and the onset name an alert. A6 counts weeks from the reception, so an
-    # update sent in the week of the onset has another A6 than the alert sent the week before
+def test_the_series_key_is_the_alert_identifier_of_the_camf():
+    # CAMF Issue 1.2, 3.4: A2, A3, A4, A6 and A7, which an update and an All Clear repeat as they were
     def key(received, **fields):
         frames = b''.join(warning(**{**ITALY, **fields}))
         return azarashi.decode(frames, 'ublox', received).to_json_dict()['series']['key']
 
     sunday, monday = datetime.datetime(2026, 12, 6, 23, 0, tzinfo=UTC), datetime.datetime(2026, 12, 7, 1, 0, tzinfo=UTC)
-    assert key(sunday, a6=1) == key(monday, a6=0, a1=2) == '108.4.71.2026-12-08T11:00Z'
-    assert key(sunday, a6=1) != key(sunday, a6=1, a7=2102)
+    assert key(sunday, a6=1) == key(monday, a6=1, a1=2) == key(monday, a6=1, a1=3) == '108.4.71.1.2101'
+    others = [key(sunday, **{'a6': 1, **change}) for change in ({'a2': 74}, {'a3': 5}, {'a4': 72}, {'a6': 0}, {'a7': 0})]
+    assert len({key(sunday, a6=1), *others}) == 6
 
 
-@pytest.mark.parametrize('a7', [0, 10081])  # not used, and reserved
-def test_an_alert_without_an_onset_has_no_series_key(a7):
-    assert _record(a7=a7)['series'] == {'lifecycle': 'issue'}
-    assert 'series' not in _record(a7=a7, a1=0)
+def test_a_test_message_has_a_series_key_and_no_lifecycle():
+    assert _record(a1=0, a7=0)['series'] == {'key': '108.4.71.0.0'}
 
 
 @pytest.mark.parametrize('change', [
-    {'satellite': None}, {'satellite': {'system': 'qzss', 'prn': 5}}, {'satellite': {'system': 'galileo', 'prn': 64}},
+    {'satellite': None}, {'satellite': {'system': 'qzss', 'prn': 5}}, {'satellite': {'system': 'galileo', 'prn': 37}},
     {'nmea': '$QZQSM,55,' + '0' * 63 + '*00'},
 ])
 def test_the_schema_holds_the_reception_to_galileo(change):
@@ -224,6 +254,15 @@ def test_the_schema_holds_a_qzss_report_to_qzss():
     assert not validator.is_valid(record)
 
 
+def test_the_schema_takes_a_type_of_another_system():
+    # docs/json.md: a later release may add types, and values that only they have, without a new schema_version
+    jsonschema = pytest.importorskip('jsonschema')
+    record = _record()
+    record['type'], record['message_id'] = 'other.service.warning', 'other.service:00'
+    record['reception']['satellite']['system'], record['series']['lifecycle'] = 'other', 'extension'
+    jsonschema.Draft202012Validator(azarashi.json_schema()).validate(record)
+
+
 # ---- what is refused
 
 @pytest.mark.parametrize('bit', [*range(60), *range(64, 160)])  # the message code has an error of its own
@@ -242,6 +281,10 @@ def test_the_layout_of_the_test_broadcasts_is_refused():
     assert reports_ == [] and errors == ['LRC Mismatch: expected 34D59, but got 60000']
 
 
+def _with_num_words(number, frame):
+    return ubx(frame[2:4], frame[6:10] + bytes((number,)) + frame[11:-2])
+
+
 def _changed(number, frame):
     frames = warning(**ITALY)
     frames[number] = frame
@@ -256,7 +299,13 @@ def _changed(number, frame):
     (_changed(3, page('01' + '0' * 20, sig=5)), 'Frame 4 is not an E1-B Frame'),
     (_changed(3, warning(**ITALY)[3][:-1] + b'\x00'), 'Frame 4 is not an E1-B Frame'),
     (_changed(3, FRAME), 'Frame 4 is not an E1-B Frame'),
+    (_changed(3, ubx(b'\x02\x13', bytes((2, 5, 1, 0, 8, 0, 2, 0)))), 'Frame 4 is not an E1-B Frame'),
+    (_changed(3, _with_num_words(7, warning(**ITALY)[3])), 'Frame 4 is not an E1-B Frame'),
     (_changed(3, page(SPARE)), 'Frame 4 does not carry Part 4 of an EWSS Message'),
+    (_changed(3, page('00' + '0' * 20)), 'Frame 4 does not carry Part 4 of an EWSS Message'),
+    (_changed(3, page('01' + '0' * 20, crc='0' * 24)), 'Frame 4 does not carry Part 4 of an EWSS Message'),
+    (_changed(3, page('01' + '0' * 20, page_type='1')), 'Frame 4 does not carry Part 4 of an EWSS Message'),
+    (_changed(3, ubx(b'\x02\x15', warning(**ITALY)[3][6:-2])), 'Frame 4 is not an E1-B Frame'),
     (_changed(0, page('01' + '0' * 20)), 'Frame 1 does not carry Part 1 of an EWSS Message'),
     (b''.join(pages(message(camf(**ITALY), code='0001'))),
      'The Message is not EWSS: expected Message Code 0101, but got 0001'),
@@ -265,6 +314,36 @@ def test_frames_that_are_not_one_message_are_refused(sentence, error):
     with pytest.raises(azarashi.AzarashiInvalidMessageError) as excinfo:
         azarashi.decode(sentence, 'ublox')
     assert excinfo.value.message.startswith(error)
+
+
+@pytest.mark.parametrize('svid, valid', [(0, False), (1, True), (36, True), (37, False), (255, False)])
+def test_a_satellite_has_a_number_of_galileo(svid, valid):
+    assert len(_read(warning(svid=svid, **ITALY))[0]) == valid
+    if not valid:
+        with pytest.raises(azarashi.AzarashiInvalidMessageError, match='Frame 1 is not an E1-B Frame'):
+            azarashi.decode(b''.join(warning(svid=svid, **ITALY)), 'ublox')
+
+
+#: a flood in Italy whose parts, joined as 1, 4, 5, 6, 7, 8, 2, 3, read as a volcanic mud flow in the Pacific
+FLOOD = {**ITALY, 'a4': 68, 'a5': 3, 'a14': 13, 'a15': 12}
+
+
+def test_pages_in_a_wrong_order_are_refused():
+    # the LRC adds up each column of the parts, so it is right in any order of them
+    frames = warning(**FLOOD)
+    for wrong in (frames[:1] + frames[3:] + frames[1:3], [*frames[:3], frames[4], frames[3], *frames[5:]]):
+        with pytest.raises(azarashi.AzarashiInvalidMessageError, match='The Frames are not Eight Pages in a Row'):
+            azarashi.decode(b''.join(wrong), 'ublox')
+
+
+def test_no_loss_from_two_copies_puts_the_parts_in_another_order():
+    # every way eight pages can be left of two copies when the start of the second is lost, from every place in a sub-frame
+    received = [(0, *rest) for rest in itertools.combinations([*range(1, 8), *range(9, 16)], 7)]
+    for first in range(15):
+        parts = [part_of(frame) for frame in warning(copies=2, first=first, **ITALY)]
+        taken = [[i % 8 for i in pages] for pages in received if are_in_a_row([parts[i] for i in pages])]
+        # word 16 comes twice in a sub-frame, so the one 7 pages later can pass; a part is there twice then, which the LRC shows
+        assert list(range(8)) in taken and all(order == list(range(8)) or len(set(order)) < 8 for order in taken)
 
 
 # ---- reading a stream
@@ -277,6 +356,13 @@ def test_galileo_is_read_only_when_it_is_asked_for():
     default = io.BytesIO(b''.join(warning(**ITALY)))
     with pytest.raises(azarashi.AzarashiNoMoreData):
         azarashi.decode_stream(default, 'ublox')
+
+
+def test_the_transmitter_refuses_an_ewss_report():
+    # its packet is an L1S message, which decode(packet, 'net') reads
+    report = azarashi.decode(b''.join(warning(**ITALY)), 'ublox')
+    with pytest.raises(azarashi.AzarashiArgumentTypeError, match='DCR and DCX reports, but got an EWSS report'):
+        Transmitter('127.0.0.1').handler(report)
 
 
 def test_ignore_ewss_leaves_the_other_formats_alone():
@@ -304,12 +390,106 @@ def test_a_message_with_a_lost_page_is_dropped_and_the_next_is_read(lost):
     assert len(reports_) == 1 and errors == []
 
 
+def test_lost_pages_never_join_two_copies_into_another_message():
+    # with the start of the second copy lost, eight parts still follow the start of the first
+    frames = warning(copies=3, **FLOOD)
+    sent, = _read(frames[:8])[0]
+    for others in itertools.combinations([*range(1, 8), *range(9, 16)], 2):
+        lost = sorted((8, *others))
+        reports_, errors = _read([frame for i, frame in enumerate(frames) if i not in lost])
+        assert reports_ and all(report == sent for report in reports_), lost
+        assert all(error == 'The Frames are not Eight Pages in a Row' for error in errors)
+
+
+@pytest.mark.parametrize('received, changes', [
+    ((0, 1, 2, 6, 7, 11, 12, 13), {'a4': 82, 'a5': 3, 'a7': 4376, 'a11': 583, 'a15': 4, 'a16': 61}),
+    ((0, 4, 5, 9, 10, 14, 15, 19), {'a4': 41, 'a5': 2, 'a7': 2267, 'a11': 773, 'a14': 24, 'a15': 29, 'a16': 49}),
+])
+def test_losses_of_three_pages_do_not_make_another_message(received, changes):
+    # the synchronisation patterns are in order, and the parts have the message code and the LRC of a message
+    bits = message(camf(**{**ITALY, **changes}))
+    joined = ''.join(bits[i % 8 * 20:i % 8 * 20 + 20] for i in received)
+    assert joined != bits and joined[60:64] == '0101'
+    assert all(joined[column::20].count('1') % 2 == 0 for column in range(20))
+    for first in range(15):
+        frames = pages(bits, bits, bits, first=first)
+        reports_, errors = _read([frames[i] for i in received])
+        assert reports_ == [] and errors == ['The Frames are not Eight Pages in a Row']
+
+
+def test_a_message_is_read_wherever_it_starts():
+    for first in (*range(15), *range(302392, 302400)):  # each page of a sub-frame, and over the end of a week
+        assert len(_read(warning(copies=2, first=first, **ITALY))[0]) == 2
+
+
+def test_a_gap_of_whole_subframes_is_seen_by_the_time():
+    # 15 pages later every word has the same place again, so only its time tells
+    joined = b''.join(warning(first=1, **ITALY)[:4] + warning(first=1 + 15, **ITALY)[4:])
+    with pytest.raises(azarashi.AzarashiInvalidMessageError, match='The Frames are not Eight Pages in a Row'):
+        azarashi.decode(joined, 'ublox')
+
+
 def test_pages_of_two_messages_do_not_make_one():
-    # page 5 of one message and page 1 of the next are lost, so eight parts still follow the start
-    france = warning(**{**ITALY, 'a2': 74})
-    italy = warning(**ITALY)
-    reports_, errors = _read(italy[:4] + italy[5:] + france[1:])
-    assert reports_ == [] and len(errors) == 1 and errors[0].startswith('LRC Mismatch')
+    italy, france = message(camf(**ITALY)), message(camf(**{**ITALY, 'a2': 74}))
+    frames = pages(italy, france)
+    assert _read(frames[:4] + frames[5:8] + frames[9:]) == ([], ['The Frames are not Eight Pages in a Row'])
+
+
+def test_a_satellite_that_sends_no_sync_patterns_is_read_by_its_words():
+    # E11, E12 and E19 end their pages with 11111101 in public recordings, the test messages of 2025 among them
+    bits = message(camf(**ITALY))
+    fields = [('1' if i == 0 else '0') + '1' + bits[i * 20:i * 20 + 20] for i in range(8)]
+    frames = [page(field, word=word_of(i), sync='11111101') for i, field in enumerate(fields)]
+    assert len(_read(frames)[0]) == 1
+    # with neither a known word nor a pattern, nothing tells that the pages are in a row
+    dummy = f'{63:06b}'.ljust(128, '0')
+    assert _read([page(field, word=dummy, sync='11111101') for field in fields]) == (
+        [], ['The Frames are not Eight Pages in a Row'])
+
+
+def test_a_stream_may_start_or_change_what_it_reads_amid_a_message():
+    frames = warning(copies=2, **ITALY)
+    assert len(_read(frames[3:])[0]) == 1
+    stream = io.BytesIO(b''.join(frames[:3] + [FRAME] + frames[3:6] + [FRAME] + frames[6:]))
+    kinds = [azarashi.decode_stream(stream, 'ublox', ignore_ewss=ignored).message_type for ignored in (False, True, False)]
+    assert kinds == ['DCR', 'DCR', 'EWSS']
+
+
+def test_a_copy_that_is_cut_off_does_not_spoil_the_next():
+    frames = warning(copies=2, **ITALY)
+    assert len(_read(frames[:5] + frames[8:])[0]) == 1
+
+
+def test_other_signals_with_the_same_number_do_not_break_a_message():
+    # the svId 5 of E5b-I, of GPS L1 C/A and of BeiDou B1I
+    others = [page('11' + '0' * 20, sig=5), *(ubx(b'\x02\x13', bytes((gnss, 5, 0, 0, 10, 0, 2, 0)) + bytes(40)) for gnss in (0, 3))]
+    assert len(_read([frame for part in warning(svid=5, **ITALY) for frame in (part, *others)])[0]) == 1
+
+
+def test_a_device_opened_again_does_not_go_on_with_the_message():
+    class Device(io.BytesIO):
+        def read(self, size=-1):
+            data = super().read(1)
+            if not data and not self.reopened:
+                raise OSError('the device was unplugged')
+            return data
+        read1 = None
+        reopened = False
+
+    frames = warning(**ITALY)
+    device = Device(b''.join(frames[:7]))
+    with pytest.raises(azarashi.AzarashiDisconnectedError):
+        azarashi.decode_stream(device, 'ublox', ignore_ewss=False)
+    device.reopened = True
+    device.write(frames[7])
+    device.seek(-len(frames[7]), io.SEEK_END)
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(device, 'ublox', ignore_ewss=False)
+
+
+def test_a_short_part_breaks_the_message():
+    frames = warning(**ITALY)
+    assert _read(frames[:4] + [page('00' + '0' * 20)] + frames[5:]) == ([], [])
 
 
 def test_a_damaged_page_breaks_the_message():

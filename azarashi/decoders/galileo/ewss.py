@@ -8,7 +8,7 @@ from ...exceptions import AzarashiInvalidMessageError
 from ...reports.camf import CAMF
 from ...reports.ewss import EmergencyWarning
 from ..camf.alert import AlertDecoder
-from .inav import Part, is_e1b, part_of
+from .inav import Part, are_in_a_row, is_e1b, part_of
 
 _ENVELOPE = len(RXM_SFRBX_HEADER) + 2 + 2  # the header, the length and the checksum around a payload
 
@@ -55,11 +55,12 @@ class Decoder(AlertDecoder):
 
     def _frames(self) -> list[bytes]:
         frames: list[bytes] = []
-        rest = self.sentence
-        while rest:
-            size = _ENVELOPE + int.from_bytes(rest[4:6], 'little')  # of an empty payload when it is cut short
-            frames.append(rest[:size])
-            rest = rest[size:]
+        start = 0
+        while start < len(self.sentence):
+            # the length is that of an empty payload when it is cut short
+            end = start + _ENVELOPE + int.from_bytes(self.sentence[start + 4:start + 6], 'little')
+            frames.append(self.sentence[start:end])
+            start = end
         if len(frames) != layout.PARTS:
             raise AzarashiInvalidMessageError(
                 f'An EWSS Message is {layout.PARTS} Galileo frames joined, but got {len(frames)}', self)
@@ -77,4 +78,6 @@ class Decoder(AlertDecoder):
             if part is None or not part.is_long or part.starts is not (number == 1):
                 raise AzarashiInvalidMessageError(f'Frame {number} does not carry Part {number} of an EWSS Message', self)
             parts.append(part)
+        if not are_in_a_row(parts):  # the LRC does not show it, as it is the same in any order of the parts
+            raise AzarashiInvalidMessageError('The Frames are not Eight Pages in a Row', self)
         return parts

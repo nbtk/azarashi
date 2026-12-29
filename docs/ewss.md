@@ -1,19 +1,20 @@
 [azarashi](../README.md) / [Reports](reports.md) / EWSS
 
 # Galileo EWSS
-この文書は、Galileo EWSS のレポートを説明します。EWSS（Emergency Warning Satellite Service）は、欧州の測位衛星 Galileo が警報を送信するサービスです。EWSS のメッセージは、DCX と同じ CAMF という共通の形式で書かれています。
+この文書は、Galileo EWSS のレポートを説明します。EWSS（Emergency Warning Satellite Service）は、欧州の測位衛星 Galileo が警報を送信するサービスです。2026年12月の時点で、正式なサービスはまだ始まっていません。EWSS のメッセージは、DCX と同じ CAMF という共通の形式で書かれています。
 
-**EWSS への対応は実験的なものです。** 次の3点に注意してください。
+**EWSS への対応は実験的なものです。** フィールドの名前や値、JSON の形式を、あとの版で変えることがあります。次の4点に注意してください。
 
-- **実際の放送では確かめていません。** azarashi は、2026年12月に公開された Galileo OS SIS ICD Issue 2.3 のとおりにメッセージを読みます。この仕様どおりのメッセージは、まだ受信例がありません。
-- **2026年12月1日までの試験放送は読めません。** 試験放送のメッセージは、仕様と違う配置で送信されていました。azarashi は、試験放送のメッセージに `LRC Mismatch` のエラーを出します。
-- **メッセージが本物かどうかは確かめません。** EWSS のメッセージは、OSNMA という仕組みで認証できます。azarashi は、この認証を検証しません。
+- **実際の放送では確かめていません。** azarashi は、2026年12月に公開された Galileo OS SIS ICD Issue 2.3 のとおりにメッセージを読みます。この仕様どおりのメッセージの受信例は、まだ見つかっていません。
+- **2026年12月1日までの試験放送は読めません。** 公開されている受信記録を調べたところ、試験放送のメッセージは、どれも仕様と違う配置で送信されていました。azarashi は、そのメッセージに `LRC Mismatch` のエラーを出します。
+- **メッセージが本物かどうかは確かめません。** azarashi は、Galileo の認証の仕組み（OSNMA）による検証をしません。偽の電波で送信された警報も、本物と同じように表示します。
+- **警報を見落とすことがあります。** 受信が途切れると、その間の警報は届きません。ふつうはエラーも出ません。安全に関わる判断を、azarashi の表示だけに頼らないでください。
 
 ## Receiving
-EWSS のメッセージは、Galileo の E1-B 信号で届きます。azarashi が EWSS を読めるのは、u-blox の受信機の UBX-RXM-SFRBX フレームからだけです。受信機で、Galileo の受信と UBX-RXM-SFRBX の出力を有効にしてください。
-Galileo の衛星は、日本からも受信できます。ただし、欧州向けの警報が、日本から見える衛星からも送信されるかどうかは、確認できていません。
+EWSS のメッセージは、Galileo の E1-B 信号で届きます。azarashi が EWSS を読めるのは、u-blox の受信機の UBX-RXM-SFRBX フレームからだけです。受信機で、Galileo の受信と UBX-RXM-SFRBX の出力を有効にしてください。UBX-RXM-SFRBX を出力させる設定の例は、[Preparation](preparation.md) にあります。
+Galileo の信号は、日本でも受信できます。ただし、欧州向けの警報が、日本から見える衛星からも送信されるかどうかは、確認できていません。
 
-`decode_stream()` は、`ignore_ewss=False` を指定したときに EWSS を読みます。
+`decode_stream()` は、`ignore_ewss=False` を指定したときに EWSS を読みます。QZSS の DCR も、同じように読みます。EWSS だけを受け取るときは、`ignore_dcr=True` も指定してください。
 ```python
 azarashi.decode_stream(stream, 'ublox', callback=print, ignore_ewss=False)
 ```
@@ -21,10 +22,13 @@ azarashi コマンドでは、`--ewss` を指定します。
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600 --ewss
 ```
+受信機が出力するデータの量がボーレートに対して多すぎると、ページが欠けます。EWSS は8つのページが続けて届かないと読めないので、そのときはボーレートを上げてください。
 
-1つのメッセージは、同じ衛星が2秒ごとに送る8つのページに分かれて届きます。受信には16秒かかります。`decode_stream()` は、衛星ごとにページを集め、8つ揃ったときにレポートを返します。途中のページを受信できなかったメッセージは、エラーを出さずに捨てます。
+1つのメッセージは、同じ衛星が2秒ごとに送る8つのページに分かれて届きます。受信には16秒かかります。`decode_stream()` は、衛星ごとにページを集め、8つ揃ったときにレポートを返します。途中のページを受信できなかったメッセージは捨てます。次のメッセージの先頭のページも受信できなかったときは、`The Frames are not Eight Pages in a Row` のエラーを出すことがあります。
 
-`decode()` には、8つのページのフレームを、届いた順につないで渡します。レポートの `sentence` は、この形のバイト列です。
+ページには番号がないので、azarashi は、同じページが運ぶ航法データの種類と時刻で、8つのページが続いていることを確かめます。航法データの順番は、Galileo OS SIS ICD の Table 40 のとおりとみなします。衛星がこれと違う順番で送信すると、azarashi は、その衛星の EWSS を読めず、同じエラーを出します。
+
+1つのメッセージだけをデコードするときは、同じ衛星から続けて届いた8つのページのフレームを、届いた順につないで、`azarashi.decode(data, 'ublox')` に渡します。レポートの `sentence` は、この形のバイト列です。
 
 ## Fields
 EWSS のレポートのクラスは `ewss.EmergencyWarning` です。[どのレポートにもあるフィールド](reports.md#common-fields)の値は、次のとおりです。
@@ -39,6 +43,10 @@ EWSS のレポートのクラスは `ewss.EmergencyWarning` です。[どのレ�
 | `nmea`, `preamble` | 空の文字列 |
 | `message_type` | `'EWSS'` |
 
-警報のフィールドは、DCX のレポートの [A Fields](dcx.md#a-fields)、[C Fields](dcx.md#c-fields)、[D Fields](dcx.md#d-fields) と同じです。A12 から A17 までのフィールドは、いつも値を持ちます。`camf` は、受信した A1 から A18 までの値と、C と D の値を持ちます。DCX が CAMF に足した EX のフィールドは、EWSS にはありません。
+`message_header` と `timestamp` は、DCX のレポートと同じです。
+
+警報のフィールドは、DCX のレポートの [A Fields](dcx.md#a-fields)、[C Fields](dcx.md#c-fields)、[D Fields](dcx.md#d-fields) と同じです。A12 から A17 までのフィールドは、いつも値を持ちます。`camf` は、受信した A1 から A18 までの値と、A17 が選ぶ C か D の値を持ちます。DCX が CAMF に足した EX のフィールドは、EWSS にはありません。
+
+`a6a7_hazard_onset_datetime` は、実際より1週間以上遅い日時になることがあります。A6 は、災害の始まる週が「その週」か「次の週」かだけを表し、azarashi は受信した週から数えます。一方、CAMF は、更新や解除のときに A6 と A7 を変えないように定めています。そのため、最初の警報の週が終わったあとに届いた更新や解除では、日時がその分だけ遅くなります。始まる日時は、最初に届いた警報の値を使ってください。
 
 JSON の `type` は `galileo.ewss.emergency_warning` です。形式は [JSON](json.md) にあります。

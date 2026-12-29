@@ -76,7 +76,7 @@ $ azarashi l1s -f Q002_20260917.l1s
 ```shell
 $ azarashi nmea -f messages.log --english
 ```
-azarashi コマンドは、DCX と北西太平洋津波情報を、`--english` を指定しなくても英語で表示します。`--english` を指定すると、azarashi コマンドは、DCX のレポートから「(ja)」の付いた日本語の行を除いて表示します。南海トラフ地震に関連する情報には英語の文章がないので、azarashi コマンドは、`--english` を指定しても日本語で表示します。
+azarashi コマンドは、DCX と EWSS と北西太平洋津波情報を、`--english` を指定しなくても英語で表示します。`--english` を指定すると、azarashi コマンドは、DCX と EWSS のレポートから「(ja)」の付いた日本語の行を除いて表示します。南海トラフ地震に関連する情報には英語の文章がないので、azarashi コマンドは、`--english` を指定しても日本語で表示します。
 `--english` は、`--json` とも `--verbose` とも併用できません。JSON では、そのレポートが持つすべての言語の文章が `texts` に入ります。
 
 ## Record and Replay
@@ -85,7 +85,7 @@ azarashi コマンドは、DCX と北西太平洋津波情報を、`--english` �
 $ azarashi ublox -f /dev/ttyS0 --record qzss.ubx
 $ azarashi ublox -f qzss.ubx
 ```
-メッセージの日時には、欠けている部分があります。DCR の日時には年がなく、DCX の日時には曜日と時刻しかありません。azarashi コマンドは、足りない部分を受信時刻から補います。記録してすぐに再生するなら、`--time` を指定しなくても日付は正しくなります。前の週や前の年に記録したファイルを再生するときは、記録した時刻を `--time` で指定してください。出力に表示する受信時刻も、指定した時刻になります。
+メッセージの日時には、欠けている部分があります。DCR の日時には年がなく、DCX と EWSS の日時には曜日と時刻しかありません。azarashi コマンドは、足りない部分を受信時刻から補います。記録してすぐに再生するなら、`--time` を指定しなくても日付は正しくなります。前の週や前の年に記録したファイルを再生するときは、記録した時刻を `--time` で指定してください。出力に表示する受信時刻も、指定した時刻になります。
 ```shell
 $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 ```

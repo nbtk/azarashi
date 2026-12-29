@@ -77,7 +77,7 @@ defs['envelope'] = obj({
                                   'satellite or transmission to another, in lower-case hex. Two records with the same '
                                   'message_id carry the same message.'},
     'series': obj({
-        'lifecycle': {'enum': ['issue', 'correction', 'cancellation', 'update', 'all_clear', None]},
+        'lifecycle': {'type': ['string', 'null'], 'description': 'The words a report type uses are given with the type.'},
         'key': {'type': 'string', 'minLength': 1},
     }, required=[], description='How the message stands among others: what it does to its series, and the key that '
                                 'names the series. A key applies only to the report types whose specification says '
@@ -85,7 +85,8 @@ defs['envelope'] = obj({
     'reception': obj({
         'at': {'type': 'string', 'format': 'date-time', 'pattern': AT},
         'satellite': nullable(obj({
-            'system': {'enum': ['qzss', 'galileo']},
+            'system': {'type': 'string', 'pattern': '^[a-z0-9_]+' + END,
+                       'description': 'The first part of type.'},
             'prn': {'type': 'integer', 'minimum': 1, 'maximum': 255,
                     '$comment': 'the PRN number as transmitted, whose width leaves room for numbers QZSS has not assigned; '
                                 'the SVID of a Galileo satellite is the number of its primary code'},
@@ -395,10 +396,8 @@ KEYED = {
     'LAlert': '^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){3}' + END,
     'MTInfo': '^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){3}' + END,
     'JAlert': '^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){2}' + END,
-    'EmergencyWarning': '^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){2}\\.\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\dZ' + END,
+    'EmergencyWarning': '^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){2}\\.[01]\\.(0|[1-9][0-9]*)' + END,
 }
-#: the types whose key is left out when the message lacks a part of it: an EWSS alert without an onset
-KEY_MAY_BE_MISSING = {'EmergencyWarning'}
 
 branches = []
 for name, type_name in TYPE_NAMES.items():
@@ -416,7 +415,7 @@ for name, type_name in TYPE_NAMES.items():
         then['required'] = ['series']
     else:
         key = {'properties': {'key': {'pattern': KEYED[name]} if name in KEYED else False}}
-        if name in KEYED and name not in KEY_MAY_BE_MISSING:
+        if name in KEYED:
             key['required'] = ['key']
         lifecycle = {'properties': {'lifecycle': {'enum': ['issue', 'update', 'all_clear']}}}
         then['properties']['series'] = {'allOf': [key, lifecycle]}
@@ -429,7 +428,7 @@ for name, type_name in TYPE_NAMES.items():
     then['properties']['texts'] = {'required': texts_required}
     if type_name.startswith('galileo.'):
         then['properties']['reception'] = {'properties': {'satellite': {'type': 'object', 'properties': {
-            'system': {'const': 'galileo'}, 'prn': {'maximum': 63}}}, 'nmea': False}}
+            'system': {'const': 'galileo'}, 'prn': {'maximum': 36}}}, 'nmea': False}}
     branches.append({'if': {'properties': {'type': {'const': type_name}}, 'required': ['type']}, 'then': then})
 
 schema = {

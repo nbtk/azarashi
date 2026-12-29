@@ -1106,9 +1106,12 @@
               {
                 "properties": {
                   "key": {
-                    "pattern": "^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){2}\\.\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\dZ$(?![\\s\\S])"
+                    "pattern": "^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){2}\\.[01]\\.(0|[1-9][0-9]*)$(?![\\s\\S])"
                   }
-                }
+                },
+                "required": [
+                  "key"
+                ]
               },
               {
                 "properties": {
@@ -1137,7 +1140,7 @@
                     "const": "galileo"
                   },
                   "prn": {
-                    "maximum": 63
+                    "maximum": 36
                   }
                 }
               },
@@ -1176,6 +1179,9 @@
               }
             }
           }
+        ],
+        "required": [
+          "series"
         ]
       }
     }
@@ -1204,14 +1210,11 @@
           "type": "object",
           "properties": {
             "lifecycle": {
-              "enum": [
-                "issue",
-                "correction",
-                "cancellation",
-                "update",
-                "all_clear",
-                null
-              ]
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The words a report type uses are given with the type."
             },
             "key": {
               "type": "string",
@@ -1235,10 +1238,9 @@
                   "type": "object",
                   "properties": {
                     "system": {
-                      "enum": [
-                        "qzss",
-                        "galileo"
-                      ]
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]+$(?![\\s\\S])",
+                      "description": "The first part of type."
                     },
                     "prn": {
                       "type": "integer",

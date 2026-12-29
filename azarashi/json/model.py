@@ -639,9 +639,8 @@ def series(name: str, report: Any) -> dict[str, Any]:
         result["key"] = f"{c.a2}.{c.a3}.{c.a4}.{c.ex1}"
     elif name == "JAlert":
         result["key"] = f"{c.a2}.{c.a3}.{c.a4}"
-    elif name == "EmergencyWarning" and (onset := report.a6a7_hazard_onset_datetime) is not None:
-        # CAMF Issue 1.2, 3.4. A6 counts from the week of reception, so the onset is given as a date
-        result["key"] = f"{c.a2}.{c.a3}.{c.a4}.{onset:%Y-%m-%dT%H:%MZ}"
+    elif name == "EmergencyWarning":  # CAMF Issue 1.2, 3.4: an update has the A6 and A7 of the alert, whenever it is sent
+        result["key"] = f"{c.a2}.{c.a3}.{c.a4}.{c.a6}.{c.a7}"
     return result
 
 

@@ -3236,7 +3236,7 @@
     "message_id": "galileo.ewss:4d848e8835808cbf27865c1ccf026000",
     "series": {
       "lifecycle": "issue",
-      "key": "108.4.71.2026-03-03T11:00Z"
+      "key": "108.4.71.0.2101"
     },
     "reception": {
       "at": "2026-03-07T06:00:00.000Z",
