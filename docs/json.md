@@ -1,4 +1,4 @@
-[azarashi](../README.md) / JSON
+[azarashi](../README.ja.md) / JSON
 
 # JSON Output v2
 

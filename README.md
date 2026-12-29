@@ -2,61 +2,71 @@
 
 <img src="https://raw.githubusercontent.com/nbtk/azarashi/refs/heads/main/logo.png" width="256">
 
+English | [日本語](https://github.com/nbtk/azarashi/blob/main/README.ja.md)
+
 # Azarashi
 A QZSS DCR Decoder.
 ## Description
-azarashi は、準天頂衛星みちびきが送信する災危通報メッセージのデコーダーです。u-blox の UBX フレーム、Sony Spresense の NMEA センテンス、16進数の文字列、L1S アーカイブを読めます。災危通報は「災害・危機管理通報サービス」の略です。このサービスでは、防災機関が発表した地震や津波などの情報を、みちびきが送信します。
+azarashi decodes the disaster and crisis alerts that Japan's QZSS (Michibiki) satellites broadcast. The alerts come straight from the satellites, so receiving them takes no internet connection. azarashi reads UBX frames from u-blox receivers, NMEA sentences from Sony Spresense, hexadecimal strings, and L1S archives. It gives each message as readable text, as a Python object, and as JSON.
 
-azarashi は、IS-QZSS-DCR-017 と IS-QZSS-DCX-004 に対応しています。DCR は、気象庁が発表する防災気象情報のメッセージです。DCX は災危通報の拡張メッセージで、L-Alert や J-Alert などを伝えます。
+QZSS calls the service the Satellite Report for Disaster and Crisis Management, or DC Report for short. It has two kinds of message, and azarashi supports both.
+
+- **DCR** (IS-QZSS-DCR-017): weather and disaster information from the Japan Meteorological Agency (JMA), such as Earthquake Early Warnings, tsunami warnings and volcanic warnings.
+- **DCX** (IS-QZSS-DCX-004): the extended messages. In Japan they carry J-Alert, such as missile warnings, and L-Alert, such as evacuation instructions. The format also has room for organizations outside Japan. DCX is built on the Common Alert Message Format (CAMF).
 ## Installation
 ```shell
 $ pip install azarashi
 ```
-シリアルデバイスからの読み込みに使う [pySerial](https://pyserial.readthedocs.io/en/latest/) も一緒にインストールされます。
+This also installs [pySerial](https://pyserial.readthedocs.io/en/latest/), which azarashi uses to read serial devices.
 
-azarashi は Python 3.11 以降で動きます。
+azarashi runs on Python 3.11 and later.
 ## Usage
-azarashi コマンドは、渡されたメッセージを、読みやすい文章にして表示します。
+The azarashi command turns a message into readable text. DCR messages are shown in Japanese unless you give `--english`.
 ```shell
-$ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05' | azarashi nmea
+$ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05' | azarashi nmea --english
 ```
 ```
 2026-09-17T14:22:41.075694Z --------------------------------
-防災気象情報(緊急地震速報)(発表)(訓練/試験)
-*** これは訓練です ***
-緊急地震速報
-強い揺れに警戒してください。
+JMA-DC Report (Earthquake Early Warning) (Issue) (Training/Test)
+*** TRAINING/TEST ***
+Earthquake Early Warning (EEW)
+Watch out for strong tremors.
 
-発表時刻: 3月10日10時0分
+Report time: 10:00 JST, 10 Mar.
 
-震央地名: 日向灘
-地震発生時刻: 10日10時0分
-深さ: 10km
-マグニチュード: 7.2
-震度(下限): 震度6弱
-震度(上限): 〜程度以上
-島根、岡山、広島、山口、香川、愛媛、高知、福岡、佐賀、長崎、熊本、大分、宮崎、鹿児島、中国、四国、九州
+Place name of epicenter: Hyuganada Sea
+Occurrence time of earthquake: 10:00 JST, 10 Mar.
+Depth: 10 km
+Magnitude: 7.2
+Seismic intensity lower limit: Seismic intensity of 6-lower
+Seismic intensity upper limit: or greater
+Shimane, Okayama, Hiroshima, Yamaguchi, Kagawa, Ehime, Kochi, Fukuoka, Saga, Nagasaki, Kumamoto, Oita, Miyazaki, Kagoshima, Chugoku, Shikoku, Kyushu
 ```
-受信機から直接読むときは、デバイスのパスとボーレートを指定します。
+To read from a receiver, give the path of the device and its baud rate.
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 9600
+$ azarashi ublox -f /dev/ttyS0 -b 9600 --english
 ```
-プログラムから使うときは `decode()` にメッセージを渡します。`decode()` はレポートを返します。レポートを `print()` に渡すと、さきほどのコマンドと同じ文章が表示されます。災害の種類ごとのフィールドは、属性として読むか、`get_params()` で取り出せます。
+In a program, pass a message to `decode()`, which returns a report. `get_text('en')` gives the English text above. The fields differ by the kind of disaster; read them as attributes, or get them all with `get_params()`.
 ```python
 >>> import azarashi
 >>> report = azarashi.decode('$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05')
->>> report.disaster_category, report.magnitude, report.seismic_epicenter
-('緊急地震速報', '7.2', '日向灘')
+>>> report.disaster_category_en, report.magnitude, report.depth_of_hypocenter
+('Earthquake Early Warning', '7.2', '10km')
+>>> print(report.get_text('en').splitlines()[3])
+Watch out for strong tremors.
 ```
-ストリームから読み続けるときは `decode_stream()` を使います。シリアルデバイスは pySerial で開いて渡してください。レポートができるたびに `callback` が呼ばれます。
+To keep reading from a stream, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. `decode_stream()` skips DCX messages unless you pass `ignore_dcx=False`.
 ```python
 import azarashi
 import serial
 
+def show(report):
+    print(report.get_text('en', 'ja'))  # in Japanese when the report has no English
+
 with serial.Serial('/dev/ttyS0', 9600) as ser:
     while True:
         try:
-            azarashi.decode_stream(ser, msg_format='ublox', callback=print)
+            azarashi.decode_stream(ser, msg_format='ublox', callback=show, ignore_dcx=False)
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}')
         except azarashi.AzarashiReopenStream as e:
@@ -65,33 +75,40 @@ with serial.Serial('/dev/ttyS0', 9600) as ser:
         except azarashi.AzarashiStopReading:
             break
 ```
-この例が捕捉している3つの例外クラスは、次に何をすべきかを表します。
+The three exception classes in this example say what to do next.
 
-- `AzarashiReadOn`: レポートが得られなかったときに送出されます。たとえば、メッセージが壊れていたときや、azarashi がデコードしない種類のメッセージだったときです。ストリームは無事なので、`decode_stream()` をもう一度呼べば次のメッセージに進みます。
-- `AzarashiReopenStream`: ストリームの読み取りそのものが失敗したときに送出されます。たとえば USB のデバイスが抜けたときです。そのストリームは二度と読めないので、閉じて開き直してください。
-- `AzarashiStopReading`: 読むものがなくなったときに送出されます。たとえば記録したファイルを最後まで読んだときです。続きは届きません。
+- `AzarashiReadOn`: no report came of this read. The message was damaged, for example, or is of a kind azarashi does not decode. The stream is fine, so call `decode_stream()` again to go on to the next message.
+- `AzarashiReopenStream`: reading the stream itself failed, for example because a USB device was unplugged. That stream cannot be read any more, so close it and open it again.
+- `AzarashiStopReading`: there is nothing left to read, for example at the end of a recorded file. No more data will come.
 
-この3つのクラスは互いに継承関係がないので、どの順番に書いても同じように動きます。実際に送出されるのは、この3つのいずれかを継承した、より細かいクラスです。何が起きたかを名前が表すので、ログには `AzarashiDisconnectedError` のような具体的な名前が出ます。
+None of the three inherits from another, so you can catch them in any order. What is raised is a more specific class under one of them. Its name says what happened, so a log shows a name such as `AzarashiDisconnectedError`.
 
-呼び出し方を間違えたときは、この3つのどれでもない、`AzarashiFixTheCall` を継承した例外が送出されます。たとえば対応していない形式を指定したときです。この例外は上のループでは捕捉されず、理由を示してプログラムを止めます。コードを直してください。
+A mistake in the call, such as a format azarashi does not support, raises an exception under a fourth class, `AzarashiFixTheCall`. The loop above does not catch it, so the program stops and shows the reason. Fix the code.
 
-azarashi は、仕様にないコード値を受け取っただけでは例外を送出しません。そのコード値を `火山(コード番号：999)` のような名前にして、レポートに入れます。例外の一覧は [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md) を見てください。
+A code value that is not in the specification does not raise an exception by itself. azarashi puts it in the report under a name that gives its number, such as `Undefined Volcano (Code: 999)`. The [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md) document lists every exception.
+### English Text
+DCR messages are written in Japanese. azarashi gives them in English with JMA's own wording wherever JMA publishes one, and translates the rest itself. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) lists every translation that is azarashi's. If the two languages differ, the Japanese is the meaning.
+
+- The Nankai Trough earthquake information has no English. `get_text('en')` returns `None` for it, and `--english` shows it in Japanese.
+- Attributes without `_en` in their names are mostly in Japanese in a DCR report. For English names of places and codes, use `labels.en` in the [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md).
+- DCX messages and the Northwest Pacific Tsunami information are in English from the start.
 ## Documentation
-- [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md): u-blox や Sony Spresense に災危通報を出力させる設定
-- [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.md): azarashi コマンドのオプション、受信データの記録と再生
-- [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md): `decode()`、`decode_stream()`、例外、型ヒント、プログラムの例
-- [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md): JSON API、NDJSON 出力、JSON Schema、コード表
-- [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md): DCR の英語の方針と出典、azarashi が訳した英語の一覧
-- [Reports](https://github.com/nbtk/azarashi/blob/main/docs/reports.md): レポートの共通フィールドと、メッセージの種類ごとの一覧
-  - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.md): MT43 のクラスとフィールド、デコード例
-  - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.md): MT44 のクラスとフィールド、デコード例
-- [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.md): 受信したデータを UDP で別の装置に送る
-- [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.md): 何も表示されないとき、Encountered EOF、衛星指定マスクの監視
-- [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): テストと静的解析の実行方法、リリースの手順
-- [Releases](https://github.com/nbtk/azarashi/releases): 版ごとの変更
+The documents are in Japanese, except for the English Translation Policy. Their code examples and field names can be read without Japanese.
+
+- [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md): how to make u-blox receivers and Sony Spresense output the messages
+- [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.md): the options of the azarashi command, and how to record and replay received data
+- [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md): `decode()`, `decode_stream()`, exceptions, type hints and example programs
+- [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md): the JSON API, NDJSON output, the JSON Schema and the code tables
+- [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md): where the English of DCR comes from, and what azarashi translated
+- [Reports](https://github.com/nbtk/azarashi/blob/main/docs/reports.md): the fields every report has, and the kinds of report
+  - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.md): the classes and fields of MT43, with examples
+  - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.md): the classes and fields of MT44, with examples
+- [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.md): sending received data to another machine over UDP
+- [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.md): when nothing is printed, Encountered EOF, and watching the satellite designation mask
+- [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): running the tests and static checks, and making a release
+- [Releases](https://github.com/nbtk/azarashi/releases): what changed in each version
 ## Feedback
-イシュー報告、プルリクエスト、コメント等、なんでもよいのでフィードバックお待ちしています。星をもらうと開発が活発になります。
-Questions, suggestions, and comments are welcome! Please feel free to write in English.
+Issues, pull requests, questions and comments are all welcome, in English or Japanese. Stars keep the development going.
 
 ## Credits
 This project was originally developed during my time at BitMeister Inc., with support and resources generously provided by the company. I am really thankful for the people and the environment that helped make it happen. It is now maintained independently.

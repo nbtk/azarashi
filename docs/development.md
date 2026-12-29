@@ -1,4 +1,4 @@
-[azarashi](../README.md) / Development
+[azarashi](../README.ja.md) / Development
 
 # Development
 リポジトリを取得して開発用のツールをインストールすると、テストと静的解析を実行できます。GitHub Actions も、push と pull request のたびに同じチェックを実行します。
@@ -45,6 +45,11 @@ from qzqsm import jma, sfrbx
 sentence = jma(11, [(53, 4, 2), (57, 40, 830303020300)])  # 洪水: 鬼怒川の氾濫警戒情報
 frame = sfrbx(sentence)  # 同じメッセージの UBX-RXM-SFRBX
 ```
+
+## README
+README は、英語の `README.md` と日本語の `README.ja.md` の2つがあります。GitHub と PyPI が最初に表示するのは `README.md` です。
+どちらかの内容を変えたら、もう一方も同じように変えてください。
+英語の文章についての説明（English Text）と、英語で表示するための指定は、`README.md` にだけあります。
 
 ## Source Layout
 

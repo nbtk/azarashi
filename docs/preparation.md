@@ -1,4 +1,4 @@
-[azarashi](../README.md) / Preparation
+[azarashi](../README.ja.md) / Preparation
 
 # Preparation
 この文書は、受信機に災危通報のメッセージを出力させる設定の例を示します。

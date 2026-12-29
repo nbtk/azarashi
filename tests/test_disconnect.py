@@ -19,7 +19,7 @@ from samples import FRAME
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 #: the documents whose examples open a serial device
-DOCUMENTS = ['README.md', 'docs/api.md']
+DOCUMENTS = ['README.md', 'README.ja.md', 'docs/api.md']
 
 
 @pytest.fixture
@@ -329,8 +329,8 @@ def _run_example(where, body, monkeypatch, device=_Pulled):
 
 
 def test_the_documented_examples_that_open_a_device_are_all_found():
-    # the README loop, and the Minimal Loop, pySerial, Reconnect, Timeout and Field Receiver examples
-    assert len(DEVICE_EXAMPLES) == 6, list(DEVICE_EXAMPLES)
+    # the loop of each README, and the Minimal Loop, pySerial, Reconnect, Timeout and Field Receiver examples
+    assert len(DEVICE_EXAMPLES) == 7, list(DEVICE_EXAMPLES)
 
 
 @pytest.mark.parametrize('where', list(DEVICE_EXAMPLES))

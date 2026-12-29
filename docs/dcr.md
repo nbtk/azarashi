@@ -1,4 +1,4 @@
-[azarashi](../README.md) / [Reports](reports.md) / DCR
+[azarashi](../README.ja.md) / [Reports](reports.md) / DCR
 
 # DCR (MT43)
 この文書は、DCR のレポートを説明します。DCR は、気象庁が発表する防災気象情報のメッセージで、L1S の Message Type 43 です。DCR の仕様は IS-QZSS-DCR です。DCR のレポートは `dcr.Base` を継承します。

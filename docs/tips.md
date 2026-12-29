@@ -1,4 +1,4 @@
-[azarashi](../README.md) / Tips
+[azarashi](../README.ja.md) / Tips
 
 # Tips
 この文書は、よくつまずくところと、その見分け方をまとめます。
