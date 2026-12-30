@@ -1,17 +1,20 @@
 """decode_stream(unique=...) deduplication behaviour.
 
-unique=True  -> suppress duplicates indefinitely (released default behaviour)
+unique=True  -> the same as a day
 unique=False -> no deduplication
 unique=<sec> -> re-report a duplicate last seen more than <sec> seconds ago
 """
 import datetime
+import functools
 import io
+import operator
 
 import pytest
 
 import azarashi
 from azarashi import api as DI
 
+J_ALERT = '$QZQSM,57,C6B0840DE3E21171208800000000000000000FE00000000000000000B8C7F50*72'
 MSG = '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05\n'
 
 
@@ -43,8 +46,31 @@ def test_unique_true_suppresses_duplicates():
     assert _run(io.StringIO(MSG + MSG), True) == 1
 
 
-def test_unique_true_never_expires():
-    assert _run(_seeded_stale(100000), True) == 0  # still suppressed regardless of age
+def test_unique_true_is_a_day_since_the_last_copy():
+    assert _run(_seeded_stale(24 * 3600 - 60), True) == 0
+    assert _run(_seeded_stale(24 * 3600 + 60), True) == 1
+
+
+def _at(*times):
+    """A J-Alert, which has a day of the week and no date, received at these times."""
+    def rmc(time):
+        body = f'GNRMC,{time:%H%M%S}.00,A,3539.0,N,13945.0,E,0.0,,{time:%d%m%y},,,A'
+        return f'${body}*{functools.reduce(operator.xor, body.encode()):02X}'
+
+    return io.StringIO(''.join(f'{rmc(time)}\r\n{J_ALERT}\r\n' for time in times))
+
+
+def test_the_same_warning_a_week_later_is_news():
+    first = datetime.datetime(2026, 9, 14, 2, 24)
+    ten_minutes = datetime.timedelta(minutes=10)
+    on_the_air = [first + ten_minutes * i for i in range(6 * 24 * 5)]  # for five days
+    assert _run(_at(*on_the_air), True) == 1
+    assert _run(_at(*on_the_air[:100], *on_the_air[160:]), True) == 1  # ten hours were missed
+    onsets = []
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(_at(first, first + datetime.timedelta(days=7)), unique=True,
+                               callback=lambda report: onsets.append(report.a6a7_hazard_onset_datetime.day))
+    assert onsets == [17, 24]
 
 
 def test_unique_seconds_expiry():
