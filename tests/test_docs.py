@@ -189,7 +189,7 @@ RUN = [('docs/api.md', 'def handler(report: azarashi.Report)'),
        ('docs/reports.md', 'report.get_texts()'),
        ('docs/json.md', 'report.to_json_dict()'),
        ('docs/dcr.md', 'for forecast in report.forecasts:'),
-       ('docs/ewss.md', 'ignore_ewss=False)'),
+       ('docs/ewss.md', "messages='EWSS')"),
        ('docs/network.md', 'Receiver().start('),
        ('docs/development.md', 'from qzqsm import jma, sfrbx'),
        ('docs/development.md', 'from ewss import ITALY, warning')]
@@ -292,7 +292,7 @@ def test_the_ewss_example_prints_a_warning(capsys):
     from ewss import ITALY, timed, warning
     stream = io.BytesIO(timed(warning(**ITALY)))
     with pytest.raises(azarashi.AzarashiNoMoreData):
-        _run('docs/ewss.md', 'ignore_ewss=False)', {'azarashi': azarashi, 'stream': stream})
+        _run('docs/ewss.md', "messages='EWSS')", {'azarashi': azarashi, 'stream': stream})
     assert capsys.readouterr().out.startswith('### EWSS Message ###\n')
 
 

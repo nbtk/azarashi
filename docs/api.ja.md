@@ -38,17 +38,16 @@ DCR、DCX、EWSS 以外のメッセージを渡すと、[AzarashiInvalidMessageE
 ## decode_stream()
 
 ```python
-azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=False, ignore_dcx=True, timestamp=None, ignore_ewss=True)
+azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, messages=None)
 ```
 - `stream`: 入力ストリームです。シリアルポートは pySerial で、ファイルは `open(path, 'rb')` で開いて渡してください。
 - `msg_format`: ストリームのフォーマットです。以下の表の値を指定できます。デフォルトは `nmea` です。
 - `callback`: コールバック関数です。指定した場合、メッセージをデコードするたびに `callback(report, *callback_args, **callback_kwargs)` を呼び出し、例外が発生するまで処理を続けます。指定しない場合は、最初にデコードしたレポートを返します。
 - `callback_args`、`callback_kwargs`: コールバック関数に渡す引数とキーワード引数です。
 - `unique`: [重複したメッセージ](#duplicates)を無視したいときは `True` または秒数を指定してください。デフォルトは `False` です。
-- `ignore_dcr`: DCR を無視したいときは `True` を指定してください。デフォルトは `False` です。
-- `ignore_dcx`: DCX を受信したいときは `False` を指定してください。デフォルトは `True` です。
+- `messages`: 受信するメッセージの種類です。`'DCR'`、`'DCX'`、`'EWSS'` のいずれか、または `('DCR', 'DCX')` のようなタプルやリストを指定してください。デフォルトでは DCR のみを受信します。[EWSS](ewss.ja.md) に対応しているフォーマットは `ublox` と `nmea` です。
 - `timestamp`: [受信時刻](#reception-time)です。デフォルトでは、受信機が出力する日付と時刻を使用します。
-- `ignore_ewss`: [EWSS](ewss.ja.md) を受信したいときは `False` を指定してください。デフォルトは `True` です。EWSS に対応しているフォーマットは `ublox` と `nmea` です。
+- `ignore_dcr`、`ignore_dcx`: 非推奨です。v2.0.0 で削除される予定です。代わりに `messages` を使用してください。
 
 | `msg_format` | ストリームの内容 | スキップされるデータ |
 |---|---|---|
@@ -238,7 +237,7 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 
 ### AzarashiUnsupportedFormatError
 
-`msg_format` に対応していないフォーマットを指定したときに送出されます。`l1s` で `timestamp` を指定したときにも送出されます。`ValueError` も継承しています。
+`msg_format` に対応していないフォーマットを指定したときに送出されます。`messages` に未対応の種類や空のリストを指定したとき、EWSS に対応していないフォーマットで EWSS を指定したとき、`l1s` で `timestamp` を指定したときにも送出されます。`ValueError` も継承しています。
 
 ### AzarashiArgumentTypeError
 
@@ -250,7 +249,8 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 - `ublox` または `l1s` で、`stream` がバイト列ではなく文字列を返すとき。ファイルはバイナリモードで開いてください。
 - `callback` が呼び出し可能ではないとき、`callback_args` がタプルやリストなどのシーケンスではないとき、`callback_kwargs` が辞書ではないとき
 - `unique` が真偽値でも数値でもないとき
-- `msg_format` と旧名の `msg_type` を両方指定したとき
+- `messages` が文字列でも、タプルやリストなどの文字列のシーケンスでもないとき
+- `msg_format` と旧名の `msg_type` を両方指定したとき、または `messages` と `ignore_dcr`、`ignore_dcx` を同時に指定したとき
 
 ## Earlier Names
 
@@ -488,7 +488,7 @@ def receive(path):
     with serial.Serial(path, 9600) as ser:
         while True:
             try:
-                azarashi.decode_stream(ser, 'ublox', handler, ignore_dcx=False)
+                azarashi.decode_stream(ser, 'ublox', handler, messages=('DCR', 'DCX'))
             except azarashi.AzarashiReadOn as e:
                 print(f'# {path} [{type(e).__name__}] {e}', file=sys.stderr)
             except (azarashi.AzarashiReopenStream, azarashi.AzarashiStopReading) as e:
@@ -535,7 +535,7 @@ def read(port):
     """入力が終わるまで受信します。戻り値は終了コードです。None の場合は開き直しが必要です"""
     while True:
         try:
-            azarashi.decode_stream(port, 'ublox', deliver, unique=3600 * 24, ignore_dcx=False)
+            azarashi.decode_stream(port, 'ublox', deliver, unique=3600 * 24, messages=('DCR', 'DCX'))
         except azarashi.AzarashiReadOn as e:
             logger.warning('[%s] %s', type(e).__name__, e)  # 失ったのは1メッセージだけなので、受信を続けます
         except azarashi.AzarashiStopReading as e:

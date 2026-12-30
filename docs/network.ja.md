@@ -14,10 +14,11 @@ $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 ```
 宛先は `-d` オプションで指定します。デフォルトでは IPv6 のリンクローカルマルチキャストアドレスに送信します。
 
-DCR と DCX を送信します。EWSS も送信する場合は `--ewss` オプションを指定してください。`-f`、`-b`、`--record` の使い方は [azarashi コマンド](cli.ja.md)と同じです。
+デフォルトでは DCR と DCX を送信します。送信するメッセージは `--messages` オプションで選択できます。`--messages`、`-f`、`-b`、`--record` の使い方は [azarashi コマンド](cli.ja.md)と同じです。
 ```
 usage: transmitter.py [-h] [-d DST_HOST] [-p DST_PORT] [-t {hex,nmea,ublox}]
-                      [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u] [--ewss]
+                      [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u]
+                      [-m MESSAGES]
 
 azarashi network transmitter
 
@@ -35,8 +36,9 @@ options:
                         baud rate of the serial device (default: 9600)
   --record RECORD       append the raw input to this file (default: None)
   -u, --unique          suppress duplicate messages (default: False)
-  --ewss                send Galileo EWSS messages too (nmea and ublox,
-                        experimental) (default: False)
+  -m MESSAGES, --messages MESSAGES
+                        messages to send, separated by commas: dcr, dcx, ewss
+                        (ewss is experimental) (default: dcr,dcx)
 ```
 
 ## Receiver
@@ -45,12 +47,12 @@ options:
 ```shell
 $ python3 -m azarashi.network.receiver
 ```
-DCR と DCX を表示します。`-r` オプションで DCR を、`-x` オプションで DCX を非表示にできます。EWSS も表示する場合は `--ewss` オプションを指定してください。
+デフォルトでは DCR と DCX を表示します。表示するメッセージは、[azarashi コマンド](cli.ja.md)と同様に `--messages` オプションで選択できます。`-r` と `-x` は非推奨です。v2.0.0 で削除される予定です。
 
 `-i` オプションで、受信するネットワークインタフェースを指定できます。Linux でのみ使用できます。
 ```
-usage: receiver.py [-h] [-b BIND_ADDR] [-p BIND_PORT] [-i BIND_IFACE] [-r]
-                   [-x] [--ewss] [-v]
+usage: receiver.py [-h] [-b BIND_ADDR] [-p BIND_PORT] [-i BIND_IFACE]
+                   [-m MESSAGES] [-r] [-x] [-v]
 
 azarashi network receiver
 
@@ -62,10 +64,11 @@ options:
                         port to bind (default: 2112)
   -i BIND_IFACE, --bind-iface BIND_IFACE
                         iface to bind (default: any)
-  -r, --ignore-dcr      ignore dcr messages (default: False)
-  -x, --ignore-dcx      ignore dcx messages (default: False)
-  --ewss                output Galileo EWSS messages too (experimental)
-                        (default: False)
+  -m MESSAGES, --messages MESSAGES
+                        messages to output, separated by commas: dcr, dcx,
+                        ewss (ewss is experimental) (default: dcr,dcx)
+  -r, --ignore-dcr      deprecated, use --messages (default: False)
+  -x, --ignore-dcx      deprecated, use --messages (default: False)
   -v, --verbose         verbose mode (default: False)
 ```
 デコードできないパケットを受信した場合は、警告をログに出力して受信を続けます。
@@ -76,8 +79,8 @@ options:
 ```python
 from azarashi.network.receiver import Receiver
 
-Receiver().start(callback=print, ignore_dcx=False)
+Receiver().start(callback=print, messages=('DCR', 'DCX'))
 ```
-[`decode_stream()`](api.ja.md#decode_stream) と同様に、デフォルトでは DCR のみを受信します。DCX を受信する場合は `ignore_dcx=False` を、EWSS を受信する場合は `ignore_ewss=False` を指定してください。
+[`decode_stream()`](api.ja.md#decode_stream) と同様に、デフォルトでは DCR のみを受信します。受信するメッセージは `messages` で選択できます。
 
 レシーバーを使わずに UDP パケットを直接受信する場合は、ペイロードを `azarashi.decode(data, 'net')` に渡してください。

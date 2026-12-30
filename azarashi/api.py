@@ -1,4 +1,5 @@
 import numbers
+import warnings
 from collections.abc import Callable, Collection, Hashable, Iterable
 from decimal import Decimal
 from datetime import datetime
@@ -35,6 +36,9 @@ StreamFormat: TypeAlias = Literal['nmea', 'spresense', 'hex', 'ublox', 'l1s']
 #: the forms decode() takes one message in: 'net' carries one datagram, not a stream, and a record
 #: of 'l1s' means nothing without the archive's PRN, which only its stream gives
 MessageFormat: TypeAlias = Literal['nmea', 'spresense', 'hex', 'ublox', 'net']
+#: the kinds of messages that a stream can be asked for, as in message_type of the reports
+MessageName: TypeAlias = Literal['DCR', 'DCX', 'EWSS']
+MESSAGES: tuple[MessageName, ...] = ('DCR', 'DCX', 'EWSS')
 
 
 class SupportsReadline(Protocol):
@@ -106,6 +110,34 @@ def _check_unique(unique: object) -> None:
     if unique is not None and not isinstance(unique, (numbers.Real, Decimal)):  # a bool is a number too
         raise AzarashiArgumentTypeError(
             f'unique must be a truth value or a number of seconds, not {type(unique).__name__}')
+
+
+def select_messages(messages: MessageName | Collection[MessageName] | None,
+                    ignore_dcr: bool | None, ignore_dcx: bool | None, stacklevel: int) -> tuple[MessageName, ...]:
+    """Give the kinds of messages to pass on, DCR unless the caller says otherwise."""
+    if ignore_dcr is None and ignore_dcx is None:
+        return ('DCR',) if messages is None else _check_messages(messages)
+    if messages is not None:
+        raise AzarashiArgumentTypeError('messages cannot be combined with ignore_dcr or ignore_dcx, which are deprecated')
+    warnings.warn('ignore_dcr and ignore_dcx are deprecated and will be removed in 2.0.0; use messages',
+                  DeprecationWarning, stacklevel=stacklevel + 1)
+    ignored = {'DCR': bool(ignore_dcr), 'DCX': ignore_dcx is None or bool(ignore_dcx), 'EWSS': True}
+    return tuple(name for name in MESSAGES if not ignored[name])
+
+
+def _check_messages(messages: object) -> tuple[MessageName, ...]:
+    names = (messages,) if isinstance(messages, str) else messages
+    # an iterator is refused too: it would be empty at the next call
+    if not isinstance(names, Collection) or not all(isinstance(name, str) for name in cast(Collection[object], names)):
+        raise AzarashiArgumentTypeError(
+            f'messages must be a name or a collection of names, not {type(messages).__name__}')
+    given = cast(Collection[str], names)
+    for name in given:
+        if name not in MESSAGES:
+            raise AzarashiUnsupportedFormatError(f'Unknown Message: {name}; give DCR, DCX or EWSS')
+    if not given:
+        raise AzarashiUnsupportedFormatError('messages is empty; give at least one of DCR, DCX and EWSS')
+    return tuple(name for name in MESSAGES if name in given)
 
 
 @takes_msg_type
@@ -196,10 +228,10 @@ def decode_stream(stream: QzssDcrStream,
                   callback_args: tuple[Any, ...] = (),
                   callback_kwargs: dict[str, Any] | None = None,
                   unique: bool | float = False,
-                  ignore_dcr: bool = False,
-                  ignore_dcx: bool = True,
+                  ignore_dcr: bool | None = None,
+                  ignore_dcx: bool | None = None,
                   timestamp: datetime | None = None,
-                  ignore_ewss: bool = True) -> Report:
+                  messages: MessageName | Collection[MessageName] | None = None) -> Report:
     # the call is checked in full before anything is read
     extractor, reader, reader_args = _select_reader(stream, msg_format)
     _check_callback(callback, callback_args, callback_kwargs)
@@ -208,9 +240,12 @@ def decode_stream(stream: QzssDcrStream,
     if msg_format == 'l1s' and timestamp is not None:
         raise AzarashiUnsupportedFormatError(
             'Message Format l1s gives the time of every message; do not give a timestamp')
+    chosen = select_messages(messages, ignore_dcr, ignore_dcx, stacklevel=3)  # the caller of the decorated function
     if callback_kwargs is None:
         callback_kwargs = {}
-    if msg_format in ('nmea', 'spresense', 'ublox') and not ignore_ewss:  # the other formats carry no EWSS message
+    if 'EWSS' in chosen:
+        if msg_format not in ('nmea', 'spresense', 'ublox'):
+            raise AzarashiUnsupportedFormatError(f'Message Format {msg_format} carries no EWSS message; use nmea or ublox')
         extractor = partial(extractor, ewss=True)
 
     lock = stream_lock(stream)
@@ -221,13 +256,7 @@ def decode_stream(stream: QzssDcrStream,
                 msg = extractor(reader, reader_args=reader_args)
             report = _decode(msg, msg_format, timestamp or data_clocks.get(reader).now())
 
-            if report.message_type == 'DCR':
-                if ignore_dcr:
-                    continue
-            elif report.message_type == 'DCX':
-                if ignore_dcx:
-                    continue
-            elif report.message_type != 'EWSS' or ignore_ewss:  # an unknown message type is ignored too
+            if report.message_type not in chosen:
                 continue
 
             keys = [(type(report), news) for news in report._news()]  # pyright: ignore[reportPrivateUsage]

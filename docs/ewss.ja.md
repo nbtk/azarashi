@@ -18,15 +18,15 @@ u-blox の受信機が必要です。受信機を以下のように設定して�
 - UBX-RXM-SFRBX の出力を有効にします。
 - 日付と時刻の出力を有効にします。NMEA の RMC センテンスまたは UBX-NAV-PVT を、同じポートに出力してください。
 
-コマンドでは `--ewss` オプションを指定します。
+コマンドでは `--messages ewss` を指定します。
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --messages ewss
 ```
-プログラムでは `decode_stream()` に `ignore_ewss=False` を指定します。
+プログラムでは `decode_stream()` に `messages='EWSS'` を指定します。
 ```python
-azarashi.decode_stream(stream, 'ublox', callback=print, ignore_ewss=False)
+azarashi.decode_stream(stream, 'ublox', callback=print, messages='EWSS')
 ```
-上の例では、EWSS 以外のメッセージも出力されます（コマンドでは DCR と DCX、プログラムでは DCR）。EWSS だけを出力する場合は、コマンドでは `-r -x` を、プログラムでは `ignore_dcr=True` を追加してください。
+DCR と DCX も受信する場合は、コマンドでは `--messages dcr,dcx,ewss` を、プログラムでは `messages=('DCR', 'DCX', 'EWSS')` を指定してください。
 
 ## Pages
 
@@ -41,7 +41,7 @@ azarashi.decode_stream(stream, 'ublox', callback=print, ignore_ewss=False)
 
 レポートの `nmea` には、メッセージを NMEA の `$GARLM` センテンスに変換したものが格納されます。保存しておけば、あとからデコードできます。
 ```shell
-$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --ewss
+$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --messages ewss
 ```
 `$GARLM` は本来、捜索救助サービスのリターンリンクメッセージに使われるセンテンスです。捜索救助のメッセージには対応していません。コマンドと `decode_stream()` ではスキップされ、`decode()` では AzarashiInvalidMessageError が送出されます。
 

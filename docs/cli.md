@@ -11,7 +11,7 @@ $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443F
 These are its options.
 ```shell
 usage: azarashi [-h] [-f INPUT] [-b BAUDRATE] [--record RECORD] [--time TIME]
-                [-s] [-u] [-r] [-x] [--ewss] [-v] [--json] [--english]
+                [-s] [-u] [-m MESSAGES] [-r] [-x] [-v] [--json] [--english]
                 {hex,nmea,ublox,l1s}
 
 azarashi CLI
@@ -30,10 +30,11 @@ options:
                         (default: None)
   -s, --source          output the source messages (default: False)
   -u, --unique          suppress duplicate messages (default: False)
-  -r, --ignore-dcr      ignore dcr messages (default: False)
-  -x, --ignore-dcx      ignore dcx messages (default: False)
-  --ewss                output Galileo EWSS messages too (nmea and ublox,
-                        experimental) (default: False)
+  -m MESSAGES, --messages MESSAGES
+                        messages to output, separated by commas: dcr, dcx,
+                        ewss (ewss is experimental) (default: dcr,dcx)
+  -r, --ignore-dcr      deprecated, use --messages (default: False)
+  -x, --ignore-dcx      deprecated, use --messages (default: False)
   -v, --verbose         verbose mode (default: False)
   --json                output one JSON record per line (NDJSON) (default:
                         False)
@@ -42,7 +43,7 @@ options:
 ```
 `-f` takes a serial device or a file. For a serial device, such as `/dev/ttyS0` or `COM3`, also give the baud rate with `-b`.
 
-By default the command shows DCR and DCX. Give `-r` to leave out DCR, or `-x` to leave out DCX. Give `--ewss` to show [EWSS](ewss.md).
+By default the command shows DCR and DCX. To choose the messages to show, give `--messages` one or more of `dcr`, `dcx` and `ewss`, separated by commas. `--messages ewss` shows only [EWSS](ewss.md), and `--messages dcr,dcx,ewss` shows all three. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 
 Satellites send the same message many times. Give `-u` to show it only once.
 

@@ -135,6 +135,8 @@ A version number has three parts.
 - The second goes up with a new feature, or with support for a new edition of a specification.
 - The third goes up with a correction.
 
+Something that is to go is deprecated first: it still works, with a warning. It is removed when the first part goes up.
+
 What is kept compatible is what [API](api.md), [CLI](cli.md), [Reports](reports.md), [DCR](dcr.md), [DCX](dcx.md), [CAMF](camf.md) and [JSON](json.md) describe. [EWSS](ewss.md) is experimental and can change in any version.
 The README has a table of the editions of the specifications that azarashi supports. Give them in the release notes too.
 Until 0.17 the second part was the edition of IS-QZSS-DCR.

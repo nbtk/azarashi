@@ -132,9 +132,9 @@ def test_dcx_is_shown_unless_ignored(monkeypatch, capsys):
     l_alert = L_ALERT.encode() + b'\r\n'
     code, out, err = _run(monkeypatch, capsys, ['nmea'], EEW.encode() + b'\r\n' + l_alert)
     assert '### DCX Message - L-Alert ###' in out and '\n緊急地震速報\n' in out
-    code, out, err = _run(monkeypatch, capsys, ['nmea', '-x'], EEW.encode() + b'\r\n' + l_alert)
+    code, out, err = _run(monkeypatch, capsys, ['nmea', '--messages', 'dcr'], EEW.encode() + b'\r\n' + l_alert)
     assert '### DCX Message' not in out and '\n緊急地震速報\n' in out
-    code, out, err = _run(monkeypatch, capsys, ['nmea', '-r', '-u'], EEW.encode() + b'\r\n' + l_alert * 2)
+    code, out, err = _run(monkeypatch, capsys, ['nmea', '-m', 'dcx', '-u'], EEW.encode() + b'\r\n' + l_alert * 2)
     assert out.count('### DCX Message - L-Alert ###') == 1 and '緊急地震速報' not in out
 
 
@@ -274,13 +274,15 @@ def test_ewss_is_shown_only_when_it_is_asked_for(monkeypatch, capsys):
     data = timed(warning(**ITALY)) + FRAME
     code, out, err = _run(monkeypatch, capsys, ['ublox'], data)
     assert code == 0 and 'EWSS' not in out and '\n緊急地震速報\n' in out
-    code, out, err = _run(monkeypatch, capsys, ['ublox', '--ewss', '-s'], data)
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '-m', 'dcr,ewss', '-s'], data)
     assert code == 0 and '\n### EWSS Message ###\nA1 - Message type: Alert\n' in out and '\n緊急地震速報\n' in out
     assert re.search(r'^# hex: [0-9A-F]{40}$', out, re.M) and re.search(r'^# hex: [0-9A-F]{63}$', out, re.M)
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '-m', 'ewss'], data)
+    assert code == 0 and '\n### EWSS Message ###\n' in out and '緊急地震速報' not in out
 
 
 def test_ewss_as_json(monkeypatch, capsys):
-    code, out, err = _run(monkeypatch, capsys, ['ublox', '--ewss', '--json'], timed(warning(**ITALY)) + FRAME)
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '--messages', 'dcr,dcx,ewss', '--json'], timed(warning(**ITALY)) + FRAME)
     assert code == 0
     assert [json.loads(line)['type'] for line in out.splitlines()] == [
         'galileo.ewss.emergency_warning', 'qzss.dcr.earthquake_early_warning']
@@ -288,12 +290,19 @@ def test_ewss_as_json(monkeypatch, capsys):
 
 def test_ewss_is_read_from_its_sentence_too(monkeypatch, capsys):
     sentence = azarashi.decode(b''.join(warning(**ITALY)), 'ublox').nmea
-    code, out, err = _run(monkeypatch, capsys, ['nmea', '--ewss', '-s'], f'{sentence}\r\n'.encode())
+    code, out, err = _run(monkeypatch, capsys, ['nmea', '-m', 'ewss', '-s'], f'{sentence}\r\n'.encode())
     assert code == 0 and '\n### EWSS Message ###\nA1 - Message type: Alert\n' in out and f'\n# src: {sentence}\n' in out
 
 
 @pytest.mark.parametrize('msg_format', ['hex', 'l1s'])
 def test_ewss_needs_a_format_that_carries_it(monkeypatch, capsys, msg_format):
     with pytest.raises(SystemExit) as excinfo:
-        _run(monkeypatch, capsys, [msg_format, '--ewss'])
-    assert excinfo.value.code == 2 and '--ewss needs the nmea or the ublox format' in capsys.readouterr().err
+        _run(monkeypatch, capsys, [msg_format, '-m', 'dcr,ewss'])
+    assert excinfo.value.code == 2 and 'ewss needs the nmea or the ublox format' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize('messages, unknown', [('dcr,sar', 'sar'), ('', ''), ('dcr,', '')])
+def test_unknown_messages_are_refused(monkeypatch, capsys, messages, unknown):
+    with pytest.raises(SystemExit) as excinfo:
+        _run(monkeypatch, capsys, ['nmea', '-m', messages])
+    assert excinfo.value.code == 2 and f'unknown message {unknown!r} (choose from dcr, dcx, ewss)' in capsys.readouterr().err

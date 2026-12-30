@@ -14,10 +14,11 @@ $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 ```
 `-d` gives the destination. By default it is every machine on the same network (IPv6 link-local multicast).
 
-DCR and DCX are sent. Give `--ewss` to send EWSS too. `-f`, `-b` and `--record` work as in the [azarashi command](cli.md).
+DCR and DCX are sent by default. Choose the messages to send with `--messages`. `--messages`, `-f`, `-b` and `--record` work as in the [azarashi command](cli.md).
 ```
 usage: transmitter.py [-h] [-d DST_HOST] [-p DST_PORT] [-t {hex,nmea,ublox}]
-                      [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u] [--ewss]
+                      [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u]
+                      [-m MESSAGES]
 
 azarashi network transmitter
 
@@ -35,8 +36,9 @@ options:
                         baud rate of the serial device (default: 9600)
   --record RECORD       append the raw input to this file (default: None)
   -u, --unique          suppress duplicate messages (default: False)
-  --ewss                send Galileo EWSS messages too (nmea and ublox,
-                        experimental) (default: False)
+  -m MESSAGES, --messages MESSAGES
+                        messages to send, separated by commas: dcr, dcx, ewss
+                        (ewss is experimental) (default: dcr,dcx)
 ```
 
 ## Receiver
@@ -45,12 +47,12 @@ Run it on the machine that uses the messages.
 ```shell
 $ python3 -m azarashi.network.receiver
 ```
-DCR and DCX are shown. Give `-r` to leave out DCR, or `-x` to leave out DCX. Give `--ewss` to show EWSS too.
+DCR and DCX are shown by default. Choose the messages to show with `--messages`, as in the [azarashi command](cli.md). `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 
 `-i` gives the network interface to receive on. It works on Linux only.
 ```
-usage: receiver.py [-h] [-b BIND_ADDR] [-p BIND_PORT] [-i BIND_IFACE] [-r]
-                   [-x] [--ewss] [-v]
+usage: receiver.py [-h] [-b BIND_ADDR] [-p BIND_PORT] [-i BIND_IFACE]
+                   [-m MESSAGES] [-r] [-x] [-v]
 
 azarashi network receiver
 
@@ -62,10 +64,11 @@ options:
                         port to bind (default: 2112)
   -i BIND_IFACE, --bind-iface BIND_IFACE
                         iface to bind (default: any)
-  -r, --ignore-dcr      ignore dcr messages (default: False)
-  -x, --ignore-dcx      ignore dcx messages (default: False)
-  --ewss                output Galileo EWSS messages too (experimental)
-                        (default: False)
+  -m MESSAGES, --messages MESSAGES
+                        messages to output, separated by commas: dcr, dcx,
+                        ewss (ewss is experimental) (default: dcr,dcx)
+  -r, --ignore-dcr      deprecated, use --messages (default: False)
+  -x, --ignore-dcx      deprecated, use --messages (default: False)
   -v, --verbose         verbose mode (default: False)
 ```
 When a packet comes that cannot be decoded, the receiver logs a warning and goes on receiving.
@@ -76,8 +79,8 @@ In a program, give `Receiver.start()` a function that takes the reports.
 ```python
 from azarashi.network.receiver import Receiver
 
-Receiver().start(callback=print, ignore_dcx=False)
+Receiver().start(callback=print, messages=('DCR', 'DCX'))
 ```
-As with [`decode_stream()`](api.md#decode_stream), only DCR is received by default. Give `ignore_dcx=False` to receive DCX too, and `ignore_ewss=False` to receive EWSS.
+As with [`decode_stream()`](api.md#decode_stream), only DCR is received by default. Choose the messages to receive with `messages`.
 
 To receive the UDP packets yourself, without the receiver, give the content of each packet to `azarashi.decode(data, 'net')`.

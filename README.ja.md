@@ -85,9 +85,9 @@ EX8 - Target area list type: Prefecture code
 EX9 - Target area list: ['Fukuoka Prefecture', 'Saga Prefecture', 'Nagasaki Prefecture', 'Kumamoto Prefecture', 'Oita Prefecture', 'Miyazaki Prefecture', 'Kagoshima Prefecture']
 EX9 - Target area list (ja): ['福岡県', '佐賀県', '長崎県', '熊本県', '大分県', '宮崎県', '鹿児島県']
 ```
-以下は EWSS（熱波警報のテスト）の例です。EWSS を表示するには `--ewss` オプションが必要です。
+以下は EWSS（熱波警報のテスト）の例です。EWSS を表示するには `--messages ewss` を指定します。
 ```shell
-$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --ewss
+$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --messages ewss
 ```
 ```
 2026-12-01T11:10:15Z --------------------------------
@@ -119,7 +119,7 @@ C4 - Refined length of semi minor axis: 1.322
 
 受信機から入力する場合は、デバイスのパスとボーレートを指定します。u-blox の受信機は事前に設定が必要です。設定方法は [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md) を参照してください。
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --messages dcr,dcx,ewss
 ```
 
 ### Python
@@ -137,7 +137,7 @@ $ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
 >>> report.message_type, report.a2_country_region_name, report.a4_hazard_type
 ('EWSS', 'Italy', 'Heat wave')
 ```
-連続して受信する場合は `decode_stream()` を使います。シリアルポートは pySerial で開いて渡してください。メッセージをデコードするたびに `callback` が呼び出されます。デフォルトで受信するのは DCR だけです。DCX を受信する場合は `ignore_dcx=False` を、EWSS を受信する場合は `ignore_ewss=False` を指定してください。DCR が不要な場合は `ignore_dcr=True` を指定してください。
+連続して受信する場合は `decode_stream()` を使います。シリアルポートは pySerial で開いて渡してください。メッセージをデコードするたびに `callback` が呼び出されます。受信するメッセージの種類は `messages` で指定します。デフォルトでは DCR のみを受信します。
 ```python
 import azarashi
 import serial
@@ -145,7 +145,7 @@ import serial
 with serial.Serial('/dev/ttyS0', 38400) as ser:
     while True:
         try:
-            azarashi.decode_stream(ser, msg_format='ublox', callback=print, ignore_dcx=False, ignore_ewss=False)
+            azarashi.decode_stream(ser, msg_format='ublox', callback=print, messages=('DCR', 'DCX', 'EWSS'))
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}')
         except azarashi.AzarashiReopenStream as e:
