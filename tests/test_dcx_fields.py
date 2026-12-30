@@ -147,12 +147,13 @@ def test_japanese_library():
     {'a9': 0, 'a10': 1, 'a11': 3},   # an international code from a library version azarashi has not got
     {'a9': 1, 'a10': 1, 'a11': 126},  # the same for a country library
 ], ids=['international', 'country'])
-def test_a_library_version_azarashi_has_not_got_names_no_instruction(camf):
-    # the version is reported, and the instruction it could not look up is left out rather than
-    # printed as None
+def test_a_library_version_azarashi_has_not_got_is_told_instead_of_an_instruction(camf):
+    # CAMF 3.5.2: the user is told that the library is another one. A11 is given as it came
     report = _decode(dcx(**JAPAN, a3=2, **camf))
     assert report.a10_library_version == 'Unsupported Library Version (Code: 1)'
-    assert 'A11' not in str(report)
+    line = f"A11 - Instruction: Unsupported library (A9: {camf['a9']}, A10: 1, A11: {camf['a11']})"
+    for text in str(report), report.to_json_dict()['texts']['en']:
+        assert [found for found in text.splitlines() if 'A11' in found] == [line]
 
 
 def test_a_country_library_that_is_not_the_japanese_one():
@@ -163,7 +164,8 @@ def test_a_country_library_that_is_not_the_japanese_one():
     assert report.a11_japanese_library is None and report.a11_japanese_library_ja is None
     assert report.a11_international_library is None  # the international one was not selected
     assert report.a2_country_region_name == 'Australia'  # everything else is decoded as usual
-    assert 'A11 - Instruction' not in str(report)
+    # CAMF 3.5.1: no instruction, and the user is told why
+    assert 'A11 - Instruction: Unsupported library (A9: 1, A10: 0, A11: 126)\n' in str(report)
 
 
 def test_japanese_library_without_instruction():

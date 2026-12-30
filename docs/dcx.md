@@ -64,8 +64,11 @@ azarashi は、国際ライブラリの A11 を、先頭5ビットの List A と
 `a11_international_library_a` と `a11_international_library_b` は各リストの指示です。
 `a11_international_library_code` は両識別子を `; ` でつなぎ、
 `a11_international_library` は両指示を空白でつないだ文字列です。片方の指示が空の文字列のときは、もう片方の指示だけになります。
-azarashi が対応していないライブラリの版では、これらのフィールドはすべて `None` です。
 azarashi は、日本のライブラリの A11 を、10ビット全体で1つのコードとして読みます。
+
+azarashi が持つライブラリは、国際ライブラリの #1 と、日本のライブラリの #1 だけです。
+ほかのライブラリや版の A11 では、`a11_` で始まるフィールドはすべて `None` です。
+そのとき `str(report)` は、指示の代わりに `A11 - Instruction: Unsupported library (A9: 0, A10: 1, A11: 97)` のような行を表示します。数値は、受信した A9、A10、A11 です。
 
 ## C Fields
 | フィールド | 型 | 単位 |
