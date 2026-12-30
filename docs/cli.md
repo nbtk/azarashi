@@ -48,7 +48,7 @@ options:
 
 By default the command shows DCR, DCX and [EWSS](ewss.md). To show only some of them, give `--messages` one or more of `dcr`, `dcx` and `ewss`, separated by commas, such as `--messages ewss` or `--messages dcr,dcx`. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 
-Satellites send the same message many times. Give `-u` to show it only once.
+Satellites send the same message many times. While there is no alert, they send null messages of DCX. Give `-u` to show the same message only once.
 
 The format of the input is one of `ublox`, `nmea`, `hex` and `l1s`.
 

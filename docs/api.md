@@ -55,6 +55,8 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 | `ublox` | the output of a u-blox receiver | data other than DCR, DCX and EWSS |
 | `l1s` | an L1S archive (a file with the extension `.l1s`) | records other than DCR and DCX |
 
+DCX includes null messages (`dcx.NullMsg`), which have no alert. Before you use the fields of an alert, check that the report is a `dcx.AlertBase`, as [Type Hints](#type-hints) shows.
+
 With `nmea` and `hex`, an L1S message that is not DCR or DCX raises [AzarashiInvalidMessageError](#azarashiinvalidmessageerror).
 
 `net` cannot be used with a stream. Call `decode(data, 'net')` for each UDP packet received.

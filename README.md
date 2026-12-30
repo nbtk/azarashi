@@ -117,9 +117,9 @@ C4 - Refined length of semi minor axis: 1.322
 
 ### Receiver
 
-To use a receiver, give the path of the device and the baud rate that the receiver is set to. A u-blox receiver must be set up first. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows how.
+To use a receiver, give the path of the device and the baud rate that the receiver is set to. A u-blox receiver must be set up first. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows how. Satellites send the same message many times. With `-u` it is shown only once.
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400
+$ azarashi ublox -f /dev/ttyS0 -b 38400 -u
 ```
 
 ### Python

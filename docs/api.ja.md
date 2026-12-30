@@ -55,6 +55,8 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 | `ublox` | u-blox の受信機の出力 | DCR、DCX、EWSS 以外のデータ |
 | `l1s` | L1S アーカイブ（拡張子 `.l1s`） | DCR、DCX 以外のレコード |
 
+DCX には、警報を含まない空メッセージ（`dcx.NullMsg`）もあります。警報のフィールドを参照する前に、[Type Hints](#type-hints) の例のように、レポートが `dcx.AlertBase` かどうかを確認してください。
+
 `nmea` と `hex` では、DCR と DCX 以外の L1S メッセージを受信すると [AzarashiInvalidMessageError](#azarashiinvalidmessageerror) が送出されます。
 
 `net` は指定できません。UDP パケットを受信するたびに `decode(data, 'net')` を呼び出してください。
