@@ -5,7 +5,7 @@ with open('README.md', encoding='utf-8') as f:
 
 setuptools.setup(
     name='azarashi',
-    version='0.17.1',
+    version='1.0.0',
     description='A decoder for emergency alerts from satellites: QZSS DCR, DCX, and Galileo EWSS',
     long_description=long_description,
     long_description_content_type='text/markdown',
