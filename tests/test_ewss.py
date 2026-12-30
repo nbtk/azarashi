@@ -363,7 +363,7 @@ def test_the_network_carries_the_sentence():
         for messages, expected in ((('DCR', 'EWSS'), ['EWSS', 'DCR']), ('EWSS', ['EWSS']), (('DCR', 'DCX'), ['DCR'])):
             stream.seek(0)
             with pytest.raises(azarashi.AzarashiNoMoreData):
-                Transmitter('127.0.0.1', sink.getsockname()[1]).start(stream, messages=messages)
+                Transmitter('127.0.0.1', sink.getsockname()[1]).start(stream, 'ublox', messages=messages)
             assert [azarashi.decode(sink.recv(256), 'net').message_type for _ in expected] == expected
 
 
@@ -461,13 +461,38 @@ def test_galileo_is_read_only_when_it_is_asked_for():
         azarashi.decode_stream(default, 'ublox')
 
 
-@pytest.mark.parametrize('msg_format', ['hex', 'l1s'])
-def test_a_format_without_ewss_messages_is_refused(msg_format):
-    stream = io.BytesIO(b'63 digits')
+def test_a_format_without_ewss_messages_is_refused():
+    stream = io.BytesIO(b'an archive')
     with pytest.raises(azarashi.AzarashiUnsupportedFormatError) as excinfo:
-        azarashi.decode_stream(stream, msg_format, messages=('DCX', 'EWSS'))
-    assert str(excinfo.value) == f'Message Format {msg_format} carries no EWSS message; use nmea or ublox'
+        azarashi.decode_stream(stream, 'l1s', messages=('DCX', 'EWSS'))
+    assert str(excinfo.value) == 'Message Format l1s carries no EWSS message'
     assert stream.tell() == 0
+
+
+def test_the_digits_of_a_message():
+    sent = azarashi.decode(b''.join(warning(**ITALY)), 'ublox')
+    digits = sent.message.hex()
+    for text in (digits, digits.upper().encode(), f' {digits}\r\n'):
+        report = azarashi.decode(text, 'hex', timestamp=sent.timestamp)
+        assert report == sent and report.message == sent.message and report.nmea == sent.nmea
+        assert (report.sentence, report.message_header, report.satellite_prn) == (
+            text.decode() if isinstance(text, bytes) else text.strip(), None, None)
+    lines = f'{digits}\n{azarashi.decode(L_ALERT).message.hex()[:-1]}\n{digits}\n'
+    for messages, expected in (('EWSS', ['EWSS', 'EWSS']), ('DCX', ['DCX']), (('DCX', 'EWSS'), ['EWSS', 'DCX', 'EWSS'])):
+        reports_ = []
+        with pytest.raises(azarashi.AzarashiNoMoreData):
+            azarashi.decode_stream(io.StringIO(lines), 'hex', reports_.append, messages=messages)
+        assert [report.message_type for report in reports_] == expected
+
+
+@pytest.mark.parametrize('digits, reason', [
+    ('G' + '0' * 39, 'Invalid Message'),
+    ('0' * 40, 'The Message is not EWSS: expected Message Code 0101, but got 0000'),
+    ('00D848E8835808C5BF27865C1CCF02A706F60001', 'LRC Mismatch'),
+])
+def test_digits_that_are_no_message(digits, reason):
+    with pytest.raises(azarashi.AzarashiInvalidMessageError, match=f'^{reason}'):
+        azarashi.decode(digits, 'hex')
 
 
 def test_the_pages_of_several_satellites_are_kept_apart():

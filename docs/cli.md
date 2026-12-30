@@ -66,7 +66,7 @@ $ azarashi nmea -f /dev/ttyUSB0 -b 115200
 
 ## Hexadecimal
 
-For hexadecimal strings of only the message, give `hex` as the format. Such a string is the 63 digits of a QZQSM sentence without its header and checksum.
+For messages in hexadecimal, give `hex` as the format. A message of DCR or DCX has 63 digits, and one of EWSS 40. The option `-s` shows them after `# hex:`.
 ```shell
 $ echo C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC | azarashi hex
 ```

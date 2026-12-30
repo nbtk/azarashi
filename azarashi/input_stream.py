@@ -24,6 +24,15 @@ def open_input(path: str, baudrate: int = 9600) -> BinaryIO | serial.SerialBase:
     return serial.serial_for_url(path, baudrate=baudrate, timeout=None)  # block until data arrives
 
 
+def open_streams(path: str, baudrate: int, record: str | None) -> 'BinaryIO | serial.SerialBase | RecordingStream':
+    """Open the input, and the file that it is recorded to, or end the command with the reason that it cannot."""
+    try:
+        source = open_input(path, baudrate)
+        return source if record is None else RecordingStream(source, open(record, mode='ab'))
+    except (OSError, ValueError) as e:  # pySerial raises a ValueError for a port or a baud rate it does not take
+        sys.exit(f'# [{type(e).__name__}] {e}')
+
+
 class RecordingStream:
     """Passes a binary stream through while appending every byte read from it to a file.
 

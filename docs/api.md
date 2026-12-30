@@ -18,7 +18,7 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
 | `msg_format` | `msg` | Type |
 |---|---|---|
 | `nmea` | an NMEA QZQSM sentence, or a [GARLM sentence](ewss.md#garlm-sentences) of EWSS | `str` or `bytes` |
-| `hex` | a string of 63 hexadecimal digits: a QZQSM sentence without its header and checksum | `str` or `bytes` |
+| `hex` | the message alone in hexadecimal: 63 digits for DCR and DCX, 40 for EWSS | `str` or `bytes` |
 | `ublox` | a UBX-RXM-SFRBX frame. For EWSS, the frames of the eight pages, joined. | `bytes` |
 | `net` | a UDP packet that the [transmitter](network.md#transmitter) sends | `bytes` |
 
@@ -44,14 +44,14 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 - `callback`: a function that takes a report. With it, `decode_stream()` calls `callback(report, *callback_args, **callback_kwargs)` for each report, until an exception is raised. Without it, `decode_stream()` returns the first report and ends.
 - `callback_args`, `callback_kwargs`: the arguments to give to `callback`.
 - `unique`: whether to ignore [duplicate messages](#duplicates). The default is `False`: they are not ignored.
-- `messages`: the kinds of messages to receive. Give `'DCR'`, `'DCX'` or `'EWSS'`, or a tuple or a list of them, such as `('DCR', 'DCX')`. By default only DCR is received. [EWSS](ewss.md) can be received with the formats `ublox` and `nmea`.
+- `messages`: the kinds of messages to receive. Give `'DCR'`, `'DCX'` or `'EWSS'`, or a tuple or a list of them, such as `('DCR', 'DCX')`. By default only DCR is received. The format `l1s` has no [EWSS](ewss.md).
 - `timestamp`: the [reception time](#reception-time). By default it is the date and time that the receiver outputs.
 - `ignore_dcr`, `ignore_dcx`: deprecated, and will be removed in v2.0.0. Use `messages`.
 
 | `msg_format` | Content of the stream | What is passed over |
 |---|---|---|
 | `nmea` | NMEA sentences, one on a line | sentences other than QZQSM and the GARLM of EWSS |
-| `hex` | strings of 63 hexadecimal digits, one on a line | nothing |
+| `hex` | messages in hexadecimal, one on a line | nothing |
 | `ublox` | the output of a u-blox receiver | data other than DCR, DCX and EWSS |
 | `l1s` | an L1S archive (a file with the extension `.l1s`) | records other than DCR and DCX |
 

@@ -65,7 +65,7 @@ def test_transmitter_stops_when_the_serial_device_is_gone(monkeypatch, udp_sink)
             self.closed = True
 
     stream = Unplugged()
-    monkeypatch.setattr(transmitter, 'open_input', lambda path, baudrate=9600: stream)
+    monkeypatch.setattr('azarashi.input_stream.open_input', lambda path, baudrate=9600: stream)
     monkeypatch.setattr(sys, 'argv', ['transmitter', '-d', '127.0.0.1', '-p', str(udp_sink.getsockname()[1]),
                                       '-t', 'nmea', '-f', '/dev/ttyUSB0'])
     result = []

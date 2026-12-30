@@ -18,7 +18,7 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
 | `msg_format` | `msg` | 型 |
 |---|---|---|
 | `nmea` | NMEA の QZQSM センテンス、または EWSS の [GARLM センテンス](ewss.ja.md#garlm-sentences) | `str` または `bytes` |
-| `hex` | QZQSM センテンスからヘッダーとチェックサムを除いた63桁の16進数文字列 | `str` または `bytes` |
+| `hex` | メッセージだけの16進数文字列。DCR と DCX は63桁、EWSS は40桁です。 | `str` または `bytes` |
 | `ublox` | UBX-RXM-SFRBX フレーム。EWSS の場合は8ページ分のフレームを連結したもの | `bytes` |
 | `net` | [トランスミッター](network.ja.md#transmitter)が送信する UDP パケット | `bytes` |
 
@@ -44,14 +44,14 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 - `callback`: コールバック関数です。指定した場合、メッセージをデコードするたびに `callback(report, *callback_args, **callback_kwargs)` を呼び出し、例外が発生するまで処理を続けます。指定しない場合は、最初にデコードしたレポートを返します。
 - `callback_args`、`callback_kwargs`: コールバック関数に渡す引数とキーワード引数です。
 - `unique`: [重複したメッセージ](#duplicates)を無視したいときは `True` または秒数を指定してください。デフォルトは `False` です。
-- `messages`: 受信するメッセージの種類です。`'DCR'`、`'DCX'`、`'EWSS'` のいずれか、または `('DCR', 'DCX')` のようなタプルやリストを指定してください。デフォルトでは DCR のみを受信します。[EWSS](ewss.ja.md) に対応しているフォーマットは `ublox` と `nmea` です。
+- `messages`: 受信するメッセージの種類です。`'DCR'`、`'DCX'`、`'EWSS'` のいずれか、または `('DCR', 'DCX')` のようなタプルやリストを指定してください。デフォルトでは DCR のみを受信します。`l1s` には [EWSS](ewss.ja.md) が含まれません。
 - `timestamp`: [受信時刻](#reception-time)です。デフォルトでは、受信機が出力する日付と時刻を使用します。
 - `ignore_dcr`、`ignore_dcx`: 非推奨です。v2.0.0 で削除される予定です。代わりに `messages` を使用してください。
 
 | `msg_format` | ストリームの内容 | スキップされるデータ |
 |---|---|---|
 | `nmea` | NMEA センテンス（1行に1メッセージ） | QZQSM と EWSS の GARLM 以外のセンテンス |
-| `hex` | 63桁の16進数文字列（1行に1メッセージ） | なし |
+| `hex` | 16進数文字列（1行に1メッセージ） | なし |
 | `ublox` | u-blox の受信機の出力 | DCR、DCX、EWSS 以外のデータ |
 | `l1s` | L1S アーカイブ（拡張子 `.l1s`） | DCR、DCX 以外のレコード |
 

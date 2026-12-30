@@ -9,8 +9,7 @@ from collections.abc import Collection
 from ..reports import Report
 from ..reports.ewss import EmergencyWarning
 from .log import configure_logging
-from ..input_stream import RecordingStream
-from ..input_stream import open_input
+from ..input_stream import open_streams
 from ..exceptions import AzarashiReadOn
 from ..exceptions import AzarashiReopenStream
 from ..api import MessageName
@@ -43,7 +42,7 @@ class Transmitter:
             sock.sendto(packet, self.addr_info[-1])
 
     @takes_msg_type
-    def start(self, stream: QzssDcrStream | None = None, msg_format: StreamFormat = 'ublox',
+    def start(self, stream: QzssDcrStream | None = None, msg_format: StreamFormat = 'nmea',
               unique: bool | float = False,
               messages: MessageName | Collection[MessageName] | None = None) -> None:
         # sys.stdin as it is now, not as it was when this module was read
@@ -71,8 +70,7 @@ def main() -> int:
     args = parser.parse_args()
     messages = chosen_messages(parser, args, args.msg_format)
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
-    source = open_input(args.input, args.baudrate)
-    stream = source if args.record is None else RecordingStream(source, open(args.record, mode='ab'))
+    stream = open_streams(args.input, args.baudrate, args.record)
 
     xmitter = Transmitter(dst_host=args.dst_host, dst_port=args.dst_port)
     while True:
