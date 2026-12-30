@@ -67,8 +67,8 @@ A wrong argument raises an exception that inherits from [AzarashiFixTheCall](#az
 
 Satellites send the same message many times. With `unique`, reports that are equal by `==` are taken for duplicates and ignored.
 
-- `True`: a message that has been received once is ignored from then on.
-- a number of seconds: a message is received again when it comes after a gap of more than that. With `unique=60`, for example, a message that comes every 30 seconds is received only the first time, and once more when it comes again after a gap of more than 60 seconds.
+- `True`: a message is received again when it comes after a gap of more than 24 hours. While it keeps coming, it is received only the first time.
+- a number of seconds: the same, with that gap. With `unique=60`, for example, a message that comes every 30 seconds is received only the first time, and once more when it comes again after a gap of more than 60 seconds.
 
 What is remembered of duplicates follows these rules.
 
@@ -537,7 +537,7 @@ def read(port):
     """Receive until the data ends; return the exit status, or None to have the port opened again."""
     while True:
         try:
-            azarashi.decode_stream(port, 'ublox', deliver, unique=3600 * 24)
+            azarashi.decode_stream(port, 'ublox', deliver, unique=True)
         except azarashi.AzarashiReadOn as e:
             logger.warning('[%s] %s', type(e).__name__, e)  # only one message is lost, so go on
         except azarashi.AzarashiStopReading as e:

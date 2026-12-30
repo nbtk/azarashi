@@ -65,6 +65,9 @@ _ReportKey: TypeAlias = tuple[type[Report], Hashable]
 caches: StreamKeyedDict[dict[_ReportKey, datetime]] = StreamKeyedDict()
 deliveries: StreamKeyedDict[set[_ReportKey]] = StreamKeyedDict()
 cache_size = 256
+#: seconds that unique=True stands for. A DCX message has a day of the week and no date, so the same warning a week later is
+#: the same message, and one that is remembered for ever would hide it
+UNIQUE_PERIOD = 24 * 60 * 60
 
 
 def _cached(cache: dict[_ReportKey, datetime], keys: Collection[_ReportKey], received: datetime) -> dict[_ReportKey, datetime]:
@@ -253,6 +256,7 @@ def decode_stream(stream: QzssDcrStream,
     chosen = select_messages(messages, msg_format, ignore_dcr, ignore_dcx, stacklevel=3)  # the caller of the decorated function
     if callback_kwargs is None:
         callback_kwargs = {}
+    period = UNIQUE_PERIOD if unique is True else unique
     if 'EWSS' in chosen:
         if 'EWSS' not in carried_messages(msg_format):
             raise AzarashiUnsupportedFormatError(f'Message Format {msg_format} carries no EWSS message')
@@ -277,8 +281,8 @@ def decode_stream(stream: QzssDcrStream,
                 # another thread may be delivering an equal report now
                 keys = [key for key in keys if key not in (deliveries.get(stream) or set())]
                 if not any(key not in cache
-                           # unique is a number of seconds, not True: a copy is news again once the last one is that old
-                           or unique is not True and (received - cache[key]).total_seconds() > unique for key in keys):
+                           # a copy is news again once the last one is that old
+                           or (received - cache[key]).total_seconds() > period for key in keys):
                     caches[stream] = _cached(cache, keys, received)
                     continue
 
