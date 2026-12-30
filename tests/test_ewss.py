@@ -479,10 +479,10 @@ def test_the_digits_of_a_message():
             text.decode() if isinstance(text, bytes) else text.strip(), None, None)
     lines = f'{digits}\n{azarashi.decode(L_ALERT).message.hex()[:-1]}\n{digits}\n'
     for messages, expected in (('EWSS', ['EWSS', 'EWSS']), ('DCX', ['DCX']), (('DCX', 'EWSS'), ['EWSS', 'DCX', 'EWSS'])):
-        kinds = []
+        reports_ = []
         with pytest.raises(azarashi.AzarashiNoMoreData):
-            azarashi.decode_stream(io.StringIO(lines), 'hex', lambda report: kinds.append(report.message_type), messages=messages)
-        assert kinds == expected
+            azarashi.decode_stream(io.StringIO(lines), 'hex', reports_.append, messages=messages)
+        assert [report.message_type for report in reports_] == expected
 
 
 @pytest.mark.parametrize('digits, reason', [
