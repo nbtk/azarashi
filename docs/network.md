@@ -31,7 +31,8 @@ options:
   -t {hex,nmea,ublox}, --msg-format {hex,nmea,ublox}
                         message format (default: nmea)
   -f INPUT, --input INPUT
-                        input serial device or file (default: stdin)
+                        input serial device, file or pySerial URL (default:
+                        stdin)
   -b BAUDRATE, --baudrate BAUDRATE
                         baud rate of the serial device (default: 9600)
   --record RECORD       append the raw input to this file (default: None)

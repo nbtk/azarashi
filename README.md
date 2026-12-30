@@ -14,9 +14,9 @@ azarashi turns the alerts that satellites broadcast in disasters and other emerg
 
 - **DCR**: weather and disaster information from the Japan Meteorological Agency (JMA), such as Earthquake Early Warnings, tsunami warnings and volcanic warnings.
 - **DCX**: the extended messages of the same service. In Japan they carry J-Alert, such as missile warnings, and L-Alert, such as evacuation instructions. The format also has room for organizations outside Japan.
-- **EWSS**: warnings from Europe's Emergency Warning Satellite Service. The support is experimental, and its interface is not stable. In a program, EWSS is received only when `messages` asks for it.
+- **EWSS**: warnings from Europe's Emergency Warning Satellite Service. The support is experimental, and its interface is not stable.
 
-Japan's QZSS (Michibiki) satellites broadcast DCR and DCX. QZSS calls the service the Satellite Report for Disaster and Crisis Management, or DC Report for short. The signal can be received in Japan, Southeast Asia and Oceania. Europe's Galileo satellites broadcast EWSS, and their signal can be received all over the world.
+Japan's QZSS (Michibiki) satellites broadcast DCR and DCX. QZSS calls the service the Satellite Report for Disaster and Crisis Management, or DC Report for short. The signal can be received in Japan, Southeast Asia and Oceania. Europe's Galileo satellites broadcast EWSS, and their signal can be received all over the world. As of December 2026, the service has not formally begun.
 
 The input can be the output of a u-blox receiver, NMEA sentences, hexadecimal strings, or an L1S archive.
 
@@ -42,7 +42,7 @@ azarashi runs on Python 3.11 and later.
 
 ### Command
 
-The azarashi command turns a message into readable text. This is a DCR message, an Earthquake Early Warning sent for training. DCR is shown in Japanese unless you give `--english`.
+The azarashi command turns a message into readable text. This is a DCR message, an Earthquake Early Warning sent for training. The first line is the reception time in UTC. For an input that does not tell it, as here, it is the time at which the command runs. DCR is shown in Japanese unless you give `--english`.
 ```shell
 $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05' | azarashi nmea --english
 ```
@@ -117,7 +117,7 @@ C4 - Refined length of semi minor axis: 1.322
 
 ### Receiver
 
-To use a receiver, give the path of the device and its baud rate. A u-blox receiver must be set up first. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows how.
+To use a receiver, give the path of the device and the baud rate that the receiver is set to. A u-blox receiver must be set up first. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows how.
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 38400
 ```

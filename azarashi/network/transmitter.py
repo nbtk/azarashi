@@ -62,7 +62,7 @@ def main() -> int:
                         default='nmea')
     parser.add_argument('--msg-type', dest='msg_format', help=argparse.SUPPRESS, type=str,  # the earlier name of -t
                         choices=['hex', 'nmea', 'ublox'], default=argparse.SUPPRESS)
-    parser.add_argument('-f', '--input', help='input serial device or file', type=str, default='stdin')
+    parser.add_argument('-f', '--input', help='input serial device, file or pySerial URL', type=str, default='stdin')
     parser.add_argument('-b', '--baudrate', help='baud rate of the serial device', type=int, default=9600)
     parser.add_argument('--record', help='append the raw input to this file', type=str, default=None)
     parser.add_argument('-u', '--unique', help='suppress duplicate messages', action='store_true')

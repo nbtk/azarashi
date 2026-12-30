@@ -22,9 +22,9 @@ DCX は、気象庁以外の機関が発表する情報です。L1S の Message 
 | フィールド | 型 | 内容 |
 |---|---|---|
 | `dcx_message_type` | `str` | 発信元の種類（`L-Alert`、`J-Alert` など） |
-| `dcx_version` | `int` | メッセージフォーマットのバージョン（Vn） |
+| `dcx_version` | `int` | メッセージフォーマットのバージョン（Vn）。`dcx.NullMsg` にはありません。 |
 | `satellite_designation_mask_type` | `str` | 衛星指定マスクの種類（SDMT） |
-| `satellite_designation_mask` | `list[str]` | 衛星指定マスク（SDM）。日本向けか国外向けかを衛星ごとに示します。 |
+| `satellite_designation_mask` | `list[str]` | 衛星指定マスク（SDM）。SDMT が 0 の場合は日本向けか国外向けか、1 の場合は送信中か停止中かを、衛星ごとに示します。 |
 
 ## EX Fields
 

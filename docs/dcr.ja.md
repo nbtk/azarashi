@@ -124,7 +124,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 
 ページは同じプロセス内のすべてのストリームで共有されます。受信機を2台接続している場合、片方が取りこぼしたページをもう片方で補完できます。
 
-`decode_stream()` がコールバック関数を呼び出すのは、自身のストリームからページを受信したときだけです。ほかのストリームのページで本文が完成しても、すぐには呼び出されません。`unique` を指定している場合は、次に受信したページが受信済みのものであっても、本文の完成後に1回だけ呼び出されます。本文の完成をすぐに検知したい場合は、すべてのストリームに同じコールバック関数を渡してください。サンプルコードは [Several Receivers](api.ja.md#several-receivers) にあります。
+`decode_stream()` がコールバック関数を呼び出すのは、自身のストリームからページを受信したときだけです。ほかのストリームのページで本文が完成しても、すぐには呼び出されません。`unique` を指定していても、本文の完成後に1回だけは、受信済みのページでもコールバック関数が呼び出されます。本文の完成をすぐに検知したい場合は、すべてのストリームに同じコールバック関数を渡してください。サンプルコードは [Several Receivers](api.ja.md#several-receivers) にあります。
 
 ## dcr.Tsunami
 
@@ -168,7 +168,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | フィールド | 型 | 内容 |
 |---|---|---|
 | `ambiguity_of_activity_time_no` | `int` | 活動時刻の曖昧さ（Du）。日や時など、どの単位まで判明しているかを示すコード |
-| `activity_time` | `datetime \| None` | 火山の活動日時 |
+| `activity_time` | `datetime \| None` | 火山の活動時刻 |
 | `activity_time_raw` | `DayHourMinute` | |
 | `volcanic_warning_code` | `str` | 警報の種類（噴火警戒レベルなど） |
 | `volcanic_warning_code_raw` | `int` | |
@@ -183,7 +183,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 
 | フィールド | 型 | 内容 |
 |---|---|---|
-| `activity_time` | `datetime \| None` | 火山の活動日時 |
+| `activity_time` | `datetime \| None` | 火山の活動時刻 |
 | `activity_time_raw` | `DayHourMinute` | |
 | `ash_fall_warning_type` | `str` | 降灰予報の種類（`速報` または `詳細`） |
 | `ash_fall_warning_type_raw` | `int` | |
@@ -230,7 +230,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `reference_time_raw` | `DayHourMinute` | |
 | `reference_time_type` | `str` | 基点時刻の種類（`実況`、`推定`、`予報` のいずれか） |
 | `reference_time_type_raw` | `int` | |
-| `elapsed_time_from_reference_time` | `str` | 基点時刻からの経過時間 |
+| `elapsed_time_from_reference_time` | `str` | 基点時刻からの経過時間。台風の位置や風速などは、この時間が経過した時点の値です。 |
 | `elapsed_time_from_reference_time_raw` | `int` | |
 | `typhoon_number` | `str` | 台風番号 |
 | `typhoon_number_raw` | `int` | |
@@ -368,10 +368,10 @@ if isinstance(report, azarashi.reports.dcr.Tsunami):
 |---|---|---|
 | `region` | `str` | 津波予報区 |
 | `region_code` | `int` | 津波予報区のコード |
-| `height` | `str` | 津波の高さ。「不明」や「該当情報なし」の場合もあります。 |
+| `height` | `str` | 津波の高さ。`不明` や `該当情報なし` の場合もあります。 |
 | `height_code` | `int` | 津波の高さのコード |
 | `arrival_time` | `datetime \| None` | 到達予想時刻。時刻が発表されていない場合は `None` |
 | `arrival_time_raw` | `DayHourMinute` | デコード前の日、時、分 |
-| `arrival_time_type` | `str` | 到達予想時刻の種類（「津波の到達予想時刻」「津波到達中と推測」「該当情報なし」など） |
+| `arrival_time_type` | `str` | 到達予想時刻の種類（`津波の到達予想時刻`、`津波到達中と推測`、`該当情報なし` など） |
 
-`forecasts` はレポートのリストから生成されるコピーなので、変更してもレポートには影響しません。レポートのリストを変更して長さが一致しなくなった場合は `ValueError` が送出されます。`get_params()` の辞書には含まれません。
+`forecasts` はレポートのリストから生成されるコピーなので、変更してもレポートには影響しません。リストのフィールドを変更して長さが一致しなくなった場合は、`ValueError` が送出されます。`forecasts` は `get_params()` の辞書には含まれません。

@@ -66,7 +66,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 同じメッセージは繰り返し放送されます。`unique` を指定すると、等価演算子 `==` で等しいと判定されるレポートを重複とみなして無視します。
 
 - `True`: 一度受信したメッセージを、それ以降すべて無視します。
-- 秒数: 指定した秒数を超えて途切れたあとに再び受信したメッセージは、新しいメッセージとして扱います。例えば `unique=60` の場合、30秒間隔で放送されているメッセージは最初の1回だけ処理されます。放送が止まり、60秒を超えてから再開すると、もう一度処理されます。
+- 秒数: 最後に受信してから指定した秒数を超えると、同じメッセージでも新しいメッセージとして扱います。例えば `unique=60` の場合、30秒間隔で放送されているメッセージは最初の1回だけ処理されます。放送が止まり、60秒を超えてから再開すると、もう一度処理されます。
 
 重複の判定には以下の仕様があります。
 
@@ -118,7 +118,7 @@ azarashi.reset_reading_state(stream, msg_format='nmea')
 - AzarashiTimeoutError が送出された場合は、呼び出さないでください。次の `decode_stream()` で続きから受信できます。
 - `l1s` では、アーカイブの先頭から読み込み直してください。衛星の PRN は先頭にのみ記録されています。
 - `ublox` と `l1s` で `sys.stdin` のように `.buffer` を持つストリームを渡した場合、同じ `.buffer` を共有するほかのストリームのデータも破棄されます。
-- 別のスレッドの `decode_stream()` が同じストリームを使用している場合は、終了するまで待機します。待機時間はストリームの `timeout` より長くなることがあります。
+- 別のスレッドの `decode_stream()` が同じストリームを使用している場合、`reset_reading_state()` はその終了を待ちます。待機時間はストリームの `timeout` より長くなることがあります。
 
 フォーマットまたはストリームに誤りがある場合は、データを破棄せずに、`decode_stream()` と同じ例外を送出します。
 
@@ -130,7 +130,7 @@ azarashi.reset_reading_state(stream, msg_format='nmea')
 
 azarashi が送出するすべての例外の基底クラスです。すべてのエラーをまとめてログに記録する場合などに使用してください。
 
-例外は、取るべき対応によって4つに分類されています。`decode_stream()` を繰り返し呼び出すプログラムでは、最初の3つを捕捉してください。4つ目はプログラムの誤りを示すため、捕捉しないでください。
+例外は、取るべき対応によって4つに分類されています。`decode_stream()` を繰り返し呼び出すプログラムでは、最初の3つを捕捉してください。4つ目はプログラムの誤りを示すため、捕捉して処理を続けないでください。
 
 | 例外クラス | 対応 |
 | --- | --- |
@@ -143,17 +143,17 @@ azarashi が送出するすべての例外の基底クラスです。すべて�
 
 ```
 AzarashiException
-├── AzarashiReadOn                  次のメッセージに進む
+├── AzarashiReadOn                  次のメッセージに進みます。
 │   ├── AzarashiDecodeError
 │   │   ├── AzarashiInvalidMessageError
 │   │   └── AzarashiNotImplementedError
 │   └── AzarashiTimeoutError
-├── AzarashiReopenStream            ストリームを開き直す
+├── AzarashiReopenStream            ストリームを開き直します。
 │   ├── AzarashiDisconnectedError
 │   └── AzarashiStreamClosedError
-├── AzarashiStopReading             ループを終了する
+├── AzarashiStopReading             ループを終了します。
 │   └── AzarashiNoMoreData
-└── AzarashiFixTheCall              プログラムを修正する
+└── AzarashiFixTheCall              プログラムを修正します。
     ├── AzarashiUnsupportedFormatError
     └── AzarashiArgumentTypeError
 ```
@@ -203,7 +203,7 @@ Python の `TimeoutError` と `OSError` は継承していません。そのた�
 
 ストリームが使用できなくなったことを示す基底クラスです。USB シリアルデバイスが取り外されたときや、TCP 接続が切断されたときに送出されます。`OSError` も継承しています。
 
-ストリームを開き直してください。開き直さずに `decode_stream()` を繰り返し呼び出すと、即座に同じエラーが発生し続け、CPU 使用率が高くなります。
+ストリームを開き直してください。開き直さずに `decode_stream()` を繰り返し呼び出すと、同じエラーがすぐに繰り返され、CPU 使用率が高くなります。
 
 pySerial を使用する場合は、新しいオブジェクトを作成せず、`close()` と `open()` で**同じオブジェクトを開き直してください**。`unique` の[重複判定](#duplicates)が引き継がれるため、同じ警報が再び処理されるのを防げます。`serial.Serial()` で新しいオブジェクトを作成すると、重複判定はリセットされます。サンプルコードは [Reconnect](#reconnect) を参照してください。
 
@@ -211,7 +211,7 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 
 独自のストリームクラスで `__slots__` を使用する場合は、`__weakref__` を含めてください。含まれていないと、ストリームを閉じたときに重複判定がリセットされることがあります。
 
-以下の2つのサブクラスがあります。どちらもストリームを開き直せば復旧できるため、区別して処理する必要はありません。
+以下の2つのサブクラスがあります。どちらもストリームを開き直せば受信を再開できます。
 
 ### AzarashiDisconnectedError
 
@@ -247,7 +247,7 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 - `ublox` または `l1s` で、`stream` がバイト列ではなく文字列を返すとき。ファイルはバイナリモードで開いてください。
 - `callback` が呼び出し可能ではないとき、`callback_args` がタプルやリストなどのシーケンスではないとき、`callback_kwargs` が辞書ではないとき
 - `unique` が真偽値でも数値でもないとき
-- `messages` が文字列でも、タプルやリストなどの文字列のシーケンスでもないとき
+- `messages` が文字列でも、文字列のタプルやリストなどでもないとき
 - `msg_format` と旧名の `msg_type` を両方指定したとき、または `messages` と `ignore_dcr`、`ignore_dcx` を同時に指定したとき
 
 ## Earlier Names
@@ -271,7 +271,7 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 
 引数の `msg_format` は `msg_type` でも、トランスミッターの `--msg-format` は `--msg-type` でも指定できます。ただし、mypy や Pyright などの型チェッカーでは `msg_type` はエラーになります。
 
-以下の2点は、以前のバージョンから動作が変わっています。
+旧名を使っているプログラムでは、以下の2点に注意してください。
 
 - ログやエラー出力に表示されるクラス名は新名になりました。
 - 関数の呼び出し方の誤りは、`QzssDcrDecoderException` では捕捉できなくなりました。代わりに [AzarashiFixTheCall](#azarashifixthecall) が送出されます。
@@ -398,9 +398,9 @@ def example():
         except azarashi.AzarashiReopenStream as e:
             print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
             ser.close()
-            time.sleep(1)  # デバイスの復帰を待ちます
+            time.sleep(1)  # デバイスの復帰を待ちます。
             try:
-                ser.open()  # 同じオブジェクトを開き直し、重複判定を引き継ぎます
+                ser.open()  # 同じオブジェクトを開き直し、重複判定を引き継ぎます。
             except OSError as not_back_yet:
                 print(f'# [{type(not_back_yet).__name__}] {not_back_yet}', file=sys.stderr)
         except azarashi.AzarashiReadOn as e:
@@ -442,7 +442,7 @@ def example():
             except azarashi.AzarashiTimeoutError:
                 if stopping:
                     return 0
-                continue  # タイムアウトしたので、続きを受信します
+                continue  # タイムアウトしたので、続きを受信します。
             except azarashi.AzarashiDecodeError as e:
                 print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
             except azarashi.AzarashiStopReading as e:
@@ -477,7 +477,7 @@ shown = {}  # レポート -> 最後に受信した時刻
 def handler(report):
     with lock:
         for old in [r for r, at in shown.items() if (report.timestamp - at).total_seconds() > 3600]:
-            del shown[old]  # 1時間受信しなければ、次に受信したときに再び表示します
+            del shown[old]  # 1時間受信しなければ、次に受信したときに再び表示します。
         if report not in shown:
             print(report, flush=True)
         shown[report] = report.timestamp
@@ -491,7 +491,7 @@ def receive(path):
                 print(f'# {path} [{type(e).__name__}] {e}', file=sys.stderr)
             except (azarashi.AzarashiReopenStream, azarashi.AzarashiStopReading) as e:
                 print(f'# {path} [{type(e).__name__}] {e}', file=sys.stderr)
-                return  # 開き直す方法は Reconnect の例を参照してください
+                return  # 開き直す方法は Reconnect の例を参照してください。
 
 for path in ('/dev/ttyUSB0', '/dev/ttyUSB1'):
     threading.Thread(target=receive, args=(path,)).start()
@@ -510,7 +510,7 @@ import time
 import azarashi
 import serial
 
-#: 抜き差ししても変わらないパス。/dev/ttyUSB0 は、接続し直すと ttyUSB1 になることがあります
+#: 抜き差ししても変わらないパス。/dev/ttyUSB0 は、接続し直すと ttyUSB1 になることがあります。
 PORT = '/dev/serial/by-id/usb-u-blox_AG_u-blox_GNSS_receiver-if00'
 #: 開き直すまでの待ち時間（秒）
 BACKOFF = (1, 2, 5, 10, 30)
@@ -518,40 +518,40 @@ BACKOFF = (1, 2, 5, 10, 30)
 logger = logging.getLogger('receiver')
 
 def stop(signum, frame):
-    """受信中や待機中でも終了します。ポートは main() の finally で閉じます"""
+    """受信中や待機中でも終了します。ポートは main() の finally で閉じます。"""
     sys.exit(0)
 
 def deliver(report):
-    """警報を配信します。配信のエラーが受信に影響しないように、ここで処理します"""
+    """警報を配信します。配信のエラーが受信に影響しないように、ここで処理します。"""
     try:
         print(report, flush=True)
     except Exception:
-        # 配信の失敗をログに記録して、受信を続けます
-        logger.exception('could not hand on the %s alert', report.message_type)
+        # 配信の失敗をログに記録して、受信を続けます。
+        logger.exception('警報を配信できませんでした: %s', report.message_type)
 
 def read(port):
-    """入力が終わるまで受信します。戻り値は終了コードです。None の場合は開き直しが必要です"""
+    """入力が終わるまで受信します。戻り値は終了コードです。None の場合は開き直しが必要です。"""
     while True:
         try:
             azarashi.decode_stream(port, 'ublox', deliver, unique=3600 * 24, messages=('DCR', 'DCX'))
         except azarashi.AzarashiReadOn as e:
-            logger.warning('[%s] %s', type(e).__name__, e)  # 失ったのは1メッセージだけなので、受信を続けます
+            logger.warning('[%s] %s', type(e).__name__, e)  # 失ったのは1メッセージだけなので、受信を続けます。
         except azarashi.AzarashiStopReading as e:
             logger.info('%s', e)
-            return 0  # 入力が終了しました
+            return 0  # 入力が終了しました。
         except azarashi.AzarashiStreamClosedError as e:
             logger.error('[%s] %s: このプログラムがポートを閉じました', type(e).__name__, e)
-            return 1  # プログラムの不具合なので、開き直しません
+            return 1  # プログラムの不具合なので、開き直しません。
         except azarashi.AzarashiReopenStream as e:
             logger.warning('[%s] %s', type(e).__name__, e)
-            return None  # デバイスが失われました。呼び出し元で開き直します
+            return None  # デバイスが失われました。呼び出し元で開き直します。
 
 def main():
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
 
-    # 同じオブジェクトを開き直せるように、ポートを指定せずに作成します
+    # 同じオブジェクトを開き直せるように、ポートを指定せずに作成します。
     port = serial.Serial(baudrate=9600)
     port.port = PORT
 
@@ -565,7 +565,7 @@ def main():
             attempt += 1
             time.sleep(seconds)
             continue
-        logger.info('reading %s', port.port)
+        logger.info('受信を開始します: %s', port.port)
         attempt = 0
         try:
             code = read(port)

@@ -75,8 +75,7 @@ A key that is not there and a value that is `null` mean different things.
 | `texts` | what it says | the text in each language |
 | `data` | its content, item by item | defined for each type |
 
-`is_test` is `true` when the report classification of DCR is 7 (Training/Test), and when A1 of DCX and EWSS is 0 (Test).
-The null message of DCX (`qzss.dcx.null`) has no warning, so its `is_test` is always `false`.
+`is_test` is `true` when the report classification of DCR is 7 (Training/Test), and when A1 of DCX and EWSS is 0 (Test). The null message of DCX (`qzss.dcx.null`) has no warning, so its `is_test` is always `false`.
 
 ### Reception
 
@@ -86,12 +85,9 @@ The null message of DCX (`qzss.dcx.null`) has no warning, so its `is_test` is al
 | `satellite` | `{"system": "qzss", "prn": 186}`, or `null` when not known. For EWSS, `system` is `galileo` and `prn` is the number of the Galileo satellite. |
 | `nmea` | the sentence that azarashi made: QZQSM for DCR and DCX, and GARLM for EWSS. It has no newline at the end. |
 
-A QZQSM sentence has the form `$QZQSM,<satellite ID>,<63 hexadecimal digits of the message>*<checksum>`.
-The satellite ID is the lower six bits of the L1S PRN, written in decimal: 55 for PRN183.
-When the input does not tell the satellite, the satellite ID is 55. See `satellite` for the satellite that the message came from.
+A QZQSM sentence has the form `$QZQSM,<satellite ID>,<63 hexadecimal digits of the message>*<checksum>`. The satellite ID is the lower six bits of the L1S PRN, written in decimal: 55 for PRN183. When the input does not tell the satellite, the satellite ID is 55. See `satellite` for the satellite that the message came from.
 
-A GARLM sentence has the form `$GARLM,<the first 15 hexadecimal digits of the message>,<hours, minutes and seconds of the reception time>,5,<the other 24 digits>*<checksum>`.
-It does not have the number of the satellite, so `satellite` is `null` for a report made from one.
+A GARLM sentence has the form `$GARLM,<the first 15 hexadecimal digits of the message>,<hours, minutes and seconds of the reception time>,5,<the other 24 digits>*<checksum>`. It does not have the number of the satellite, so `satellite` is `null` for a report made from one.
 
 ### Texts
 
@@ -188,8 +184,6 @@ Every code, quantity, time, position and ellipse in `data` has a `status`. Befor
 - JMA sends a value that is not in the table: 「その他の警報 / Other Warning」, 「北海道のその他の市町村」 (other municipalities of Hokkaido) and so on
 - The activity time of a volcano is known only to the month or the year (Du is 6 or 7)
 
-A value that the specification has not assigned is `undefined`.
-
 ## Codes and Labels
 
 ```json
@@ -201,7 +195,7 @@ A value that the specification has not assigned is `undefined`.
 }
 ```
 
-`code` is the code as received, and `table` the name of the table that defines it. `code` is a decimal string, in the same form as the keys of the [code tables](#code-tables).
+`code` is the code as received, and `table` the name of the table that defines it. `code` is a decimal string, in the same form as the keys of the [code tables](#code-tables). This document calls such an object a code object.
 
 `table` is `<name of the specification>.<name of the table>`. A table whose content depends on a country or a version goes on with `.` and the country or version.
 
@@ -236,14 +230,9 @@ For a version or a country that azarashi does not support, code 0 is `undefined`
 
 ### Instruction
 
-`data.instruction` has the library in A9 (`library`), the version in A10 (`library_version`) and the instruction in A11 (`content`).
-For the international library (A9=0), `content.list_a` and `content.list_b` are each a code object of five bits.
-Each has `identifier`, the name of the instruction in the CAMF, such as `IC-A-04` or `IC-B-02`.
-For a version in A10 that azarashi does not support, `status` of both is `undefined` and `identifier` is `null`.
-`source.a11` is the integer of the whole ten bits before they are split.
+`data.instruction` has the library in A9 (`library`), the version in A10 (`library_version`) and the instruction in A11 (`content`). For the international library (A9=0), `content.list_a` and `content.list_b` are each a code object of five bits. Each has `identifier`, the name of the instruction in the CAMF, such as `IC-A-04` or `IC-B-02`. For a version in A10 that azarashi does not support, `status` of both is `undefined` and `identifier` is `null`. `source.a11` is the integer of the whole ten bits before they are split.
 
-For the library of a country (A9=1), `content` is a code object of the whole ten bits.
-`identifier` and `source` are left out.
+For the library of a country (A9=1), `content` is a code object of the whole ten bits. `identifier` and `source` are left out.
 
 ## Code Tables
 
@@ -297,12 +286,9 @@ A value whose code stands for a number, such as a depth or a height, is a code o
 | `unit` | the unit in UCUM. `Cel` is ℃, and `"1"` is a number without a unit, such as a magnitude or a factor. |
 | `relative_to` | for a factor or a relative angle, what the value is relative to: an item of the same record. Only D4 and C7 to C9 of the CAMF have it. |
 
-An object never has both `value` and `range`.
-For a `special` code such as 「不明 / Unknown」, `value` is `null`.
-For a `valid` code that no number expresses, such as "Huge" and "High" of the Northwest Pacific tsunami height, both `value` and `range` are left out.
-Whether a range includes its ends is told by the wording of `labels`, such as "less than" and "over".
+An object never has both `value` and `range`. For a `special` code such as 「不明 / Unknown」, and for an `undefined` code, `value` is `null`. For a `valid` code that no number expresses, such as "Huge" and "High" of the Northwest Pacific tsunami height, both `value` and `range` are left out. Whether a range includes its ends is told by the wording of `labels`, such as "less than" and "over".
 
-Code 126 of the magnitude of a hypocenter, 「不明(8.0より大きい) / Unknown (Over 8.0)」, has the `status` `special` and the `range` `{"lower": 8, "upper": null}`.
+There is one exception. Code 126 of the magnitude of a hypocenter, 「不明(8.0より大きい) / Unknown (Over 8.0)」, has the `status` `special` and the `range` `{"lower": 8, "upper": null}`.
 
 ### Tsunami Height
 
@@ -321,9 +307,9 @@ These are the classes and ranges of a domestic tsunami. h is the height of the t
 
 The limits of the ranges are those of [JMA's classes of height](https://www.jma.go.jp/jma/kishou/know/jishin/joho/tsunamiinfo.html) (in Japanese).
 
-For codes 1 to 4 of the Northwest Pacific tsunami height, `range` is the range in the table of the specification, such as 0.3 to 1.
-`range` of 508, "More than 10m", is `{"lower": 10, "upper": null}`.
-`status` of 511, "Unknown", is `special`.
+For codes 1 to 4 of the Northwest Pacific tsunami height, `range` is the range in the table of the specification, such as 0.3 to 1. `range` of 508, "More than 10m", is `{"lower": 10, "upper": null}`. `status` of 511, "Unknown", is `special`.
+
+### Hazard Details
 
 Of the details by hazard in the CAMF, D1 to D36, the twelve items that stand for a number or a range of numbers have the same form.
 
@@ -346,8 +332,7 @@ The tables of the specification have ranges with a gap between one and the next,
 
 Items whose unit differs within a table are given in one unit: visibility in metres, and the duration of an outage in minutes.
 
-The seismic coefficient in D2 is a grade of the Japanese seismic intensity scale, such as 5 lower and 5 upper, so azarashi gives it as a code and not as a number.
-The other items that are not in the table above are classes and not numbers, and are given as codes too.
+The seismic coefficient in D2 is a grade of the Japanese seismic intensity scale, such as 5 lower and 5 upper, so azarashi gives it as a code and not as a number. The other items that are not in the table above are classes and not numbers, and are given as codes too.
 
 ## Time
 
@@ -388,22 +373,15 @@ When the time in the message has a value that is not a time, `status` is `specia
 | `activity_time` of a volcano | the name of Du when it is 6 or 7, such as `Approximate time (month)` |
 | `onset` of DCX and EWSS | `Not used` (A7 is 0) |
 
-`precision` of `activity_time` of a volcano depends on the ambiguity of the time, Du: `minute` for 0 to 3, `hour` for 4, and `day` for 5.
-A volcano record always has `activity_time_ambiguity` too. It is the code object of Du, in the table `qzss.dcr.ambiguity_of_activity_time`.
-The English labels of that table are the words of the DCR specification. There is no Japanese table, so `labels` has no `ja`.
+`precision` of `activity_time` of a volcano depends on the ambiguity of the time, Du: `minute` for 0 to 3, `hour` for 4, and `day` for 5. A volcano record always has `activity_time_ambiguity` too. It is the code object of Du, in the table `qzss.dcr.ambiguity_of_activity_time`. The English labels of that table are the words of the DCR specification. There is no Japanese table, so `labels` has no `ja`.
 
 Take `onset` of DCX and EWSS from `value` of the warning that came first. In an update or an all clear that comes in a later week, it can be a week or more too late, even when `status` is `valid`. The message has only "this week" or "next week" (A6), and that does not change in an update or an all clear.
 
 ## Regions, Forecasts and Positions
 
-Items that are repeated for regions are arrays with one object for each region.
-The elements of `forecasts` of a tsunami always have `region`, `arrival` and `height`.
-The elements of the arrays of other warnings also have the region and its warning together. Those of `warnings` of a flood are `{region, warning}` too.
+Items that are repeated for regions are arrays with one object for each region. The elements of `forecasts` of a tsunami always have `region`, `arrival` and `height`. The elements of the arrays of other warnings also have the region and its warning together. Those of `warnings` of a flood are `{region, warning}` too.
 
-`target_regions` of DCX is an array of code objects of regions.
-When EX1 is 0, no target area is given, so `target_regions` is an empty array.
-Whether a code of EX9 is a prefecture or a municipality depends on EX8.
-A prefecture is a code of the table `qzss.dcx.ex9_target_area_code_list`, and a municipality one of `qzss.dcx.ex1_target_area_code`, the same as in EX1.
+`target_regions` of DCX is an array of code objects of regions. When EX1 is 0, no target area is given, so `target_regions` is an empty array. Whether a code of EX9 is a prefecture or a municipality depends on EX8. A prefecture is a code of the table `qzss.dcx.ex9_target_area_code_list`, and a municipality one of `qzss.dcx.ex1_target_area_code`, the same as in EX1.
 
 A position of DCR has this form.
 
@@ -419,8 +397,7 @@ A position of DCR has this form.
 }
 ```
 
-Latitudes and longitudes are signed: north and east are positive. When the position in the message does not stand for a position, `status` is `undefined` and `value` is `null`.
-azarashi rounds latitudes and longitudes of DCR to nine decimal places, and the centres of ellipses of DCX and EWSS to six.
+Latitudes and longitudes are signed: north and east are positive. When the position in the message does not stand for a position, `status` is `undefined` and `value` is `null`. azarashi rounds latitudes and longitudes of DCR to nine decimal places, and the centres of ellipses of DCX and EWSS to six.
 
 An ellipse of DCX and EWSS has this form.
 
@@ -437,18 +414,11 @@ An ellipse of DCX and EWSS has this form.
 }
 ```
 
-Lengths of axes in `value` are in km, and coordinates and angles in degrees. The unit is at the end of the name of the key.
-Angles follow the specification: 0 is east, and they grow from east to north.
-Do not take them for navigational bearings, which start from north.
+Lengths of axes in `value` are in km, and coordinates and angles in degrees. The unit is at the end of the name of the key. Angles follow the specification: 0 is east, and they grow from east to north. Do not take them for navigational bearings, which start from north.
 
-A latitude can go beyond ±90 degrees, and a longitude beyond ±180.
-The centre of a refined ellipse adds the small corrections of C1 and C2, at most about 0.0024 degrees, to the centre of the main ellipse, so it can go slightly beyond a pole or the longitude of 180 degrees.
-The longitude of the centre of an additional ellipse is 45 to 225 degrees, as EX4 counts from 45 degrees east.
-The centre of the hazard is up to 10 degrees away from the centre of the main ellipse, so its latitude goes up to ±100 degrees and its longitude up to ±190. `azimuth_deg` of every ellipse is at least -90 and less than 90 degrees.
+A latitude can go beyond ±90 degrees, and a longitude beyond ±180. The centre of a refined ellipse adds the small corrections of C1 and C2, at most about 0.0024 degrees, to the centre of the main ellipse, so it can go slightly beyond a pole or the longitude of 180 degrees. The longitude of the centre of an additional ellipse is 45 to 225 degrees, as EX4 counts from 45 degrees east. The centre of the hazard is up to 10 degrees away from the centre of the main ellipse, so its latitude goes up to ±100 degrees and its longitude up to ±190. `azimuth_deg` of every ellipse is at least -90 and less than 90 degrees.
 
-`source` of an ellipse holds the transmitted codes that the ellipse was made from.
-Which fields they are of depends on the ellipse: A12 to A16 for `main_ellipse`,
-C1 to C4 and A16 for `specific_settings.refined_ellipse`, and EX3 to EX7 for `evacuation.ellipse`.
+`source` of an ellipse holds the transmitted codes that the ellipse was made from. Which fields they are of depends on the ellipse: A12 to A16 for `main_ellipse`, C1 to C4 and A16 for `specific_settings.refined_ellipse`, and EX3 to EX7 for `evacuation.ellipse`.
 
 `specific_settings` has `type`, the code object of A17, and one group of that kind.
 
@@ -499,10 +469,9 @@ These fields and methods of a report become keys outside of `data`.
 
 `type` stands for the kind of disaster (`disaster_category_no`).
 
-`version` of DCR is `{"status": …, "value": …}`. `status` is `valid` when `value` is 1, which the specification defines, and otherwise `undefined`.
+`version` of DCR is always `{"status": "valid", "value": 1}`.
 
-`code` of a code object of DCR is the value of the `_raw` or `_no` field of the report as a decimal string.
-`labels` corresponds to the field of the report for display, such as `magnitude`.
+`code` of a code object of DCR is the value of the `_raw` or `_no` field of the report as a decimal string. `labels` corresponds to the field of the report for display, such as `magnitude`.
 
 Depending on the kind of disaster, `data` also has these keys.
 
@@ -572,7 +541,7 @@ The items that only DCX has go to these keys.
 | EX8, EX9 | `target_regions` |
 | SDMT and SDM (the satellite designation mask), EX10 (spare), and extended fields that a kind of message does not use | not in the output. The bits are in `reception.nmea`. |
 
-`version` has the same form as in DCR. How `status` is decided depends on the class.
+`version` is `{"status": …, "value": …}`. How `status` is decided depends on the class.
 
 - L-Alert, J-Alert and information from local governments: `valid` when `value` is 1, which the specification defines, and otherwise `undefined`.
 - Information from organizations outside Japan: always `valid`.
@@ -592,8 +561,7 @@ The bits of the 160 of EWSS that are not CAMF (the message code, the LRC and spa
 
 ## Corrections, Cancellations and All Clears
 
-An update or an all clear of L-Alert, J-Alert, the information from local governments and EWSS is about the warning of the report with the same `series.key`.
-Corrections and cancellations of DCR, and information from organizations outside Japan, have no item that ties them to the report they are about.
+An update or an all clear of L-Alert, J-Alert, the information from local governments and EWSS is about the warning of the report with the same `series.key`. Corrections and cancellations of DCR, and information from organizations outside Japan, have no item that ties them to the report they are about.
 
 That a report is cancelled and that the warning itself ends are different things.
 

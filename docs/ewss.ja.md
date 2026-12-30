@@ -56,9 +56,9 @@ $ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azaras
 | `sentence` | 8ページ分の UBX-RXM-SFRBX フレームを連結したもの、または入力された `$GARLM` センテンス |
 | `message` | 160ビットのメッセージ（20バイト） |
 | `raw` | 122ビットの CAMF（16バイト）。どの衛星から受信しても同じ値になります。 |
-| `satellite_prn`, `satellite_svid` | Galileo の衛星番号（1〜36） |
+| `satellite_prn`、`satellite_svid` | Galileo の衛星番号（1〜36） |
 | `nmea` | `$GARLM` センテンス |
-| `satellite_id`, `preamble` | 常に `None`（みちびき専用の項目） |
+| `satellite_id`、`preamble` | 常に `None`（みちびき専用の項目） |
 | `message_type` | `'EWSS'` |
 
 `sentence` に格納されている8フレームは、`azarashi.decode(report.sentence, 'ublox')` で再度デコードできます。

@@ -130,7 +130,7 @@ When the format or the stream is wrong, it throws nothing away and raises the sa
 
 Every exception that azarashi raises inherits from this class. Catch it, for example, to log all failures in one place.
 
-The exceptions fall into four groups by what to do next. In a loop that calls `decode_stream()`, catch the first three. The fourth means that the program has to be corrected, so do not catch it.
+The exceptions fall into four groups by what to do next. In a loop that calls `decode_stream()`, catch the first three. The fourth means that the program has to be corrected, so do not catch it and go on.
 
 | Class to catch | What to do |
 | --- | --- |
@@ -211,7 +211,7 @@ azarashi raises AzarashiReopenStream in place of `serial.SerialException` of pyS
 
 If a stream class of your own uses `__slots__`, include `__weakref__` in it. Otherwise what is remembered of duplicates can be lost when the stream is closed.
 
-The next two classes tell what happened. Opening the stream again is right for both, so a loop need not tell them apart.
+The next two classes tell what happened. After either, opening the stream again lets you go on receiving.
 
 ### AzarashiDisconnectedError
 
@@ -247,7 +247,7 @@ AzarashiArgumentTypeError is raised when an argument has the wrong type. It also
 - `stream` gives strings and not bytes with `ublox` or `l1s`. Open files in binary mode.
 - `callback` is not a function, `callback_args` is not a sequence such as a tuple or a list, or `callback_kwargs` is not a dictionary
 - `unique` is neither a truth value nor a number
-- `messages` is neither a string nor a sequence of strings such as a tuple or a list
+- `messages` is neither a string nor a tuple, a list or the like of strings
 - both `msg_format` and its earlier name `msg_type` are given, or `messages` together with `ignore_dcr` or `ignore_dcx`
 
 ## Earlier Names
@@ -271,7 +271,7 @@ The earlier class names can be used both as `azarashi.QzssDcxJAlert` and as `aza
 
 The argument `msg_format` can also be given as `msg_type`, and `--msg-format` of the transmitter as `--msg-type`. For type checkers such as mypy and Pyright, `msg_type` is an error.
 
-Two things differ from earlier versions.
+A program that uses the earlier names has to take two things into account.
 
 - The class names in logs and error output are the present ones.
 - `QzssDcrDecoderException` does not catch a function called in a wrong way. That is now [AzarashiFixTheCall](#azarashifixthecall).

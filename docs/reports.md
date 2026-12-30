@@ -8,7 +8,7 @@ This document describes the reports that `decode()` and `decode_stream()` return
 
 ## Kinds of Reports
 
-The class of a report depends on the kind of message. The fields of each class are in the document of its kind.
+The class of a report depends on the kind of message. The classes are in `azarashi.reports`: `dcr.Tsunami`, for example, is `azarashi.reports.dcr.Tsunami`. The fields of each class are in the document of its kind.
 
 - [DCR](dcr.md): weather and disaster information from JMA, with a class for each kind of disaster.
 - [DCX](dcx.md): information from organizations other than JMA, with a class for each kind of sender.
@@ -72,13 +72,13 @@ The default language and the time zone of the times in the text depend on the re
 
 | Report | Default language | Other language | Times | Example of a time |
 |---|---|---|---|---|
-| DCR | Japanese | English | JST | 8月21日9時4分, 09:04 JST, 21 Aug. |
+| DCR | Japanese | English | JST | 8月21日9時4分 (Japanese), 09:04 JST, 21 Aug. (English) |
 | Nankai Trough earthquake information of DCR | Japanese | none | JST | 8月21日9時4分 |
 | Northwest Pacific Tsunami information of DCR | English | none | UTC | --08-21T00:04Z |
 | DCX, EWSS | English | none | UTC | 2026-09-17T01:00:00Z |
 
 - The English of DCR is the wording that JMA publishes. Where JMA has none, azarashi has translated it. See the [English Translation Policy](english-translation-policy.md) for the details.
-- When the instructions and place names in an English text also have Japanese, `str(report)` has lines marked "(ja)" with it. `get_text('en')` does not have them.
+- When the instructions and target areas of a DCX text also have Japanese, `str(report)` has lines marked "(ja)" with it. `get_text('en')` does not have them.
 - The activity time of a volcano is shown as the UTC date when only the date is known.
 
 ## Construction, Mutation and Subclassing
