@@ -180,14 +180,15 @@ def _read_stream(reader: Callable[..., _T], reader_args: tuple[Any, ...] = ()) -
     # read instead of raising, and that is the read timeout AzarashiTimeoutError is for.
     except Exception as e:
         owner = getattr(reader, '__self__', None)
-        closed = getattr(owner, 'closed', False)
+        closed = getattr(owner, 'closed', False) is True
         # an io object raises ValueError once it is closed, and a pySerial port PortNotOpenError, or TypeError or
         # AttributeError when it is closed amid the read. On macOS that read fails as one of a closed fd
         if _is_closed_port(owner) or closed and isinstance(e, ValueError) or _is_of_closed_fd(e):
             raise AzarashiStreamClosedError(f'{type(e).__name__}: {e}') from e
-        # e.g. serial.SerialException once the device is unplugged. An HTTP response closes itself when it breaks off, and
-        # its errors are of many kinds
-        if closed or isinstance(e, OSError):
+        # e.g. serial.SerialException once the device is unplugged. An HTTP response that breaks off raises an error of its
+        # library: that of http.client has a class of its own, and urllib3 closes the response
+        from http.client import HTTPException  # here, since it is slow to import
+        if closed or isinstance(e, (OSError, HTTPException)):
             raise AzarashiDisconnectedError(f'{type(e).__name__}: {e}') from e
         raise  # an error from somewhere else is not the stream failing
 

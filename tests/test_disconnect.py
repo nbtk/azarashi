@@ -1,6 +1,7 @@
 """What decode_stream() reports when the device goes away, e.g. a USB serial adapter pulled out."""
 import contextlib
 import errno
+import http.client
 import io
 import os
 import pathlib
@@ -631,20 +632,21 @@ def test_how_the_system_ends_the_read_of_a_port(msg_format, error, expected):
 
 
 @pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
-def test_an_http_response_that_breaks_off_is_a_lost_connection(msg_format):
-    class ProtocolError(Exception):  # of urllib3, which is not an OSError
-        pass
-
+@pytest.mark.parametrize('error, closes', [
+    (type('ProtocolError', (Exception,), {})('Connection broken'), True),  # of urllib3, which is not an OSError
+    (http.client.IncompleteRead(b'', 10), False),  # of urllib.request
+])
+def test_an_http_response_that_breaks_off_is_a_lost_connection(msg_format, error, closes):
     class Response:
         closed = False
 
         def read(self, size=-1):
-            self.closed = True
-            raise ProtocolError('Connection broken')
+            self.closed = closes
+            raise error
 
         readline = read1 = read
 
-    with pytest.raises(azarashi.AzarashiDisconnectedError, match='ProtocolError: Connection broken'):
+    with pytest.raises(azarashi.AzarashiDisconnectedError, match=type(error).__name__):
         azarashi.decode_stream(Response(), msg_format)
 
 
