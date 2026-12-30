@@ -47,10 +47,10 @@ Every report has the following fields. The table is for DCR and DCX. The [EWSS d
 | `raw` | `bytes` | `message` without what changes from one satellite or transmission to another, such as the preamble and the CRC. `==` compares it. |
 | `timestamp` | `datetime` | the reception time |
 | `message_header` | `str \| bytes \| None` | the header of the input: `'$QZQSM'` for NMEA, the bytes of the UBX-RXM-SFRBX header for u-blox |
-| `satellite_id` | `int \| None` | the satellite ID, the lower six bits of the PRN |
+| `satellite_id` | `int \| None` | the satellite ID of QZSS: the number in a QZQSM sentence, the lower six bits of the PRN |
 | `satellite_prn` | `int \| None` | the PRN of the satellite |
 | `satellite_svid` | `int \| None` | the number a u-blox receiver gives the satellite |
-| `preamble` | `str` | the preamble: `'A'`, `'B'` or `'C'` |
+| `preamble` | `str \| None` | the preamble of L1S: `'A'`, `'B'` or `'C'` |
 | `message_type` | `str` | `'DCR'`, `'DCX'` or `'EWSS'` |
 
 `message_header`, `satellite_id` and `satellite_prn` are `None` for a message without a header or a satellite, as in the `hex` format. `satellite_svid` has a value only when the message came from a u-blox receiver.

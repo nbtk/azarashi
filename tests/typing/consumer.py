@@ -32,7 +32,9 @@ elif isinstance(report, reports.dcr.Hypocenter):
     issued: str = report.get_report_time_str()
 elif isinstance(report, reports.dcr.Volcano):
     observed: datetime.datetime | None = report.activity_time
+    dcr_preamble: str = report.preamble  # always set on a message of QZSS
 elif isinstance(report, reports.dcx.AlertBase):
+    dcx_preamble: str = report.preamble
     onset: datetime.datetime | None = report.a6a7_hazard_onset_datetime
     category: str = report.a4_hazard_category  # always set on an alert
     areas: list[str] | None = report.ex9_target_area_list
@@ -46,6 +48,7 @@ elif isinstance(report, reports.dcx.AlertBase):
 elif isinstance(report, reports.ewss.EmergencyWarning):
     ewss_onset: datetime.datetime | None = report.a6a7_hazard_onset_datetime
     ewss_hazard: int = report.camf.a4
+    ewss_preamble: str | None = report.preamble
 elif isinstance(report, qzss_dc_report.dcx.NullMsg):  # the earlier module name; an alert field here is a type error
     null_kind: str = report.dcx_message_type
 elif isinstance(report, qzss_dc_report.QzssDcReportJmaTsunami):  # an earlier class name, where v0.16.4 had it

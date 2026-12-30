@@ -37,6 +37,8 @@ def _day_hour_minute_code(raw: DayHourMinute) -> int:
 
 
 class Base(MessageBase):
+    preamble: str  # pyright: ignore[reportIncompatibleVariableOverride]
+
     def __init__(self,
                  version: int,
                  report_classification: str,

@@ -47,10 +47,10 @@ DCX と EWSS では、そのメッセージで使われていないフィール�
 | `raw` | `bytes` | `message` から、プリアンブルや CRC など、衛星ごと・送信ごとに変わる部分を除いたもの。`==` は、これを比較します。 |
 | `timestamp` | `datetime` | 受信時刻 |
 | `message_header` | `str \| bytes \| None` | 入力のヘッダ。NMEA では `'$QZQSM'`、u-blox では UBX-RXM-SFRBX のヘッダのバイト列 |
-| `satellite_id` | `int \| None` | 衛星 ID。PRN の下位6ビット |
+| `satellite_id` | `int \| None` | みちびきの衛星 ID。QZQSM センテンスに入る番号で、PRN の下位6ビット |
 | `satellite_prn` | `int \| None` | 衛星の PRN |
 | `satellite_svid` | `int \| None` | u-blox の受信機が衛星に付けた番号 |
-| `preamble` | `str` | プリアンブル。`'A'`、`'B'`、`'C'` のどれか |
+| `preamble` | `str \| None` | L1S のプリアンブル。`'A'`、`'B'`、`'C'` のどれか |
 | `message_type` | `str` | `'DCR'`、`'DCX'`、`'EWSS'` のどれか |
 
 `hex` 形式のようにヘッダや衛星の情報を持たないメッセージでは、`message_header` と `satellite_id` と `satellite_prn` は `None` です。`satellite_svid` は u-blox から受け取ったときだけ値が入ります。

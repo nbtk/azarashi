@@ -52,9 +52,8 @@ EWSS のレポートのクラスは `ewss.EmergencyWarning` です。[どのレ�
 | `message` | メッセージの160ビットを入れた20バイト |
 | `raw` | CAMF の122ビットを入れた16バイト。どの衛星から届いても同じ値です。 |
 | `satellite_prn`, `satellite_svid` | Galileo の衛星の番号。1から36です。 |
-| `satellite_id` | `None` |
 | `nmea` | azarashi が作った `$GARLM` センテンス |
-| `preamble` | 空の文字列 |
+| `satellite_id`, `preamble` | `None`。みちびきだけの項目です。 |
 | `message_type` | `'EWSS'` |
 
 `sentence` に入っている8つのフレームは、`azarashi.decode(report.sentence, 'ublox')` でもう一度デコードできます。

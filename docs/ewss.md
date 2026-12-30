@@ -52,9 +52,8 @@ The class of an EWSS report is `ewss.EmergencyWarning`. Of [the fields that ever
 | `message` | 20 bytes that hold the 160 bits of the message |
 | `raw` | 16 bytes that hold the 122 bits of the CAMF. They are the same whichever satellite sent them. |
 | `satellite_prn`, `satellite_svid` | the number of the Galileo satellite, from 1 to 36 |
-| `satellite_id` | `None` |
 | `nmea` | the `$GARLM` sentence that azarashi made |
-| `preamble` | an empty string |
+| `satellite_id`, `preamble` | `None`. Only QZSS has them. |
 | `message_type` | `'EWSS'` |
 
 The eight frames in `sentence` can be decoded again with `azarashi.decode(report.sentence, 'ublox')`.

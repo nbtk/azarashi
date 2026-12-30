@@ -121,8 +121,10 @@ class MessagePartial(Base):
         return self.message[start:27] + bytes((self.message[27] & 0xF0,))
 
 class MessageBase(MessagePartial):
+    preamble: str | None  # None but for the L1S messages of QZSS, whose reports have a str
+
     def __init__(self,
-                 preamble: str,
+                 preamble: str | None,
                  message_type: str,
                  **kwargs: Any) -> None:
         super().__init__(**kwargs)
