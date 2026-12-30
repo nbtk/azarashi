@@ -3,52 +3,165 @@
 [English](ewss.md) | 日本語
 
 # Galileo EWSS
-この文書は、Galileo EWSS のレポートを説明します。EWSS（Emergency Warning Satellite Service）は、欧州の測位衛星 Galileo が警報を送信するサービスです。2026年12月の時点で、正式なサービスはまだ始まっていません。EWSS のメッセージは、DCX と同じ CAMF という共通の形式で書かれています。
+
+EWSS（Emergency Warning Satellite Service）は、欧州の測位衛星 Galileo が警報を送信するサービスです。2026年12月の時点で、正式なサービスはまだ始まっていません。警報は、DCX と共通の [CAMF](camf.ja.md) という形式で書かれています。レポートのクラスは `ewss.EmergencyWarning` だけです。
 
 **EWSS への対応は実験的なもので、インタフェースは安定していません。** 引数とオプション、フィールドの名前や値、JSON の形式を、どの版でも変えることがあります。
 
-azarashi は、2026年12月に公開された Galileo OS SIS ICD Issue 2.3 のとおりにメッセージを読みます。2026年12月1日までの試験放送のメッセージは、これと違う配置で送信されていたので、読めません。azarashi は、そのメッセージに `LRC Mismatch` のエラーを出します。
+azarashi は、2026年12月に公開された Galileo OS SIS ICD Issue 2.3 に対応しています。2026年12月1日までの試験放送のメッセージは、配置がこの仕様と違うので、デコードできません。`LRC Mismatch` のエラーになります。
 
 ## Receiving
-EWSS のメッセージは、Galileo の E1-B 信号で届きます。azarashi は、u-blox の受信機の UBX-RXM-SFRBX フレームから EWSS を読みます。受信機で、Galileo の受信と、UBX-RXM-SFRBX の出力を有効にしてください。日付と時刻も必要です。NMEA の RMC センテンスか UBX-NAV-PVT を、同じポートに出力してください。設定の例は、[Preparation](preparation.ja.md) にあります。
-Galileo の信号は、日本でも受信できます。
 
-`decode_stream()` は、`ignore_ewss=False` を指定したときに EWSS を読みます。QZSS の DCR も、同じように読みます。EWSS だけを受け取るときは、`ignore_dcr=True` も指定してください。
+u-blox の受信機で受信します。受信機には、次の3つを設定してください。設定の例は [Preparation](preparation.ja.md) にあります。
+
+- Galileo の E1 信号を受信します。日本でも受信できます。
+- UBX-RXM-SFRBX フレームを出力します。
+- 日付と時刻を出力します。NMEA の RMC センテンスか、UBX-NAV-PVT フレームを、同じポートに出力してください。
+
+azarashi コマンドでは、`--ewss` を指定します。
+```shell
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
+```
+プログラムでは、`decode_stream()` に `ignore_ewss=False` を指定します。
 ```python
 azarashi.decode_stream(stream, 'ublox', callback=print, ignore_ewss=False)
 ```
-azarashi コマンドでは、`--ewss` を指定します。
+コマンドでは DCR と DCX も、プログラムでは DCR も一緒に受け取ります。EWSS だけを受け取るときは、コマンドでは `-r -x` を、プログラムでは `ignore_dcr=True` を加えてください。
+
+## Pages
+
+1つのメッセージは、同じ衛星が2秒ごとに送る8つのページに分かれて届きます。全部を受信するのに16秒かかります。azarashi は、衛星ごとにページを集め、8つ揃うとレポートにします。ページが1つでも欠けたメッセージは捨てます。
+
+ページが欠けていないかは、ページに入っている航法データと、受信機が出力する時刻で確かめます。次のエラーが出たときは、受信機の設定を見直してください。
+
+- `The Frames are not Eight Pages in a Row`: ページが欠けました。何度も出るときは、受信機が出力するデータの量に対して、ボーレートが低すぎることがあります。
+- `No Time from the Receiver`: 受信機が日付と時刻を出力していません。
+
+## GARLM Sentences
+
+レポートの `nmea` には、メッセージを NMEA の `$GARLM` センテンスにしたものが入ります。保存しておけば、あとからデコードできます。
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 9600 --ewss
+$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --ewss
 ```
-受信機が出力するデータの量がボーレートに対して多すぎると、ページが欠けます。EWSS は8つのページが続けて届かないと読めないので、そのときはボーレートを上げてください。
+`$GARLM` は、本来は捜索救助の返信メッセージのセンテンスです。捜索救助のメッセージは、コマンドと `decode_stream()` では読み飛ばし、`decode()` では AzarashiInvalidMessageError になります。
 
-1つのメッセージは、同じ衛星が2秒ごとに送る8つのページに分かれて届きます。受信には16秒かかります。`decode_stream()` は、衛星ごとにページを集め、8つ揃ったときにレポートを返します。途中のページを受信できなかったメッセージは捨てます。次のメッセージの先頭のページも受信できなかったときは、`The Frames are not Eight Pages in a Row` のエラーを出すことがあります。
-
-ページには番号がないので、azarashi は、同じページが運ぶ航法データと、受信機が出力する時刻で、8つのページが続いていることを確かめます。受信機が時刻を出力しないと、メッセージごとに `No Time from the Receiver` のエラーを出します。
-
-NMEA の `$GARLM` センテンスに入った EWSS も読めます。形式に `nmea` を指定し、`ignore_ewss=False` か `--ewss` を指定してください。レポートの `nmea` は、azarashi が作った `$GARLM` センテンスです。保存しておいて、あとから読めます。捜索救助のメッセージの入った `$GARLM` は読み飛ばします。
-
-1つのメッセージだけをデコードするときは、同じ衛星から続けて届いた8つのページのフレームを、届いた順につないで、`azarashi.decode(data, 'ublox')` に渡します。レポートの `sentence` は、この形のバイト列です。
+`$GARLM` には衛星の番号がありません。`$GARLM` から作ったレポートでは、`satellite_prn` と `satellite_svid` は `None` です。
 
 ## Fields
-EWSS のレポートのクラスは `ewss.EmergencyWarning` です。[どのレポートにもあるフィールド](reports.ja.md#common-fields)の値は、次のとおりです。
+
+[すべてのレポートに共通のフィールド](reports.ja.md#common-fields)のうち、DCR や DCX と違うものは次のとおりです。
 
 | フィールド | EWSS での値 |
 |---|---|
-| `sentence` | 8つのページの UBX-RXM-SFRBX フレームをつないだもの。`$GARLM` から読んだときは、そのセンテンスです。 |
+| `sentence` | 8つのページの UBX-RXM-SFRBX フレームをつないだもの。または、受け取った `$GARLM` センテンス |
 | `message` | メッセージの160ビットを入れた20バイト |
-| `raw` | CAMF の122ビットを入れた16バイト。どの衛星から届いても同じなので、`==` と `unique` は、同じ警報を1つとみなします。 |
-| `satellite_prn`, `satellite_svid` | Galileo の衛星の番号。1から36です。`$GARLM` には衛星の番号がないので、`$GARLM` から読んだときは `None` です。 |
-| `satellite_id` | `None` |
-| `nmea` | azarashi が作った `$GARLM` センテンス。時刻の欄には受信時刻が入ります。 |
-| `preamble` | 空の文字列 |
+| `raw` | CAMF の122ビットを入れた16バイト。どの衛星から届いても同じ値です。 |
+| `satellite_prn`, `satellite_svid` | Galileo の衛星の番号。1から36です。 |
+| `nmea` | azarashi が作った `$GARLM` センテンス |
+| `satellite_id`, `preamble` | `None`。みちびきだけの項目です。 |
 | `message_type` | `'EWSS'` |
 
-`message_header` と `timestamp` は、DCX のレポートと同じです。
+`sentence` に入っている8つのフレームは、`azarashi.decode(report.sentence, 'ublox')` でもう一度デコードできます。
 
-警報のフィールドは、DCX のレポートの [A Fields](dcx.ja.md#a-fields)、[C Fields](dcx.ja.md#c-fields)、[D Fields](dcx.ja.md#d-fields) と同じです。A12 から A17 までのフィールドは、いつも値を持ちます。`camf` は、受信した A1 から A18 までの値と、A17 が選ぶ C か D の値を持ちます。DCX が CAMF に足した EX のフィールドは、EWSS にはありません。
+警報のフィールドは、[CAMF](camf.ja.md) にあります。A12 から A17 までのフィールドにも、必ず値が入ります。
 
-`a6a7_hazard_onset_datetime` は、実際より1週間以上遅い日時になることがあります。A6 は、災害の始まる週が「その週」か「次の週」かだけを表し、azarashi は受信した週から数えます。一方、CAMF は、更新や解除のときに A6 と A7 を変えないように定めています。そのため、最初の警報の週が終わったあとに届いた更新や解除では、日時がその分だけ遅くなります。始まる日時は、最初に届いた警報の値を使ってください。
+## Example
 
-JSON の `type` は `galileo.ewss.emergency_warning` です。形式は [JSON](json.ja.md) にあります。
+次の例は、試験の警報のメッセージをデコードして、文章で表示します。
+```python
+>>> import azarashi
+>>> msg = '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07'
+>>> report = azarashi.decode(msg, 'nmea')
+>>> print(report)
+```
+```
+### EWSS Message ###
+*** This is a test message ***
+A1 - Message type: Test
+A2 - Country/region name: Italy
+A3 - Provider identifier: Undefined Provider Identifier (Code: 4)
+A4 - Hazard category and type: MET - Heat wave
+A4 - Hazard definition: A general term for temperature variations above (extreme heat).
+A5 - Severity: Moderate - Possible threat to life or property
+A6A7 - Hazard onset: 2026-12-01T11:00:00Z
+A8 - Hazard duration: 6H <= Duration < 12H
+A11 - Instruction code: IC-A-05; IC-B-13
+A11 - Instruction: Seek out a cellar or interior rooms on lower floors. Moderate intensity weather phenomena expected. BE AWARE, keep up to date with the latest weather forecast. Moderate damages to people and properties may occur, especially to those vulnerable or in exposed areas
+A12 - Ellipse centre latitude: 44.406043
+A13 - Ellipse centre longitude: 8.944313
+A14 - Ellipse semi - major axis: 1.788
+A15 - Ellipse semi - minor axis: 1.322
+A16 - Ellipse azimuth: -5.625
+A17 - Type of specific settings: B1 - Improved Resolution of Main Ellipse
+C1 - Refined latitude of centre of main ellipse: 44.406043
+C2 - Refined longitude of centre of main ellipse: 8.945686
+C3 - Refined length of semi major axis: 1.439
+C4 - Refined length of semi minor axis: 1.322
+```
+`get_params()` は、すべてのフィールドを辞書で返します。
+```python
+>>> from pprint import pprint
+>>> pprint(report.get_params(), sort_dicts=False)
+```
+```python
+{'sentence': '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07',
+ 'raw': b"\r\x84\x8e\x885\x80\x8c\xbf'\x86\\\x1c\xcf\x02`\x00",
+ 'timestamp': datetime.datetime(2026, 12, 1, 11, 10, 15, tzinfo=datetime.timezone.utc),
+ 'message': b"\x00\xd8H\xe8\x83X\x08\xc5\xbf'\x86\\\x1c\xcf\x02\xa7"
+            b'\x06\xf6\x00\x00',
+ 'nmea': '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07',
+ 'message_header': '$GARLM',
+ 'satellite_id': None,
+ 'satellite_prn': None,
+ 'satellite_svid': None,
+ 'preamble': None,
+ 'message_type': 'EWSS',
+ 'camf': CAMF(a1=0, a2=108, a3=4, a4=71, a5=1, a6=0, a7=2101, a8=2, a9=0, a10=0, a11=140, a12=48935, a13=68792, a14=7, a15=6, a16=30, a17=0, a18=2432, c1=0, c2=4, c3=6, c4=0),
+ 'a1_message_type': 'Test',
+ 'a2_country_region_name': 'Italy',
+ 'a3_provider_identifier': 'Undefined Provider Identifier (Code: 4)',
+ 'a4_hazard_category': 'MET',
+ 'a4_hazard_type': 'Heat wave',
+ 'a4_hazard_definition': 'A general term for temperature variations above '
+                         '(extreme heat).',
+ 'a5_severity': 'Moderate - Possible threat to life or property',
+ 'a6_hazard_onset_week': 'Current',
+ 'a7_hazard_onset_time_of_week': 'TUESDAY - 11:00 AM',
+ 'a6a7_hazard_onset_datetime': datetime.datetime(2026, 12, 1, 11, 0, tzinfo=datetime.timezone.utc),
+ 'a8_hazard_duration': '6H <= Duration < 12H',
+ 'a9_type_of_library': 'International library',
+ 'a10_library_version': '#1',
+ 'a11_international_library_a_code': 'IC-A-05',
+ 'a11_international_library_a': 'Seek out a cellar or interior rooms on lower '
+                                'floors.',
+ 'a11_international_library_b_code': 'IC-B-13',
+ 'a11_international_library_b': 'Moderate intensity weather phenomena '
+                                'expected. BE AWARE, keep up to date with the '
+                                'latest weather forecast. Moderate damages to '
+                                'people and properties may occur, especially '
+                                'to those vulnerable or in exposed areas',
+ 'a11_international_library_code': 'IC-A-05; IC-B-13',
+ 'a11_international_library': 'Seek out a cellar or interior rooms on lower '
+                              'floors. Moderate intensity weather phenomena '
+                              'expected. BE AWARE, keep up to date with the '
+                              'latest weather forecast. Moderate damages to '
+                              'people and properties may occur, especially to '
+                              'those vulnerable or in exposed areas',
+ 'a12_ellipse_centre_latitude': 44.406043,
+ 'a13_ellipse_centre_longitude': 8.944313,
+ 'a14_ellipse_semi_major_axis': 1.788,
+ 'a15_ellipse_semi_minor_axis': 1.322,
+ 'a16_ellipse_azimuth': -5.625,
+ 'a17_type_of_specific_settings': 'B1 - Improved Resolution of Main Ellipse',
+ 'c1_refined_latitude_of_centre_of_main_ellipse': 44.406043,
+ 'c2_refined_longitude_of_centre_of_main_ellipse': 8.945686,
+ 'c3_refined_length_of_semi_major_axis': 1.439,
+ 'c4_refined_length_of_semi_minor_axis': 1.322}
+```
+デコードする前のビットフィールドの値は、`report.camf` に入っています。
+```python
+>>> print(report.camf.get_params())
+```
+```python
+{'a1': 0, 'a2': 108, 'a3': 4, 'a4': 71, 'a5': 1, 'a6': 0, 'a7': 2101, 'a8': 2, 'a9': 0, 'a10': 0, 'a11': 140, 'a12': 48935, 'a13': 68792, 'a14': 7, 'a15': 6, 'a16': 30, 'a17': 0, 'a18': 2432, 'c1': 0, 'c2': 4, 'c3': 6, 'c4': 0}
+```

@@ -186,7 +186,7 @@ def test_what_a_report_carries_beside_the_alert():
     report = azarashi.decode(b''.join(frames), 'ublox', RECEIVED)
     assert report.sentence == b''.join(frames) and len(report.message) == 20
     assert (report.satellite_prn, report.satellite_svid, report.satellite_id) == (11, 11, None)
-    assert (report.preamble, report.timestamp) == ('', RECEIVED)
+    assert (report.preamble, report.timestamp) == (None, RECEIVED)
     assert azarashi.decode(report.sentence, 'ublox', RECEIVED).get_params().keys() == report.get_params().keys()
     assert not any(name.startswith(('_', 'ignore_')) for name in report.get_params())
 

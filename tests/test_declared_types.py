@@ -212,7 +212,7 @@ def test_the_documented_types_are_the_declared_ones():
                 for field in getattr(cls, '__annotations__', {}):
                     declared.setdefault(field, _rendered(hints[field]))
     text = ''.join((ROOT / 'docs' / name).read_text(encoding='utf-8')
-                   for name in ('reports.md', 'dcr.md', 'dcx.md', 'ewss.md'))
+                   for name in ('reports.md', 'dcr.md', 'dcx.md', 'camf.md', 'ewss.md'))
     rows = re.findall(r'^\| `(\w+)` \| `([^`]+)` \|', text, re.M)
     checked = [(field, shown.replace('\\|', '|')) for field, shown in rows if field in declared]
     assert len(checked) > 80  # a parser that matches nothing would agree with anything

@@ -4,10 +4,10 @@ English | [日本語](json.ja.md)
 
 # JSON Output v2
 
-This document describes the JSON that `to_json_dict()` and `to_ndjson()` of a report and `--json` of the CLI give, and what each item means.
+This document describes the format of a report as JSON. You get the JSON with `to_json_dict()` and `to_ndjson()` of a report, and with `--json` of the azarashi command. [Record](#record) shows it as a whole.
 
 - [JSON Schema](../azarashi/json/schemas/report-v2.schema.json): Draft 2020-12. It defines all 19 report types
-- [Code tables](json/code-tables-v2.json): the tables to look up by `table` and `code` of a record
+- [Code tables](json/code-tables-v2.json): the names of all codes
 - [Complete examples, formatted](json/report-v2.examples.pretty.json)
 - [The same as NDJSON](json/report-v2.examples.ndjson)
 
@@ -24,17 +24,18 @@ schema = azarashi.json_schema()
 tables = azarashi.json_code_tables()
 ```
 
-`to_json_dict()` of a report returns the record, `json_schema()` the schema that comes with the package, and `json_code_tables()` the code tables, each as a dictionary.
-Each returns a new dictionary at every call, so changing one does not change the report or the result of another call.
-`to_ndjson()` returns the string of one record, with a newline at the end. With `print()`, give `end=''`.
-The type that `to_json_dict()`, `json_schema()` and `json_code_tables()` return is `dict[str, JsonValue]`. `JsonValue` is an alias for a JSON value:
-a string, an integer, a float, a truth value, `None`, or a list or dictionary of `JsonValue`. It can be imported from `azarashi`.
+- `report.to_json_dict()`: turns the report into a dictionary for JSON. This document calls that dictionary a record.
+- `report.to_ndjson()`: turns the record into a string of one line of JSON, with a newline at the end.
+- `json_schema()`: returns the JSON Schema as a dictionary.
+- `json_code_tables()`: returns the [code tables](#code-tables) as a dictionary.
+
+The type of the dictionaries is `dict[str, JsonValue]`. `JsonValue` is the type of a JSON value, and can be imported from `azarashi`. Changing a dictionary that was returned does not change the report.
 
 ## CLI
 
 ```shell
-azarashi nmea --input messages.log --json > reports.ndjson
-azarashi ublox --input /dev/ttyUSB0 --json --unique
+$ azarashi nmea --input messages.log --json > reports.ndjson
+$ azarashi ublox --input /dev/ttyUSB0 --json --unique
 ```
 
 [CLI](cli.md#json-output) describes the output and how errors are handled.
@@ -58,11 +59,10 @@ azarashi ublox --input /dev/ttyUSB0 --json --unique
 }
 ```
 
-In every object of a record, leaving a key out and giving it the value `null` mean different things.
-This document says "left out" for a key that is not there.
+A key that is not there and a value that is `null` mean different things.
 
-- A key is left out: the item does not apply to the record. For example, a DCR report other than the Nankai Trough earthquake information has no `series.key`.
-- The value is `null`: the item applies, but there is no value. For example, `reception.satellite` is `null` when the input does not tell the satellite.
+- A key is not there: the item does not apply to this record. This document says that the key is "left out". An Earthquake Early Warning, for example, leaves out `series.key`.
+- The value is `null`: the item applies, but its value is not known. For example, `reception.satellite` is `null` when the input does not tell the satellite.
 
 | Key | What it tells | Content |
 |---|---|---|
@@ -77,7 +77,6 @@ This document says "left out" for a key that is not there.
 
 `is_test` is `true` when the report classification of DCR is 7 (Training/Test), and when A1 of DCX and EWSS is 0 (Test).
 The null message of DCX (`qzss.dcx.null`) has no warning, so its `is_test` is always `false`.
-The code behind `is_test` is in `data.report_classification` for DCR, and in `data.message_type` for DCX and EWSS.
 
 ### Reception
 
@@ -89,11 +88,10 @@ The code behind `is_test` is in `data.report_classification` for DCR, and in `da
 
 A QZQSM sentence has the form `$QZQSM,<satellite ID>,<63 hexadecimal digits of the message>*<checksum>`.
 The satellite ID is the lower six bits of the L1S PRN, written in decimal: 55 for PRN183.
-For an input that does not tell the satellite, such as hex, azarashi uses the satellite ID 55.
-See `satellite` for the satellite that the message came from. It is `null` when that is not known.
+When the input does not tell the satellite, the satellite ID is 55. See `satellite` for the satellite that the message came from.
 
 A GARLM sentence has the form `$GARLM,<the first 15 hexadecimal digits of the message>,<hours, minutes and seconds of the reception time>,5,<the other 24 digits>*<checksum>`.
-It does not tell the satellite, so `satellite` is `null` for a report read from one.
+It does not have the number of the satellite, so `satellite` is `null` for a report made from one.
 
 ### Texts
 
@@ -101,28 +99,16 @@ It does not tell the satellite, so `satellite` is `null` for a report read from 
 
 | Report | `ja` | `en` |
 |---|---|---|
-| DCR, except the Nankai Trough earthquake and the Northwest Pacific Tsunami information | yes | yes |
+| DCR | yes | yes |
 | Nankai Trough earthquake information of DCR | yes | no |
 | Northwest Pacific Tsunami information of DCR | no | yes |
-| DCX | no | yes |
-| EWSS | no | yes |
+| DCX, EWSS | no | yes |
 
-`en` of DCX and EWSS does not have the Japanese lines of `str(report)`: "A11 - Instruction (ja)", "EX1 - Target area (ja)" and "EX9 - Target area list (ja)".
-The Japanese instructions and place names are in `labels.ja` of the codes in `data`.
+`en` does not have the Japanese lines of `str(report)`, marked "(ja)". The Japanese instructions and place names are in `labels.ja` of the codes in `data`.
 
 ## Duplicates
 
-The same message comes again and again from several satellites, with different preambles.
-`message_id` is a string made from the kind of message and `raw` of the report. The same message has the same `message_id`, whatever the satellite and the preamble.
-
-A `message_id` is the system and kind of message, a colon, and `raw` of the report in hexadecimal.
-
-- The system and kind of message are the first two parts of `type`, such as `qzss.dcr`, `qzss.dcx` and `galileo.ewss`.
-- `raw` is the message without the bits that change from one satellite or transmission to another. `message_id` has it in lower-case hexadecimal.
-  `raw` of DCR goes from the Message Type to Vn, the Version Number. `raw` of DCX goes from A1 of the CAMF to Vn.
-  Neither includes the preamble, the reserved bits after Vn or the CRC. `raw` of DCX does not include the Message Type or the satellite designation mask either.
-  The lower four bits of the last byte of `raw` are 0. `raw` is 27 bytes (54 digits) long for DCR, and 25 bytes (50 digits) for DCX.
-  `raw` of EWSS is the 122 bits of the CAMF from A1 to A18 and six bits of 0: 16 bytes (32 digits).
+Satellites send the same message many times. `message_id` is a string that is the same for messages with the same content, whichever satellite they came from. That two reports are equal by `==` and that their `message_id` is the same mean the same thing.
 
 ```text
 qzss.dcr:af89a820000324000050400548c5e2c000000003dff8001c000010
@@ -130,17 +116,20 @@ qzss.dcx:0de102111de000000000000000000001134000000000000000
 galileo.ewss:4d848e8835808cbf27865c1ccf026000
 ```
 
-Messages of different announcements can have the same `message_id`. The times in `raw` have no year in DCR, and no date in DCX and EWSS.
+A `message_id` is the system and kind of message, a colon, and `raw` of the report in hexadecimal. `raw` is the following part of the message. The bits left over in the last byte are 0.
 
-- `raw` of DCR has the month, day, hour and minute of the report time. An announcement of 10:00 on 10 March 2026 and one of 10:00 on 10 March 2027 have the same `message_id` if all else is the same.
-- `raw` of DCX and EWSS has the onset of the hazard as a week counted from the week of reception (A6) and the day, hour and minute within the week (A7). A warning received in one week that "begins at 13:00 on Monday of this week", and one received in the next week that says the same, have the same `message_id` if all else is the same.
+| Message | Part in `raw` | Length of `raw` |
+|---|---|---|
+| DCR | from the Message Type to Vn (Version Number) | 27 bytes (54 digits) |
+| DCX | from A1 of the CAMF to Vn | 25 bytes (50 digits) |
+| EWSS | from A1 to A18 of the CAMF | 16 bytes (32 digits) |
 
-When the `message_id` is the same, the time between the receptions alone does not tell whether it is the same announcement again.
-If the DCX warnings above are received at 13:01 on Monday of one week and at 13:00 on Monday of the next, they are less than a week apart, but the hazards begin on different dates (times in UTC).
-`data.report_time.value` of DCR and `data.onset.value` of DCX and EWSS have the year or date completed from the reception time.
-A DCX or EWSS warning whose A7 is 0 has no onset, so not even the time between the receptions tells it from another announcement.
+Different announcements can have the same `message_id` too. The times in a message have no year in DCR, and no date in DCX and EWSS. If all else is the same, these two, for example, have the same `message_id`.
 
-`==` of reports, `--unique` of the CLI and `unique` of `decode_stream()` also take reports with the same `message_id` for the same. The only exception is the Nankai Trough information with [`unique`](api.md#decode_stream).
+- DCR: an announcement of 10:00 on 10 March 2026, and one of 10:00 on 10 March 2027
+- DCX and EWSS: a warning in one week that "begins at 13:00 on Monday", and one in the next week that "begins at 13:00 on Monday"
+
+`data.report_time.value` of DCR and `data.onset.value` of DCX and EWSS have the year or date completed from the reception time. Compare these values too to judge whether it is another announcement. The value of `onset`, however, [changes with the week of reception](#time) even for the same warning. For a warning without an onset (A7 is 0), it is `null`.
 
 ## Series
 
@@ -156,35 +145,39 @@ A DCX or EWSS warning whose A7 is 0 has no onset, so not even the time between t
 | DCX, EWSS | A1 2, Update | `update` |
 | DCX, EWSS | A1 3, All Clear | `all_clear` |
 
-A1 0, Test, of DCX and EWSS and the null message of DCX are none of these, so `lifecycle` is left out.
+Tests of DCX and EWSS (A1 is 0) and the null message of DCX leave out `lifecycle`.
 
-`key` is a string that tells which warning an update or an all clear is about.
-IS-QZSS-DCX-004, 4.2.3.1, says that the warning which an Update or an All Clear refers to is found by items with equal values: A2, A3, A4 and EX1 for L-Alert and the information from local governments, and A2, A3 and A4 for J-Alert. `key` joins these values with `.`.
+`key` is a string that tells which warning an update or an all clear is about. Reports about the same warning have the same `key`. It joins with `.` the values of the items by which the specification tells warnings apart.
 
 | Report | What `key` is made of | Example |
 |---|---|---|
 | L-Alert and information from local governments of DCX | A2, A3, A4, EX1 | `111.1.36.43213` |
 | J-Alert of DCX | A2, A3, A4 | `111.2.95` |
 | EWSS | A2, A3, A4, A6, A7 | `108.4.71.0.2101` |
-| Nankai Trough earthquake information of DCR | report time, report classification, information type, serial code, total page | `2026-08-21T01:35Z.7.0.5.27` |
+| Nankai Trough earthquake information of DCR | report time, report classification, information type, kind of information, number of pages | `2026-08-21T01:35Z.7.0.5.27` |
 
-`111.1.36.43213` in the table is a warning of an earthquake (A4=36) for Uki City in Kumamoto Prefecture (EX1=43213), issued by L-Alert (A3=1) in Japan (A2=111). `111.2.95` is a Safety warning (A4=95) issued by the Fire and Disaster Management Agency (A3=2) of Japan.
-The Nankai Trough earthquake information sends one announcement in several pages. All pages of an announcement have the same `key`.
-`key` of EWSS joins with `.` the five items of the Alert Identifier that CAMF Issue 1.2, 3.4, defines, as received. An update and an all clear are to be sent with the A6 and A7 of the original warning unchanged. `key` has no date, so another warning in another week can have the same `key`. Judge by both `key` and the reception time which warning an update or an all clear is about. A Test record can have the same `key` as a warning too. Check `is_test` before you group records by `key`.
-Other DCR, information from organizations outside Japan, and DCX of an unknown kind have no `key`.
+The items are defined in IS-QZSS-DCX-004, 4.2.3.1, for DCX, and in CAMF Issue 1.2, 3.4, for EWSS.
+
+`111.1.36.43213` in the table is a warning of an earthquake (A4=36) for Uki City in Kumamoto Prefecture (EX1=43213), issued by L-Alert (A3=1) in Japan (A2=111).
+
+Note these points when you use `key`.
+
+- `key` of DCX and EWSS has no date. Another warning on another day can have the same `key`, so take the reception time into account too.
+- A test can have the same `key` as a warning. Check `is_test` first.
+- One announcement of the Nankai Trough earthquake information comes in several pages. All its pages have the same `key`.
+- Reports that are not in the table have no `key`.
 
 A report with neither `lifecycle` nor `key` leaves out `series`.
 
 ## Status
 
-Every code, quantity, time, position and ellipse in `data` has a `status`. It alone tells whether the value can be used as it is. The exception is `onset` of DCX and EWSS, which [changes with the week of reception](#time).
-Objects that hold other objects, such as `hazard`, `instruction` and the elements of `forecasts`, and `page` of the Nankai Trough information have no `status`.
+Every code, quantity, time, position and ellipse in `data` has a `status`. Before you use a value, check that its `status` is `valid`.
 
 | `status` | Meaning |
 |---|---|
 | `valid` | a value to use as it is |
 | `assumed` | a provisional value: the depth and magnitude of the assumptive hypocenter in an Earthquake Early Warning |
-| `special` | a special value that the specification defines, not one to use as it is. `labels` has its meaning and is never empty. |
+| `special` | a special value that the specification defines. It cannot be used as a value. `labels` has its meaning. |
 | `undefined` | a code that is not in the table |
 
 `special` codes are, for example:
@@ -192,9 +185,8 @@ Objects that hold other objects, such as `hazard`, `instruction` and the element
 - The value is not known: 「不明 / Unknown」
 - There is no value: 「なし / None」, 「該当情報なし / No data」, 「指示なし / No instruction」
 - A value that the specification assigned to say that there is none: "Not used"
-- The codes by which JMA sends a value that is not in the table, such as 「その他の警報 / Other Warning」 and 「北海道のその他の市町村」 of Hokkaido. A note in IS-QZSS-DCR-017
-  says that such a code is used when a revision of the JMA system leads to a value that is not in the table. For those of a region, `labels` tells the prefecture or the region
-- A time known only to the month or the year: a time of a volcano when Du is 6 (Approximate time (month)) or 7 (Approximate time (year)). The time in the message is a day, an hour and a minute, so it cannot express that precision
+- JMA sends a value that is not in the table: 「その他の警報 / Other Warning」, 「北海道のその他の市町村」 (other municipalities of Hokkaido) and so on
+- The activity time of a volcano is known only to the month or the year (Du is 6 or 7)
 
 A value that the specification has not assigned is `undefined`.
 
@@ -209,9 +201,7 @@ A value that the specification has not assigned is `undefined`.
 }
 ```
 
-`table` and `code` together stand for one code.
-`code` is a non-negative integer as a decimal string without leading zeros.
-The keys in the file of the code tables are strings too, so `code` looks up the table as it is.
+`code` is the code as received, and `table` the name of the table that defines it. `code` is a decimal string, in the same form as the keys of the [code tables](#code-tables).
 
 `table` is `<name of the specification>.<name of the table>`. A table whose content depends on a country or a version goes on with `.` and the country or version.
 
@@ -229,24 +219,20 @@ The keys in the file of the code tables are strings too, so `code` looks up the 
 
 N and V are the code values as transmitted.
 
-`labels` has the names of the code by language. It has `ja` only when there is a Japanese name, and `en` only when there is an English one.
-A value in `labels` is never an empty string. For an `undefined` code, `labels` is an empty object.
+`labels` has the name of the code: `ja` in Japanese and `en` in English. It has only the languages in which there is a name. For an `undefined` code, `labels` is `{}`.
 
-The English of DCR is taken from the multilingual dictionary and the web pages of JMA, and from the English of the DCR specification.
-Where JMA has no English, it is azarashi's translation.
-The [English Translation Policy](english-translation-policy.md) gives the rules and lists the translations of azarashi.
-A notification on disaster prevention that azarashi has translated ends in `(Translated by azarashi)`.
-English without that mark is not always JMA's.
-The Japanese in `ja` is always authoritative.
+The English of DCR is the wording that JMA publishes. Where JMA has none, azarashi has translated it. The [English Translation Policy](english-translation-policy.md) lists what it translated. A sentence of the notifications on disaster prevention that azarashi translated ends in `(Translated by azarashi)`. If the two languages differ, the Japanese is authoritative.
 
-Code 0 of the Japanese library is the code that the text of the DCX specification defines as no instruction. Its `status` is `special` and its `labels` are
-`{"ja": "指示なし", "en": "No instruction"}`. The code is not in the table, so azarashi gave it both names.
-A note in the CAMF defines code 0 of List A and List B of the international library as no instruction too, so `status` is `special` and `labels.en` is `No instruction`.
-Codes 29 and 30 of List B are reserved in the table, so they are `undefined`.
-A note in the CAMF defines code 0 of C10 as no instruction, so `status` is `special` and `labels.en` is `No instruction`.
-For a version in A10 that azarashi does not support, every code of C10, 0 included, is `undefined`.
-The specification says "not used" for code 0 of A4, and for code 0 of A3 of four countries (Japan, Australia, Fiji and Thailand), so
-`status` is `special` and `labels.en` is `Not used`. azarashi has no A3 table for other countries, so A3 of those, code 0 included, is `undefined`.
+These are the `status` and `labels` of codes that stand for "no instruction" and the like.
+
+| Item | Code | `status` | `labels` |
+|---|---|---|---|
+| A11 of the Japanese library | 0 | `special` | `{"ja": "指示なし", "en": "No instruction"}` |
+| List A and List B of the international library, C10 | 0 | `special` | `{"en": "No instruction"}` |
+| List B of the international library | 29, 30 | `undefined` | `{}` |
+| A4, and A3 of Japan, Australia, Fiji and Thailand | 0 | `special` | `{"en": "Not used"}` |
+
+For a version or a country that azarashi does not support, code 0 is `undefined` too.
 
 ### Instruction
 
@@ -261,10 +247,9 @@ For the library of a country (A9=1), `content` is a code object of the whole ten
 
 ## Code Tables
 
-The code tables are one JSON file to look up by `table` and `code` of a record,
-[docs/json/code-tables-v2.json](json/code-tables-v2.json). In Python, `json_code_tables()` gives the same content.
-For a code that is in the tables, `labels` in the record is the same as in the tables.
-So is `status`, except for the depth and magnitude of the assumptive hypocenter in an Earthquake Early Warning: codes that are `valid` in the tables are `assumed` in the record.
+The code tables are one JSON with the names of all codes. Look them up by `table` and `code` of a record. The file is [docs/json/code-tables-v2.json](json/code-tables-v2.json), and in Python `json_code_tables()` gives them.
+
+`status` and `labels` are the same as in a record. The exception is the depth and magnitude of the assumptive hypocenter in an Earthquake Early Warning, which are `valid` in the code tables and `assumed` in a record.
 
 ```json
 {
@@ -286,13 +271,9 @@ So is `status`, except for the depth and magnitude of the assumptive hypocenter 
 | `source` | the table of the specification that defines the codes |
 | `codes` | `status` and `labels` of each code in the table. `status` is `valid` or `special`. |
 
-A larger code does not mean a larger value. For example, code 15 of the domestic tsunami height, 「その他の津波の高さ / Other Tsunami Height」, is not higher than code 6, 「10m超 / Over 10 m」. To compare values, use `value` and `range` of the quantity.
-Of the tables whose content depends on a country or a version, the code tables have those that azarashi has.
-A table for a country or a version that it does not have, such as `camf.a3_provider_identifier.country_103`, is not in the file.
-A code that refers to such a table has the `status` `undefined` and the `labels` `{}`.
+A larger code does not mean a larger value. For example, code 15 of the domestic tsunami height, 「その他の津波の高さ / Other Tsunami Height」, is not higher than code 6, 「10m超 / Over 10 m」. To compare values, use `value` and `range` of the [quantity](#quantities).
 
-`labels` are made in the same way for every table: the words that the table gives the code, or, when it gives only a number, that number with the unit of the specification.
-For example, `labels.en` is `10 km` for a depth of DCR, and `22.5°` for D3 of the CAMF. For a number without a unit it is only the number: `7.2` for a magnitude, `0.25` for D4 of the CAMF.
+The code tables do not have the tables of a country or a version that azarashi does not support. In a record, a code of such a table has the `status` `undefined` and the `labels` `{}`.
 
 ## Quantities
 
@@ -317,8 +298,8 @@ A value whose code stands for a number, such as a depth or a height, is a code o
 | `relative_to` | for a factor or a relative angle, what the value is relative to: an item of the same record. Only D4 and C7 to C9 of the CAMF have it. |
 
 An object never has both `value` and `range`.
-For a `special` code without a number, such as 「不明 / Unknown」 and 「その他の津波の高さ / Other Tsunami Height」, `value` is `null`.
-For a `valid` code that does not stand for a number, both `value` and `range` are left out. This is so for "Huge" and "High" of the Northwest Pacific tsunami height.
+For a `special` code such as 「不明 / Unknown」, `value` is `null`.
+For a `valid` code that no number expresses, such as "Huge" and "High" of the Northwest Pacific tsunami height, both `value` and `range` are left out.
 Whether a range includes its ends is told by the wording of `labels`, such as "less than" and "over".
 
 Code 126 of the magnitude of a hypocenter, 「不明(8.0より大きい) / Unknown (Over 8.0)」, has the `status` `special` and the `range` `{"lower": 8, "upper": null}`.
@@ -361,9 +342,8 @@ Of the details by hazard in the CAMF, D1 to D36, the twelve items that stand for
 | D27 noise | `range` | `dB` |
 | D29 estimated duration of an outage | `range` | `min` |
 
-The tables of the specification have ranges written in rounded numbers, such as `1.0-1.9` and `2.0-2.9`, or `1km/h < v < 5km/h` and `6km/h < v < 11km/h`.
-azarashi reads every table but D26 as a row of ranges without gaps: the upper limit of a range is the lower limit of the next.
-For example, `range` of code 0 of D1, "1.0-1.9", is `{"lower": 1.0, "upper": 2.0}`, and that of code 2 of D8, "6km/h < v < 11km/h", is `{"lower": 6, "upper": 12}`.
+The tables of the specification have ranges with a gap between one and the next, such as `1.0-1.9` and `2.0-2.9`. azarashi closes the gaps: the upper limit of a range is the lower limit of the next. For example, `range` of "1.0-1.9" in D1 is `{"lower": 1.0, "upper": 2.0}`, and that of "6km/h < v < 11km/h" in D8 is `{"lower": 6, "upper": 12}`. D26, a whole number of people, keeps the ranges of the specification.
+
 Items whose unit differs within a table are given in one unit: visibility in metres, and the duration of an outage in minutes.
 
 The seismic coefficient in D2 is a grade of the Japanese seismic intensity scale, such as 5 lower and 5 upper, so azarashi gives it as a code and not as a number.
@@ -412,9 +392,7 @@ When the time in the message has a value that is not a time, `status` is `specia
 A volcano record always has `activity_time_ambiguity` too. It is the code object of Du, in the table `qzss.dcr.ambiguity_of_activity_time`.
 The English labels of that table are the words of the DCR specification. There is no Japanese table, so `labels` has no `ja`.
 
-`onset` of DCX and EWSS can be a week or more later than the real onset even when `status` is `valid`. A6 tells only "this week" or "next week", and azarashi counts from the week of reception.
-CAMF Issue 1.2, 3.4, keeps A6 and A7 the same in an update and in an all clear. So when an update or an all clear comes after the week of the first warning, `value` is later by that much.
-Take the onset from `value` of the warning that came first.
+Take `onset` of DCX and EWSS from `value` of the warning that came first. In an update or an all clear that comes in a later week, it can be a week or more too late, even when `status` is `valid`. The message has only "this week" or "next week" (A6), and that does not change in an update or an all clear.
 
 ## Regions, Forecasts and Positions
 
@@ -545,13 +523,12 @@ Depending on the kind of disaster, `data` also has these keys.
 
 The limits of long-period ground motion are a `special` code object when the code is 0, 「該当情報なし / No data」.
 
-### DCX
+### CAMF
 
-`data` of every DCX record but `qzss.dcx.null` has these keys, common to all warnings.
+`data` of a DCX warning and of EWSS has keys for the items of the [CAMF](camf.md). Every warning has the keys from A1 to A11.
 
 | Item of the CAMF | Key in `data` |
 |---|---|
-| Vn | `version` |
 | A1 | `message_type` |
 | A2 | `country` |
 | A3 | `provider` |
@@ -560,46 +537,58 @@ The limits of long-period ground motion are a `special` code object when the cod
 | A6, A7 | `onset` |
 | A8 | `duration` |
 | A9, A10, A11 | `instruction` |
+| A12 to A16 | `main_ellipse` |
+| A17, C1 to C4 | `specific_settings.refined_ellipse` |
+| A17, C5, C6 | `specific_settings.hazard_centre` |
+| A17, C7 to C10 | `specific_settings.second_ellipse` |
+| A17, D1 to D36 | `specific_settings.hazard_details`. A key is the name of the field of the report without `d1_` and the like: `d1_magnitude_on_richter_scale` is `magnitude_on_richter_scale`. The twelve items that stand for numbers are quantities, the others codes. |
 
 `message_type` is A1 of the CAMF, not the Message Type of L1S (43 or 44).
-`hazard` has three code objects, `type`, `category` and `definition`.
-They look up the one code of A4 in three tables, for the type, the category and the definition. `code` is the same in all three.
 
-`version` of DCX has the same form. For L-Alert, J-Alert and information from local governments, `status` is `valid` when `value` is 1, which the specification defines, and otherwise `undefined`.
-For information from organizations outside Japan, `status` is `valid` whatever the value.
-For DCX of an unknown kind, `status` is `undefined` whatever the value.
+`hazard` has three code objects, `type`, `category` and `definition`. They look up the one code of A4 in three tables, so `code` is the same in all three.
 
-Depending on the class, `data` also has these keys.
+### DCX
 
-| Class | `type` | Keys besides the common ones |
+Depending on the class, `data` has these keys.
+
+| Class | `type` | Keys besides those from A1 to A11 and `version` |
 |---|---|---|
-| `dcx.NullMsg` | `qzss.dcx.null` | none. `data` is `{}`, without the common keys either. |
+| `dcx.NullMsg` | `qzss.dcx.null` | none. `data` is `{}`, without the keys from A1 to A11 and `version` either. |
 | `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`, `specific_settings` |
 | `dcx.LAlert` | `qzss.dcx.l_alert` | either `main_ellipse` or `target_regions`, and `specific_settings` |
 | `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
 | `dcx.MTInfo` | `qzss.dcx.mt_info` | `main_ellipse`, `target_regions`, `specific_settings`, `evacuation` |
 | `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`, `specific_settings` |
 
-`ewss.EmergencyWarning` of EWSS is `galileo.ewss.emergency_warning`, and always has `main_ellipse` and `specific_settings`.
-EWSS has no Vn, so there is no `version`. The other common keys are the same as in DCX.
+There is a `specific_settings` only when the message uses A17.
 
-In DCX, A17 decides whether there is a `specific_settings`, and what is in it. In EWSS, A17 decides only what is in it.
-`evacuation` is left out when EX3 to EX7 of the additional ellipse are all 0.
+The items that only DCX has go to these keys.
 
-The items of the CAMF and DCX go to these keys.
-
-| Item of the CAMF or DCX | Key in `data` |
+| Item of DCX | Key in `data` |
 |---|---|
-| A12 to A16 | `main_ellipse` |
-| A17, C1 to C4 | `specific_settings.refined_ellipse` |
-| A17, C5, C6 | `specific_settings.hazard_centre` |
-| A17, C7 to C10 | `specific_settings.second_ellipse` |
-| A17, D1 to D36 | `specific_settings.hazard_details`. A key is the name of the field of the report without `d1_` and the like: `d1_magnitude_on_richter_scale` is `magnitude_on_richter_scale`. The twelve items that stand for numbers are quantities, the others codes. |
+| Vn | `version` |
 | EX1 | `target_regions` |
 | EX2 to EX7 | `evacuation` |
 | EX8, EX9 | `target_regions` |
 | SDMT and SDM (the satellite designation mask), EX10 (spare), and extended fields that a kind of message does not use | not in the output. The bits are in `reception.nmea`. |
-| the bits of the 160 of EWSS that are not CAMF: the message code, the LRC and spare bits | not in the output. The bits are in `reception.nmea`. |
+
+`version` has the same form as in DCR. How `status` is decided depends on the class.
+
+- L-Alert, J-Alert and information from local governments: `valid` when `value` is 1, which the specification defines, and otherwise `undefined`.
+- Information from organizations outside Japan: always `valid`.
+- DCX of an unknown kind: always `undefined`.
+
+`evacuation` is left out when EX3 to EX7 of the additional ellipse are all 0.
+
+### EWSS
+
+| Class | `type` | Keys in `data` |
+|---|---|---|
+| `ewss.EmergencyWarning` | `galileo.ewss.emergency_warning` | the keys from A1 to A11, `main_ellipse`, `specific_settings` |
+
+`main_ellipse` and `specific_settings` are always there. There is no `version`, because EWSS has no Vn.
+
+The bits of the 160 of EWSS that are not CAMF (the message code, the LRC and spare bits) are not in the output. The bits are in `reception.nmea`.
 
 ## Corrections, Cancellations and All Clears
 
@@ -619,30 +608,28 @@ That a report is cancelled and that the warning itself ends are different things
 
 ## Nankai Trough Pages
 
-`page` is one page. A UTF-8 character can be cut at the end of a page, so `page` has the text in hexadecimal, in `content_hex`.
-The pages of an announcement can be grouped by `series.key`.
-`texts.ja` is the text put together from the pages received by the time of the conversion. When later pages have come, converting the same page again gives another text.
+`data.page` of a record is one page. `content_hex` has its text, the bytes of the UTF-8 in hexadecimal. A character can be cut at the end of a page, so join the pages in the order of their numbers and remove the bytes of `00` before you turn them into a string. The pages of an announcement have the same `series.key`.
+
+`texts.ja` has the text put together from the pages received by the time of the conversion. It is the whole text once all pages are there.
 
 ## Validation and Versioning
 
-`$id` is `urn:azarashi:report:2`. The schema refers to no other schema.
-The schema validates the form. It does not validate relations between items, such as that a lower limit is not above the upper one, or that a name belongs to a code. The code tables can be used to check the names.
-When you validate with the schema, enable the validation of formats.
+To validate a record, give `json_schema()` to a validation library. Enable the validation of formats too. `to_json_dict()` does not validate. The schema validates only the form. It does not validate that a lower limit is not above the upper one, or that a name belongs to its code.
 
-Within the same version, azarashi can add keys and report types. A reader should ignore keys and a `type` that it does not know.
-The schema too accepts unknown keys, and an unknown `type` of the same form as `qzss.dcr.tsunami`.
+`$id` of the schema is `urn:azarashi:report:2`. It refers to no other schema.
 
-`schema_version` is raised when, in a report type that exists already, the meaning, the form or the unit of a key changes, a key gets a new value (such as a new `status` or `lifecycle`),
-or a key is removed. A new code in the code tables and a correction of the wording for display are none of these.
-Values that only new report types have are added within the same version. Check `type` before you read a record. `galileo` in `reception.satellite.system` was added to v2 with [EWSS](ewss.md),
-and appears only in records whose `type` begins with `galileo.`. The schema of 0.17.1 does not know `galileo`, so it does not accept EWSS records. Validate with the schema of the azarashi version you use.
+`schema_version` is the version of the JSON format, a number apart from the version of azarashi. It is raised in these cases.
 
-The support for EWSS is experimental. Records whose `type` begins with `galileo.ewss.` can change in their keys and values without a new `schema_version`.
+- The meaning, the form or the unit of an existing key changes
+- An existing key gets a new value, such as a new kind of `status` or `lifecycle`
+- A key is removed
 
-`schema_version` is an integer, independent of the version of azarashi itself.
+It is not raised for these changes. A program should ignore a key or a `type` that it does not know.
 
-What is public is `to_json_dict()` and `to_ndjson()` of a report, and `json_schema()`, `json_code_tables()` and `JsonValue` from `azarashi`.
-The names within `azarashi.json` are internal and not kept compatible.
+- A key or a kind of report is added
+- A new code is added to the code tables
+- Wording for display is corrected
 
-`to_json_dict()` does not validate the record it returns. If you need that, get the schema with `json_schema()` and give it to a validation library.
+The support for [EWSS](ewss.md) is experimental, so records whose `type` begins with `galileo.` can change without a new `schema_version`. The schemas up to 0.17.1 do not accept EWSS records.
 
+What is kept compatible is `report.to_json_dict()`, `report.to_ndjson()`, `azarashi.json_schema()`, `azarashi.json_code_tables()` and `azarashi.JsonValue`. The names in `azarashi.json` are not.

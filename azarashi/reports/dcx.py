@@ -31,6 +31,7 @@ class Base(MessageBase):
 
     The alert itself is on AlertBase; a null message has none.
     """
+    preamble: str  # pyright: ignore[reportIncompatibleVariableOverride]
     dcx_message_type: str
     satellite_designation_mask_type: str
     satellite_designation_mask: list[str]
