@@ -154,11 +154,20 @@ The three exception classes in the example above say what to do next.
 
 What is actually raised is a specific class that inherits from one of the three, such as `AzarashiDisconnectedError`. Exceptions that call for a change in the program, for example for a wrong argument, are not among the three. See [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md) for the details.
 ### Languages
-The text of DCR is in Japanese. To show it in English, give `--english` to the command, or use `get_text('en')`. azarashi gives the English with JMA's own wording wherever JMA publishes one, and translates the rest itself. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) lists every translation that is azarashi's. If the two languages differ, the Japanese is authoritative.
+The language of the text depends on the kind of message.
 
-- The Nankai Trough earthquake information has no English. `get_text('en')` returns `None` for it, and `--english` shows it in Japanese.
+| Message | Default language | Other language |
+|---|---|---|
+| DCR | Japanese | English |
+| Nankai Trough earthquake information of DCR | Japanese | none |
+| Northwest Pacific Tsunami information of DCR | English | none |
+| DCX, EWSS | English | none |
+
+To show DCR in English, give `--english` to the command, or use `get_text('en')`. azarashi gives the English with JMA's own wording wherever JMA publishes one, and translates the rest itself. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) lists every translation that is azarashi's. If the two languages differ, the Japanese is authoritative.
+
+- The Nankai Trough earthquake information is shown in Japanese even with `--english`. `get_text('en')` returns `None` for it.
+- For DCX, lines marked `(ja)` give the instructions and place names that also have Japanese.
 - Attributes without `_en` in their names are mostly in Japanese in a DCR report. For English names of places and codes, use `labels.en` in the [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md).
-- The text of DCX, EWSS and the Northwest Pacific Tsunami information is in English. For DCX, lines marked `(ja)` give the instructions and place names that also have Japanese.
 ## Documentation
 - [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md): how to set up u-blox and Sony Spresense receivers
 - [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.md): the options of the azarashi command, and how to record and replay received data

@@ -151,11 +151,20 @@ with serial.Serial('/dev/ttyS0', 9600) as ser:
 
 実際に送出されるのは、この3つを継承した、`AzarashiDisconnectedError` のような具体的なクラスです。引数の間違いなど、プログラムを直す必要があるときの例外は、この3つに含まれません。詳しくは [API](https://github.com/nbtk/azarashi/blob/main/docs/api.ja.md) を見てください。
 ### Languages
-DCR の文章は日本語です。英語で表示するときは、コマンドに `--english` を指定するか、`get_text('en')` を使ってください。英語には、気象庁が英語の表現を発表していればそれを使い、ないものは azarashi が訳しています。azarashi が訳したものの一覧は [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) にあります。日本語と英語の内容が違うときは、日本語が正しい内容です。
+文章の言語は、メッセージの種類によって違います。
 
-- 南海トラフ地震に関連する情報には、英語がありません。`get_text('en')` は `None` を返し、`--english` を指定しても日本語で表示します。
+| メッセージ | デフォルトの言語 | ほかに選べる言語 |
+|---|---|---|
+| DCR | 日本語 | 英語 |
+| DCR の南海トラフ地震に関連する情報 | 日本語 | なし |
+| DCR の北西太平洋津波情報 | 英語 | なし |
+| DCX、EWSS | 英語 | なし |
+
+DCR を英語で表示するときは、コマンドに `--english` を指定するか、`get_text('en')` を使ってください。英語には、気象庁が公表している表現を使います。気象庁の英語がないものは、azarashi が訳しています。訳したものの一覧は [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) にあります。日本語と英語の内容が違うときは、日本語が正しい内容です。
+
+- 南海トラフ地震に関連する情報は、`--english` を指定しても日本語で表示します。`get_text('en')` は `None` を返します。
+- DCX では、指示と地名に日本語があれば、`(ja)` の付いた行に表示します。
 - DCR のレポートの属性は、名前に `_en` の付かないものは、ほとんどが日本語です。地名やコードの英語の名前は、[JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.ja.md) の `labels.en` にあります。
-- DCX、EWSS、北西太平洋津波情報の文章は英語です。DCX では、指示と地名に日本語があれば、`(ja)` の付いた行に表示します。
 ## Documentation
 - [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md): u-blox や Sony Spresense の受信機の設定
 - [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.ja.md): azarashi コマンドのオプション、受信データの記録と再生
