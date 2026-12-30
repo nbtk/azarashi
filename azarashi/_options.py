@@ -37,7 +37,7 @@ def chosen_messages(parser: argparse.ArgumentParser, args: argparse.Namespace, m
         return given
     if not ignored:
         return carried
-    left = tuple(name for name in carried if name not in ignored)
+    left: tuple[MessageName, ...] = tuple(name for name in carried if name not in ignored)
     if not left:
         parser.error('--ignore-dcr and --ignore-dcx together leave no message')
     print(f'{parser.prog}: warning: --ignore-dcr and --ignore-dcx are deprecated and will be removed in 2.0.0; '
