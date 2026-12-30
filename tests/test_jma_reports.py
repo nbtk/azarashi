@@ -749,3 +749,28 @@ def test_a_field_that_carries_nothing_leaves_no_line(category, fields):
     for text in texts.values():
         assert '\n\n\n' not in text
         assert not text.endswith('\n')
+
+
+# where the entries of each category begin, how long and how many they are, and the attribute that has their last field
+ENTRIES = [
+    (3, 69, 9, 16, 'prefectures_raw'),
+    (5, 84, 26, 5, 'tsunami_forecast_regions_raw'),
+    (6, 56, 28, 5, 'coastal_regions_raw'),
+    (8, 88, 23, 5, 'local_governments_raw'),
+    (9, 83, 29, 4, 'local_governments_raw'),
+    (10, 56, 24, 6, 'weather_forecast_regions_raw'),
+    (11, 53, 44, 3, 'flood_forecast_regions_raw'),
+    (14, 53, 19, 8, 'marine_forecast_regions_raw'),
+]
+
+
+@pytest.mark.parametrize('category, start, length, count, attribute', ENTRIES)
+def test_an_entry_after_an_empty_one_is_read(category, start, length, count, attribute):
+    def fields(*places):
+        return [(start + place * length, length, place + 1) for place in places]
+
+    time = _time(53, 7, 5, 9) if category in (3, 8, 9) else []
+    report = _decode(jma(category, time + fields(0, count - 1)))
+    assert getattr(report, attribute) == [1, count]
+    assert getattr(_decode(jma(category, time + fields(count - 1))), attribute) == [count]
+    assert getattr(_decode(jma(category, time)), attribute) == []
