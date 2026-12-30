@@ -33,9 +33,8 @@ def record(report: Report) -> dict[str, JsonValue]:
     reception: dict[str, object] = {
         "at": utc_milliseconds(report.timestamp),
         "satellite": None if report.satellite_prn is None else {"system": system, "prn": report.satellite_prn},
+        "nmea": report.nmea,
     }
-    if system == "qzss":  # QZQSM is a sentence of QZSS alone
-        reception["nmea"] = report.nmea
     record["reception"] = reception
     record["texts"] = texts(report)
     record["data"] = data

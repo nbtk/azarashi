@@ -1,6 +1,8 @@
 from ..reports import Report
+from .galileo import ewss
 from .qzss import l1s
 from .qzss.base import InputDecoder
+from ..definitions.nmea import GARLM_HEADER
 from ..definitions.nmea import QZQSM_HEADER
 from ..exceptions import AzarashiInvalidMessageError
 
@@ -20,6 +22,8 @@ class Decoder(InputDecoder):
             sentence = sentence.decode(errors='replace')
         words = sentence.split()
         self.sentence = words[0] if words else ''  # a blank line is too short
+        if self.sentence.startswith(GARLM_HEADER):
+            return ewss.SentenceDecoder(self.sentence, timestamp=self.timestamp).decode()
 
         if len(self.sentence) < SENTENCE_LENGTH:
             raise AzarashiInvalidMessageError(

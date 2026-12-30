@@ -1,8 +1,10 @@
+import re
 from datetime import datetime
 from functools import reduce
 from typing import Any
 
 from ...definitions.galileo import ewss as layout
+from ...definitions.nmea import GARLM_HEADER
 from ...definitions.ubx import RXM_SFRBX_HEADER, is_checksum_valid
 from ...exceptions import AzarashiInvalidMessageError
 from ...reports.camf import CAMF
@@ -11,31 +13,39 @@ from ..camf.alert import AlertDecoder
 from .inav import Part, are_in_a_row, is_e1b, part_of
 
 _ENVELOPE = len(RXM_SFRBX_HEADER) + 2 + 2  # the header, the length and the checksum around a payload
+#: the 160 bits of a message in a sentence: 60 in the field of the beacon, 4 in that of the code, and 96 in the body
+_BEACON_DIGITS, _BODY_DIGITS = 15, 24
+_GARLM = re.compile(r'\$GARLM,([0-9A-Fa-f]*),(\d{6}(?:\.\d+)?|),([0-9A-Fa-f]),([0-9A-Fa-f]*)\*([0-9A-Fa-f]{2})')
 
 
-class Decoder(AlertDecoder):
-    """Decodes the eight UBX-RXM-SFRBX frames of one EWSS message, joined in the order they were received."""
+def _checksum(sentence: str) -> int:
+    """The checksum of an NMEA sentence, given without its $ and what follows the *."""
+    return reduce(lambda summed, byte: summed ^ byte, sentence.encode(), 0)
 
-    def __init__(self, sentence: bytes, *, timestamp: datetime) -> None:
+
+def _garlm(message: bytes, time: str) -> str:
+    digits = message.hex().upper()
+    code = digits[_BEACON_DIGITS]
+    sentence = f'{GARLM_HEADER[1:]},{digits[:_BEACON_DIGITS]},{time},{code},{digits[_BEACON_DIGITS + 1:]}'
+    return f'${sentence}*{_checksum(sentence):02X}'
+
+
+class _MessageDecoder(AlertDecoder):
+    """Decodes the 160 bits of a message, wherever they come from."""
+
+    def __init__(self, sentence: str | bytes, *, timestamp: datetime) -> None:
         self.sentence = sentence
         self.timestamp = timestamp
 
-    def decode(self) -> EmergencyWarning:
-        frames = self._frames()
-        parts = self._parts(frames)
-
-        code = parts[layout.MESSAGE_CODE_PART].data >> (layout.PART_BITS - 4)
-        if code != layout.MESSAGE_CODE:
-            raise AzarashiInvalidMessageError(
-                f'The Message is not EWSS: expected Message Code {layout.MESSAGE_CODE:04b}, but got {code:04b}',
-                self)
-
-        lrc = parts[layout.LRC_PART].data
-        expected = reduce(lambda bits, part: bits ^ part.data, parts, lrc)  # lrc cancels itself out
+    def _report(self, message: int, time: str, **source: Any) -> EmergencyWarning:
+        parts = [message >> layout.MESSAGE_BITS - layout.PART_BITS * number & (1 << layout.PART_BITS) - 1
+                 for number in range(1, layout.PARTS + 1)]
+        self._check_code(parts[layout.MESSAGE_CODE_PART] >> (layout.PART_BITS - 4))
+        lrc = parts[layout.LRC_PART]
+        expected = reduce(lambda bits, part: bits ^ part, parts, lrc)  # lrc cancels itself out
         if lrc != expected:
             raise AzarashiInvalidMessageError(f'LRC Mismatch: expected {expected:05X}, but got {lrc:05X}', self)
 
-        message = reduce(lambda bits, part: bits << layout.PART_BITS | part.data, parts, 0)
         self.message = message.to_bytes(layout.MESSAGE_BITS // 8, 'big')
         self._camf = int.from_bytes(layout.camf_of(self.message), 'big') >> 6
         self.camf = CAMF()
@@ -43,15 +53,51 @@ class Decoder(AlertDecoder):
         self.decode_a1_to_a11(self.camf, self.timestamp)
         self.decode_a12_to_a16(self.camf)
         self.decode_a17_to_a18(self.camf, has_ellipse=True)
-        svid = frames[0][7]
-        return EmergencyWarning(**self._params(), message_header=RXM_SFRBX_HEADER,
-                                satellite_prn=svid, satellite_svid=svid)
+        return EmergencyWarning(**self._params(), nmea=_garlm(self.message, time), **source)
+
+    def _check_code(self, code: int) -> None:
+        if code != layout.MESSAGE_CODE:
+            raise AzarashiInvalidMessageError(
+                f'The Message is not EWSS: expected Message Code {layout.MESSAGE_CODE:04b}, but got {code:04b}', self)
 
     def _params(self) -> dict[str, Any]:
         return {name: value for name, value in self.__dict__.items() if not name.startswith('_')}
 
     def extract_camf(self, position: int, size: int) -> int:
         return self._camf >> (layout.CAMF_BITS - position - size) & ((1 << size) - 1)
+
+
+class SentenceDecoder(_MessageDecoder):
+    """Decodes a $GARLM sentence, which does not tell the satellite."""
+
+    sentence: str
+
+    def decode(self) -> EmergencyWarning:
+        match = _GARLM.fullmatch(self.sentence)
+        if match is None:
+            raise AzarashiInvalidMessageError('Invalid Sentence', self)
+        beacon, time, code, body, checksum = match.groups()
+        summed = _checksum(self.sentence[1:-3])
+        if summed != int(checksum, 16):
+            raise AzarashiInvalidMessageError(f'Checksum Mismatch: expected {summed:02X}, but got {checksum.upper()}', self)
+        self._check_code(int(code, 16))
+        if len(beacon) != _BEACON_DIGITS or len(body) != _BODY_DIGITS:
+            raise AzarashiInvalidMessageError(
+                f'An EWSS Message is {_BEACON_DIGITS} and {_BODY_DIGITS} Hex Digits, but got {len(beacon)} and {len(body)}', self)
+        return self._report(int(beacon + code + body, 16), time, message_header=GARLM_HEADER)
+
+
+class Decoder(_MessageDecoder):
+    """Decodes the eight UBX-RXM-SFRBX frames of one EWSS message, joined in the order they were received."""
+
+    sentence: bytes
+
+    def decode(self) -> EmergencyWarning:
+        frames = self._frames()
+        message = reduce(lambda bits, part: bits << layout.PART_BITS | part.data, self._parts(frames), 0)
+        time = f'{self.timestamp:%H%M%S}.{self.timestamp.microsecond // 10000:02}'
+        svid = frames[0][7]
+        return self._report(message, time, message_header=RXM_SFRBX_HEADER, satellite_prn=svid, satellite_svid=svid)
 
     def _frames(self) -> list[bytes]:
         frames: list[bytes] = []

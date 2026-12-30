@@ -31,7 +31,7 @@ options:
   -u, --unique          suppress duplicate messages (default: False)
   -r, --ignore-dcr      ignore dcr messages (default: False)
   -x, --ignore-dcx      ignore dcx messages (default: False)
-  --ewss                output Galileo EWSS messages too (ublox only,
+  --ewss                output Galileo EWSS messages too (nmea and ublox,
                         experimental) (default: False)
   -v, --verbose         verbose mode (default: False)
   --json                output one JSON record per line (NDJSON) (default:

@@ -62,7 +62,7 @@ def test_both_names_at_once_are_refused_before_anything_is_read(call, name):
 def test_the_transmitter_command_takes_msg_type(options, msg_format, monkeypatch):
     given = []
 
-    def start(self, stream, msg_format, unique):
+    def start(self, stream, msg_format, unique, ignore_ewss):
         given.append(msg_format)
         raise EOFError('Encountered EOF')
 

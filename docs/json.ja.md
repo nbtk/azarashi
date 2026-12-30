@@ -85,12 +85,15 @@ DCX の空メッセージ（`qzss.dcx.null`）は警報を持たないので、`
 |---|---|
 | `at` | UTC の受信時刻。ミリ秒まで書き、末尾は `Z` |
 | `satellite` | `{"system": "qzss", "prn": 186}`。不明なら `null`。EWSS では `system` が `galileo` で、`prn` は Galileo の衛星の番号です。 |
-| `nmea` | azarashi が生成した QZQSM センテンス。DCR と DCX のレコードには必ずあります。EWSS のレコードにはありません。行末の改行は含みません。 |
+| `nmea` | azarashi が生成したセンテンス。DCR と DCX では QZQSM、EWSS では GARLM です。行末の改行は含みません。 |
 
 QZQSM センテンスは `$QZQSM,<衛星 ID>,<メッセージの16進63桁>*<チェックサム>` の形です。
 衛星 ID は、L1S の PRN の下位6ビットを十進で書いたもので、PRN183 なら 55 です。
 hex のように衛星のわからない入力では、azarashi は衛星 ID を 55 にします。
 受信した衛星は `satellite` で確かめてください。衛星がわからないときは、`satellite` は `null` です。
+
+GARLM センテンスは `$GARLM,<メッセージの先頭の16進15桁>,<受信時刻の時分秒>,5,<残りの16進24桁>*<チェックサム>` の形です。
+GARLM には衛星の番号がないので、GARLM から読んだレポートの `satellite` は `null` です。
 
 ### Texts
 
@@ -596,7 +599,7 @@ CAMF と DCX の項目は、次のキーに入ります。
 | EX2〜EX7 | `evacuation` |
 | EX8〜EX9 | `target_regions` |
 | SDMT・SDM（衛星指定マスク）、EX10（予備）、種類ごとに使われない拡張領域 | 出力しません。元のビット列は `reception.nmea` にあります。 |
-| EWSS の160ビットのうち、CAMF でないビット（メッセージコード、LRC、予備） | 出力しません。レポートの `message` にはあります。 |
+| EWSS の160ビットのうち、CAMF でないビット（メッセージコード、LRC、予備） | 出力しません。元のビット列は `reception.nmea` にあります。 |
 
 ## Corrections, Cancellations and All Clears
 

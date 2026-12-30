@@ -91,10 +91,11 @@ defs['envelope'] = obj({
                     '$comment': 'the PRN number as transmitted, whose width leaves room for numbers QZSS has not assigned; '
                                 'the SVID of a Galileo satellite is the number of its primary code'},
         })),
-        'nmea': {'type': 'string', 'pattern': '^\\$QZQSM,[0-9]+,[0-9A-F]{63}\\*[0-9A-F]{2}' + END},
+        'nmea': {'type': 'string', 'pattern': '^(\\$QZQSM,[0-9]+,[0-9A-F]{63}|\\$GARLM,[0-9A-F]{15},([0-9]{6}(\\.[0-9]+)?)?,5,'
+                                              '[0-9A-F]{24})\\*[0-9A-F]{2}' + END},
     }, required=['at', 'satellite'],
-        description='What differs from one reception of the message to another. nmea is required by the report types '
-                    'that have a QZQSM sentence, which is every type of QZSS.'),
+        description='What differs from one reception of the message to another. nmea is a QZQSM sentence for the report '
+                    'types of QZSS, and a GARLM sentence for those of Galileo.'),
     'texts': {'type': 'object', 'properties': {'ja': {'type': 'string', 'minLength': 1},
                                                 'en': {'type': 'string', 'minLength': 1}},
               'required': [], 'minProperties': 1,
@@ -428,8 +429,9 @@ for name, type_name in TYPE_NAMES.items():
     texts_required = ['en'] if name == 'NorthwestPacificTsunami' or not type_name.startswith('qzss.dcr.') else ['ja']
     then['properties']['texts'] = {'required': texts_required}
     if type_name.startswith('galileo.'):
-        then['properties']['reception'] = {'properties': {'satellite': {'type': 'object', 'properties': {
-            'system': {'const': 'galileo'}, 'prn': {'maximum': 36}}}, 'nmea': False}}
+        then['properties']['reception'] = {'properties': {'satellite': {'properties': {
+            'system': {'const': 'galileo'}, 'prn': {'maximum': 36}}}, 'nmea': {'pattern': '^\\$GARLM,'}},
+            'required': ['nmea']}
     branches.append({'if': {'properties': {'type': {'const': type_name}}, 'required': ['type']}, 'then': then})
 
 schema = {
@@ -445,7 +447,7 @@ schema = {
     '$ref': '#/$defs/envelope',
     'allOf': [{'if': {'properties': {'type': {'pattern': '^qzss\\.'}}, 'required': ['type']},
                'then': {'properties': {'reception': {'properties': {'satellite': {'properties': {
-                   'system': {'const': 'qzss'}}}}, 'required': ['nmea']}}}}] + branches,
+                   'system': {'const': 'qzss'}}}, 'nmea': {'pattern': '^\\$QZQSM,'}}, 'required': ['nmea']}}}}] + branches,
     '$defs': defs,
 }
 
