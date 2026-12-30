@@ -12,6 +12,8 @@ import pytest
 
 import azarashi
 from azarashi.decoders import nmea
+from azarashi.decoders.camf.geometry import semi_axis
+from azarashi.reports import dcx
 from qzqsm import with_fields
 
 UTC = datetime.UTC
@@ -147,3 +149,39 @@ def test_hazard_onset_does_not_depend_on_the_locale():
     finally:
         locale.setlocale(locale.LC_TIME, saved)
     assert p['a7_hazard_onset_time_of_week'] == 'SUNDAY - 01:00 PM'
+
+
+# the ellipse of the main target area (A12 to A16), and the municipality (EX1)
+ELLIPSE = {(80, 16): 45761, (96, 17): 116395, (113, 5): 13, (118, 5): 11, (123, 6): 48}
+
+
+def _message(provider, ellipse, municipality):
+    """A message of Japan (A2) from a provider (A3), with an additional ellipse (EX2 to EX7)."""
+    fields = {(24, 2): 1, (26, 9): 111, (35, 5): provider, (40, 7): 68, (66, 1): 1, (146, 16): municipality,
+              (162, 1): 1, (163, 17): 91522, (180, 17): 68950, (197, 5): 13, (202, 5): 11, (207, 7): 96, (214, 6): 1}
+    fields |= {where: value if ellipse else 0 for where, value in ELLIPSE.items()}
+    return azarashi.decode(with_fields(L_ALERT, [(*where, value) for where, value in fields.items()]))
+
+
+@pytest.mark.parametrize('provider, report_type', [(1, dcx.LAlert), (4, dcx.MTInfo)])
+def test_without_an_ellipse_the_municipality_gives_the_area(provider, report_type):
+    report = _message(provider, False, 13104)
+    assert type(report) is report_type and report.ignore_a12_to_a16
+    assert report.a12_ellipse_centre_latitude is None and report.c1_refined_latitude_of_centre_of_main_ellipse is None
+    assert 'A12 - ' not in str(report) and 'main_ellipse' not in report.to_json_dict()['data']
+    assert report.ex1_target_area_ja == '東京都新宿区'
+
+
+@pytest.mark.parametrize('provider', [1, 4])
+def test_an_area_that_is_not_specified(provider):
+    report = _message(provider, False, 0)
+    assert (report.ex1_target_area, report.ex1_target_area_ja) == ('Not specified', '指定なし')
+    assert report.to_json_dict()['data']['target_regions'] == []
+
+
+def test_the_lengths_of_the_axes_are_those_of_the_table():
+    """IS-QZSS-DCX-004 Table 4.2-17."""
+    assert [round(semi_axis(code), 3) for code in range(32)] == [
+        0.216, 0.292, 0.395, 0.535, 0.723, 0.978, 1.322, 1.788, 2.418, 3.269, 4.421, 5.979, 8.085, 10.933, 14.784, 19.992,
+        27.035, 36.559, 49.439, 66.855, 90.407, 122.255, 165.324, 223.564, 302.322, 408.824, 552.846, 747.603, 1010.970,
+        1367.116, 1848.727, 2500.000]

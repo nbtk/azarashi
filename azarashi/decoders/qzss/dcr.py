@@ -206,7 +206,7 @@ class Common(ContextDecoder[Jma]):
         for i in range(3):
             co = self.extract_field(slider + i * 9, 9)
             if co == 0:
-                break
+                continue
             notifications.append(notification_on_disaster_prevention[co])
             cos.append(co)
         return notifications, cos
@@ -378,7 +378,7 @@ class SeismicIntensity(Common):
             es = self.extract_field(offset, 3)
             pl = self.extract_field(offset + 3, 6)
             if es == 0 and pl == 0:
-                break
+                continue
 
             self.seismic_intensities.append(seismic_intensity[es])
             self.seismic_intensities_raw.append(es)
@@ -440,7 +440,7 @@ class Tsunami(Common):
         for i in range(5):
             offset = 84 + i * 26
             if self.extract_field(offset, 26) == 0:
-                break
+                continue
 
             ta, ta_raw, ta_type, ta_type_en = self.extract_expected_tsunami_arrival_time_field(offset)
             self.expected_tsunami_arrival_times.append(ta)
@@ -490,7 +490,7 @@ class NorthwestPacificTsunami(Common):
             offset = 56 + i * 28
 
             if self.extract_field(offset, 28) == 0:
-                break
+                continue
 
             ta, ta_raw, ta_type = self.extract_northwest_pacific_tsunami_arrival_time_field(offset)
             self.expected_tsunami_arrival_times.append(ta)
@@ -538,7 +538,7 @@ class Volcano(Common):
         for i in range(5):
             offset = 88 + i * 23
             if self.extract_field(offset, 23) == 0:
-                break
+                continue
             local_government, lg = self.extract_local_government(offset)
             self.local_governments.append(local_government)
             self.local_governments_raw.append(lg)
@@ -600,7 +600,7 @@ class AshFall(Common):
         for i in range(4):
             offset = 83 + i * 29
             if self.extract_field(offset, 29) == 0:
-                break
+                continue
 
             ho = self.extract_field(offset, 3)
             self.expected_ash_fall_times.append(expected_ash_fall_time[ho])
@@ -645,7 +645,7 @@ class Weather(Common):
             offset = 56 + i * 24
 
             if self.extract_field(offset, 24) == 0:
-                break
+                continue
 
             ww = self.extract_field(offset, 5)
             self.weather_related_disaster_sub_categories.append(
@@ -677,7 +677,7 @@ class Flood(Common):
             offset = 53 + i * 44
 
             if self.extract_field(offset, 44) == 0:
-                break
+                continue
 
             lv = self.extract_field(offset, 4)
             self.flood_warning_levels.append(flood_warning_level[lv])
@@ -707,7 +707,7 @@ class Marine(Common):
             dw = self.extract_field(offset, 5)
             pl = self.extract_field(offset + 5, 14)
             if dw == 0 and pl == 0:
-                break
+                continue
 
             self.marine_warning_codes.append(marine_warning_code[dw])
             self.marine_warning_codes_raw.append(dw)

@@ -63,8 +63,9 @@ def test_message_types(camf, report_type, dcx_message_type):
     ({'a2': 111, 'a3': 1, 'a14': 1}, {'ex1', 'ex2_to_ex7', 'ex8_to_ex9'}),  # L-Alert with an ellipse
     ({'a2': 111, 'a3': 1, 'ex1': 1100}, {'a12_to_a16', 'ex2_to_ex7', 'ex8_to_ex9'}),  # L-Alert with a target area
     ({'a2': 111, 'a3': 2}, {'a12_to_a16', 'a17_to_a18', 'ex1', 'ex2_to_ex7'}),
-    ({'a2': 111, 'a3': 4, 'ex5': 1}, {'ex8_to_ex9'}),  # with an additional ellipse
-    ({'a2': 111, 'a3': 4}, {'ex2_to_ex7', 'ex8_to_ex9'}),
+    ({'a2': 111, 'a3': 4, 'a14': 1, 'ex5': 1}, {'ex8_to_ex9'}),  # with an additional ellipse
+    ({'a2': 111, 'a3': 4, 'a14': 1}, {'ex2_to_ex7', 'ex8_to_ex9'}),
+    ({'a2': 111, 'a3': 4}, {'a12_to_a16', 'ex2_to_ex7', 'ex8_to_ex9'}),
     ({'a2': 111, 'a3': 5}, {'ex1', 'ex2_to_ex7', 'ex8_to_ex9'}),
 ])
 def test_ignored_field_groups(camf, ignored):

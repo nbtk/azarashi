@@ -382,7 +382,7 @@ defs['JAlert'] = dcx_type('dcx_version_japan', {'target_regions': ref('dcx_targe
 defs['MTInfo'] = dcx_type('dcx_version_japan', {'main_ellipse': ref('main_ellipse'),
                                                 'specific_settings': ref('specific_settings'),
                                                 'target_regions': ref('dcx_target_regions'),
-                                                'evacuation': ref('dcx_evacuation')}, ['main_ellipse', 'target_regions'])
+                                                'evacuation': ref('dcx_evacuation')}, ['target_regions'])
 defs['Unknown'] = dcx_type('dcx_version_unknown', {'main_ellipse': ref('main_ellipse'),
                                                  'specific_settings': ref('specific_settings')}, ['main_ellipse'])
 defs['NullMsg'] = obj({}, required=[])

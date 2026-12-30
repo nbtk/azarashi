@@ -526,7 +526,7 @@ DCX の警報と EWSS のレコードの `data` には、[CAMF](camf.ja.md) の�
 | `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`、`specific_settings` |
 | `dcx.LAlert` | `qzss.dcx.l_alert` | `main_ellipse` または `target_regions` のどちらか一方、`specific_settings` |
 | `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
-| `dcx.MTInfo` | `qzss.dcx.mt_info` | `main_ellipse`、`target_regions`、`specific_settings`、`evacuation` |
+| `dcx.MTInfo` | `qzss.dcx.mt_info` | `target_regions`、`specific_settings`、`main_ellipse`（楕円がある場合）、`evacuation`（追加楕円がある場合） |
 | `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`、`specific_settings` |
 
 `specific_settings` は、メッセージで A17 が使用されている場合にのみ存在します。

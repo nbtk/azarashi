@@ -526,7 +526,7 @@ Depending on the class, `data` has these keys.
 | `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`, `specific_settings` |
 | `dcx.LAlert` | `qzss.dcx.l_alert` | either `main_ellipse` or `target_regions`, and `specific_settings` |
 | `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
-| `dcx.MTInfo` | `qzss.dcx.mt_info` | `main_ellipse`, `target_regions`, `specific_settings`, `evacuation` |
+| `dcx.MTInfo` | `qzss.dcx.mt_info` | `target_regions`, `specific_settings`, and `main_ellipse` and `evacuation` when the message has them |
 | `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`, `specific_settings` |
 
 There is a `specific_settings` only when the message uses A17.

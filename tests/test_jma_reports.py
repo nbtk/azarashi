@@ -204,12 +204,13 @@ def test_earthquake_early_warning_magnitude(code, magnitude):
     assert f'マグニチュード: {magnitude}\n' in str(report)
 
 
-@pytest.mark.parametrize('codes, count', [((0, 201, 211), 0), ((201, 0, 211), 1), ((201, 211, 212), 3)])
-def test_notifications_end_at_the_first_zero(codes, count):
+@pytest.mark.parametrize('codes', [(0, 201, 211), (201, 0, 211), (201, 211, 212), (0, 0, 0)])
+def test_every_notification_is_read_wherever_there_is_none(codes):
     fields = [(53 + i * 9, 9, code) for i, code in enumerate(codes)]
     report = _decode(jma(2, HYPOCENTER + fields))
-    assert report.notifications_on_disaster_prevention_raw == list(codes[:count])
-    assert len(report.notifications_on_disaster_prevention) == count
+    given = [code for code in codes if code]
+    assert report.notifications_on_disaster_prevention_raw == given
+    assert len(report.notifications_on_disaster_prevention) == len(given)
 
 
 @pytest.mark.parametrize('code, name', [
@@ -704,10 +705,10 @@ def test_marine():
 釧路沖'''
 
 
-def test_marine_entries_end_where_both_fields_are_zero():
+def test_marine_entries_whose_fields_are_both_zero_are_passed_over():
     report = _decode(jma(14, [(53, 5, 0), (58, 14, 1030), (72, 5, 0), (77, 14, 0), (91, 5, 22), (96, 14, 1120)]))
-    assert report.marine_warning_codes == ['海上警報解除']  # a lifted warning still names its region
-    assert report.marine_forecast_regions == ['網走沖']
+    assert report.marine_warning_codes == ['海上警報解除', '海上暴風警報']  # a lifted warning still names its region
+    assert report.marine_forecast_regions == ['網走沖', '釧路沖']
 
 
 def test_marine_every_entry():
