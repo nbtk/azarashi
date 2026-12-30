@@ -4,6 +4,7 @@ import io
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -315,13 +316,50 @@ def test_the_hex_that_source_shows_can_be_read(monkeypatch, capsys):
     (['-f', '/nonexistent/ttyS0'], 'No such file or directory'),
     (['-f', '/dev/ttyS0', '-b', '-1'], ''),
     (['--record', '/nonexistent/record'], 'No such file or directory'),
-    (['-f', __file__, '--record', __file__], 'is the input too'),
+    (['-f', 'loop://', '-b', str(2 ** 70)], ''),
 ])
 def test_what_cannot_be_opened_is_told_in_a_line(module, options, reason):
     arguments = ['nmea', *options] if module == 'azarashi' else options
     result = subprocess.run([sys.executable, '-m', module, *arguments], input='', capture_output=True, encoding='utf-8', timeout=60)
     assert result.returncode == 1 and reason in result.stderr
     assert re.fullmatch(r'# \[\w+\] .*\n', result.stderr)
+
+
+@pytest.mark.parametrize('module', ['azarashi', 'azarashi.network.transmitter'])
+@pytest.mark.parametrize('given', ['by name', 'by another name', 'by stdin'])
+def test_the_input_is_not_recorded_to_itself(tmp_path, module, given):
+    path, link = tmp_path / 'input', tmp_path / 'link'
+    path.write_bytes(NOISE)
+    os.link(path, link)
+    options = {'by name': ['-f', path, '--record', path],
+               'by another name': ['-f', path, '--record', link],
+               'by stdin': ['--record', path]}[given]
+    arguments = ['nmea', *options] if module == 'azarashi' else options
+    with open(path) as stdin:
+        result = subprocess.run([sys.executable, '-m', module, *arguments], stdin=stdin, capture_output=True, encoding='utf-8', timeout=5)
+    assert result.returncode == 1 and 'is the input too' in result.stderr and result.stdout == ''
+    assert path.read_bytes() == NOISE
+
+
+def test_a_device_can_be_both_the_input_and_the_record():
+    with open(os.devnull) as nothing:
+        result = subprocess.run([sys.executable, '-m', 'azarashi', 'nmea', '--record', os.devnull], stdin=nothing, capture_output=True, timeout=60)
+    assert (result.returncode, result.stdout) == (0, b'')
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='needs a POSIX shell')
+@pytest.mark.parametrize('module', ['azarashi nmea', 'azarashi.network.transmitter'])
+def test_a_closed_stdin_is_told_in_a_line(module):
+    result = subprocess.run(f'{sys.executable} -m {module} <&-', shell=True, capture_output=True, encoding='utf-8', timeout=60)
+    assert (result.returncode, result.stderr) == (1, '# [OSError] the standard input is closed\n')
+
+
+@pytest.mark.parametrize('module, option', [('receiver', '-b'), ('transmitter', '-d')])
+@pytest.mark.parametrize('address, port', [('a..b', '2112'), ('::1', str(2 ** 70))])
+def test_an_address_that_cannot_be_used_is_told_in_a_line(module, option, address, port):
+    result = subprocess.run([sys.executable, '-m', f'azarashi.network.{module}', option, address, '-p', port],
+                            stdin=subprocess.DEVNULL, capture_output=True, encoding='utf-8', timeout=60)
+    assert result.returncode == 1 and len(result.stderr.splitlines()) == 1
 
 
 @pytest.mark.parametrize('messages, unknown', [('dcr,sar', 'sar'), ('', ''), ('dcr,', '')])
@@ -337,13 +375,35 @@ def test_several_messages_options_add_up(monkeypatch, capsys):
     assert '緊急地震速報' in out and '### DCX Message' in out and '### EWSS Message' not in out
 
 
-def test_ctrl_c_ends_a_command_quietly(monkeypatch, capsys):
+@pytest.mark.skipif(sys.platform == 'win32', reason='needs POSIX signals')
+def test_ctrl_c_ends_the_command_as_the_signal_does():
+    """After an exit code, a shell would go on with the loop that runs the command."""
+    process = subprocess.Popen([sys.executable, '-m', 'azarashi', 'nmea', '--json'],
+                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+    try:
+        process.stdin.write(f'{EEW}\r\n'.encode())
+        process.stdin.flush()
+        assert json.loads(process.stdout.readline())  # it is reading now
+        process.send_signal(signal.SIGINT)
+        assert process.wait(timeout=60) == -signal.SIGINT and process.stderr.read() == b''
+    finally:
+        process.kill()
+        process.communicate()
+
+
+@pytest.mark.parametrize('module', [cli, transmitter, receiver])
+def test_ctrl_c_ends_every_command_quietly(monkeypatch, capsys, module):
     def interrupted(*args, **kwargs):
         raise KeyboardInterrupt
 
-    monkeypatch.setattr(cli, 'decode_stream', interrupted)
-    monkeypatch.setattr(transmitter, 'decode_stream', interrupted)
-    monkeypatch.setattr(receiver.Receiver, 'start', interrupted)
-    assert _run(monkeypatch, capsys, ['nmea']) == (130, '', '')
-    monkeypatch.setattr(sys, 'argv', ['command'])
-    assert transmitter.main() == receiver.main() == 130
+    monkeypatch.setattr(sys, 'excepthook', sys.excepthook)  # to be put back
+    monkeypatch.setattr(sys, 'argv', ['command', 'nmea'] if module is cli else ['command'])
+    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO()))
+    monkeypatch.setattr(*(module.Receiver, 'start') if module is receiver else (module, 'decode_stream'), interrupted)
+    with pytest.raises(KeyboardInterrupt) as excinfo:
+        module.main()
+    sys.excepthook(excinfo.type, excinfo.value, excinfo.tb)
+    assert capsys.readouterr() == ('', '')
+    sys.excepthook(ValueError, ValueError('a later mistake of the caller'), None)
+    assert 'ValueError: a later mistake of the caller' in capsys.readouterr().err

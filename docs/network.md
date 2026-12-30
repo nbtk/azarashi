@@ -14,7 +14,7 @@ $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 ```
 `-d` gives the destination. By default it is every machine on the same network (IPv6 link-local multicast).
 
-All messages are sent by default. Choose the messages to send with `--messages`. `--messages`, `-f`, `-b` and `--record` work as in the [azarashi command](cli.md).
+All messages are sent by default. Choose the messages to send with `--messages`. `--messages`, `-f`, `-b`, `-u` and `--record` work as in the [azarashi command](cli.md).
 ```
 usage: transmitter.py [-h] [-d DST_HOST] [-p DST_PORT] [-t {hex,nmea,ublox}]
                       [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u]

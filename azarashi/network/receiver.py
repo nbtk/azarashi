@@ -89,7 +89,7 @@ def main() -> int:
     try:
         recver = Receiver(args.bind_addr, args.bind_port, args.bind_iface)
         recver.start(callback=None if args.verbose else _simple_handler, messages=messages)
-    except OSError as e:  # e.g. an address that this machine does not have, or a port in use
+    except (OSError, UnicodeError, OverflowError) as e:  # e.g. an address that this machine does not have, or a port in use
         logger.error(f'[{type(e).__name__}] {e}')
         return 1
     return 0

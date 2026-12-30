@@ -8,7 +8,7 @@
 
 ## Kinds of Reports
 
-レポートのクラスはメッセージの種類によって異なります。クラスは `azarashi.reports` にあり、例えば `dcr.Tsunami` は `azarashi.reports.dcr.Tsunami` です。各クラスのフィールドは、以下のドキュメントを参照してください。
+レポートのクラスはメッセージの種類によって異なります。クラスは `azarashi.reports` にあります。ドキュメントでは、`azarashi.reports.dcr.Tsunami` を `dcr.Tsunami` のように省略して表記します。各クラスのフィールドは、以下のドキュメントを参照してください。
 
 - [DCR](dcr.ja.md): 気象庁が発表する防災気象情報です。災害種別ごとにクラスがあります。
 - [DCX](dcx.ja.md): 気象庁以外の機関が発表する情報です。発信元ごとにクラスがあります。

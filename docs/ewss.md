@@ -44,7 +44,7 @@ $ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azaras
 ```
 `$GARLM` is originally the sentence for return link messages of search and rescue. The command and `decode_stream()` pass over those messages, and `decode()` raises AzarashiInvalidMessageError for them.
 
-A `$GARLM` and hexadecimal digits do not have the number of the satellite. In a report made from them, `satellite_prn` and `satellite_svid` are `None`.
+Neither a `$GARLM` sentence nor a hexadecimal string tells which satellite sent the message. In a report made from them, `satellite_prn` and `satellite_svid` are `None`.
 
 ## Fields
 

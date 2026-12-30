@@ -33,7 +33,7 @@ $ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-MSGOUT-UBX_RXM_SFRBX_UART1,1,2 # BBR
 ```
 `-z` takes the name of the setting, the value and the layer. The value is 1 to enable and 0 to disable. The layer is 1 for the RAM and 2 for the battery-backed RAM (BBR). A setting in the RAM takes effect at once. One in the BBR stays when the power is turned off, as long as there is backup power.
 
-Check with the azarashi command that messages come. After power-on, it takes the receiver a while to begin to output them. While there is no alert, the command shows null messages of DCX (`### DCX Message - Null Message ###`).
+Check with the azarashi command that messages come. After power-on, it takes the receiver a while to begin to output them. While there is no DCX alert, the command shows null messages (`### DCX Message - Null Message ###`).
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```

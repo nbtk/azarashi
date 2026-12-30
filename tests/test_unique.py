@@ -73,6 +73,11 @@ def test_the_same_warning_a_week_later_is_news():
     assert onsets == [17, 24]
 
 
+def test_a_wrong_time_ahead_does_not_hide_the_copies_after_it():
+    first = datetime.datetime(2026, 9, 14, 2, 24)
+    assert _run(_at(datetime.datetime(2045, 9, 14), first, first + datetime.timedelta(minutes=10)), True) == 2
+
+
 def test_unique_seconds_expiry():
     assert _run(_seeded_stale(2.0), 1) == 1        # 2s old, threshold 1s -> re-fire
     assert _run(_seeded_stale(0.5), 1) == 0        # 0.5s old, threshold 1s -> suppress

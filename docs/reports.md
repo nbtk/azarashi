@@ -8,7 +8,7 @@ This document describes the reports that `decode()` and `decode_stream()` return
 
 ## Kinds of Reports
 
-The class of a report depends on the kind of message. The classes are in `azarashi.reports`: `dcr.Tsunami`, for example, is `azarashi.reports.dcr.Tsunami`. The fields of each class are in the document of its kind.
+The class of a report depends on the kind of message. The classes are in `azarashi.reports`. The documents shorten their names, for example `azarashi.reports.dcr.Tsunami` to `dcr.Tsunami`. The fields of each class are in the document of its kind.
 
 - [DCR](dcr.md): weather and disaster information from JMA, with a class for each kind of disaster.
 - [DCX](dcx.md): information from organizations other than JMA, with a class for each kind of sender.

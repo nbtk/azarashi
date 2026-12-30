@@ -16,14 +16,24 @@ def _names(text: str) -> tuple[MessageName, ...]:
     return tuple(name for name in MESSAGES if name in given)
 
 
+def _show_unless_interrupt(show: Callable[..., object], kind: type[BaseException], *rest: object) -> None:
+    if not issubclass(kind, KeyboardInterrupt):
+        show(kind, *rest)
+
+
 def quiet_on_interrupt(main: Callable[[], int]) -> Callable[[], int]:
-    """End a command that Ctrl-C stops without a traceback, with the exit code that shells give for it."""
+    """End a command that Ctrl-C stops without a traceback.
+
+    The interrupt goes on to Python, which then ends as a program killed by the signal does. A shell
+    needs that to end a loop around the command, and does not do so for an exit code.
+    """
     @functools.wraps(main)
     def wrapper() -> int:
         try:
             return main()
         except KeyboardInterrupt:
-            return 130
+            sys.excepthook = functools.partial(_show_unless_interrupt, sys.excepthook)
+            raise
 
     return wrapper
 

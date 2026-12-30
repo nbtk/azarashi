@@ -104,7 +104,7 @@ A GARLM sentence has the form `$GARLM,<the first 15 hexadecimal digits of the me
 
 ## Duplicates
 
-Satellites send the same message many times. `message_id` is a string that is the same for messages with the same content, whichever satellite they came from. That two reports are equal by `==` and that their `message_id` is the same mean the same thing.
+Satellites send the same message many times. `message_id` is a string that is the same for messages with the same content, whichever satellite they came from. Two reports have the same `message_id` exactly when they are equal by `==`.
 
 ```text
 qzss.dcr:af89a820000324000050400548c5e2c000000003dff8001c000010
@@ -133,13 +133,13 @@ Different announcements can have the same `message_id` too. The times in a messa
 
 | Report | Code behind it | `lifecycle` |
 |---|---|---|
-| DCR | information type 0, Issue | `issue` |
-| DCR | information type 1, Correction | `correction` |
-| DCR | information type 2, Cancellation | `cancellation` |
+| DCR | information type is 0 (Issue) | `issue` |
+| DCR | information type is 1 (Correction) | `correction` |
+| DCR | information type is 2 (Cancellation) | `cancellation` |
 | DCR | an information type that is not in the table | `null` |
-| DCX, EWSS | A1 1, Alert | `issue` |
-| DCX, EWSS | A1 2, Update | `update` |
-| DCX, EWSS | A1 3, All Clear | `all_clear` |
+| DCX, EWSS | A1 is 1 (Alert) | `issue` |
+| DCX, EWSS | A1 is 2 (Update) | `update` |
+| DCX, EWSS | A1 is 3 (All Clear) | `all_clear` |
 
 Tests of DCX and EWSS (A1 is 0) and the null message of DCX leave out `lifecycle`.
 
@@ -567,8 +567,8 @@ That a report is cancelled and that the warning itself ends are different things
 
 | Meaning | Report | Where to read it |
 |---|---|---|
-| the report is cancelled | DCR | `series.lifecycle` is `cancellation` (information type 2) |
-| the danger is over | DCX, EWSS | `series.lifecycle` is `all_clear` (A1 3) |
+| the report is cancelled | DCR | `series.lifecycle` is `cancellation` (information type is 2) |
+| the danger is over | DCX, EWSS | `series.lifecycle` is `all_clear` (A1 is 3) |
 | the warning is cleared, for the whole warning | Weather | code 2 of `data.warning_state`, 「解除 / Cancel」 |
 | the warning is cleared | Tsunami | code 2 of `data.warning`, 「警報解除 / Warning Lifted」 |
 | the warning is cleared, by region | Flood | code 1 of `data.warnings[].warning`, 「警報解除 / Warning Lifted」 |

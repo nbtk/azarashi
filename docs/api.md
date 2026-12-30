@@ -43,7 +43,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 - `msg_format`: the format of the stream, one of those in the table below. The default is `nmea`.
 - `callback`: a function that takes a report. With it, `decode_stream()` calls `callback(report, *callback_args, **callback_kwargs)` for each report, until an exception is raised. Without it, `decode_stream()` returns the first report and ends.
 - `callback_args`, `callback_kwargs`: the arguments to give to `callback`.
-- `unique`: whether to ignore [duplicate messages](#duplicates). The default is `False`: they are not ignored.
+- `unique`: give `True` or a number of seconds to ignore [duplicate messages](#duplicates). The default is `False`.
 - `messages`: the kinds of messages to receive. Give `'DCR'`, `'DCX'` or `'EWSS'`, or a tuple or a list of them, such as `('DCR', 'DCX')`. By default every kind is received. The kinds that you leave out are lost, so do not call `decode_stream()` for each kind: ask for all the kinds you need in one call, and tell them apart by `message_type`. The format `l1s` has no [EWSS](ewss.md).
 - `timestamp`: the [reception time](#reception-time). By default it is the date and time that the receiver outputs.
 - `ignore_dcr`, `ignore_dcx`: deprecated, and will be removed in v2.0.0. Use `messages`.
@@ -55,9 +55,9 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 | `ublox` | the output of a u-blox receiver | data other than DCR, DCX and EWSS |
 | `l1s` | an L1S archive (a file with the extension `.l1s`) | records other than DCR and DCX |
 
-DCX includes null messages (`dcx.NullMsg`), which have no alert. Before you use the fields of an alert, check that the report is a `dcx.AlertBase`, as [Type Hints](#type-hints) shows.
-
 With `nmea` and `hex`, an L1S message that is not DCR or DCX raises [AzarashiInvalidMessageError](#azarashiinvalidmessageerror).
+
+The fields of a report depend on its kind, and every kind is passed on by default. Check the class with `isinstance()` before you use the fields. DCX also has null messages (`dcx.NullMsg`), which carry no alert. [Type Hints](#type-hints) has an example.
 
 `net` cannot be used with a stream. Call `decode(data, 'net')` for each UDP packet received.
 
@@ -67,13 +67,13 @@ A wrong argument raises an exception that inherits from [AzarashiFixTheCall](#az
 
 Satellites send the same message many times. With `unique`, reports that are equal by `==` are taken for duplicates and ignored.
 
-- `True`: a message is received again when it comes after a gap of more than 24 hours. While it keeps coming, it is received only the first time.
+- `True`: the same message is received only the first time. It is received again when it comes after a gap of more than 24 hours.
 - a number of seconds: the same, with that gap. With `unique=60`, for example, a message that comes every 30 seconds is received only the first time, and once more when it comes again after a gap of more than 60 seconds.
 
-What is remembered of duplicates follows these rules.
+Duplicates are judged by these rules.
 
-- It belongs to the stream object. When the same message comes on two streams, it is received once on each.
-- It is the latest 256 reports.
+- Received messages are remembered for each stream object. When the same message comes on two streams, it is received once on each.
+- Only the latest 256 messages are remembered.
 - A report for which `callback` raised an exception is not remembered. The next time the same message comes, `callback` is called again.
 - The time is measured by the `timestamp` of the reports. If you give `timestamp` to `decode_stream()`, that time stands still, so the same message is never received again.
 - When a page on another stream completes the [Nankai Trough earthquake information](dcr.md#dcrnankaitroughearthquake), a page that has come before is received once more.
@@ -120,7 +120,7 @@ Note these points.
 - After AzarashiTimeoutError, do not call it. The next `decode_stream()` receives the rest.
 - With `l1s`, begin again at the beginning of the archive, because the PRN of the satellite is there.
 - With `ublox` and `l1s`, when the stream has a `.buffer`, as `sys.stdin` does, the data of other streams that use the same `.buffer` is thrown away too.
-- While `decode_stream()` uses the same stream in another thread, it waits until that ends. This can take longer than the `timeout` of the stream.
+- While `decode_stream()` uses the same stream in another thread, `reset_reading_state()` waits until the message being received has been read and decoded. It does not wait for `decode_stream()` to end, so do step 1 first. The wait can be longer than the `timeout` of the stream.
 
 When the format or the stream is wrong, it throws nothing away and raises the same exceptions as `decode_stream()`.
 
@@ -132,7 +132,7 @@ When the format or the stream is wrong, it throws nothing away and raises the sa
 
 Every exception that azarashi raises inherits from this class. Catch it, for example, to log all failures in one place.
 
-The exceptions fall into four groups by what to do next. In a loop that calls `decode_stream()`, catch the first three. The fourth means that the program has to be corrected, so do not catch it and go on.
+The exceptions fall into four groups by what to do next. In a loop that calls `decode_stream()`, catch the first three. The fourth means that the program has a mistake. Do not go on after it, but correct the program.
 
 | Class to catch | What to do |
 | --- | --- |
@@ -187,7 +187,7 @@ A value that is not in a code table does not raise it by itself. Such a value is
 
 ## AzarashiNotImplementedError
 
-AzarashiNotImplementedError is raised for a message that azarashi does not support, such as one of an experimental broadcast. You may ignore it. It does not inherit from `NotImplementedError` of Python.
+AzarashiNotImplementedError is for messages that have no decoder yet. The present version does not raise it. A message that azarashi does not support raises [AzarashiInvalidMessageError](#azarashiinvalidmessageerror). It does not inherit from `NotImplementedError` of Python.
 
 ## AzarashiTimeoutError
 
@@ -229,7 +229,7 @@ AzarashiStopReading says that the data has ended. It also inherits from `EOFErro
 
 ### AzarashiNoMoreData
 
-AzarashiNoMoreData is raised at the end of a file, or when the other end closes a TCP connection. A program that keeps receiving over TCP has to connect again. When a device is pulled out, it is not AzarashiNoMoreData but [AzarashiDisconnectedError](#azarashidisconnectederror).
+AzarashiNoMoreData is raised at the end of a file. With a stream made by `socket.makefile()`, it is also raised when the other end closes the TCP connection. When a connection opened with `socket://` or `rfc2217://` of pySerial is closed, or a device is pulled out, it is not AzarashiNoMoreData but [AzarashiDisconnectedError](#azarashidisconnectederror).
 
 ## AzarashiFixTheCall
 
@@ -249,7 +249,7 @@ AzarashiArgumentTypeError is raised when an argument has the wrong type. It also
 - `stream` gives strings and not bytes with `ublox` or `l1s`. Open files in binary mode.
 - `callback` is not a function, `callback_args` is not a sequence such as a tuple or a list, or `callback_kwargs` is not a dictionary
 - `unique` is neither a truth value nor a number
-- `messages` is neither a string nor a tuple, a list or the like of strings
+- `messages` is neither a string nor a collection of strings, such as a tuple or a list
 - both `msg_format` and its earlier name `msg_type` are given, or `messages` together with `ignore_dcr` or `ignore_dcx`
 
 ## Earlier Names

@@ -229,6 +229,17 @@ def test_receiver_handlers_log_the_report(caplog):
     assert simple == f'\n{report}\n'
 
 
+@pytest.mark.parametrize('options, handler', [([], receiver._simple_handler), (['-v'], receiver.Receiver.default_handler)])
+def test_receiver_command_logs_all_the_fields_with_verbose(monkeypatch, options, handler):
+    def start(self, callback=None, messages=None):
+        started.append(callback or self.default_handler)
+
+    started = []
+    monkeypatch.setattr(receiver.Receiver, 'start', start)
+    monkeypatch.setattr(sys, 'argv', ['receiver', *options])
+    assert receiver.main() == 0 and started == [handler]
+
+
 def test_transmitter_command_warns_about_decoder_errors(monkeypatch, caplog, udp_sink, tmp_path):
     record = tmp_path / 'record.nmea'
     data = f'{EEW[:-2]}00\r\n{EEW}\r\n'.encode()

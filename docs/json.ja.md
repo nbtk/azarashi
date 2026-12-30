@@ -379,7 +379,7 @@ DCX と EWSS の `onset` は、最初に受信した警報の `value` を使用�
 
 ## Regions, Forecasts and Positions
 
-地域ごとの情報は、1地域につき1つのオブジェクトを並べた配列で出力されます。津波の `forecasts` の要素には、`region`、`arrival`、`height` が必ず含まれます。ほかの警報の配列も、地域と警報の内容を1つの要素にまとめています。例えば、洪水の `warnings` の要素は `{region, warning}` です。
+地域ごとの情報は、1つの地域を1つのオブジェクトで表した配列で出力されます。津波の `forecasts` の要素には、`region`、`arrival`、`height` が必ず含まれます。ほかの警報の配列も、地域と警報の内容を1つの要素にまとめています。例えば、洪水の `warnings` の要素は `{region, warning}` です。
 
 DCX の `target_regions` は、地域のコードオブジェクトの配列です。対象地域が指定されていない場合（EX1 が 0）は、空の配列になります。EX9 のコードは、EX8 の値によって都道府県または市町村を表します。都道府県の場合は `qzss.dcx.ex9_target_area_code_list`、市町村の場合は EX1 と同じ `qzss.dcx.ex1_target_area_code` の表が使用されます。
 
