@@ -4,17 +4,17 @@
 
 # Network
 
-azarashi には、受信したメッセージを UDP でほかの機器に送る transmitter と、それを受け取って表示する receiver があります。アンテナを置く場所と、メッセージを使う機器が離れているときに使います。どちらも、IPv4 と IPv6 に対応しています。
+アンテナは屋外や窓際に設置する必要があるため、データを処理するマシンの近くに置けるとは限りません。azarashi には、受信したメッセージを UDP で転送するトランスミッターとレシーバーが付属しています。IPv4 と IPv6 の両方に対応しています。
 
 ## Transmitter
 
-受信機をつないだ機器で実行します。
+受信機を接続したマシンで実行します。
 ```shell
 $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 ```
-宛先は `-d` で指定します。デフォルトの宛先は、同じネットワークにあるすべての機器です（IPv6 のリンクローカルマルチキャスト）。
+宛先は `-d` オプションで指定します。デフォルトでは IPv6 のリンクローカルマルチキャストアドレスに送信します。
 
-DCR と DCX を送信します。EWSS も送信するときは `--ewss` を指定してください。`-f`、`-b`、`--record` の使い方は [azarashi コマンド](cli.ja.md)と同じです。
+DCR と DCX を送信します。EWSS も送信する場合は `--ewss` オプションを指定してください。`-f`、`-b`、`--record` の使い方は [azarashi コマンド](cli.ja.md)と同じです。
 ```
 usage: transmitter.py [-h] [-d DST_HOST] [-p DST_PORT] [-t {hex,nmea,ublox}]
                       [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u] [--ewss]
@@ -41,13 +41,13 @@ options:
 
 ## Receiver
 
-メッセージを使う機器で実行します。
+メッセージを処理するマシンで実行します。
 ```shell
 $ python3 -m azarashi.network.receiver
 ```
-DCR と DCX を表示します。DCR を表示したくないときは `-r` を、DCX を表示したくないときは `-x` を指定してください。EWSS も表示するときは `--ewss` を指定してください。
+DCR と DCX を表示します。`-r` オプションで DCR を、`-x` オプションで DCX を非表示にできます。EWSS も表示する場合は `--ewss` オプションを指定してください。
 
-受信するネットワークインタフェースは `-i` で指定できます。`-i` は Linux でしか使えません。
+`-i` オプションで、受信するネットワークインタフェースを指定できます。Linux でのみ使用できます。
 ```
 usage: receiver.py [-h] [-b BIND_ADDR] [-p BIND_PORT] [-i BIND_IFACE] [-r]
                    [-x] [--ewss] [-v]
@@ -68,16 +68,16 @@ options:
                         (default: False)
   -v, --verbose         verbose mode (default: False)
 ```
-デコードできないパケットを受け取ると、警告をログに出力して、受信を続けます。
+デコードできないパケットを受信した場合は、警告をログに出力して受信を続けます。
 
 ## Using from a Program
 
-プログラムでは、`Receiver.start()` に、レポートを受け取る関数を渡します。
+`Receiver.start()` にコールバック関数を渡します。
 ```python
 from azarashi.network.receiver import Receiver
 
 Receiver().start(callback=print, ignore_dcx=False)
 ```
-[`decode_stream()`](api.ja.md#decode_stream) と同じく、デフォルトで受け取るのは DCR だけです。DCX も受け取るときは `ignore_dcx=False` を、EWSS も受け取るときは `ignore_ewss=False` を指定してください。
+[`decode_stream()`](api.ja.md#decode_stream) と同様に、デフォルトでは DCR のみを受信します。DCX を受信する場合は `ignore_dcx=False` を、EWSS を受信する場合は `ignore_ewss=False` を指定してください。
 
-receiver を使わずに、UDP パケットを自分で受け取るときは、パケットの中身を `azarashi.decode(data, 'net')` に渡してください。
+レシーバーを使わずに UDP パケットを直接受信する場合は、ペイロードを `azarashi.decode(data, 'net')` に渡してください。

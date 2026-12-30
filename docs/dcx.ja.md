@@ -4,53 +4,53 @@
 
 # DCX (MT44)
 
-DCX は、気象庁以外の機関が発表するメッセージです。L1S の Message Type 44 で、仕様は IS-QZSS-DCX です。警報は、EWSS と共通の [CAMF](camf.ja.md) という形式で書かれています。レポートのクラスは、発信元ごとに分かれます。
+DCX は、気象庁以外の機関が発表する情報です。L1S の Message Type 44 で放送され、IS-QZSS-DCX で規定されています。警報には、EWSS と同じ [CAMF](camf.ja.md) フォーマットが使われています。レポートのクラスは発信元ごとに異なります。
 
 | 発信元 | クラス | 説明 |
 |---|---|---|
-| L-Alert | `dcx.LAlert` | 一般財団法人マルチメディア振興センターが発表します。 |
-| J-Alert | `dcx.JAlert` | 消防庁と関係省庁が発表します。 |
-| 地方公共団体からの情報 | `dcx.MTInfo` | 地方公共団体が発表します。 |
-| 国外の機関からの情報 | `dcx.OutsideJapan` | 日本国外の機関が発表します。 |
-| 空メッセージ | `dcx.NullMsg` | 警報を持ちません。入っているのは衛星指定マスクだけです。 |
-| 上記以外 | `dcx.Unknown` | 発信元の種類がわからない、日本のメッセージです。正確にデコードできない可能性が高いので、無視してください。 |
+| L-Alert | `dcx.LAlert` | 一般財団法人マルチメディア振興センターから配信される情報 |
+| J-Alert | `dcx.JAlert` | 消防庁と関係省庁から配信される情報 |
+| 地方公共団体からの情報 | `dcx.MTInfo` | 地方公共団体から配信される情報 |
+| 国外の機関からの情報 | `dcx.OutsideJapan` | 日本国外の機関から配信される情報 |
+| 空メッセージ | `dcx.NullMsg` | CAMF フィールドが空のメッセージ。衛星指定マスクのみが含まれます。 |
+| 上記以外 | `dcx.Unknown` | 日本の未定義の機関から配信されたメッセージ。正確にデコードできない可能性が高いため、デバッグ以外の目的では無視してください。 |
 
-どのクラスも `dcx.Base` を継承し、[すべてのレポートに共通のフィールド](reports.ja.md#common-fields)を持ちます。`dcx.NullMsg` 以外のクラスは `dcx.AlertBase` も継承し、警報のフィールドを持ちます。警報のフィールドは、[CAMF](camf.ja.md) のフィールドと、DCX だけの [EX Fields](#ex-fields) です。
+すべてのクラスは `dcx.Base` を継承し、[共通フィールド](reports.ja.md#common-fields)を持ちます。`dcx.NullMsg` 以外のクラスは `dcx.AlertBase` も継承し、[CAMF](camf.ja.md) のフィールドと、DCX 独自の [EX Fields](#ex-fields) を持ちます。
 
 ## Message Type and Satellite Designation
 
 | フィールド | 型 | 内容 |
 |---|---|---|
-| `dcx_message_type` | `str` | 発信元の種類。`L-Alert`、`J-Alert` など |
-| `dcx_version` | `int` | メッセージの形式の版（Vn） |
+| `dcx_message_type` | `str` | 発信元の種類（`L-Alert`、`J-Alert` など） |
+| `dcx_version` | `int` | メッセージフォーマットのバージョン（Vn） |
 | `satellite_designation_mask_type` | `str` | 衛星指定マスクの種類（SDMT） |
-| `satellite_designation_mask` | `list[str]` | 衛星指定マスク（SDM）。衛星ごとの、日本向けか国外向けかの割り当て |
+| `satellite_designation_mask` | `list[str]` | 衛星指定マスク（SDM）。日本向けか国外向けかを衛星ごとに示します。 |
 
 ## EX Fields
 
-CAMF にない、DCX だけの項目です。メッセージで使われていなければ `None` です。
+CAMF に含まれない、DCX 独自のフィールドです。メッセージで使用されていない場合は `None` になります。
 
 | フィールド | 型 | 内容 |
 |---|---|---|
-| `ex1_target_area` | `str \| None` | 対象の地域（英語） |
-| `ex1_target_area_ja` | `str \| None` | 対象の地域（日本語） |
-| `ex2_evacuate_direction_type` | `str \| None` | 追加楕円から離れるか、追加楕円へ向かうか |
+| `ex1_target_area` | `str \| None` | 対象地域（英語） |
+| `ex1_target_area_ja` | `str \| None` | 対象地域（日本語） |
+| `ex2_evacuate_direction_type` | `str \| None` | 避難方向（追加楕円から離れる、または追加楕円へ向かう） |
 | `ex3_additional_ellipse_centre_latitude` | `float \| None` | 追加楕円の中心の緯度（度） |
 | `ex4_additional_ellipse_centre_longitude` | `float \| None` | 追加楕円の中心の経度（度） |
-| `ex5_additional_ellipse_semi_major_axis` | `float \| None` | 追加楕円の半長軸（km） |
-| `ex6_additional_ellipse_semi_minor_axis` | `float \| None` | 追加楕円の半短軸（km） |
-| `ex7_additional_ellipse_azimuth` | `float \| None` | 追加楕円の方位。東から北へ測った角度（度） |
-| `ex8_target_area_list_type` | `str \| None` | 一覧の種類。都道府県か、市町村 |
-| `ex9_target_area_list` | `list[str] \| None` | 対象の地域の一覧（英語） |
-| `ex9_target_area_list_ja` | `list[str] \| None` | 対象の地域の一覧（日本語） |
+| `ex5_additional_ellipse_semi_major_axis` | `float \| None` | 追加楕円の長半径（km） |
+| `ex6_additional_ellipse_semi_minor_axis` | `float \| None` | 追加楕円の短半径（km） |
+| `ex7_additional_ellipse_azimuth` | `float \| None` | 追加楕円の方位角（度）。東を0度として反時計回り |
+| `ex8_target_area_list_type` | `str \| None` | 対象地域リストの種類（都道府県または市町村） |
+| `ex9_target_area_list` | `list[str] \| None` | 対象地域のリスト（英語） |
+| `ex9_target_area_list_ja` | `list[str] \| None` | 対象地域のリスト（日本語） |
 
 ## Unused Items
 
-`ignore_a12_to_a16`、`ignore_a17_to_a18`、`ignore_ex1`、`ignore_ex2_to_ex7`、`ignore_ex8_to_ex9` は、名前にある範囲の項目がメッセージで使われていないとき、`True` です。
+`ignore_a12_to_a16`、`ignore_a17_to_a18`、`ignore_ex1`、`ignore_ex2_to_ex7`、`ignore_ex8_to_ex9` は、対応するフィールドがメッセージで使用されていないとき `True` になります。
 
 ## Example
 
-次の例は、L-Alert のメッセージをデコードして、文章で表示します。
+以下は、L-Alert をデコードする例です。
 ```python
 >>> import azarashi
 >>> msg = '$QZQSM,55,53B0604DE19524CDA305B2C1E355B57800000CCC000000000000001022A8188*7E' # l-alert
@@ -80,7 +80,7 @@ C2 - Refined longitude of centre of main ellipse: 139.690855
 C3 - Refined length of semi major axis: 10.933
 C4 - Refined length of semi minor axis: 5.979
 ```
-`get_params()` は、すべてのフィールドを辞書で返します。
+`get_params()` メソッドで、すべてのフィールドを辞書として取得できます。
 ```python
 >>> from pprint import pprint
 >>> pprint(report.get_params(), sort_dicts=False)
@@ -146,7 +146,7 @@ C4 - Refined length of semi minor axis: 5.979
  'c4_refined_length_of_semi_minor_axis': 5.979,
  'dcx_version': 1}
 ```
-デコードする前のビットフィールドの値は、`report.camf` に入っています。
+デコード前のビットフィールドの値は `report.camf` に格納されています。
 ```python
 >>> print(report.camf.get_params())
 ```
