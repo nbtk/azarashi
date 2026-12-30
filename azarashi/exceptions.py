@@ -85,7 +85,7 @@ class AzarashiDisconnectedError(AzarashiReopenStream):
     """The device or the far side went away while it was being read.
 
     A USB serial adapter was pulled out, a socket was reset, or the read failed some other way
-    that the stream reported as an OSError.
+    that the stream reported.
     """
 
 
