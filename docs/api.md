@@ -422,6 +422,45 @@ def example():
 
 exit(example())
 ```
+### Several Receivers
+次の例は、2台の受信機を同時に読みます。1台が受信できなかったメッセージも、もう1台が受信していれば表示されます。
+
+- 受信機ごとにスレッドを1つ作り、それぞれのストリームで `decode_stream()` を呼びます。
+- コールバックは、それぞれのスレッドから同時に呼ばれます。この例は、ロックを使って1つずつ処理します。
+- `unique` が重複を除くのは、1つのストリームの中だけです。この例は、受信機をまたいだ重複を `shown` で除きます。同じ内容のレポートは、どの受信機から届いても `==` で等しくなります。
+
+複数のページに分かれて届く南海トラフ地震に関連する情報は、受信機の間で[ページを補い合います](dcr.md#dcrnankaitroughearthquake)。EWSS のメッセージは補い合いません。8つのページを、1台で続けて受信する必要があります。
+```python
+import azarashi
+import sys
+import threading
+import serial
+
+lock = threading.Lock()
+shown = {}  # レポート -> 最後に届いた時刻
+
+def handler(report):
+    with lock:
+        for old in [r for r, at in shown.items() if (report.timestamp - at).total_seconds() > 3600]:
+            del shown[old]  # 1時間届かなかったものは、もう一度届いたら表示する
+        if report not in shown:
+            print(report, flush=True)
+        shown[report] = report.timestamp
+
+def receive(path):
+    with serial.Serial(path, 9600) as ser:
+        while True:
+            try:
+                azarashi.decode_stream(ser, 'ublox', handler, ignore_dcx=False)
+            except azarashi.AzarashiReadOn as e:
+                print(f'# {path} [{type(e).__name__}] {e}', file=sys.stderr)
+            except (azarashi.AzarashiReopenStream, azarashi.AzarashiStopReading) as e:
+                print(f'# {path} [{type(e).__name__}] {e}', file=sys.stderr)
+                return  # 開き直す方法は、Reconnect の例にあります
+
+for path in ('/dev/ttyUSB0', '/dev/ttyUSB1'):
+    threading.Thread(target=receive, args=(path,)).start()
+```
 ### Field Receiver
 次の例は、現場に置いたまま動かし続ける受信プログラムです。この例は、例外のクラスが表す3つの行動、抜き差しからの復帰、終了の伝え方、そして**自分の失敗を読み取りのループに混ぜないこと**を示します。
 

@@ -3,15 +3,21 @@ import copy
 import gzip
 import io
 import os
+import pathlib
 import pickle
+import re
+import sys
 import threading
+import types
 
 import pytest
 
 import azarashi
 from azarashi.reports import dcr
 from azarashi.reports.dcr import NankaiTroughEarthquake as Nankai
+from qzqsm import sfrbx
 from qzqsm import with_fields
+from samples import FRAME
 
 TESTS = os.path.dirname(os.path.realpath(__file__))
 LOG = os.path.join(TESTS, 'qzqsm_260924.log')
@@ -150,6 +156,27 @@ def test_streams_read_at_the_same_time_share_the_pages():
         thread.join()
     assert errors == [] and len(received) == 3 * 2 * 18 and all(report.completed for report in received)
     assert {report.extract_text_information()[:4] for report in received} == {'南海トラ', 'BBBB'}
+
+
+def test_the_documented_example_reads_several_receivers(monkeypatch, capsys):
+    # one of them misses the last page and the other the first two; both give the same alert of another kind
+    document = pathlib.Path(TESTS, '..', 'docs', 'api.md').read_text(encoding='utf-8')
+    example, = re.findall(r'### Several Receivers.*?```python\n(.*?)```', document, re.S)
+    frames = {page: sfrbx(sentence) for page, sentence in _announcement_a().items()}
+    sent = {'/dev/ttyUSB0': [FRAME, FRAME, *(frames[page] for page in range(1, 27))],
+            '/dev/ttyUSB1': [*(frames[page] for page in range(3, 28)), FRAME]}
+    serial = types.ModuleType('serial')
+    serial.Serial = lambda path, baudrate: io.BytesIO(b''.join(sent[path]))
+    monkeypatch.setitem(sys.modules, 'serial', serial)
+    running = threading.enumerate()
+    exec(compile(example, 'Several Receivers', 'exec'), {'__name__': '__main__'})
+    for thread in threading.enumerate():
+        if thread not in running:
+            thread.join(60)
+    printed, noted = capsys.readouterr()
+    assert (printed.count('緊急地震速報\n'), printed.count('南海トラフ地震に関連する情報が')) == (1, 27)
+    assert printed.count('防災対応をとってください。') >= 1  # the whole text, which neither received
+    assert sorted(noted.split()[1] for noted in noted.splitlines()) == ['/dev/ttyUSB0', '/dev/ttyUSB1']
 
 
 def test_the_pages_of_the_latest_announcements_are_kept():
