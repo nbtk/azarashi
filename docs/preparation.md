@@ -47,7 +47,7 @@ $ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-UART1-BAUDRATE,38400,1 # RAM
 ```
 Writing it to the RAM changes the baud rate at once. After that, give 38400 to `-s` of ubxtool and to `-b` of the azarashi command.
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --messages dcr,dcx,ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400
 ```
 
 ### Checking the Settings

@@ -18,7 +18,7 @@ Receive EWSS with a u-blox receiver. Set it up to do these three things. [Prepar
 - Output UBX-RXM-SFRBX frames.
 - Output the date and time, with the NMEA sentence RMC or the UBX-NAV-PVT frame, on the same port.
 
-For the azarashi command, give `--messages ewss`.
+The azarashi command shows EWSS together with DCR and DCX. `--messages ewss` shows only EWSS.
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 38400 --messages ewss
 ```
@@ -26,7 +26,7 @@ In a program, give `messages='EWSS'` to `decode_stream()`.
 ```python
 azarashi.decode_stream(stream, 'ublox', callback=print, messages='EWSS')
 ```
-To receive DCR and DCX too, give the command `--messages dcr,dcx,ewss`, or `messages=('DCR', 'DCX', 'EWSS')` in a program.
+To receive DCR and DCX too, give `messages=('DCR', 'DCX', 'EWSS')`.
 
 ## Pages
 
@@ -41,7 +41,7 @@ It makes sure that no page is missing by the navigation data in the pages and by
 
 `nmea` of a report has the message as an NMEA `$GARLM` sentence. If you save it, you can decode it later.
 ```shell
-$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --messages ewss
+$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea
 ```
 `$GARLM` is originally the sentence for return link messages of search and rescue. The command and `decode_stream()` pass over those messages, and `decode()` raises AzarashiInvalidMessageError for them.
 

@@ -14,7 +14,7 @@ $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 ```
 宛先は `-d` オプションで指定します。デフォルトでは IPv6 のリンクローカルマルチキャストアドレスに送信します。
 
-デフォルトでは DCR と DCX を送信します。送信するメッセージは `--messages` オプションで選択できます。`--messages`、`-f`、`-b`、`--record` の使い方は [azarashi コマンド](cli.ja.md)と同じです。
+デフォルトではすべてのメッセージを送信します。送信するメッセージは `--messages` オプションで選択できます。`--messages`、`-f`、`-b`、`--record` の使い方は [azarashi コマンド](cli.ja.md)と同じです。
 ```
 usage: transmitter.py [-h] [-d DST_HOST] [-p DST_PORT] [-t {hex,nmea,ublox}]
                       [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u]
@@ -38,7 +38,7 @@ options:
   -u, --unique          suppress duplicate messages (default: False)
   -m MESSAGES, --messages MESSAGES
                         messages to send, separated by commas: dcr, dcx, ewss
-                        (ewss is experimental) (default: dcr,dcx)
+                        (default: all)
 ```
 
 ## Receiver
@@ -47,7 +47,7 @@ options:
 ```shell
 $ python3 -m azarashi.network.receiver
 ```
-デフォルトでは DCR と DCX を表示します。表示するメッセージは、[azarashi コマンド](cli.ja.md)と同様に `--messages` オプションで選択できます。`-r` と `-x` は非推奨です。v2.0.0 で削除される予定です。
+デフォルトではすべてのメッセージを表示します。表示するメッセージは、[azarashi コマンド](cli.ja.md)と同様に `--messages` オプションで選択できます。`-r` と `-x` は非推奨です。v2.0.0 で削除される予定です。
 
 `-i` オプションで、受信するネットワークインタフェースを指定できます。Linux でのみ使用できます。
 ```
@@ -66,7 +66,7 @@ options:
                         iface to bind (default: any)
   -m MESSAGES, --messages MESSAGES
                         messages to output, separated by commas: dcr, dcx,
-                        ewss (ewss is experimental) (default: dcr,dcx)
+                        ewss (default: all)
   -r, --ignore-dcr      deprecated, use --messages (default: False)
   -x, --ignore-dcx      deprecated, use --messages (default: False)
   -v, --verbose         verbose mode (default: False)

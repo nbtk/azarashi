@@ -270,11 +270,11 @@ def test_a_closed_pipe_ends_quietly(args, tmp_path):
     assert b'BrokenPipeError' not in err and b'Exception ignored' not in err
 
 
-def test_ewss_is_shown_only_when_it_is_asked_for(monkeypatch, capsys):
+def test_ewss_is_shown_unless_it_is_left_out(monkeypatch, capsys):
     data = timed(warning(**ITALY)) + FRAME
-    code, out, err = _run(monkeypatch, capsys, ['ublox'], data)
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '-m', 'dcr,dcx'], data)
     assert code == 0 and 'EWSS' not in out and '\n緊急地震速報\n' in out
-    code, out, err = _run(monkeypatch, capsys, ['ublox', '-m', 'dcr,ewss', '-s'], data)
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '-s'], data)
     assert code == 0 and '\n### EWSS Message ###\nA1 - Message type: Alert\n' in out and '\n緊急地震速報\n' in out
     assert re.search(r'^# hex: [0-9A-F]{40}$', out, re.M) and re.search(r'^# hex: [0-9A-F]{63}$', out, re.M)
     code, out, err = _run(monkeypatch, capsys, ['ublox', '-m', 'ewss'], data)
@@ -282,7 +282,7 @@ def test_ewss_is_shown_only_when_it_is_asked_for(monkeypatch, capsys):
 
 
 def test_ewss_as_json(monkeypatch, capsys):
-    code, out, err = _run(monkeypatch, capsys, ['ublox', '--messages', 'dcr,dcx,ewss', '--json'], timed(warning(**ITALY)) + FRAME)
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '--json'], timed(warning(**ITALY)) + FRAME)
     assert code == 0
     assert [json.loads(line)['type'] for line in out.splitlines()] == [
         'galileo.ewss.emergency_warning', 'qzss.dcr.earthquake_early_warning']
@@ -290,7 +290,7 @@ def test_ewss_as_json(monkeypatch, capsys):
 
 def test_ewss_is_read_from_its_sentence_too(monkeypatch, capsys):
     sentence = azarashi.decode(b''.join(warning(**ITALY)), 'ublox').nmea
-    code, out, err = _run(monkeypatch, capsys, ['nmea', '-m', 'ewss', '-s'], f'{sentence}\r\n'.encode())
+    code, out, err = _run(monkeypatch, capsys, ['nmea', '-s'], f'{sentence}\r\n'.encode())
     assert code == 0 and '\n### EWSS Message ###\nA1 - Message type: Alert\n' in out and f'\n# src: {sentence}\n' in out
 
 

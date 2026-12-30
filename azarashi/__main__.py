@@ -38,9 +38,7 @@ def main() -> int:
         parser.error('--json cannot be combined with --verbose or --source')
     if args.english and (args.json or args.verbose):
         parser.error('--english cannot be combined with --json, which gives the texts in every language, or --verbose')
-    messages = chosen_messages(parser, args)
-    if 'EWSS' in messages and args.msg_format not in ('nmea', 'ublox'):
-        parser.error('ewss needs the nmea or the ublox format, the only ones that carry EWSS messages')
+    messages = chosen_messages(parser, args, args.msg_format)
     if args.msg_format == 'l1s' and args.time is not None:
         parser.error('--time cannot be used with l1s, which gives the time of every message')
     # on Windows a file or a pipe gets the code page of the system, which lacks some characters of the reports

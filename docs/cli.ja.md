@@ -32,7 +32,7 @@ options:
   -u, --unique          suppress duplicate messages (default: False)
   -m MESSAGES, --messages MESSAGES
                         messages to output, separated by commas: dcr, dcx,
-                        ewss (ewss is experimental) (default: dcr,dcx)
+                        ewss (default: all)
   -r, --ignore-dcr      deprecated, use --messages (default: False)
   -x, --ignore-dcx      deprecated, use --messages (default: False)
   -v, --verbose         verbose mode (default: False)
@@ -43,7 +43,7 @@ options:
 ```
 `-f` オプションには、シリアルデバイスまたはファイルを指定します。`/dev/ttyS0` や `COM3` などのシリアルデバイスを指定する場合は、`-b` オプションでボーレートも指定してください。
 
-デフォルトでは DCR と DCX を表示します。表示するメッセージは、`--messages` オプションに `dcr`、`dcx`、`ewss` をカンマ区切りで指定して選択できます。`--messages ewss` では [EWSS](ewss.ja.md) のみを、`--messages dcr,dcx,ewss` ではすべてを表示します。`-r` と `-x` は非推奨です。v2.0.0 で削除される予定です。
+デフォルトでは DCR、DCX、[EWSS](ewss.ja.md) をすべて表示します。一部だけを表示する場合は、`--messages ewss` や `--messages dcr,dcx` のように、`--messages` オプションに `dcr`、`dcx`、`ewss` をカンマ区切りで指定してください。`-r` と `-x` は非推奨です。v2.0.0 で削除される予定です。
 
 同じメッセージは繰り返し放送されます。重複を除いて表示するには `-u` オプションを指定してください。
 
