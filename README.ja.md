@@ -166,6 +166,7 @@ DCR の文章は日本語です。英語で表示するときは、コマンド�
   - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.ja.md): DCR のクラスとフィールド、デコード例
   - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.ja.md): DCX のクラスとフィールド、デコード例
   - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.ja.md): EWSS の受信に必要な設定、クラスとフィールド
+  - [CAMF](https://github.com/nbtk/azarashi/blob/main/docs/camf.ja.md): DCX と EWSS に共通の警報のフィールド
 - [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.ja.md): 受信したデータの UDP での転送
 - [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.ja.md): 何も表示されないとき、Encountered EOF、衛星指定マスクの監視
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): テストと静的解析の実行方法、リリースの手順（英語）

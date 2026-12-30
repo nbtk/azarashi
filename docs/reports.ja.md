@@ -12,6 +12,8 @@
 - [DCX](dcx.ja.md): 気象庁以外の機関が発表する情報です。発信元ごとにクラスが分かれます。
 - [EWSS](ewss.ja.md): Galileo の衛星が送信する警報です。クラスは1つです。
 
+DCX と EWSS の警報に共通のフィールドは、[CAMF](camf.ja.md) の文書にあります。
+
 種類は、`isinstance()` か `message_type` で確かめられます。
 
 ## Reading Fields
@@ -88,4 +90,4 @@ report.get_texts()           # すべての言語の文章です。{'ja': '…',
 
 レポートのクラスは継承できます。継承したクラスのレポートと、もとのクラスのレポートは、`raw` が同じでも等しくなりません。
 
-azarashi は、この文書と [DCR](dcr.ja.md)、[DCX](dcx.ja.md) の文書に載っているレポートの属性とメソッドの互換性を、版番号の先頭の数が変わるまで保ちます。[EWSS](ewss.ja.md) は、この約束の対象外です。`azarashi.definitions`、`azarashi.decoders`、`azarashi.json` の中の名前も対象外です。
+azarashi は、この文書と [DCR](dcr.ja.md)、[DCX](dcx.ja.md)、[CAMF](camf.ja.md) の文書に載っているレポートの属性とメソッドの互換性を、版番号の先頭の数が変わるまで保ちます。[EWSS](ewss.ja.md) は、この約束の対象外です。`azarashi.definitions`、`azarashi.decoders`、`azarashi.json` の中の名前も対象外です。

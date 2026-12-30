@@ -3,7 +3,7 @@
 [English](ewss.md) | 日本語
 
 # Galileo EWSS
-EWSS（Emergency Warning Satellite Service）は、欧州の測位衛星 Galileo が警報を送信するサービスです。2026年12月の時点で、正式なサービスはまだ始まっていません。メッセージは、DCX と同じ CAMF という共通の形式で書かれています。
+EWSS（Emergency Warning Satellite Service）は、欧州の測位衛星 Galileo が警報を送信するサービスです。2026年12月の時点で、正式なサービスはまだ始まっていません。警報は、DCX と共通の [CAMF](camf.ja.md) という形式で書かれています。
 
 **EWSS への対応は実験的なもので、インタフェースは安定していません。** 引数とオプション、フィールドの名前や値、JSON の形式を、どの版でも変えることがあります。
 
@@ -59,8 +59,17 @@ EWSS のレポートのクラスは `ewss.EmergencyWarning` です。[どのレ�
 
 `sentence` に入っている8つのフレームは、`azarashi.decode(report.sentence, 'ublox')` でもう一度デコードできます。
 
-警報のフィールドは、DCX のレポートの [A Fields](dcx.ja.md#a-fields)、[C Fields](dcx.ja.md#c-fields)、[D Fields](dcx.ja.md#d-fields) と同じです。DCX と違い、A12 から A17 までのフィールドには必ず値が入ります。EX のフィールドは DCX だけのものなので、EWSS にはありません。
-
-災害の始まる日時（`a6a7_hazard_onset_datetime`）は、最初に届いた警報の値を使ってください。週をまたいで届いた更新や解除では、1週間以上遅い日時になることがあります。メッセージには「その週」か「次の週」かしか入っておらず、更新や解除でも変わらないからです。
+警報のフィールドは、[CAMF](camf.ja.md) にあります。A12 から A17 までのフィールドにも、必ず値が入ります。
 
 JSON の `type` は `galileo.ewss.emergency_warning` です。形式は [JSON](json.ja.md) にあります。
+
+## Example
+次の例は、試験の警報をデコードします。文章で表示した例は [README](../README.ja.md#command) にあります。
+```python
+>>> import azarashi
+>>> report = azarashi.decode('$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07')
+>>> report.a1_message_type, report.a2_country_region_name, report.a4_hazard_type
+('Test', 'Italy', 'Heat wave')
+>>> report.a12_ellipse_centre_latitude, report.a13_ellipse_centre_longitude, report.a14_ellipse_semi_major_axis
+(44.406043, 8.944313, 1.788)
+```

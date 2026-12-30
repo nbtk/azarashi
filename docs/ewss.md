@@ -3,7 +3,7 @@
 English | [日本語](ewss.ja.md)
 
 # Galileo EWSS
-EWSS, the Emergency Warning Satellite Service, broadcasts warnings from Galileo, the European navigation satellite system. As of December 2026 the service has not officially started. The messages are written in CAMF, the common format that DCX uses too.
+EWSS, the Emergency Warning Satellite Service, broadcasts warnings from Galileo, the European navigation satellite system. As of December 2026 the service has not officially started. The warnings are written in [CAMF](camf.md), the format that EWSS shares with DCX.
 
 **The support for EWSS is experimental, and its interface is not stable.** The arguments and options, the names and values of the fields, and the form of the JSON can change in any version.
 
@@ -59,8 +59,17 @@ The class of an EWSS report is `ewss.EmergencyWarning`. Of [the fields that ever
 
 The eight frames in `sentence` can be decoded again with `azarashi.decode(report.sentence, 'ublox')`.
 
-The fields of the warning are the same as the [A Fields](dcx.md#a-fields), [C Fields](dcx.md#c-fields) and [D Fields](dcx.md#d-fields) of a DCX report. Unlike in DCX, those from A12 to A17 always have a value. The EX fields belong to DCX alone, so EWSS does not have them.
-
-Take the date and time at which the hazard begins (`a6a7_hazard_onset_datetime`) from the warning that came first. In an update or an all clear that comes in a later week, it can be a week or more too late. The message has only "this week" or "next week", and that does not change in an update or an all clear.
+The fields of the warning are in [CAMF](camf.md). Those from A12 to A17 always have a value too.
 
 The `type` of the JSON is `galileo.ewss.emergency_warning`. [JSON](json.md) describes the format.
+
+## Example
+This example decodes a warning sent as a test. The [README](../README.md#command) shows one as text.
+```python
+>>> import azarashi
+>>> report = azarashi.decode('$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07')
+>>> report.a1_message_type, report.a2_country_region_name, report.a4_hazard_type
+('Test', 'Italy', 'Heat wave')
+>>> report.a12_ellipse_centre_latitude, report.a13_ellipse_centre_longitude, report.a14_ellipse_semi_major_axis
+(44.406043, 8.944313, 1.788)
+```

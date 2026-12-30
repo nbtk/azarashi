@@ -12,6 +12,8 @@ The class of a report depends on the kind of message. The fields of each class a
 - [DCX](dcx.md): information from organizations other than JMA, with a class for each kind of sender.
 - [EWSS](ewss.md): warnings that Galileo satellites broadcast, with one class.
 
+The fields that warnings of DCX and EWSS share are in [CAMF](camf.md).
+
 `isinstance()` or `message_type` tells the kind.
 
 ## Reading Fields
@@ -88,4 +90,4 @@ Give a field a value of the same type as before. With a date and time without a 
 
 The classes of reports can be inherited from. A report of the new class and one of the original class are not equal, even with the same `raw`.
 
-azarashi keeps the attributes and methods of reports that this document and those of [DCR](dcr.md) and [DCX](dcx.md) list compatible until the first part of the version number changes. This promise does not cover [EWSS](ewss.md), nor the names in `azarashi.definitions`, `azarashi.decoders` and `azarashi.json`.
+azarashi keeps the attributes and methods of reports that this document and those of [DCR](dcr.md), [DCX](dcx.md) and [CAMF](camf.md) list compatible until the first part of the version number changes. This promise does not cover [EWSS](ewss.md), nor the names in `azarashi.definitions`, `azarashi.decoders` and `azarashi.json`.

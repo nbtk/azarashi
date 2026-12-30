@@ -169,6 +169,7 @@ The text of DCR is in Japanese. To show it in English, give `--english` to the c
   - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.md): the classes and fields of DCR, with examples
   - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.md): the classes and fields of DCX, with examples
   - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.md): the settings for receiving EWSS, and its class and fields
+  - [CAMF](https://github.com/nbtk/azarashi/blob/main/docs/camf.md): the fields of a warning that DCX and EWSS share
 - [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.md): sending received data to another machine over UDP
 - [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.md): when nothing is printed, Encountered EOF, and watching the satellite designation mask
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): running the tests and static checks, and making a release
