@@ -78,29 +78,5 @@ $ ubxtool -f /dev/ttyS0 -s 9600 -g CFG-MSGOUT-UBX_RXM_SFRBX_UART1 | grep -A3 UBX
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
-## u-blox F9P < USB > Windows + u-center (GUI)
-設定ツール [u-center](https://www.u-blox.com/en/product/u-center) をインストールしてください。
-
-次の手順で、UBX-RXM-SFRBX フレームと NMEA の RMC センテンスを、USB に出力するように設定します。
-```
-Open u-center ->
-  View -> Configuration View ->
-    CFG (Configuration) -> Revert to default configuration -> Send
-    MSG (Messages) -> Messages -> 02-13 RXM-SFRBX ->
-      Check the "USB" box and type 1 in the "on" box -> Send
-    MSG (Messages) -> Messages -> F0-04 NMEA GxRMC ->
-      Check the "USB" box and type 1 in the "on" box -> Send
-    NMEA (NMEA Protocol) -> NMEA Version -> Select 4.11 -> Send
-    CFG (Configuration) -> Save current configuration -> Send
-```
-次の手順で、GPS と QZSS の信号をすべて受信するように設定します。QZSS の L1S 信号も、これに含まれます。EWSS も受け取るときは、"Galileo" のボックスにもチェックを入れてください。
-```
-Open u-center ->
-  View -> Generation 9 Configuration View -> GNSS Configuration ->
-    Check All the "GPS" and "QZSS" boxes ->
-      Check the "RAM" and "Flash" boxes in the "Write to layer" ->
-        Send Configuration
-```
-設定は受信機に保存されるので、受信機をほかの機器につなぎ直しても使えます。電源を入れてからメッセージを出力し始めるまでには、しばらく時間がかかります。
 ## Sony Spresense
 Sony のチュートリアル[「QZSS 災危通報を出力する」](https://developer.sony.com/develop/spresense/docs/arduino_tutorials_ja.html#_qzss_災危通報を出力する)のとおりに設定してください。Spresense は、災危通報を NMEA の QZQSM センテンスで出力します。

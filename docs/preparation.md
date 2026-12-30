@@ -78,29 +78,5 @@ Finally, check with the azarashi command that messages come. After power-on, it 
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
-## u-blox F9P < USB > Windows + u-center (GUI)
-Install the configuration tool [u-center](https://www.u-blox.com/en/product/u-center).
-
-The following steps set the output of UBX-RXM-SFRBX frames and of the NMEA sentence RMC to USB.
-```
-Open u-center ->
-  View -> Configuration View ->
-    CFG (Configuration) -> Revert to default configuration -> Send
-    MSG (Messages) -> Messages -> 02-13 RXM-SFRBX ->
-      Check the "USB" box and type 1 in the "on" box -> Send
-    MSG (Messages) -> Messages -> F0-04 NMEA GxRMC ->
-      Check the "USB" box and type 1 in the "on" box -> Send
-    NMEA (NMEA Protocol) -> NMEA Version -> Select 4.11 -> Send
-    CFG (Configuration) -> Save current configuration -> Send
-```
-The following steps enable the reception of every GPS and QZSS signal, the QZSS L1S signal among them. To receive EWSS too, check the "Galileo" boxes as well.
-```
-Open u-center ->
-  View -> Generation 9 Configuration View -> GNSS Configuration ->
-    Check All the "GPS" and "QZSS" boxes ->
-      Check the "RAM" and "Flash" boxes in the "Write to layer" ->
-        Send Configuration
-```
-The settings are saved in the receiver, so it keeps them when you connect it to another machine. After power-on, it takes the receiver a while to begin to output messages.
 ## Sony Spresense
 Set it up as the tutorial of Sony, ["QZSS 災危通報を出力する"](https://developer.sony.com/develop/spresense/docs/arduino_tutorials_ja.html#_qzss_災危通報を出力する) (in Japanese), shows. A Spresense outputs DCR and DCX as NMEA QZQSM sentences.
