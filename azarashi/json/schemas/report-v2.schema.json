@@ -20,6 +20,15 @@
       "then": {
         "properties": {
           "reception": {
+            "properties": {
+              "satellite": {
+                "properties": {
+                  "system": {
+                    "const": "qzss"
+                  }
+                }
+              }
+            },
             "required": [
               "nmea"
             ]
@@ -1075,6 +1084,106 @@
           }
         ]
       }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "galileo.ewss.emergency_warning"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "$ref": "#/$defs/EmergencyWarning"
+          },
+          "series": {
+            "allOf": [
+              {
+                "properties": {
+                  "key": {
+                    "pattern": "^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){2}\\.[01]\\.(0|[1-9][0-9]*)$(?![\\s\\S])"
+                  }
+                },
+                "required": [
+                  "key"
+                ]
+              },
+              {
+                "properties": {
+                  "lifecycle": {
+                    "enum": [
+                      "issue",
+                      "update",
+                      "all_clear"
+                    ]
+                  }
+                }
+              }
+            ]
+          },
+          "texts": {
+            "required": [
+              "en"
+            ]
+          },
+          "reception": {
+            "properties": {
+              "satellite": {
+                "type": "object",
+                "properties": {
+                  "system": {
+                    "const": "galileo"
+                  },
+                  "prn": {
+                    "maximum": 36
+                  }
+                }
+              },
+              "nmea": false
+            }
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "is_test": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "series": {
+                  "required": [
+                    "lifecycle"
+                  ]
+                }
+              },
+              "required": [
+                "series"
+              ]
+            },
+            "else": {
+              "properties": {
+                "series": {
+                  "properties": {
+                    "lifecycle": false
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "required": [
+          "series"
+        ]
+      }
     }
   ],
   "$defs": {
@@ -1101,14 +1210,11 @@
           "type": "object",
           "properties": {
             "lifecycle": {
-              "enum": [
-                "issue",
-                "correction",
-                "cancellation",
-                "update",
-                "all_clear",
-                null
-              ]
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The words a report type uses are given with the type."
             },
             "key": {
               "type": "string",
@@ -1132,15 +1238,15 @@
                   "type": "object",
                   "properties": {
                     "system": {
-                      "enum": [
-                        "qzss"
-                      ]
+                      "type": "string",
+                      "pattern": "^[a-z0-9_]+$(?![\\s\\S])",
+                      "description": "The first part of type."
                     },
                     "prn": {
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 255,
-                      "$comment": "the PRN number as transmitted, whose width leaves room for numbers QZSS has not assigned"
+                      "$comment": "the PRN number as transmitted, whose width leaves room for numbers QZSS has not assigned; the SVID of a Galileo satellite is the number of its primary code"
                     }
                   },
                   "required": [
@@ -1162,7 +1268,7 @@
             "at",
             "satellite"
           ],
-          "description": "What differs from one reception of the message to another. nmea is required by the report types that have a QZQSM sentence, which is every type of this version."
+          "description": "What differs from one reception of the message to another. nmea is required by the report types that have a QZQSM sentence, which is every type of QZSS."
         },
         "texts": {
           "type": "object",
@@ -5392,6 +5498,53 @@
       "type": "object",
       "properties": {},
       "required": []
+    },
+    "EmergencyWarning": {
+      "type": "object",
+      "properties": {
+        "message_type": {
+          "$ref": "#/$defs/dcx_message_type"
+        },
+        "country": {
+          "$ref": "#/$defs/dcx_country"
+        },
+        "severity": {
+          "$ref": "#/$defs/dcx_severity"
+        },
+        "duration": {
+          "$ref": "#/$defs/dcx_duration"
+        },
+        "provider": {
+          "$ref": "#/$defs/dcx_provider"
+        },
+        "hazard": {
+          "$ref": "#/$defs/dcx_hazard"
+        },
+        "onset": {
+          "$ref": "#/$defs/dcx_onset"
+        },
+        "instruction": {
+          "$ref": "#/$defs/dcx_instruction"
+        },
+        "main_ellipse": {
+          "$ref": "#/$defs/main_ellipse"
+        },
+        "specific_settings": {
+          "$ref": "#/$defs/specific_settings"
+        }
+      },
+      "required": [
+        "message_type",
+        "country",
+        "severity",
+        "duration",
+        "provider",
+        "hazard",
+        "onset",
+        "instruction",
+        "main_ellipse",
+        "specific_settings"
+      ]
     }
   }
 }

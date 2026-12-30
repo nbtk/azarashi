@@ -112,7 +112,9 @@ RUN = [('docs/api.md', 'def handler(report: azarashi.Report)'),
        ('docs/reports.md', 'report.get_texts()'),
        ('docs/json.md', 'report.to_json_dict()'),
        ('docs/dcr.md', 'for forecast in report.forecasts:'),
-       ('docs/development.md', 'from qzqsm import jma, sfrbx')]
+       ('docs/ewss.md', 'ignore_ewss=False)'),
+       ('docs/development.md', 'from qzqsm import jma, sfrbx'),
+       ('docs/development.md', 'from ewss import ITALY, warning')]
 
 
 def _block(document, marker):
@@ -208,6 +210,14 @@ def test_the_json_example_gives_a_record_the_schema_and_the_tables(capsys):
     assert names['schema']['$id'] == 'urn:azarashi:report:2' and names['tables']['tables']
 
 
+def test_the_ewss_example_prints_a_warning(capsys):
+    from ewss import ITALY, warning
+    stream = io.BytesIO(b''.join(warning(**ITALY)))
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        _run('docs/ewss.md', 'ignore_ewss=False)', {'azarashi': azarashi, 'stream': stream})
+    assert capsys.readouterr().out.startswith('### EWSS Message ###\n')
+
+
 def test_the_forecast_example_prints_a_line_a_region(capsys):
     report = next(r for r in _reports() if isinstance(r, azarashi.reports.dcr.Tsunami) and r.forecasts)
     _run('docs/dcr.md', 'for forecast in report.forecasts:', {'azarashi': azarashi, 'report': report})
@@ -220,6 +230,12 @@ def test_the_message_builder_example_builds_what_its_comment_says():
     assert isinstance(report, azarashi.reports.dcr.Flood)
     assert '鬼怒川' in str(report) and '氾濫警戒情報' in str(report)
     assert azarashi.decode(names['frame'], 'ublox') == report
+
+
+def test_the_ewss_builder_example_builds_what_its_comment_says():
+    names = _run('docs/development.md', 'from ewss import ITALY, warning')
+    report = azarashi.decode(b''.join(names['frames']), 'ublox')
+    assert (report.a4_hazard_type, report.satellite_prn, len(names['frames'])) == ('Flood', 5, 8)
 
 
 def sfrbx(sentence):

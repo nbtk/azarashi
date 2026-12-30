@@ -3,7 +3,7 @@
 # Reports
 この文書は、`decode()` と `decode_stream()` が返すレポートを説明します。メッセージの種類によって、返るクラスが変わります。どのクラスが返るかは `isinstance()` で確かめてください。使い方は [API](api.md) にあります。
 
-レポートの `get_params()` は、レポートのフィールドを辞書で返します。返された辞書や、その中のリストを変更しても、元のレポートは変わりません。DCX のレポートでは、メッセージで使われていない項目のフィールドは、辞書に入りません。そのフィールドを属性として読むと `None` です。すべてのフィールドは、この文書と [DCR](dcr.md)、[DCX](dcx.md) の文書に載っています。辞書の値には、`bytes`、`datetime`、`CAMF` などのオブジェクトも含まれます。レポートを JSON にするときは、[`report.to_json_dict()`](json.md) を使ってください。
+レポートの `get_params()` は、レポートのフィールドを辞書で返します。返された辞書や、その中のリストを変更しても、元のレポートは変わりません。DCX と EWSS のレポートでは、メッセージで使われていない項目のフィールドは、辞書に入りません。そのフィールドを属性として読むと `None` です。すべてのフィールドは、この文書と [DCR](dcr.md)、[DCX](dcx.md)、[EWSS](ewss.md) の文書に載っています。辞書の値には、`bytes`、`datetime`、`CAMF` などのオブジェクトも含まれます。レポートを JSON にするときは、[`report.to_json_dict()`](json.md) を使ってください。
 
 フィールド名の接尾辞には、次の決まりがあります。
 
@@ -17,8 +17,8 @@
 - 型が `DayHourMinute` と `Coordinates` のフィールドは、受信した値を持つ辞書です。`DayHourMinute` のキーは `day`・`hour`・`minute` です。`Coordinates` のキーは、緯度の `lat_ns`・`lat_d`・`lat_m`・`lat_s` と、経度の `lon_ew`・`lon_d`・`lon_m`・`lon_s` です。`lat_ns` と `lon_ew` は、0 が北緯か東経、1 が南緯か西経です。
 - 時刻として読めない値が届いたときは、その時刻のフィールドは `None` になります。
 
-`print(report)` や `str(report)` は、レポートを文章にして返します。その文章は、DCR では日本語、DCX と北西太平洋津波情報では英語です。
-DCX の文章には、「(ja)」の付いた日本語の行も入ります。
+`print(report)` や `str(report)` は、レポートを文章にして返します。その文章は、DCR では日本語、DCX と EWSS と北西太平洋津波情報では英語です。
+DCX と EWSS の文章には、「(ja)」の付いた日本語の行も入ります。
 
 `report.get_text()` は、言語を指定して文章を返します。言語は `'ja'` や `'en'` のコードで指定します。
 
@@ -38,10 +38,11 @@ JSON の `texts` は、この辞書と同じ中身です。
 | DCR の南海トラフ地震に関連する情報 | 日本語 | 日本語 | `None` |
 | DCR の北西太平洋津波情報 | 英語 | `None` | 英語 |
 | DCX | 英語 | `None` | 英語 |
+| EWSS | 英語 | `None` | 英語 |
 
 - DCR の日本語は、`str(report)` と同じ文字列です。
 - DCR の英語は、気象庁が公表している英語です。気象庁の英語がない部分は、azarashi が訳しています。出典と方針は [English Translation Policy](english-translation-policy.md) にあります。
-- DCX の英語は、`str(report)` から「(ja)」の行を除いた文字列です。
+- DCX と EWSS の英語は、`str(report)` から「(ja)」の行を除いた文字列です。
 - 北西太平洋津波情報の英語は、`str(report)` と同じ文字列です。
 
 文章の中の時刻は、レポートによって JST か UTC かが違います。
@@ -56,6 +57,8 @@ JSON の `texts` は、この辞書と同じ中身です。
 | DCR の北西太平洋津波情報 | `report.get_text('en')` | UTC | --08-21T00:04Z |
 | DCX | `str(report)` | UTC | 2026-09-17T01:00:00Z |
 | DCX | `report.get_text('en')` | UTC | 2026-09-17T01:00:00Z |
+| EWSS | `str(report)` | UTC | 2026-12-01T11:00:00Z |
+| EWSS | `report.get_text('en')` | UTC | 2026-12-01T11:00:00Z |
 
 DCR の火山の活動時刻については、日付だけが有効なとき（Du=5）に限り、文章は UTC の日付をそのまま表示します。
 
@@ -81,12 +84,12 @@ JSON の `labels` も変わりません。`labels` は、`magnitude` ではな�
 レポートのクラスを継承して、メソッドを足すこともできます。
 継承したクラスのレポートと、元のクラスのレポートは、`raw` が同じでも等しくありません。
 
-azarashi は、この文書と [DCR](dcr.md)、[DCX](dcx.md) の文書に載っているレポートの属性とメソッドの互換性を、できる限り保ちます。
+azarashi は、この文書と [DCR](dcr.md)、[DCX](dcx.md) の文書に載っているレポートの属性とメソッドの互換性を、できる限り保ちます。[EWSS](ewss.md) は実験的な対応なので、名前や値を変えることがあります。
 以前の版の名前も使えます。たとえば `QzssDcReportJmaTsunami` は、今も `dcr.Tsunami` として使えます。
 `azarashi.definitions`、`azarashi.decoders`、`azarashi.json` の中の名前は、版によって変わります。
 
 ## Common Fields
-どのレポートにも、次のフィールドがあります。
+どのレポートにも、次のフィールドがあります。表の内容は DCR と DCX のものです。EWSS では、[一部のフィールドの内容が違います](ewss.md#fields)。
 | フィールド | 型 | 内容 |
 |---|---|---|
 | `sentence` | `str \| bytes` | 受け取った入力。NMEA センテンス、UBX フレーム、16進数の文字列など |
@@ -99,7 +102,7 @@ azarashi は、この文書と [DCR](dcr.md)、[DCX](dcx.md) の文書に載っ�
 | `satellite_prn` | `int \| None` | 衛星の PRN |
 | `satellite_svid` | `int \| None` | u-blox の受信機が衛星に付けた番号 |
 | `preamble` | `str` | プリアンブル。`'A'`、`'B'`、`'C'` のどれか |
-| `message_type` | `str` | `'DCR'` か `'DCX'` |
+| `message_type` | `str` | `'DCR'`、`'DCX'`、`'EWSS'` のどれか |
 
 `hex` 形式のようにヘッダや衛星の情報を持たないメッセージでは、`message_header` と `satellite_id` と `satellite_prn` は `None` です。`satellite_svid` は u-blox から受け取ったときだけ値が入ります。
 
@@ -108,3 +111,5 @@ azarashi は、この文書と [DCR](dcr.md)、[DCX](dcx.md) の文書に載っ�
 
 - [DCR (MT43)](dcr.md): 気象庁が発表する防災気象情報です。災害種別ごとにクラスが分かれます。
 - [DCX (MT44)](dcx.md): 気象庁以外の機関が発表するメッセージです。発信元ごとにクラスが分かれます。
+
+このほかに、Galileo の衛星が送信する [EWSS](ewss.md) のメッセージがあります。`decode_stream()` は、`ignore_ewss=False` を指定したときだけ EWSS を読みます。

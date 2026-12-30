@@ -354,9 +354,10 @@ DCR_TYPES = [
     "Marine",
 ]
 DCX_TYPES = ["NullMsg", "OutsideJapan", "LAlert", "JAlert", "MTInfo", "Unknown"]
+EWSS_TYPES = ["EmergencyWarning"]
 TYPE_NAMES = dict(
     zip(
-        DCR_TYPES + DCX_TYPES,
+        DCR_TYPES + DCX_TYPES + EWSS_TYPES,
         [
             "qzss.dcr.earthquake_early_warning",
             "qzss.dcr.hypocenter",
@@ -376,6 +377,7 @@ TYPE_NAMES = dict(
             "qzss.dcx.j_alert",
             "qzss.dcx.mt_info",
             "qzss.dcx.unknown",
+            "galileo.ewss.emergency_warning",
         ],
         strict=True,
     )
@@ -542,15 +544,10 @@ def _specific_settings(report: Any) -> dict[str, Any]:
     return settings
 
 
-def dcx_model(name: str, report: Any) -> dict[str, Any]:
-    if name == "NullMsg":
-        return {}
+def _alert(report: Any) -> dict[str, Any]:
+    """What a CAMF alert says in A1 to A11, whichever system sent it."""
     c = report.camf
     data: dict[str, Any] = {
-        "version": _version(
-            report.dcx_version,
-            name == "OutsideJapan" or report.dcx_version == DCX_VERSION.get(name),
-        ),
         **{out: _camf(table, getattr(c, field)) for out, field, table in XCODES},
         "provider": provider(c.a2).code(c.a3),
         "hazard": {part: _camf("a4_hazard_" + part, c.a4) for part in ("type", "category", "definition")},
@@ -579,6 +576,24 @@ def dcx_model(name: str, report: Any) -> dict[str, Any]:
     else:
         guidance["content"] = instruction(c.a9, c.a2, c.a10).code(c.a11)
     data["instruction"] = guidance
+    return data
+
+
+def ewss_model(report: Any) -> dict[str, Any]:
+    return {**_alert(report), "main_ellipse": _ellipse(report, "main"), "specific_settings": _specific_settings(report)}
+
+
+def dcx_model(name: str, report: Any) -> dict[str, Any]:
+    if name == "NullMsg":
+        return {}
+    c = report.camf
+    data: dict[str, Any] = {
+        "version": _version(
+            report.dcx_version,
+            name == "OutsideJapan" or report.dcx_version == DCX_VERSION.get(name),
+        ),
+        **_alert(report),
+    }
     if not report.ignore_a12_to_a16:
         data["main_ellipse"] = _ellipse(report, "main")
     regions = _target_regions(report)
@@ -595,7 +610,7 @@ def dcx_model(name: str, report: Any) -> dict[str, Any]:
 
 
 LIFECYCLE_DCR = ["issue", "correction", "cancellation"]  # information type It
-LIFECYCLE_DCX = [None, "issue", "update", "all_clear"]  # message type A1; 0 is a test
+LIFECYCLE_CAMF = [None, "issue", "update", "all_clear"]  # message type A1; 0 is a test
 
 
 def series(name: str, report: Any) -> dict[str, Any]:
@@ -619,11 +634,13 @@ def series(name: str, report: Any) -> dict[str, Any]:
         return result
     c = report.camf
     if c.a1 != 0:
-        result["lifecycle"] = LIFECYCLE_DCX[c.a1]
+        result["lifecycle"] = LIFECYCLE_CAMF[c.a1]
     if name in ("LAlert", "MTInfo"):  # IS-QZSS-DCX-004 4.2.3.1
         result["key"] = f"{c.a2}.{c.a3}.{c.a4}.{c.ex1}"
     elif name == "JAlert":
         result["key"] = f"{c.a2}.{c.a3}.{c.a4}"
+    elif name == "EmergencyWarning":  # CAMF Issue 1.2, 3.4: an update has the A6 and A7 of the alert, whenever it is sent
+        result["key"] = f"{c.a2}.{c.a3}.{c.a4}.{c.a6}.{c.a7}"
     return result
 
 
@@ -672,6 +689,7 @@ def is_test(name: str, report: Any) -> bool:
 def report_name(report: reports.Report) -> str:
     supported = {getattr(reports.dcr, n): n for n in DCR_TYPES}
     supported.update({getattr(reports.dcx, n): n for n in DCX_TYPES})
+    supported.update({getattr(reports.ewss, n): n for n in EWSS_TYPES})
     for cls in type(report).__mro__:
         if cls in supported:
             return supported[cls]

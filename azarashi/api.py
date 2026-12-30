@@ -2,6 +2,7 @@ import numbers
 from collections.abc import Callable, Iterable
 from decimal import Decimal
 from datetime import datetime
+from functools import partial
 from typing import Any, Literal, Protocol, TypeAlias, cast
 
 from .streams import hex_qzss_dcr_message_extractor
@@ -13,6 +14,7 @@ from .streams import reader_lock as _reader_lock
 from .streams.state import reset_partial_lines
 from .streams.nmea import reset_pending_sentences
 from .streams.ublox import buffers as _ublox_buffers
+from .streams.ewss import pending_frames as _ewss_frames
 from .streams.l1s import archives as _l1s_archives
 from .streams.l1s import buffers as _l1s_buffers
 from .streams import ublox_qzss_dcr_message_extractor
@@ -175,6 +177,7 @@ def reset_reading_state(stream: QzssDcrStream, msg_format: StreamFormat = 'nmea'
         reset_partial_lines(reader)
         reset_pending_sentences(reader)
         _ublox_buffers.discard(reader)
+        _ewss_frames.discard(reader)
         _l1s_buffers.discard(reader)
         _l1s_archives.discard(reader)  # reading again starts from the archive's PRN
 
@@ -188,7 +191,8 @@ def decode_stream(stream: QzssDcrStream,
                   unique: bool | float = False,
                   ignore_dcr: bool = False,
                   ignore_dcx: bool = True,
-                  timestamp: datetime | None = None) -> Report:
+                  timestamp: datetime | None = None,
+                  ignore_ewss: bool = True) -> Report:
     # the call is checked in full before anything is read
     extractor, reader, reader_args = _select_reader(stream, msg_format)
     _check_callback(callback, callback_args, callback_kwargs)
@@ -199,6 +203,8 @@ def decode_stream(stream: QzssDcrStream,
             'Message Format l1s gives the time of every message; do not give a timestamp')
     if callback_kwargs is None:
         callback_kwargs = {}
+    if msg_format == 'ublox' and not ignore_ewss:  # the other formats carry no Galileo page
+        extractor = partial(extractor, ewss=True)
 
     lock = stream_lock(stream)
     reading_lock = _reader_lock(reader)
@@ -214,7 +220,7 @@ def decode_stream(stream: QzssDcrStream,
             elif report.message_type == 'DCX':
                 if ignore_dcx:
                     continue
-            else:  # unknown message type
+            elif report.message_type != 'EWSS':  # unknown message type; EWSS comes only when it is asked for
                 continue
 
             key = (type(report), report.raw)

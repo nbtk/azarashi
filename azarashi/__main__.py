@@ -26,6 +26,7 @@ def main() -> int:
     parser.add_argument('-u', '--unique', help='suppress duplicate messages', action='store_true')
     parser.add_argument('-r', '--ignore-dcr', help='ignore dcr messages', action='store_true')
     parser.add_argument('-x', '--ignore-dcx', help='ignore dcx messages', action='store_true')
+    parser.add_argument('--ewss', help='output Galileo EWSS messages too (ublox only, experimental)', action='store_true')
     parser.add_argument('-v', '--verbose', help="verbose mode", action='store_true')
     parser.add_argument('--json', help='output one JSON record per line (NDJSON)', action='store_true')
     parser.add_argument('--english', help='output the text in English where the report has it', action='store_true')
@@ -34,6 +35,8 @@ def main() -> int:
         parser.error('--json cannot be combined with --verbose or --source')
     if args.english and (args.json or args.verbose):
         parser.error('--english cannot be combined with --json, which gives the texts in every language, or --verbose')
+    if args.ewss and args.msg_format != 'ublox':
+        parser.error('--ewss needs the ublox format, the only one that carries Galileo pages')
     if args.msg_format == 'l1s' and args.time is not None:
         parser.error('--time cannot be used with l1s, which gives the time of every message')
     # on Windows a file or a pipe gets the code page of the system, which lacks some characters of the reports
@@ -55,7 +58,8 @@ def main() -> int:
                                    unique=args.unique,
                                    ignore_dcr=args.ignore_dcr,
                                    ignore_dcx=args.ignore_dcx,
-                                   timestamp=args.time)
+                                   timestamp=args.time,
+                                   ignore_ewss=not args.ewss)
             if args.json:
                 try:
                     record = report.to_ndjson()  # built before it is written: stdout gets whole records only
@@ -79,7 +83,10 @@ def main() -> int:
                     src = "b'" + ''.join(r'\x%02X' % c for c in sentence) + "'"
                 else:
                     src = sentence
-                print(f'# src: {src}\n# hex: {report.message.hex().upper()[:-1]}\n')
+                digits = report.message.hex().upper()
+                if report.message_type != 'EWSS':
+                    digits = digits[:-1]  # 250 bits are 63 digits
+                print(f'# src: {src}\n# hex: {digits}\n')
 
             sys.stdout.flush()
         except AzarashiReadOn as e:

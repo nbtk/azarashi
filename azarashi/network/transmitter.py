@@ -6,9 +6,11 @@ import socket
 import sys
 
 from ..reports import Report
+from ..reports.ewss import EmergencyWarning
 from .log import configure_logging
 from ..input_stream import RecordingStream
 from ..input_stream import open_input
+from ..exceptions import AzarashiArgumentTypeError
 from ..exceptions import AzarashiReadOn
 from ..exceptions import AzarashiReopenStream
 from ..api import StreamFormat
@@ -27,6 +29,8 @@ class Transmitter:
                                             socket.IPPROTO_UDP)[0]
 
     def handler(self, report: Report) -> None:
+        if isinstance(report, EmergencyWarning):  # a packet holds an L1S message
+            raise AzarashiArgumentTypeError('Transmitter sends DCR and DCX reports, but got an EWSS report')
         with socket.socket(self.addr_info[0], self.addr_info[1]) as sock:
             sat_id = (report.satellite_id or 55).to_bytes(1, 'big')  # PRN183, as in the QZQSM sentence of a report
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)

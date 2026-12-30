@@ -8,7 +8,7 @@ $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443F
 azarashi コマンドのオプションは、次のとおりです。
 ```shell
 usage: azarashi [-h] [-f INPUT] [-b BAUDRATE] [--record RECORD] [--time TIME]
-                [-s] [-u] [-r] [-x] [-v] [--json] [--english]
+                [-s] [-u] [-r] [-x] [--ewss] [-v] [--json] [--english]
                 {hex,nmea,ublox,l1s}
 
 azarashi CLI
@@ -29,6 +29,8 @@ options:
   -u, --unique          suppress duplicate messages (default: False)
   -r, --ignore-dcr      ignore dcr messages (default: False)
   -x, --ignore-dcx      ignore dcx messages (default: False)
+  --ewss                output Galileo EWSS messages too (ublox only,
+                        experimental) (default: False)
   -v, --verbose         verbose mode (default: False)
   --json                output one JSON record per line (NDJSON) (default:
                         False)
@@ -44,6 +46,7 @@ u-blox の受信機から読むときは、azarashi コマンドの形式に `ub
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
 azarashi コマンドは、受信機が出すフレームのうち、QZSS の L1S 信号の災危通報だけを読み、ほかのフレームを読み飛ばします。
+`--ewss` を指定すると、Galileo の衛星が送信する [EWSS](ewss.md) のメッセージも表示します。
 
 デバイスファイルの読み込み権限が足りないときは、sudo を使わずに、[Preparation](preparation.md) のとおりユーザを `dialout` グループに追加してください。
 ## Sony Spresense
@@ -73,7 +76,7 @@ $ azarashi l1s -f Q002_20260917.l1s
 ```shell
 $ azarashi nmea -f messages.log --english
 ```
-azarashi コマンドは、DCX と北西太平洋津波情報を、`--english` を指定しなくても英語で表示します。`--english` を指定すると、azarashi コマンドは、DCX のレポートから「(ja)」の付いた日本語の行を除いて表示します。南海トラフ地震に関連する情報には英語の文章がないので、azarashi コマンドは、`--english` を指定しても日本語で表示します。
+azarashi コマンドは、DCX と EWSS と北西太平洋津波情報を、`--english` を指定しなくても英語で表示します。`--english` を指定すると、azarashi コマンドは、DCX と EWSS のレポートから「(ja)」の付いた日本語の行を除いて表示します。南海トラフ地震に関連する情報には英語の文章がないので、azarashi コマンドは、`--english` を指定しても日本語で表示します。
 `--english` は、`--json` とも `--verbose` とも併用できません。JSON では、そのレポートが持つすべての言語の文章が `texts` に入ります。
 
 ## Record and Replay
@@ -82,7 +85,7 @@ azarashi コマンドは、DCX と北西太平洋津波情報を、`--english` �
 $ azarashi ublox -f /dev/ttyS0 --record qzss.ubx
 $ azarashi ublox -f qzss.ubx
 ```
-メッセージの日時には、欠けている部分があります。DCR の日時には年がなく、DCX の日時には曜日と時刻しかありません。azarashi コマンドは、足りない部分を受信時刻から補います。記録してすぐに再生するなら、`--time` を指定しなくても日付は正しくなります。前の週や前の年に記録したファイルを再生するときは、記録した時刻を `--time` で指定してください。出力に表示する受信時刻も、指定した時刻になります。
+メッセージの日時には、欠けている部分があります。DCR の日時には年がなく、DCX と EWSS の日時には曜日と時刻しかありません。azarashi コマンドは、足りない部分を受信時刻から補います。記録してすぐに再生するなら、`--time` を指定しなくても日付は正しくなります。前の週や前の年に記録したファイルを再生するときは、記録した時刻を `--time` で指定してください。出力に表示する受信時刻も、指定した時刻になります。
 ```shell
 $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 ```

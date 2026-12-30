@@ -77,7 +77,7 @@ defs['envelope'] = obj({
                                   'satellite or transmission to another, in lower-case hex. Two records with the same '
                                   'message_id carry the same message.'},
     'series': obj({
-        'lifecycle': {'enum': ['issue', 'correction', 'cancellation', 'update', 'all_clear', None]},
+        'lifecycle': {'type': ['string', 'null'], 'description': 'The words a report type uses are given with the type.'},
         'key': {'type': 'string', 'minLength': 1},
     }, required=[], description='How the message stands among others: what it does to its series, and the key that '
                                 'names the series. A key applies only to the report types whose specification says '
@@ -85,14 +85,16 @@ defs['envelope'] = obj({
     'reception': obj({
         'at': {'type': 'string', 'format': 'date-time', 'pattern': AT},
         'satellite': nullable(obj({
-            'system': {'enum': ['qzss']},
+            'system': {'type': 'string', 'pattern': '^[a-z0-9_]+' + END,
+                       'description': 'The first part of type.'},
             'prn': {'type': 'integer', 'minimum': 1, 'maximum': 255,
-                    '$comment': 'the PRN number as transmitted, whose width leaves room for numbers QZSS has not assigned'},
+                    '$comment': 'the PRN number as transmitted, whose width leaves room for numbers QZSS has not assigned; '
+                                'the SVID of a Galileo satellite is the number of its primary code'},
         })),
         'nmea': {'type': 'string', 'pattern': '^\\$QZQSM,[0-9]+,[0-9A-F]{63}\\*[0-9A-F]{2}' + END},
     }, required=['at', 'satellite'],
         description='What differs from one reception of the message to another. nmea is required by the report types '
-                    'that have a QZQSM sentence, which is every type of this version.'),
+                    'that have a QZQSM sentence, which is every type of QZSS.'),
     'texts': {'type': 'object', 'properties': {'ja': {'type': 'string', 'minLength': 1},
                                                 'en': {'type': 'string', 'minLength': 1}},
               'required': [], 'minProperties': 1,
@@ -384,6 +386,10 @@ defs['Unknown'] = dcx_type('dcx_version_unknown', {'main_ellipse': ref('main_ell
                                                  'specific_settings': ref('specific_settings')}, ['main_ellipse'])
 defs['NullMsg'] = obj({}, required=[])
 
+# EWSS
+defs['EmergencyWarning'] = obj({**DCX_COMMON, 'main_ellipse': ref('main_ellipse'),
+                                'specific_settings': ref('specific_settings')})
+
 # series by type
 DCR_SERIES = {'properties': {'lifecycle': {'enum': ['issue', 'correction', 'cancellation', None]}}, 'required': ['lifecycle']}
 KEYED = {
@@ -391,6 +397,7 @@ KEYED = {
     'LAlert': '^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){3}' + END,
     'MTInfo': '^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){3}' + END,
     'JAlert': '^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){2}' + END,
+    'EmergencyWarning': '^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){2}\\.[01]\\.(0|[1-9][0-9]*)' + END,
 }
 
 branches = []
@@ -408,17 +415,21 @@ for name, type_name in TYPE_NAMES.items():
         then['properties']['series'] = series
         then['required'] = ['series']
     else:
-        key = {'properties': {'key': {'pattern': KEYED[name]}}, 'required': ['key']} if name in KEYED else \
-            {'properties': {'key': False}}
+        key = {'properties': {'key': {'pattern': KEYED[name]} if name in KEYED else False}}
+        if name in KEYED:
+            key['required'] = ['key']
         lifecycle = {'properties': {'lifecycle': {'enum': ['issue', 'update', 'all_clear']}}}
         then['properties']['series'] = {'allOf': [key, lifecycle]}
         then['allOf'] = [{'if': {'properties': {'is_test': {'const': False}}},
                           'then': {'properties': {'series': {'required': ['lifecycle']}}, 'required': ['series']},
                           'else': {'properties': {'series': {'properties': {'lifecycle': False}}}}}]
-        if name in KEYED:
+        if 'required' in key:
             then['required'] = ['series']
-    texts_required = ['en'] if name == 'NorthwestPacificTsunami' or type_name.startswith('qzss.dcx.') else ['ja']
+    texts_required = ['en'] if name == 'NorthwestPacificTsunami' or not type_name.startswith('qzss.dcr.') else ['ja']
     then['properties']['texts'] = {'required': texts_required}
+    if type_name.startswith('galileo.'):
+        then['properties']['reception'] = {'properties': {'satellite': {'type': 'object', 'properties': {
+            'system': {'const': 'galileo'}, 'prn': {'maximum': 36}}}, 'nmea': False}}
     branches.append({'if': {'properties': {'type': {'const': type_name}}, 'required': ['type']}, 'then': then})
 
 schema = {
@@ -433,7 +444,8 @@ schema = {
                 'are checked by the conversion tests instead.',
     '$ref': '#/$defs/envelope',
     'allOf': [{'if': {'properties': {'type': {'pattern': '^qzss\\.'}}, 'required': ['type']},
-               'then': {'properties': {'reception': {'required': ['nmea']}}}}] + branches,
+               'then': {'properties': {'reception': {'properties': {'satellite': {'properties': {
+                   'system': {'const': 'qzss'}}}}, 'required': ['nmea']}}}}] + branches,
     '$defs': defs,
 }
 

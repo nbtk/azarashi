@@ -61,6 +61,12 @@ $ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-QZSS_ENA,1,1 -z CFG-SIGNAL-QZSS_L1
 $ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-QZSS_ENA,1,2 -z CFG-SIGNAL-QZSS_L1S_ENA,1,2 # sets 'enable' to bbr (battery-backed ram)
 $ ubxtool -f /dev/ttyS0 -s 9600 -g CFG-SIGNAL-QZSS_L1S_ENA | grep -A3 UBX-CFG-VALGET # gets the state
 ```
+[Galileo EWSS](ewss.md) のメッセージを受信するときは、Galileo の E1 信号の受信を有効にします。
+```shell
+$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-GAL_ENA,1,1 -z CFG-SIGNAL-GAL_E1_ENA,1,1 # sets 'enable' to ram
+$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-GAL_ENA,1,2 -z CFG-SIGNAL-GAL_E1_ENA,1,2 # sets 'enable' to bbr (battery-backed ram)
+$ ubxtool -f /dev/ttyS0 -s 9600 -g CFG-SIGNAL-GAL_E1_ENA | grep -A3 UBX-CFG-VALGET # gets the state
+```
 受信機は、通電してから災危通報を含むフレームを出力し始めるまでに、しばらく時間がかかります。
 ## u-blox F9P < USB > Windows + u-center (GUI)
 設定ツール [u-center](https://www.u-blox.com/en/product/u-center) をダウンロードし、インストールしてください。
@@ -75,7 +81,7 @@ Open u-center ->
     NMEA (NMEA Protocol) -> NMEA Version -> Select 4.11 -> Send
     CFG (Configuration) -> Save current configuration -> Send
 ```
-u-center で QZSS の L1S 信号の受信を有効にしてください。次の手順は、GPS と QZSS の信号をすべて受信する設定の例です。
+u-center で QZSS の L1S 信号の受信を有効にしてください。次の手順は、GPS と QZSS の信号をすべて受信する設定の例です。Galileo EWSS のメッセージを受信するときは、"Galileo" のボックスにもチェックを入れてください。
 ```
 Open u-center ->
   View -> Generation 9 Configuration View -> GNSS Configuration ->

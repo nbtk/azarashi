@@ -17,6 +17,8 @@ import pytest
 import azarashi
 from azarashi.decoders import nmea
 from azarashi import reports
+from ewss import ITALY
+from ewss import warning
 from qzqsm import jma
 from qzqsm import sfrbx
 from test_dcx_fields import B4_FIELDS
@@ -68,6 +70,9 @@ def _reports():
                 continue
     finally:  # the pages are assembled in the class: leave it as the other tests expect to find it
         nankai.reports, nankai.completed, nankai.announcement = assembly
+    warnings = (ITALY, {**ITALY, 'a7': 0}, {**ITALY, 'a7': 10081}, {},
+                *({**ITALY, 'a17': a17} for a17 in range(1, 4)), {**ITALY, 'a1': 3, 'a2': 111, 'a9': 1, 'a11': 126})
+    decoded += [azarashi.decode(b''.join(warning(**fields)), 'ublox', RECEIVED) for fields in warnings]
     return decoded
 
 
@@ -131,7 +136,7 @@ def test_there_are_reports_of_every_kind():
     assert len(REPORTS) > 400
 
 
-@pytest.mark.parametrize('report', REPORTS, ids=lambda r: f'{type(r).__name__}-{r.nmea[10:26]}')
+@pytest.mark.parametrize('report', REPORTS, ids=lambda r: f'{type(r).__name__}-{r.raw.hex()[:16]}')
 def test_every_attribute_is_declared_and_fits(report):
     declared = _declared(type(report))
     for name, value in vars(report).items():
@@ -180,8 +185,7 @@ def test_only_the_camf_c_and_d_fields_are_optional():
 
 def test_every_declared_camf_field_can_be_read():
     camfs = [report.camf for report in REPORTS if hasattr(report, 'camf')]
-    declared = typing.get_type_hints(reports.dcx.CAMF)
-    assert camfs and [f'{name}' for camf in camfs for name in declared if not hasattr(camf, name)] == []
+    assert camfs and [name for camf in camfs for name in typing.get_type_hints(type(camf)) if not hasattr(camf, name)] == []
 
 
 def test_the_nankai_assembly_state_is_declared():
@@ -208,14 +212,14 @@ def _rendered(annotation):
 def test_the_documented_types_are_the_declared_ones():
     # the DCX tables list a hundred fields by hand, and an annotation that changes has to reach them
     declared = {}
-    for module in (reports.base, reports.dcx, reports.dcr):
+    for module in (reports.base, reports.camf, reports.dcx, reports.dcr, reports.ewss):
         for cls in vars(module).values():
             if isinstance(cls, type) and cls.__module__.startswith(reports.__name__):
                 hints = typing.get_type_hints(cls)
                 for field in getattr(cls, '__annotations__', {}):
                     declared.setdefault(field, _rendered(hints[field]))
     text = ''.join((ROOT / 'docs' / name).read_text(encoding='utf-8')
-                   for name in ('reports.md', 'dcr.md', 'dcx.md'))
+                   for name in ('reports.md', 'dcr.md', 'dcx.md', 'ewss.md'))
     rows = re.findall(r'^\| `(\w+)` \| `([^`]+)` \|', text, re.M)
     checked = [(field, shown.replace('\\|', '|')) for field, shown in rows if field in declared]
     assert len(checked) > 80  # a parser that matches nothing would agree with anything

@@ -1,7 +1,9 @@
 from ..reports import Report
+from .galileo import ewss
 from .qzss import l1s
 from .qzss.base import InputDecoder
 from ..definitions.ubx import RXM_SFRBX_HEADER
+from ..definitions.galileo.ubx import GNSS_ID as GALILEO_GNSS_ID
 from ..definitions.qzss.ubx import GNSS_ID
 from ..definitions.qzss.ubx import L1S_SIGNAL_ID
 from ..definitions.qzss.ubx import svid_to_prn
@@ -28,6 +30,9 @@ class Decoder(InputDecoder):
             raise AzarashiInvalidMessageError(
                 f'Too Short Sentence: expected at least {SHORTEST_SENTENCE} bytes, but got {len(self.sentence)}',
                 self)
+
+        if self.sentence[6] == GALILEO_GNSS_ID:  # the frames of a whole message, joined
+            return ewss.Decoder(self.sentence, timestamp=self.timestamp).decode()
 
         # checks the fletcher's checksum
         sum_a = sum_b = 0

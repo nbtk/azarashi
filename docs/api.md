@@ -13,7 +13,7 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
   - `l1s` は `decode()` では使えません。L1S アーカイブの衛星の PRN はファイルの先頭にしかないので、`decode_stream()` で読んでください。
 - `timestamp`: メッセージを受信した時刻です。デフォルトは現在時刻です。azarashi は、メッセージにない年や日付を、この時刻から補います。[記録しておいたメッセージ](cli.md#record-and-replay)をあとからデコードするときは、記録した時刻を指定してください。azarashi は、タイムゾーンのない datetime を、実行環境のローカル時刻として扱います。
 
-`decode()` がレポートを返すのは、災危通報のメッセージだけです。L1S の Message Type 43 の DCR と、44 の DCX です。測位を補強するメッセージなど、それ以外の L1S メッセージを渡すと、[AzarashiInvalidMessageError](#azarashiinvalidmessageerror) を送出します。u-blox のフレームを渡すときは、QZSS の L1S 信号でないフレームにも、この例外を送出します。受信機が出すフレームをすべて読むときは、`decode_stream()` を使ってください。`decode_stream()` は、災危通報でないフレームを読み飛ばします。
+`decode()` がレポートを返すのは、災危通報のメッセージだけです。L1S の Message Type 43 の DCR と、44 の DCX です。測位を補強するメッセージなど、それ以外の L1S メッセージを渡すと、[AzarashiInvalidMessageError](#azarashiinvalidmessageerror) を送出します。u-blox のフレームを渡すときは、QZSS の L1S 信号でないフレームにも、この例外を送出します。ただし `ublox` では、8つのページのフレームをつないだ [Galileo EWSS](ewss.md#receiving) のメッセージもデコードします。受信機が出すフレームをすべて読むときは、`decode_stream()` を使ってください。`decode_stream()` は、災危通報でないフレームを読み飛ばします。
 ### Example
 `decode()` はレポートを返します。返るクラスとフィールド、デコードした例は [Reports](reports.md) を見てください。
 ```python
@@ -24,11 +24,11 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
 ```
 ## decode_stream()
 ```python
-azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=False, ignore_dcx=True, timestamp=None)
+azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=False, ignore_dcx=True, timestamp=None, ignore_ewss=True)
 ```
 - `stream`: メッセージを読み込むストリームです。シリアルデバイスは pySerial で開いて渡してください。ファイルは `open(path, 'rb')` のように、バイナリモードで開くことをおすすめします。
 - `msg_format`: 入力の形式です。`nmea`、`hex`、`ublox`、`l1s` のどれかを指定します。デフォルトは `nmea` です。`spresense` は `nmea` の別名です。
-  `ublox` では、`decode_stream()` は QZSS の L1S 信号の災危通報だけを読み、ほかのフレームを読み飛ばします。
+  `ublox` では、`decode_stream()` は QZSS の L1S 信号の災危通報だけを読み、ほかのフレームを読み飛ばします。`ignore_ewss=False` を指定すると、Galileo の EWSS も読みます。
   `l1s` は、拡張子が `.l1s` の L1S アーカイブです。受信時刻は記録ごとの GPS 時刻から決まるので、`timestamp` は指定できません。`decode_stream()` は、災危通報でない記録を読み飛ばします。
   `nmea` と `hex` では、`decode_stream()` は災危通報でないメッセージに AzarashiInvalidMessageError を送出します。
   `net` はストリームでは使えません。データグラムごとに `decode(data, 'net')` を呼んでください。
@@ -51,6 +51,7 @@ callback(report, *callback_args, **callback_kwargs)
 - `ignore_dcr`: DCR メッセージを無視するときは `True` を指定します。デフォルトは `False` です。
 - `ignore_dcx`: DCX メッセージを無視するかどうかです。デフォルトは `True` で、DCX メッセージを無視します。DCX メッセージも受け取るときは `False` を指定してください。
 - `timestamp`: ストリームのデータを受信した時刻です。デフォルトは現在時刻です。[記録しておいたデータ](cli.md#record-and-replay)を読み込むときに、記録した時刻を指定してください。この時刻はすべてのレポートに使われるので、リアルタイムに受信するときは指定しないでください。
+- `ignore_ewss`: [Galileo EWSS](ewss.md) のメッセージを無視するかどうかです。デフォルトは `True` で、無視します。受け取るときは `False` を指定してください。EWSS を読めるのは、形式が `ublox` のときだけです。
 
 `unique` に秒数を指定したとき、`decode_stream()` は、レポートの `timestamp` で経過時間を測ります。`decode_stream()` に `timestamp` を指定すると、レポートの `timestamp` が進まないので、`decode_stream()` は等しいレポートを再び通知しません。
 
@@ -80,7 +81,7 @@ azarashi.reset_reading_state(stream, msg_format='nmea')
 
 AzarashiTimeoutError を受けたときはリセットせず、次の読み取りで続きを受信してください。
 
-捨てるのは、読み終えていない行と UBX フレーム、1行に続けて書かれていてまだデコードしていない QZQSM センテンス、L1S アーカイブの読みかけの記録と、アーカイブの PRN と GPS 時刻です。どの形式で読んでいたものも捨てます。
+捨てるのは、読み終えていない行と UBX フレーム、集めている途中の EWSS のページ、1行に続けて書かれていてまだデコードしていない QZQSM センテンス、L1S アーカイブの読みかけの記録と、アーカイブの PRN と GPS 時刻です。どの形式で読んでいたものも捨てます。
 リセットのあと、azarashi は L1S アーカイブを先頭の PRN から読みます。
 
 ublox と l1s では、`read1()` を持たないストリームは、その `.buffer` から読みます。たとえば `sys.stdin` を渡すと、azarashi は `sys.stdin.buffer` から読みます。
@@ -250,10 +251,11 @@ AzarashiArgumentTypeError は `TypeError` を継承しています。
 ## Type Hints
 azarashi は型ヒント付きで配布しています。mypy や pyright を使うと、関数の引数と戻り値や、レポートのフィールドの型を検査できます。
 
-`decode()` と `decode_stream()` が返すレポートの型は `azarashi.Report` です。`azarashi.Report` は、次の2つのどちらかです。クラスとフィールドの一覧は [Reports](reports.md) にあります。
+`decode()` と `decode_stream()` が返すレポートの型は `azarashi.Report` です。`azarashi.Report` は、次の3つのどれかです。クラスとフィールドの一覧は [Reports](reports.md) にあります。
 
 - DCR のレポート: `dcr.Base` とそのサブクラス
 - DCX のレポート: `dcx.Base` とそのサブクラス
+- EWSS のレポート: `ewss.EmergencyWarning`
 
 災害の種類ごとのフィールドを参照するときは、先に `isinstance()` でレポートのクラスを確かめてください。
 ```python
@@ -264,12 +266,14 @@ def handler(report: azarashi.Report) -> None:
     if isinstance(report, reports.dcr.Tsunami):
         for arrival in report.expected_tsunami_arrival_times:  # datetime | None
             print(arrival)
-    elif isinstance(report, reports.dcx.AlertBase):
+    elif isinstance(report, (reports.dcx.AlertBase, reports.ewss.EmergencyWarning)):
         print(report.a6a7_hazard_onset_datetime)  # datetime | None
 ```
 DCX のレポートには、メッセージの種類や内容によって設定されないフィールドがあります。たとえば `a12_ellipse_centre_latitude` は、楕円の情報を持たないメッセージでは `None` になります。型は `float | None` です。A1 から A10 までのフィールドと `dcx_version` は、どの `dcx.AlertBase` のレポートにも設定されます。このうち、値が `None` になることがあるのは `a6a7_hazard_onset_datetime` だけです。
 
 警報を持たない `dcx.NullMsg` は、これらのフィールドを一つも持ちません。そのため、警報のフィールドを読むときは、`isinstance()` でレポートが `dcx.AlertBase` かどうかを確かめてください。`dcx.Base` で確かめると、`dcx.NullMsg` も通ってしまいます。
+
+EWSS のレポートは `dcx.AlertBase` ではありません。EWSS の警報も読むときは、上の例のように `ewss.EmergencyWarning` も確かめてください。
 ## Examples
 ### Minimal Loop
 次の例は、ストリームから読み続けるときの、いちばん短い形です。捕捉する3つのクラスが、そのまま何をすべきかを表します。

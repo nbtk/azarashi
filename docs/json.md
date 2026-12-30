@@ -4,7 +4,7 @@
 
 この文書は、レポートの `to_json_dict()` と `to_ndjson()`、CLI の `--json` が出力する JSON の形式と、各項目の意味を説明します。
 
-- [JSON Schema](../azarashi/json/schemas/report-v2.schema.json)：Draft 2020-12。レポートの18種類すべてを定めます
+- [JSON Schema](../azarashi/json/schemas/report-v2.schema.json)：Draft 2020-12。レポートの19種類すべてを定めます
 - [コード表](json/code-tables-v2.json)：レコードの `table` と `code` で引ける表
 - [整形した完全な出力例](json/report-v2.examples.pretty.json)
 - [同じ内容の NDJSON](json/report-v2.examples.ndjson)
@@ -73,17 +73,17 @@ azarashi ublox --input /dev/ttyUSB0 --json --unique
 | `texts` | 何と言っているか | 言語ごとの文章 |
 | `data` | その中身を項目ごとに | 種類ごとに定めた内容 |
 
-`is_test` は、DCR では通報区分のコードが 7（訓練/試験）のとき、DCX では A1 のコードが 0（Test）のときに `true` です。
+`is_test` は、DCR では通報区分のコードが 7（訓練/試験）のとき、DCX と EWSS では A1 のコードが 0（Test）のときに `true` です。
 DCX の空メッセージ（`qzss.dcx.null`）は警報を持たないので、`is_test` は常に `false` です。
-`is_test` の元のコードは、DCR では `data.report_classification`、DCX では `data.message_type` にあります。
+`is_test` の元のコードは、DCR では `data.report_classification`、DCX と EWSS では `data.message_type` にあります。
 
 ### Reception
 
 | キー | 内容 |
 |---|---|
 | `at` | UTC の受信時刻。ミリ秒まで書き、末尾は `Z` |
-| `satellite` | `{"system": "qzss", "prn": 186}`。不明なら `null` |
-| `nmea` | azarashi が生成した QZQSM センテンス。省きません。行末の改行は含みません |
+| `satellite` | `{"system": "qzss", "prn": 186}`。不明なら `null`。EWSS では `system` が `galileo` で、`prn` は Galileo の衛星の番号です |
+| `nmea` | azarashi が生成した QZQSM センテンス。DCR と DCX のレコードには必ずあります。EWSS のレコードにはありません。行末の改行は含みません |
 
 QZQSM センテンスは `$QZQSM,<衛星 ID>,<メッセージの16進63桁>*<チェックサム>` の形です。
 衛星 ID は、L1S の PRN の下位6ビットを十進で書いたもので、PRN183 なら 55 です。
@@ -100,8 +100,9 @@ hex のように衛星のわからない入力では、azarashi は衛星 ID を
 | DCR の南海トラフ地震に関連する情報 | あり | なし |
 | DCR の北西太平洋津波情報 | なし | あり |
 | DCX | なし | あり |
+| EWSS | なし | あり |
 
-DCX の `en` には、`str(report)` にある日本語の行、「A11 - Instruction (ja)」「EX1 - Target area (ja)」「EX9 - Target area list (ja)」は入りません。
+DCX と EWSS の `en` には、`str(report)` にある日本語の行、「A11 - Instruction (ja)」「EX1 - Target area (ja)」「EX9 - Target area list (ja)」は入りません。
 日本語の指示と地名は、`data` のそれぞれのコードの `labels.ja` にあります。
 
 ## Duplicates
@@ -111,26 +112,28 @@ DCX の `en` には、`str(report)` にある日本語の行、「A11 - Instruct
 
 `message_id` の形は「システムとメッセージの種類」「:」「レポートの `raw` の16進」です。
 
-- システムとメッセージの種類は、`type` の先頭の2つです。例：`qzss.dcr`、`qzss.dcx`。
+- システムとメッセージの種類は、`type` の先頭の2つです。例：`qzss.dcr`、`qzss.dcx`、`galileo.ewss`。
 - `raw` は、メッセージから衛星ごと・送信ごとに変わる部分を除いたビット列です。`message_id` には、小文字の16進で書きます。
   DCR の `raw` は、メッセージの Message Type から Vn（Version Number）までです。DCX の `raw` は、CAMF の A1 から Vn までです。
   どちらの `raw` も、プリアンブル、Vn のあとの予約ビット、CRC を含みません。DCX の `raw` は、Message Type と衛星指定マスクも含みません。
   `raw` の最後のバイトの下位4ビットは0です。`raw` の長さは、DCR では27バイト（54桁）、DCX では25バイト（50桁）です。
+  EWSS の `raw` は、CAMF の A1 から A18 までの122ビットに、0を6ビット足した16バイト（32桁）です。
 
 ```text
 qzss.dcr:af89a820000324000050400548c5e2c000000003dff8001c000010
 qzss.dcx:0de102111de000000000000000000001134000000000000000
+galileo.ewss:4d848e8835808cbf27865c1ccf026000
 ```
 
-別の発表のメッセージでも、`message_id` が同じになることがあります。`raw` の中の時刻に、DCR では年がなく、DCX では日付がないからです。
+別の発表のメッセージでも、`message_id` が同じになることがあります。`raw` の中の時刻に、DCR では年がなく、DCX と EWSS では日付がないからです。
 
 - DCR の `raw` は、発表時刻を月・日・時・分で持ちます。たとえば、2026年3月10日10時0分の発表と、2027年3月10日10時0分の発表は、ほかの中身も同じなら、`message_id` が同じです。
-- DCX の `raw` は、災害の始まる時刻を、受信した週から数えた週（A6）と、週の中の曜日と時分（A7）で持ちます。たとえば、ある週に受信した「その週の月曜日13時0分に始まる」警報と、次の週に受信した「その週の月曜日13時0分に始まる」警報は、ほかの中身も同じなら、`message_id` が同じです。
+- DCX と EWSS の `raw` は、災害の始まる時刻を、受信した週から数えた週（A6）と、週の中の曜日と時分（A7）で持ちます。たとえば、ある週に受信した「その週の月曜日13時0分に始まる」警報と、次の週に受信した「その週の月曜日13時0分に始まる」警報は、ほかの中身も同じなら、`message_id` が同じです。
 
 `message_id` が同じでも、受信時刻の差だけでは、同じ発表の繰り返しかどうかは判断できません。
 たとえば、上の DCX の例を、ある週の月曜日13時1分と次の週の月曜日13時0分に受信すると、受信間隔は1週間未満でも、災害の始まる日付は別です（時刻は UTC）。
-DCR の `data.report_time.value` と DCX の `data.onset.value` には、受信時刻から補った年や日付が入ります。
-A7 が 0 の DCX の警報は、始まる時刻を持たないので、受信時刻の差を使っても別の発表と見分けられません。
+DCR の `data.report_time.value` と、DCX と EWSS の `data.onset.value` には、受信時刻から補った年や日付が入ります。
+A7 が 0 の DCX と EWSS の警報は、始まる時刻を持たないので、受信時刻の差を使っても別の発表と見分けられません。
 
 レポートの `==` と、CLI の `--unique`・`decode_stream()` の `unique` も、`message_id` が同じレポートを同じものとみなします。
 
@@ -144,11 +147,11 @@ A7 が 0 の DCX の警報は、始まる時刻を持たないので、受信時
 | DCR | 情報形態 1 訂正 | `correction` |
 | DCR | 情報形態 2 取消 | `cancellation` |
 | DCR | 表にない情報形態 | `null` |
-| DCX | A1 1 Alert | `issue` |
-| DCX | A1 2 Update | `update` |
-| DCX | A1 3 All Clear | `all_clear` |
+| DCX、EWSS | A1 1 Alert | `issue` |
+| DCX、EWSS | A1 2 Update | `update` |
+| DCX、EWSS | A1 3 All Clear | `all_clear` |
 
-DCX の A1 0 Test と空メッセージは、そのどれにも当たらないので `lifecycle` を省きます。
+DCX と EWSS の A1 0 Test と、DCX の空メッセージは、そのどれにも当たらないので `lifecycle` を省きます。
 
 `key` は、更新や解除のレポートが、どの警報に当たるかを表す文字列です。
 IS-QZSS-DCX-004 の 4.2.3.1 は、更新（Update）と解除（All Clear）が指す警報を、項目の値が一致することで見分けると定めています。L-Alert と地方公共団体からの情報では A2・A3・A4・EX1、J-Alert では A2・A3・A4 です。`key` は、これらの値を `.` でつないだものです。
@@ -157,17 +160,19 @@ IS-QZSS-DCX-004 の 4.2.3.1 は、更新（Update）と解除（All Clear）が�
 |---|---|---|
 | DCX の L-Alert と地方公共団体からの情報 | A2・A3・A4・EX1 | `111.1.36.43213` |
 | DCX の J-Alert | A2・A3・A4 | `111.2.95` |
+| EWSS | A2・A3・A4・A6・A7 | `108.4.71.0.2101` |
 | DCR の南海トラフ地震に関連する情報 | 発表時刻・通報区分・情報形態・情報番号・総ページ数 | `2026-08-21T01:35Z.7.0.5.27` |
 
 表の例の `111.1.36.43213` は、日本（A2=111）の L-Alert（A3=1）が出した、地震（A4=36）の、熊本県宇城市（EX1=43213）の警報です。`111.2.95` は、日本の消防庁（A3=2）が出した Safety warning（A4=95）です。
 南海トラフ地震に関連する情報は、1つの発表を複数のページに分けて送ります。同じ発表のページは、どれも同じ `key` を持ちます。
+EWSS の `key` は、CAMF Issue 1.2 の 3.4 が定める Alert Identifier の5つの項目を、受信した値のまま `.` でつないだものです。更新と解除は、A6 と A7 を元の警報から変えずに送信すると定められています。`key` には日付が入らないので、別の週の別の警報が、同じ `key` を持つことがあります。どの警報の更新や解除かは、`key` と受信時刻の両方で判断してください。Test のレコードも、警報と同じ `key` を持つことがあります。`key` でまとめる前に、`is_test` を確かめてください。
 ほかの DCR、国外の機関からの情報、種類のわからない DCX には `key` がありません。
 
 `lifecycle` も `key` もないレポートでは、`series` を省きます。
 
 ## Status
 
-`data` のコード・数量・時刻・位置・楕円には、どれにも `status` があります。その値をそのまま使ってよいかは、`status` だけで判断できます。
+`data` のコード・数量・時刻・位置・楕円には、どれにも `status` があります。その値をそのまま使ってよいかは、`status` だけで判断できます。ただし DCX と EWSS の `onset` は、[受信した週によって変わります](#time)。
 `hazard` や `instruction`、`forecasts` の要素のように、ほかのオブジェクトをまとめるオブジェクトと、南海トラフの `page` には、`status` はありません。
 
 | `status` | 意味 |
@@ -387,7 +392,7 @@ azarashi は、メッセージにない年や月、週を、次の時刻から�
 | `occurrence_time`、`reference_time`、降灰の `activity_time` | `valid`、`undefined` | 日・時・分 | `report_time` |
 | 火山の `activity_time` | `valid`、`special`、`undefined` | 日・時・分 | `report_time` |
 | 津波と北西太平洋津波の `arrival` | `valid`、`special`、`undefined` | 日・時・分 | `report_time` |
-| DCX の `onset` | `valid`、`special`、`undefined` | 週・週内分 | `reception.at` |
+| DCX と EWSS の `onset` | `valid`、`special`、`undefined` | 週・週内分 | `reception.at` |
 
 メッセージの時刻の部分が時刻でない値を表すときは、`status` が `special` で、その意味は `labels` にあります。
 
@@ -396,11 +401,15 @@ azarashi は、メッセージにない年や月、週を、次の時刻から�
 | 津波の `arrival` | 「津波到達中と推測」、「該当情報なし」と、その英語 |
 | 北西太平洋津波の `arrival` | `Arrived or Unknown` |
 | 火山の `activity_time` | Du が 6・7 のときの Du の名前。例 `Approximate time (month)` |
-| DCX の `onset` | `Not used`（A7 が 0） |
+| DCX と EWSS の `onset` | `Not used`（A7 が 0） |
 
 火山の `activity_time` の `precision` は、日時の曖昧さ（Du）で決まります。Du が 0〜3 なら `minute`、4 なら `hour`、5 なら `day` です。
 火山のレコードは、`activity_time_ambiguity` も省きません。`activity_time_ambiguity` は Du のコードオブジェクトで、表は `qzss.dcr.ambiguity_of_activity_time` です。
 この表の英語のラベルは DCR 仕様書の文言です。日本語の表はないので、`labels` に `ja` はありません。
+
+DCX と EWSS の `onset` は、`status` が `valid` でも、実際より1週間以上遅い日時になることがあります。A6 は「その週」か「次の週」かだけを表し、azarashi は受信した週から数えるからです。
+CAMF Issue 1.2 の 3.4 は、更新や解除のときに A6 と A7 を変えないように定めています。そのため、最初の警報の週が終わったあとに届いた更新や解除では、`value` がその分だけ遅くなります。
+始まる日時には、最初に届いた警報の `value` を使ってください。
 
 ## Regions, Forecasts and Positions
 
@@ -428,9 +437,9 @@ DCR の位置は、次の形です。
 ```
 
 緯度経度は符号付きで、北緯と東経が正です。メッセージの位置のコードが位置を表さないときは、`status` は `undefined`、`value` は `null` です。
-azarashi は、DCR の緯度経度を小数点以下9桁に、DCX の楕円の中心を小数点以下6桁に丸めます。
+azarashi は、DCR の緯度経度を小数点以下9桁に、DCX と EWSS の楕円の中心を小数点以下6桁に丸めます。
 
-DCX の楕円は、次の形です。
+DCX と EWSS の楕円は、次の形です。
 
 ```json
 {
@@ -566,7 +575,10 @@ DCX の `version` も同じ形です。L-Alert、J-Alert、地方公共団体か
 | `dcx.MTInfo` | `qzss.dcx.mt_info` | `main_ellipse`、`target_regions`、`specific_settings`、`evacuation` |
 | `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`、`specific_settings` |
 
-`specific_settings` があるかどうかと、その中身は、A17 に応じて決まります。
+EWSS の `ewss.EmergencyWarning` は `galileo.ewss.emergency_warning` で、`main_ellipse` と `specific_settings` をいつも持ちます。
+EWSS には Vn がないので、`version` はありません。ほかの警報共通のキーは、DCX と同じです。
+
+DCX では、`specific_settings` があるかどうかと、その中身は、A17 に応じて決まります。EWSS では、中身だけが A17 に応じて決まります。
 `evacuation` は、追加楕円の EX3〜EX7 がすべて0のときは省きます。
 
 CAMF と DCX の項目は、次のキーに入ります。
@@ -582,10 +594,11 @@ CAMF と DCX の項目は、次のキーに入ります。
 | EX2〜EX7 | `evacuation` |
 | EX8〜EX9 | `target_regions` |
 | SDMT・SDM（衛星指定マスク）、EX10（予備）、種類ごとに使われない拡張領域 | 出力しません。元のビット列は `reception.nmea` にあります |
+| EWSS の160ビットのうち、CAMF でないビット（メッセージコード、LRC、予備） | 出力しません。レポートの `message` にはあります |
 
 ## Corrections, Cancellations and All Clears
 
-DCX の L-Alert、J-Alert、地方公共団体からの情報の更新と解除は、`series.key` が同じレポートの警報を指します。
+DCX の L-Alert、J-Alert、地方公共団体からの情報と、EWSS の更新と解除は、`series.key` が同じレポートの警報を指します。
 DCR の訂正と取消、国外の機関からの情報には、元のレポートと対応づける項目がありません。
 
 レポートを取り消すことと、警報そのものが終わることは別のものです。
@@ -593,7 +606,7 @@ DCR の訂正と取消、国外の機関からの情報には、元のレポー�
 | 意味 | レポート | どこで読むか |
 |---|---|---|
 | レポートの取消 | DCR | `series.lifecycle` が `cancellation`（情報形態 2） |
-| 危険の終わり | DCX | `series.lifecycle` が `all_clear`（A1 3） |
+| 危険の終わり | DCX、EWSS | `series.lifecycle` が `all_clear`（A1 3） |
 | 警報の解除（警報すべて） | 気象 | `data.warning_state` のコード 2 解除 |
 | 警報の解除 | 津波 | `data.warning` のコード 2 警報解除 |
 | 警報の解除（地域ごと） | 洪水 | `data.warnings[].warning` のコード 1 警報解除 |
@@ -614,9 +627,12 @@ DCR の訂正と取消、国外の機関からの情報には、元のレポー�
 azarashi は、同じ版の中でも、キーとレポートの種類を足すことがあります。読む側は、知らないキーと知らない `type` を無視してください。
 スキーマも、知らないキーと、`qzss.dcr.tsunami` と同じ形の知らない `type` を受け付けます。
 
-既存のキーの意味・形・単位を変えるとき、既存のキーに新しい値（`status` や `lifecycle` の種類など）を足すとき、
+すでにある種類のレポートで、キーの意味・形・単位を変えるとき、キーに新しい値（`status` や `lifecycle` の種類など）を足すとき、
 キーを消すときは、`schema_version` を上げます。コード表に新しいコードが加わるのと、表示の文言の修正は、このどれにも当たりません。
-azarashi が Galileo EWS に対応するときは、v3 にします。v2 の `reception.satellite.system` は `qzss` だけです。
+新しい種類のレポートだけが持つ値は、同じ版の中で足します。レコードは、先に `type` を確かめてから読んでください。`reception.satellite.system` の `galileo` は、[EWSS](ewss.md) とともに v2 に加わった値で、
+`type` が `galileo.` で始まるレコードにだけ現れます。0.17.1 のスキーマは `galileo` を知らないので、EWSS のレコードを受け付けません。検証には、使う版の azarashi のスキーマを使ってください。
+
+EWSS への対応は実験的なものです。`type` が `galileo.ewss.` で始まるレコードは、`schema_version` を上げずに、キーや値を変えることがあります。
 
 `schema_version` は整数で、azarashi 自身のバージョンとは独立です。
 
