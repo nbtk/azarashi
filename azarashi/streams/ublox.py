@@ -93,7 +93,7 @@ def _next_message(reader: Callable[..., bytes | None], reader_args: tuple[Any, .
             if message[8] != L1S_SIGNAL_ID:  # not a L1S signal
                 continue
 
-            if pending is not None and intact:
+            if pending is not None:  # a damaged one too, which decode_stream() raises an error for
                 pending.count(message, L1S_MESSAGE_SECONDS)
 
             if message[16] >> 2 not in message_types.keys():

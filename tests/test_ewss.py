@@ -550,6 +550,18 @@ def test_what_other_satellites_sent_shows_a_late_page_in_a_recording(others):
     assert len(_read([frame for _, frame in sorted(whole + others)])[0]) == 2
 
 
+def test_many_satellites_in_view_do_not_make_a_page_late():
+    # they send at the same time, so what each of them sent is counted apart
+    galileo = [warning(svid=svid, copies=3, **ITALY) for svid in range(1, 25)]
+    qzss = [[bytes(NO_REPORT)] * 48 for _ in range(4)]
+    qzss = [[ubx(b'\x02\x13', frame[6:7] + bytes((svid,)) + frame[8:-2]) for frame in frames]
+            for svid, frames in zip((2, 3, 4, 7), qzss, strict=True)]
+    frames = [frame for i in range(24) for frame in
+              [satellite[i] for satellite in galileo] + [satellite[i * 2 + n] for satellite in qzss for n in range(2)]]
+    received, errors = _read(frames)
+    assert errors == [] and sorted(report.satellite_svid for report in received) == sorted([*range(1, 25)] * 3)
+
+
 @pytest.mark.parametrize('microseconds', [0, 100, 1000])
 def test_a_slow_computer_reads_what_waited_during_a_callback(monkeypatch, microseconds):
     # reading what waited takes seconds then, and is no wait: the pages came in time
