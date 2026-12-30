@@ -10,77 +10,63 @@ This document shows by example how to set up a receiver. A u-blox receiver needs
 2. Output UBX-RXM-SFRBX frames. They contain the messages from the satellites.
 3. Output the date and time, with the NMEA sentence RMC or the UBX-NAV-PVT frame. The dates in messages lack the year or the day, and azarashi completes them from this time. EWSS cannot be received without it.
 
-## u-blox M10S < UART > Raspberry Pi 4 + Ubuntu 22.04 + ubxtool (CLI)
+## u-blox M10S
 
-First, enable the UART of the Raspberry Pi. Add `enable_uart=1` to the end of the configuration file `/boot/firmware/config.txt`.
-```shell
-$ sudo vi /boot/firmware/config.txt
-```
-```shell
-[all]
-...
+Connect it to a Linux machine, and set it up with the tool ubxtool.
 
-# Enable the UART port
-enable_uart=1
-```
-Reboot.
-```shell
-$ sudo reboot
-```
-Check that there is a serial device `/dev/ttyS0`.
-```shell
-$ stat /dev/ttyS0
-```
-```shell
-  File: /dev/ttyS0
-  Size: 0         	Blocks: 0          IO Block: 4096   character special file
-Device: 5h/5d	Inode: 602         Links: 1     Device type: 4,40
-Access: (0660/crw-rw----)  Uid: (    0/    root)   Gid: (   20/ dialout)
-...
-```
-If there is no `/dev/ttyS0`, see with the dmesg command how the serial device was recognized. It may have another name, or the setting of the UART may be wrong.
-```shell
-$ sudo dmesg | grep serial
-```
-```shell
-[    0.525432] bcm2835-aux-uart fe215040.serial: there is not valid maps for state default
-[    0.527303] fe215040.serial: ttyS0 at MMIO 0xfe215040 (irq = 21, base_baud = 62500000) is a 16550
-```
+The examples call the serial device `/dev/ttyS0`. Use the name of the device that you connected instead. On the GPIO of a Raspberry Pi, enable the UART first. How to do it and the name of the device depend on the model. See [Configure UARTs](https://www.raspberrypi.com/documentation/computers/configuration.html#uarts) in the documentation of Raspberry Pi.
+
 Add the user to the `dialout` group, so that you can use the serial device without `sudo`.
 ```shell
 $ sudo usermod -a -G dialout $USER
 $ logout # then re-login to the machine
 ```
-Next, set up the receiver. This example uses the tool ubxtool.
+Install ubxtool.
 ```shell
 $ sudo apt update
-$ sudo apt install gpsd gpsd-clients
+$ sudo apt install gpsd-clients
 ```
-Write each setting to both the RAM and the battery-backed RAM (BBR) of the receiver. A setting in the RAM takes effect at once. One in the BBR stays when the power is turned off, as long as there is backup power. `-z` takes the name of the setting, the value and the layer. The value is 1 to enable and 0 to disable, and the layer is 1 for the RAM and 2 for the BBR.
+Enable the output of UBX-RXM-SFRBX frames. The other settings that are needed are enabled by default.
+```shell
+$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-MSGOUT-UBX_RXM_SFRBX_UART1,1,1 # RAM
+$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-MSGOUT-UBX_RXM_SFRBX_UART1,1,2 # BBR
+```
+`-z` takes the name of the setting, the value and the layer. The value is 1 to enable and 0 to disable. The layer is 1 for the RAM and 2 for the battery-backed RAM (BBR). A setting in the RAM takes effect at once. One in the BBR stays when the power is turned off, as long as there is backup power.
 
-Enable the reception of the QZSS L1S signal.
-```shell
-$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-QZSS_ENA,1,1 -z CFG-SIGNAL-QZSS_L1S_ENA,1,1 # RAM
-$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-QZSS_ENA,1,2 -z CFG-SIGNAL-QZSS_L1S_ENA,1,2 # BBR
-```
-To receive EWSS too, enable the reception of the Galileo E1 signal.
-```shell
-$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-GAL_ENA,1,1 -z CFG-SIGNAL-GAL_E1_ENA,1,1 # RAM
-$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-GAL_ENA,1,2 -z CFG-SIGNAL-GAL_E1_ENA,1,2 # BBR
-```
-Enable the output of UBX-RXM-SFRBX frames and of the NMEA sentence RMC.
-```shell
-$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-MSGOUT-UBX_RXM_SFRBX_UART1,1,1 -z CFG-MSGOUT-NMEA_ID_RMC_UART1,1,1 # RAM
-$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-MSGOUT-UBX_RXM_SFRBX_UART1,1,2 -z CFG-MSGOUT-NMEA_ID_RMC_UART1,1,2 # BBR
-```
-`-g` shows the present setting.
-```shell
-$ ubxtool -f /dev/ttyS0 -s 9600 -g CFG-MSGOUT-UBX_RXM_SFRBX_UART1 | grep -A3 UBX-CFG-VALGET
-```
-Finally, check with the azarashi command that messages come. After power-on, it takes the receiver a while to begin to output them.
+Check with the azarashi command that messages come. After power-on, it takes the receiver a while to begin to output them.
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
+
+### Receiving EWSS
+
+To receive EWSS too, raise the baud rate to 38400 bps. At 9600 bps, data is lost when many satellites are received.
+```shell
+$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-UART1-BAUDRATE,38400,2 # BBR
+$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-UART1-BAUDRATE,38400,1 # RAM
+```
+Writing it to the RAM changes the baud rate at once. After that, give 38400 to `-s` of ubxtool and to `-b` of the azarashi command.
+```shell
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
+```
+
+### Checking the Settings
+
+When no messages come, check the settings of the receiver with `-g`.
+```shell
+$ ubxtool -f /dev/ttyS0 -s 9600 -g CFG-MSGOUT-UBX_RXM_SFRBX_UART1 | grep -A3 UBX-CFG-VALGET
+```
+Change a setting that is not as in the table with `-z`.
+
+| Setting | Name | Value needed | Default |
+|---|---|---|---|
+| Reception of the QZSS L1S signal | `CFG-SIGNAL-QZSS_ENA`, `CFG-SIGNAL-QZSS_L1S_ENA` | 1 | 1 |
+| Reception of the Galileo E1 signal (EWSS) | `CFG-SIGNAL-GAL_ENA`, `CFG-SIGNAL-GAL_E1_ENA` | 1 | 1 |
+| Output of UBX-RXM-SFRBX frames | `CFG-MSGOUT-UBX_RXM_SFRBX_UART1` | 1 | 0 |
+| Output of the NMEA sentence RMC | `CFG-MSGOUT-NMEA_ID_RMC_UART1` | 1 | 1 |
+| Baud rate | `CFG-UART1-BAUDRATE` | 9600 (38400 for EWSS) | 9600 |
+
+The defaults are those of a MAX-M10S with the firmware SPG 5.10.
 
 ## Sony Spresense
 

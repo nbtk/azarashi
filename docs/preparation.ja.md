@@ -10,77 +10,63 @@
 2. UBX-RXM-SFRBX フレームを出力します。衛星から届いたメッセージは、このフレームに入っています。
 3. 日付と時刻を出力します。NMEA の RMC センテンスか、UBX-NAV-PVT フレームを使います。メッセージの日付には年や月日が欠けているので、azarashi はこの時刻から補います。EWSS を受け取るときは必須です。
 
-## u-blox M10S < UART > Raspberry Pi 4 + Ubuntu 22.04 + ubxtool (CLI)
+## u-blox M10S
 
-まず、Raspberry Pi の UART を有効にします。設定ファイル `/boot/firmware/config.txt` の末尾に `enable_uart=1` を追記してください。
-```shell
-$ sudo vi /boot/firmware/config.txt
-```
-```shell
-[all]
-...
+Linux の機器につなぎ、設定ツール ubxtool で設定します。
 
-# Enable the UART port
-enable_uart=1
-```
-再起動します。
-```shell
-$ sudo reboot
-```
-シリアルデバイス `/dev/ttyS0` があることを確認します。
-```shell
-$ stat /dev/ttyS0
-```
-```shell
-  File: /dev/ttyS0
-  Size: 0         	Blocks: 0          IO Block: 4096   character special file
-Device: 5h/5d	Inode: 602         Links: 1     Device type: 4,40
-Access: (0660/crw-rw----)  Uid: (    0/    root)   Gid: (   20/ dialout)
-...
-```
-`/dev/ttyS0` がないときは、dmesg コマンドで、シリアルデバイスがどう認識されているかを確認してください。別の名前になっていることや、UART の設定が間違っていることがあります。
-```shell
-$ sudo dmesg | grep serial
-```
-```shell
-[    0.525432] bcm2835-aux-uart fe215040.serial: there is not valid maps for state default
-[    0.527303] fe215040.serial: ttyS0 at MMIO 0xfe215040 (irq = 21, base_baud = 62500000) is a 16550
-```
+次の例では、シリアルデバイスを `/dev/ttyS0` と書きます。つないだデバイスの名前に読み替えてください。Raspberry Pi の GPIO につなぐときは、先に UART を有効にしてください。有効にする方法とデバイスの名前は機種によって違うので、Raspberry Pi の文書の [Configure UARTs](https://www.raspberrypi.com/documentation/computers/configuration.html#uarts) を見てください。
+
 `sudo` を使わずにシリアルデバイスを使えるように、ユーザーを `dialout` グループに追加します。
 ```shell
 $ sudo usermod -a -G dialout $USER
 $ logout # then re-login to the machine
 ```
-次に、受信機を設定します。ここでは設定ツール ubxtool を使います。
+ubxtool をインストールします。
 ```shell
 $ sudo apt update
-$ sudo apt install gpsd gpsd-clients
+$ sudo apt install gpsd-clients
 ```
-設定は、受信機の RAM と、バッテリーバックアップ RAM（BBR）の両方に書き込みます。RAM の設定はすぐに反映されます。BBR の設定は、バックアップ電源がある間は、電源を切っても残ります。コマンドの `-z` には、設定の名前、値、保存先を指定します。値は 1 が有効、0 が無効で、保存先は 1 が RAM、2 が BBR です。
+UBX-RXM-SFRBX フレームの出力を有効にします。ほかに必要な設定は、デフォルトで有効です。
+```shell
+$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-MSGOUT-UBX_RXM_SFRBX_UART1,1,1 # RAM
+$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-MSGOUT-UBX_RXM_SFRBX_UART1,1,2 # BBR
+```
+`-z` には、設定の名前、値、保存先を指定します。値は 1 が有効、0 が無効です。保存先は、1 が RAM、2 がバッテリーバックアップ RAM（BBR）です。RAM の設定はすぐに反映されます。BBR の設定は、バックアップ電源がある間は、電源を切っても残ります。
 
-QZSS の L1S 信号の受信を有効にします。
-```shell
-$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-QZSS_ENA,1,1 -z CFG-SIGNAL-QZSS_L1S_ENA,1,1 # RAM
-$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-QZSS_ENA,1,2 -z CFG-SIGNAL-QZSS_L1S_ENA,1,2 # BBR
-```
-EWSS も受け取るときは、Galileo の E1 信号の受信を有効にします。
-```shell
-$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-GAL_ENA,1,1 -z CFG-SIGNAL-GAL_E1_ENA,1,1 # RAM
-$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-GAL_ENA,1,2 -z CFG-SIGNAL-GAL_E1_ENA,1,2 # BBR
-```
-UBX-RXM-SFRBX フレームと、NMEA の RMC センテンスの出力を有効にします。
-```shell
-$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-MSGOUT-UBX_RXM_SFRBX_UART1,1,1 -z CFG-MSGOUT-NMEA_ID_RMC_UART1,1,1 # RAM
-$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-MSGOUT-UBX_RXM_SFRBX_UART1,1,2 -z CFG-MSGOUT-NMEA_ID_RMC_UART1,1,2 # BBR
-```
-今の設定は、`-g` で確認できます。
-```shell
-$ ubxtool -f /dev/ttyS0 -s 9600 -g CFG-MSGOUT-UBX_RXM_SFRBX_UART1 | grep -A3 UBX-CFG-VALGET
-```
-最後に、azarashi コマンドで受信できることを確認します。電源を入れてからメッセージを出力し始めるまでには、しばらく時間がかかります。
+azarashi コマンドで受信できることを確認します。電源を入れてからメッセージを出力し始めるまでには、しばらく時間がかかります。
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
+
+### Receiving EWSS
+
+EWSS も受け取るときは、ボーレートを 38400 bps に上げます。9600 bps では、受信する衛星が多いときにデータが欠けます。
+```shell
+$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-UART1-BAUDRATE,38400,2 # BBR
+$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-UART1-BAUDRATE,38400,1 # RAM
+```
+RAM に書き込むと、すぐにボーレートが変わります。そのあとは、ubxtool の `-s` にも、azarashi コマンドの `-b` にも、38400 を指定してください。
+```shell
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
+```
+
+### Checking the Settings
+
+メッセージが届かないときは、受信機の設定を `-g` で確認してください。
+```shell
+$ ubxtool -f /dev/ttyS0 -s 9600 -g CFG-MSGOUT-UBX_RXM_SFRBX_UART1 | grep -A3 UBX-CFG-VALGET
+```
+表のとおりでない設定は、`-z` で変えてください。
+
+| 設定 | 名前 | 必要な値 | デフォルト |
+|---|---|---|---|
+| QZSS の L1S 信号の受信 | `CFG-SIGNAL-QZSS_ENA`、`CFG-SIGNAL-QZSS_L1S_ENA` | 1 | 1 |
+| Galileo の E1 信号の受信（EWSS） | `CFG-SIGNAL-GAL_ENA`、`CFG-SIGNAL-GAL_E1_ENA` | 1 | 1 |
+| UBX-RXM-SFRBX フレームの出力 | `CFG-MSGOUT-UBX_RXM_SFRBX_UART1` | 1 | 0 |
+| NMEA の RMC センテンスの出力 | `CFG-MSGOUT-NMEA_ID_RMC_UART1` | 1 | 1 |
+| ボーレート | `CFG-UART1-BAUDRATE` | 9600（EWSS では 38400） | 9600 |
+
+デフォルトは、MAX-M10S のファームウェア SPG 5.10 の値です。
 
 ## Sony Spresense
 

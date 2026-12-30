@@ -20,7 +20,7 @@ Receive EWSS with a u-blox receiver. Set it up to do these three things. [Prepar
 
 For the azarashi command, give `--ewss`.
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 9600 --ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
 ```
 In a program, give `ignore_ewss=False` to `decode_stream()`.
 ```python

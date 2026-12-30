@@ -20,7 +20,7 @@ u-blox の受信機で受信します。受信機には、次の3つを設定し
 
 azarashi コマンドでは、`--ewss` を指定します。
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 9600 --ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
 ```
 プログラムでは、`decode_stream()` に `ignore_ewss=False` を指定します。
 ```python

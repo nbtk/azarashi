@@ -119,7 +119,7 @@ C4 - Refined length of semi minor axis: 1.322
 
 To use a receiver, give the path of the device and its baud rate. A u-blox receiver must be set up first. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows how.
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 9600 --ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
 ```
 
 ### Python
@@ -145,7 +145,7 @@ import serial
 def show(report):
     print(report.get_text('en', 'ja'))  # in Japanese when the report has no English
 
-with serial.Serial('/dev/ttyS0', 9600) as ser:
+with serial.Serial('/dev/ttyS0', 38400) as ser:
     while True:
         try:
             azarashi.decode_stream(ser, msg_format='ublox', callback=show, ignore_dcx=False, ignore_ewss=False)

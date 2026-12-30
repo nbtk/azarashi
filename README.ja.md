@@ -119,7 +119,7 @@ C4 - Refined length of semi minor axis: 1.322
 
 受信機をつないで使うときは、デバイスのパスとボーレートを指定します。u-blox の受信機は、先に設定が必要です。設定の方法は [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md) を見てください。
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 9600 --ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
 ```
 
 ### Python
@@ -142,7 +142,7 @@ $ azarashi ublox -f /dev/ttyS0 -b 9600 --ewss
 import azarashi
 import serial
 
-with serial.Serial('/dev/ttyS0', 9600) as ser:
+with serial.Serial('/dev/ttyS0', 38400) as ser:
     while True:
         try:
             azarashi.decode_stream(ser, msg_format='ublox', callback=print, ignore_dcx=False, ignore_ewss=False)
