@@ -137,7 +137,7 @@ In a program, pass a message to `decode()`, which returns a report. `print()` sh
 >>> report.message_type, report.a2_country_region_name, report.a4_hazard_type
 ('EWSS', 'Italy', 'Heat wave')
 ```
-To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. `decode_stream()` skips DCX unless you pass `ignore_dcx=False`, and EWSS unless you pass `ignore_ewss=False`.
+To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. By default `decode_stream()` receives only DCR. Pass `ignore_dcx=False` to receive DCX, and `ignore_ewss=False` to receive EWSS. If you do not need DCR, pass `ignore_dcr=True`.
 ```python
 import azarashi
 import serial
