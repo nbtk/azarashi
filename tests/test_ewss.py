@@ -25,6 +25,7 @@ from ewss import page
 from ewss import pages
 from ewss import warning
 from ewss import word_of
+from qzqsm import sentence
 from qzqsm import sfrbx
 from qzqsm import ubx
 from samples import FRAME
@@ -509,14 +510,18 @@ def test_a_device_that_is_read_now_and_then(monkeypatch, received, whole, timeou
     assert len(received_reports) == whole
 
 
+#: an L1S message that corrects positions, as most of them do
+NO_REPORT = sfrbx(sentence([(8, 6, 50)]))
+
+
 @pytest.mark.parametrize('takes, every', [(0, 1), (0.45, 1), (0.6, 1), (0.9, 1), (2.2, 4), (5, 10)])
 def test_short_callbacks_do_not_hide_a_late_page(monkeypatch, takes, every):
-    # the time spent reading while the pages are missing is less than the longest wait, but the device had nothing to give
+    # the time spent reading while the pages are missing is less than the longest wait, but QZSS sent a message each second
     clock = _Clock()
     monkeypatch.setattr(ewss_stream, 'time', clock)
     old, new = warning(first=0, **ITALY)[:7], warning(first=15, **ITALY)[7:]  # the words have the same places again
     sent = [(clock.now + i * 2, frame) for i, frame in enumerate(old)] + [(clock.now + 44, new[0])]
-    sent += [(clock.now + 0.3 + i * every, FRAME) for i in range(60 // every)]
+    sent += [(clock.now + 0.3 + i, FRAME if i % every == 0 else NO_REPORT) for i in range(60)]
     device, received = _PolledDevice(clock, sorted(sent), timeout=60), []
 
     def callback(report):
@@ -527,6 +532,22 @@ def test_short_callbacks_do_not_hide_a_late_page(monkeypatch, takes, every):
         while True:
             azarashi.decode_stream(device, 'ublox', callback=callback, ignore_ewss=False)
     assert received == ['DCR'] * (60 // every)
+
+
+@pytest.mark.parametrize('others', [
+    [(i * 2, page(SPARE, svid=11, word=word_of(i), sync=SYNC_PATTERNS[i % 3])) for i in range(30)],
+    [(i, NO_REPORT) for i in range(60)],
+])
+def test_what_other_satellites_sent_shows_a_late_page_in_a_recording(others):
+    old, new = warning(first=0, **ITALY)[:7], warning(first=15, **ITALY)[7:]
+    joined = b''.join([*old, *new])
+    assert azarashi.decode(joined, 'ublox').message_type == 'EWSS'  # the decoder does not see the loss
+    sent = [(i * 2, frame) for i, frame in enumerate(old)] + [(44, new[0])]
+    assert _read([frame for _, frame in sorted(sent + others)]) == ([], [])
+    # nor does a recording without the others show it, as the documents say
+    assert len(_read([frame for _, frame in sent])[0]) == 1
+    whole = [(i * 2, frame) for i, frame in enumerate(warning(copies=2, **ITALY))]
+    assert len(_read([frame for _, frame in sorted(whole + others)])[0]) == 2
 
 
 @pytest.mark.parametrize('microseconds', [0, 100, 1000])
