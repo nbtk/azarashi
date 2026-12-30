@@ -3,6 +3,7 @@
 English | [日本語](dcr.ja.md)
 
 # DCR (MT43)
+
 DCR messages carry the weather and disaster information that JMA issues. They are Message Type 43 of L1S, and IS-QZSS-DCR is their specification. There is a report class for each kind of disaster.
 
 | `disaster_category_no` | Kind of disaster | Class |
@@ -42,6 +43,7 @@ The sections below give the fields of each class.
 - Fields with a value for each region are lists. In the lists of regions, kinds of warning, heights and so on, the elements at the same position belong together.
 
 ## dcr.EarthquakeEarlyWarning
+
 The report of an Earthquake Early Warning.
 
 | Field | Type | Content |
@@ -69,6 +71,7 @@ The report of an Earthquake Early Warning.
 | `eew_forecast_regions_raw` | `list[int]` | |
 
 ## dcr.Hypocenter
+
 The report of information on a hypocenter.
 
 | Field | Type | Content |
@@ -87,6 +90,7 @@ The report of information on a hypocenter.
 | `coordinates_of_hypocenter_raw` | `Coordinates` | |
 
 ## dcr.SeismicIntensity
+
 The report of information on seismic intensity.
 
 | Field | Type | Content |
@@ -99,6 +103,7 @@ The report of information on seismic intensity.
 | `prefectures_raw` | `list[int]` | |
 
 ## dcr.NankaiTroughEarthquake
+
 The report of the Nankai Trough earthquake information.
 
 | Field | Type | Content |
@@ -122,6 +127,7 @@ The pages are gathered from every stream in the process. With two receivers, one
 When a page of another stream completes the text, `decode_stream()` does not call the `callback` until the next page comes on its own stream. Even with `unique`, it then calls it once with a page that has come before. To learn at once that the text is complete, give every stream the same function. [Several Receivers](api.md#several-receivers) has an example.
 
 ## dcr.Tsunami
+
 The report of a tsunami warning or advisory. [`forecasts`](#tsunami-forecast-records) gives the values region by region.
 
 | Field | Type | Content |
@@ -140,6 +146,7 @@ The report of a tsunami warning or advisory. [`forecasts`](#tsunami-forecast-rec
 | `tsunami_forecast_regions_raw` | `list[int]` | |
 
 ## dcr.NorthwestPacificTsunami
+
 The report of the Northwest Pacific Tsunami information.
 
 | Field | Type | Content |
@@ -155,6 +162,7 @@ The report of the Northwest Pacific Tsunami information.
 | `coastal_regions_raw` | `list[int]` | |
 
 ## dcr.Volcano
+
 The report of information on a volcano, such as a volcanic warning.
 
 | Field | Type | Content |
@@ -170,6 +178,7 @@ The report of information on a volcano, such as a volcanic warning.
 | `local_governments_raw` | `list[int]` | |
 
 ## dcr.AshFall
+
 The report of an ash fall forecast.
 
 | Field | Type | Content |
@@ -188,6 +197,7 @@ The report of an ash fall forecast.
 | `local_governments_raw` | `list[int]` | |
 
 ## dcr.Weather
+
 The report of weather warnings.
 
 | Field | Type | Content |
@@ -200,6 +210,7 @@ The report of weather warnings.
 | `weather_forecast_regions_raw` | `list[int]` | |
 
 ## dcr.Flood
+
 The report of information on floods of rivers.
 
 | Field | Type | Content |
@@ -210,6 +221,7 @@ The report of information on floods of rivers.
 | `flood_forecast_regions_raw` | `list[int]` | |
 
 ## dcr.Typhoon
+
 The report of information on a typhoon.
 
 | Field | Type | Content |
@@ -236,6 +248,7 @@ The report of information on a typhoon.
 | `maximum_gust_wind_speed_raw` | `int` | |
 
 ## dcr.Marine
+
 The report of marine warnings.
 
 | Field | Type | Content |
@@ -246,6 +259,7 @@ The report of marine warnings.
 | `marine_forecast_regions_raw` | `list[int]` | |
 
 ## Example
+
 This example decodes an Earthquake Early Warning and prints it as text. The text is in Japanese; `report.get_text('en')` gives it in English.
 ```python
 >>> import azarashi

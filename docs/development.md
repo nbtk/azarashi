@@ -1,6 +1,7 @@
 [azarashi](../README.md) / Development
 
 # Development
+
 Get the repository and install the development tools to run the tests and the static analysis. GitHub Actions runs the same checks at every push and pull request.
 ```shell
 $ pip install -e . pytest pytest-cov 'jsonschema[format]' ruff mypy 'pyright[nodejs]' types-pyserial
@@ -53,6 +54,7 @@ frames = warning(svid=5, **{**ITALY, 'a4': 68})  # the eight pages of satellite 
 ```
 
 ## Languages of the Documents
+
 The README and the documents in `docs/` are in English and in Japanese. The English is `README.md` and `docs/<name>.md`, the Japanese `README.ja.md` and `docs/<name>.ja.md`. GitHub and PyPI show `README.md` first.
 When you change one, change the other in the same way. The tests make sure that both have the same headings, paragraphs, items, rows and links in the same order, and the same examples but for their comments. They cannot see whether the sentences say the same.
 In Japanese, every sentence is in です・ます and ends with 「。」, in lists, tables and comments of examples too. An item that is only a name or a label is a noun phrase without 「。」.
@@ -123,6 +125,7 @@ When you change the English, correct the expected values in `tests/definition_va
 The [English Translation Policy](english-translation-policy.md) gives the rules for the English.
 
 ## Release
+
 A release is made by publishing a release on GitHub. `.github/workflows/release.yml` then builds the wheel and the sdist and publishes them on PyPI.
 Nothing asks for approval on the way. A version number that was published on PyPI once cannot be used again, even after the release is withdrawn.
 

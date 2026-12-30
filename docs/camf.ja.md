@@ -3,11 +3,13 @@
 [English](camf.md) | 日本語
 
 # CAMF
+
 CAMF（Common Alert Message Format）は、[DCX](dcx.ja.md) と [EWSS](ewss.ja.md) に共通の、警報の形式です。この文書は、DCX の警報（`dcx.AlertBase`）と EWSS の警報（`ewss.EmergencyWarning`）が共通に持つフィールドを説明します。
 
 名前の先頭の `a1` や `c1` は、CAMF の仕様の項目の番号です。A1 から A10 までのフィールドには、`a6a7_hazard_onset_datetime` を除いて、必ず値が入ります。ほかのフィールドは、メッセージで使われていなければ `None` です。
 
 ## A Fields
+
 | フィールド | 型 | 内容 |
 |---|---|---|
 | `a1_message_type` | `str` | `Test`、`Alert`、`Update`、`All Clear` のどれか |
@@ -47,6 +49,7 @@ A11 は、災害のときに取るべき行動を伝える指示文です。国�
 azarashi が対応しているのは、国際ライブラリの #1 と、日本のライブラリの #1 です。ほかのライブラリの A11 では、`a11_` で始まるフィールドはすべて `None` です。`str(report)` は、`A11 - Instruction: Unsupported library (A9: 0, A10: 1, A11: 97)` のように、受信した番号を表示します。
 
 ## C Fields
+
 | フィールド | 型 | 内容 |
 |---|---|---|
 | `c1_refined_latitude_of_centre_of_main_ellipse` | `float \| None` | 主楕円の中心の、より細かい緯度（度） |
@@ -66,6 +69,7 @@ azarashi が対応しているのは、国際ライブラリの #1 と、日本�
 C10 の指示文も、対応していない版では `None` です。`str(report)` は、`C10 - Instruction library for second ellipse: Unsupported library (A10: 1, C10: 7)` のように、受信した番号を表示します。
 
 ## D Fields
+
 | フィールド | 型 | 内容 |
 |---|---|---|
 | `d1_magnitude_on_richter_scale` | `str \| None` | 地震のマグニチュード |
@@ -108,4 +112,5 @@ C10 の指示文も、対応していない版では `None` です。`str(report
 D の項目は、災害の種類によって、使われるものが違います。
 
 ## Undecoded Values
+
 `report.camf` には、デコードする前の各項目の値が入っています。`report.camf.get_params()` で、辞書として取り出せます。

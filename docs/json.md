@@ -99,14 +99,12 @@ It does not have the number of the satellite, so `satellite` is `null` for a rep
 
 | Report | `ja` | `en` |
 |---|---|---|
-| DCR, except the Nankai Trough earthquake and the Northwest Pacific Tsunami information | yes | yes |
+| DCR | yes | yes |
 | Nankai Trough earthquake information of DCR | yes | no |
 | Northwest Pacific Tsunami information of DCR | no | yes |
-| DCX | no | yes |
-| EWSS | no | yes |
+| DCX, EWSS | no | yes |
 
-`en` of DCX and EWSS does not have the Japanese lines of `str(report)`: "A11 - Instruction (ja)", "EX1 - Target area (ja)" and "EX9 - Target area list (ja)".
-The Japanese instructions and place names are in `labels.ja` of the codes in `data`.
+`en` does not have the Japanese lines of `str(report)`, marked "(ja)". The Japanese instructions and place names are in `labels.ja` of the codes in `data`.
 
 ## Duplicates
 
@@ -156,7 +154,7 @@ Tests of DCX and EWSS (A1 is 0) and the null message of DCX leave out `lifecycle
 | L-Alert and information from local governments of DCX | A2, A3, A4, EX1 | `111.1.36.43213` |
 | J-Alert of DCX | A2, A3, A4 | `111.2.95` |
 | EWSS | A2, A3, A4, A6, A7 | `108.4.71.0.2101` |
-| Nankai Trough earthquake information of DCR | report time, report classification, information type, serial code, total page | `2026-08-21T01:35Z.7.0.5.27` |
+| Nankai Trough earthquake information of DCR | report time, report classification, information type, kind of information, number of pages | `2026-08-21T01:35Z.7.0.5.27` |
 
 The items are defined in IS-QZSS-DCX-004, 4.2.3.1, for DCX, and in CAMF Issue 1.2, 3.4, for EWSS.
 
@@ -525,13 +523,12 @@ Depending on the kind of disaster, `data` also has these keys.
 
 The limits of long-period ground motion are a `special` code object when the code is 0, 「該当情報なし / No data」.
 
-### DCX
+### CAMF
 
-`data` of every DCX record but `qzss.dcx.null` has these keys, common to all warnings.
+`data` of a DCX warning and of EWSS has keys for the items of the [CAMF](camf.md). Every warning has the keys from A1 to A11.
 
 | Item of the CAMF | Key in `data` |
 |---|---|
-| Vn | `version` |
 | A1 | `message_type` |
 | A2 | `country` |
 | A3 | `provider` |
@@ -540,46 +537,58 @@ The limits of long-period ground motion are a `special` code object when the cod
 | A6, A7 | `onset` |
 | A8 | `duration` |
 | A9, A10, A11 | `instruction` |
+| A12 to A16 | `main_ellipse` |
+| A17, C1 to C4 | `specific_settings.refined_ellipse` |
+| A17, C5, C6 | `specific_settings.hazard_centre` |
+| A17, C7 to C10 | `specific_settings.second_ellipse` |
+| A17, D1 to D36 | `specific_settings.hazard_details`. A key is the name of the field of the report without `d1_` and the like: `d1_magnitude_on_richter_scale` is `magnitude_on_richter_scale`. The twelve items that stand for numbers are quantities, the others codes. |
 
 `message_type` is A1 of the CAMF, not the Message Type of L1S (43 or 44).
-`hazard` has three code objects, `type`, `category` and `definition`.
-They look up the one code of A4 in three tables, for the type, the category and the definition. `code` is the same in all three.
 
-`version` of DCX has the same form. For L-Alert, J-Alert and information from local governments, `status` is `valid` when `value` is 1, which the specification defines, and otherwise `undefined`.
-For information from organizations outside Japan, `status` is `valid` whatever the value.
-For DCX of an unknown kind, `status` is `undefined` whatever the value.
+`hazard` has three code objects, `type`, `category` and `definition`. They look up the one code of A4 in three tables, so `code` is the same in all three.
 
-Depending on the class, `data` also has these keys.
+### DCX
 
-| Class | `type` | Keys besides the common ones |
+Depending on the class, `data` has these keys.
+
+| Class | `type` | Keys besides those from A1 to A11 and `version` |
 |---|---|---|
-| `dcx.NullMsg` | `qzss.dcx.null` | none. `data` is `{}`, without the common keys either. |
+| `dcx.NullMsg` | `qzss.dcx.null` | none. `data` is `{}`, without the keys from A1 to A11 and `version` either. |
 | `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`, `specific_settings` |
 | `dcx.LAlert` | `qzss.dcx.l_alert` | either `main_ellipse` or `target_regions`, and `specific_settings` |
 | `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
 | `dcx.MTInfo` | `qzss.dcx.mt_info` | `main_ellipse`, `target_regions`, `specific_settings`, `evacuation` |
 | `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`, `specific_settings` |
 
-`ewss.EmergencyWarning` of EWSS is `galileo.ewss.emergency_warning`, and always has `main_ellipse` and `specific_settings`.
-EWSS has no Vn, so there is no `version`. The other common keys are the same as in DCX.
+There is a `specific_settings` only when the message uses A17.
 
-In DCX, A17 decides whether there is a `specific_settings`, and what is in it. In EWSS, A17 decides only what is in it.
-`evacuation` is left out when EX3 to EX7 of the additional ellipse are all 0.
+The items that only DCX has go to these keys.
 
-The items of the CAMF and DCX go to these keys.
-
-| Item of the CAMF or DCX | Key in `data` |
+| Item of DCX | Key in `data` |
 |---|---|
-| A12 to A16 | `main_ellipse` |
-| A17, C1 to C4 | `specific_settings.refined_ellipse` |
-| A17, C5, C6 | `specific_settings.hazard_centre` |
-| A17, C7 to C10 | `specific_settings.second_ellipse` |
-| A17, D1 to D36 | `specific_settings.hazard_details`. A key is the name of the field of the report without `d1_` and the like: `d1_magnitude_on_richter_scale` is `magnitude_on_richter_scale`. The twelve items that stand for numbers are quantities, the others codes. |
+| Vn | `version` |
 | EX1 | `target_regions` |
 | EX2 to EX7 | `evacuation` |
 | EX8, EX9 | `target_regions` |
 | SDMT and SDM (the satellite designation mask), EX10 (spare), and extended fields that a kind of message does not use | not in the output. The bits are in `reception.nmea`. |
-| the bits of the 160 of EWSS that are not CAMF: the message code, the LRC and spare bits | not in the output. The bits are in `reception.nmea`. |
+
+`version` has the same form as in DCR. How `status` is decided depends on the class.
+
+- L-Alert, J-Alert and information from local governments: `valid` when `value` is 1, which the specification defines, and otherwise `undefined`.
+- Information from organizations outside Japan: always `valid`.
+- DCX of an unknown kind: always `undefined`.
+
+`evacuation` is left out when EX3 to EX7 of the additional ellipse are all 0.
+
+### EWSS
+
+| Class | `type` | Keys in `data` |
+|---|---|---|
+| `ewss.EmergencyWarning` | `galileo.ewss.emergency_warning` | the keys from A1 to A11, `main_ellipse`, `specific_settings` |
+
+`main_ellipse` and `specific_settings` are always there. There is no `version`, because EWSS has no Vn.
+
+The bits of the 160 of EWSS that are not CAMF (the message code, the LRC and spare bits) are not in the output. The bits are in `reception.nmea`.
 
 ## Corrections, Cancellations and All Clears
 

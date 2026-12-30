@@ -3,9 +3,11 @@
 English | [日本語](reports.ja.md)
 
 # Reports
+
 This document describes the reports that `decode()` and `decode_stream()` return. [API](api.md) shows how to get them.
 
 ## Kinds of Reports
+
 The class of a report depends on the kind of message. The fields of each class are in the document of its kind.
 
 - [DCR](dcr.md): weather and disaster information from JMA, with a class for each kind of disaster.
@@ -17,6 +19,7 @@ The fields that warnings of DCX and EWSS share are in [CAMF](camf.md).
 `isinstance()` or `message_type` tells the kind.
 
 ## Reading Fields
+
 Use the fields as attributes. `get_params()` returns all of them as a dictionary. Changing the dictionary does not change the report. For JSON, use [`to_json_dict()`](json.md).
 
 In DCX and EWSS, a field that the message does not use is `None`. It is not in the dictionary of `get_params()`.
@@ -37,6 +40,7 @@ A field of the type `DayHourMinute` or `Coordinates` is a dictionary of the valu
 | `Coordinates` | `lat_ns`, `lat_d`, `lat_m` and `lat_s` for the latitude, and `lon_ew`, `lon_d`, `lon_m` and `lon_s` for the longitude. In `lat_ns` and `lon_ew`, 0 is north or east, and 1 is south or west. |
 
 ## Common Fields
+
 Every report has the following fields. The table is for DCR and DCX. The [EWSS document](ewss.md#fields) gives what differs in EWSS.
 
 | Field | Type | Content |
@@ -56,16 +60,17 @@ Every report has the following fields. The table is for DCR and DCX. The [EWSS d
 `message_header`, `satellite_id` and `satellite_prn` are `None` for a message without a header or a satellite, as in the `hex` format. `satellite_svid` has a value only when the message came from a u-blox receiver.
 
 ## Text
+
 `str(report)` turns a report into text. To choose the language, use `get_text()`.
 ```python
-report.get_text()            # the text in the original language of the report
+report.get_text()            # the text in the default language
 report.get_text('en')        # the English text, or None
 report.get_text('en', 'ja')  # the English text, or the Japanese one if there is none
 report.get_texts()           # the text in every language: {'ja': '…', 'en': '…'}
 ```
-The original language and the time zone of the times in the text depend on the report.
+The default language and the time zone of the times in the text depend on the report.
 
-| Report | Original language | Other language | Times | Example of a time |
+| Report | Default language | Other language | Times | Example of a time |
 |---|---|---|---|---|
 | DCR | Japanese | English | JST | 8月21日9時4分, 09:04 JST, 21 Aug. |
 | Nankai Trough earthquake information of DCR | Japanese | none | JST | 8月21日9時4分 |
@@ -73,7 +78,7 @@ The original language and the time zone of the times in the text depend on the r
 | DCX, EWSS | English | none | UTC | 2026-09-17T01:00:00Z |
 
 - The English of DCR is the wording that JMA publishes. Where JMA has none, azarashi has translated it. See the [English Translation Policy](english-translation-policy.md) for the details.
-- In DCX, `str(report)` also has Japanese lines, marked "(ja)". `get_text('en')` does not have them.
+- When the instructions and place names in an English text also have Japanese, `str(report)` has lines marked "(ja)" with it. `get_text('en')` does not have them.
 - The activity time of a volcano is shown as the UTC date when only the date is known.
 
 ## Construction, Mutation and Subclassing

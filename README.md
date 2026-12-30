@@ -5,8 +5,11 @@
 English | [日本語](https://github.com/nbtk/azarashi/blob/main/README.ja.md)
 
 # Azarashi
+
 A decoder for emergency alerts from satellites: QZSS DCR, DCX, and Galileo EWSS.
+
 ## Description
+
 azarashi turns the alerts that satellites broadcast in disasters and other emergencies into readable text, Python objects and JSON. The alerts come straight from the satellites, so receiving them takes no internet connection. azarashi supports three kinds of message.
 
 - **DCR**: weather and disaster information from the Japan Meteorological Agency (JMA), such as Earthquake Early Warnings, tsunami warnings and volcanic warnings.
@@ -25,15 +28,20 @@ azarashi supports these editions of the specifications.
 | DCX | IS-QZSS-DCX-004 |
 | EWSS | Galileo OS SIS ICD Issue 2.3 |
 | CAMF, the format of DCX and EWSS | EWSS CAMF Issue 1.2 |
+
 ## Installation
+
 ```shell
 $ pip install azarashi
 ```
 This also installs [pySerial](https://pyserial.readthedocs.io/en/latest/), which azarashi uses to read serial devices.
 
 azarashi runs on Python 3.11 and later.
+
 ## Usage
+
 ### Command
+
 The azarashi command turns a message into readable text. This is a DCR message, an Earthquake Early Warning sent for training. DCR is shown in Japanese unless you give `--english`.
 ```shell
 $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05' | azarashi nmea --english
@@ -106,12 +114,16 @@ C2 - Refined longitude of centre of main ellipse: 8.945686
 C3 - Refined length of semi major axis: 1.439
 C4 - Refined length of semi minor axis: 1.322
 ```
+
 ### Receiver
+
 To use a receiver, give the path of the device and its baud rate. A u-blox receiver must be set up first. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows how.
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600 --ewss
 ```
+
 ### Python
+
 In a program, pass a message to `decode()`, which returns a report. `print()` shows it as the command does. The fields differ by the kind of message. Use them as attributes, or get them all with `get_params()`.
 ```python
 >>> import azarashi
@@ -145,7 +157,9 @@ with serial.Serial('/dev/ttyS0', 9600) as ser:
         except azarashi.AzarashiStopReading:
             break
 ```
+
 ### Exceptions
+
 The three exception classes in the example above say what to do next.
 
 - `AzarashiReadOn`: there is no report this time. The message was damaged, for example, or is of a kind azarashi does not support. Call `decode_stream()` again to go on to the next message.
@@ -153,7 +167,9 @@ The three exception classes in the example above say what to do next.
 - `AzarashiStopReading`: the data has ended, for example at the end of a file.
 
 What is actually raised is a specific class that inherits from one of the three, such as `AzarashiDisconnectedError`. Exceptions that call for a change in the program, for example for a wrong argument, are not among the three. See [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md) for the details.
+
 ### Languages
+
 The language of the text depends on the kind of message.
 
 | Message | Default language | Other language |
@@ -166,9 +182,11 @@ The language of the text depends on the kind of message.
 To show DCR in English, give `--english` to the command, or use `get_text('en')`. azarashi gives the English with JMA's own wording wherever JMA publishes one, and translates the rest itself. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) lists every translation that is azarashi's. If the two languages differ, the Japanese is authoritative.
 
 - The Nankai Trough earthquake information is shown in Japanese even with `--english`. `get_text('en')` returns `None` for it.
-- For DCX, lines marked `(ja)` give the instructions and place names that also have Japanese.
+- When the instructions and place names in an English text also have Japanese, lines marked `(ja)` give it.
 - Attributes without `_en` in their names are mostly in Japanese in a DCR report. For English names of places and codes, use `labels.en` in the [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md).
+
 ## Documentation
+
 - [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md): how to set up u-blox and Sony Spresense receivers
 - [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.md): the options of the azarashi command, and how to record and replay received data
 - [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md): `decode()`, `decode_stream()`, exceptions, type hints and example programs
@@ -177,14 +195,17 @@ To show DCR in English, give `--english` to the command, or use `get_text('en')`
 - [Reports](https://github.com/nbtk/azarashi/blob/main/docs/reports.md): the fields every report has, and the kinds of report
   - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.md): the classes and fields of DCR, with examples
   - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.md): the classes and fields of DCX, with examples
-  - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.md): the settings for receiving EWSS, and its class and fields
+  - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.md): the settings for receiving EWSS, and its class and fields, with an example
   - [CAMF](https://github.com/nbtk/azarashi/blob/main/docs/camf.md): the fields of a warning that DCX and EWSS share
 - [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.md): sending received data to another machine over UDP
 - [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.md): when nothing is printed, Encountered EOF, and watching the satellite designation mask
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): running the tests and static checks, and making a release
 - [Releases](https://github.com/nbtk/azarashi/releases): what changed in each version
+
 ## Feedback
+
 Issues, pull requests, questions and comments are all welcome, in English or Japanese. Stars keep the development going.
 
 ## Credits
+
 This project was originally developed during my time at BitMeister Inc., with support and resources generously provided by the company. I am really thankful for the people and the environment that helped make it happen. It is now maintained independently.

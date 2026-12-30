@@ -3,6 +3,7 @@
 [English](dcx.md) | 日本語
 
 # DCX (MT44)
+
 DCX は、気象庁以外の機関が発表するメッセージです。L1S の Message Type 44 で、仕様は IS-QZSS-DCX です。警報は、EWSS と共通の [CAMF](camf.ja.md) という形式で書かれています。レポートのクラスは、発信元ごとに分かれます。
 
 | 発信元 | クラス | 説明 |
@@ -17,6 +18,7 @@ DCX は、気象庁以外の機関が発表するメッセージです。L1S の
 どのクラスも `dcx.Base` を継承し、[すべてのレポートに共通のフィールド](reports.ja.md#common-fields)を持ちます。`dcx.NullMsg` 以外のクラスは `dcx.AlertBase` も継承し、警報のフィールドを持ちます。警報のフィールドは、[CAMF](camf.ja.md) のフィールドと、DCX だけの [EX Fields](#ex-fields) です。
 
 ## Message Type and Satellite Designation
+
 | フィールド | 型 | 内容 |
 |---|---|---|
 | `dcx_message_type` | `str` | 発信元の種類。`L-Alert`、`J-Alert` など |
@@ -25,6 +27,7 @@ DCX は、気象庁以外の機関が発表するメッセージです。L1S の
 | `satellite_designation_mask` | `list[str]` | 衛星指定マスク（SDM）。衛星ごとの、日本向けか国外向けかの割り当て |
 
 ## EX Fields
+
 CAMF にない、DCX だけの項目です。メッセージで使われていなければ `None` です。
 
 | フィールド | 型 | 内容 |
@@ -42,9 +45,11 @@ CAMF にない、DCX だけの項目です。メッセージで使われてい�
 | `ex9_target_area_list_ja` | `list[str] \| None` | 対象の地域の一覧（日本語） |
 
 ## Unused Items
+
 `ignore_a12_to_a16`、`ignore_a17_to_a18`、`ignore_ex1`、`ignore_ex2_to_ex7`、`ignore_ex8_to_ex9` は、名前にある範囲の項目がメッセージで使われていないとき、`True` です。
 
 ## Example
+
 次の例は、L-Alert のメッセージをデコードして、文章で表示します。
 ```python
 >>> import azarashi

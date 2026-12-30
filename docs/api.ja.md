@@ -3,8 +3,11 @@
 [English](api.md) | 日本語
 
 # API
+
 この文書は、azarashi をプログラムから使うための関数と例外を説明します。メッセージを1つだけデコードするときは [`decode()`](#decode) を、受信機やファイルのデータをデコードし続けるときは [`decode_stream()`](#decode_stream) を使います。
+
 ## decode()
+
 ```python
 azarashi.decode(msg, msg_format='nmea', timestamp=None)
 ```
@@ -21,7 +24,9 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
 | `net` | [transmitter](network.ja.md#transmitter) が送る UDP パケット | `bytes` |
 
 DCR、DCX、EWSS でないメッセージを渡すと、[AzarashiInvalidMessageError](#azarashiinvalidmessageerror) を送出します。
+
 ### Example
+
 `decode()` はレポートを返します。レポートの使い方は [Reports](reports.ja.md) にあります。
 ```python
 >>> import azarashi
@@ -29,7 +34,9 @@ DCR、DCX、EWSS でないメッセージを渡すと、[AzarashiInvalidMessageE
 >>> report.disaster_category, report.magnitude
 ('緊急地震速報', '7.2')
 ```
+
 ## decode_stream()
+
 ```python
 azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=False, ignore_dcx=True, timestamp=None, ignore_ewss=True)
 ```
@@ -48,15 +55,17 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 | `nmea` | NMEA センテンス。1行に1件 | QZQSM と、EWSS の GARLM でないセンテンス |
 | `spresense` | `nmea` と同じ | `nmea` と同じ |
 | `hex` | 16進63桁の文字列。1行に1件 | なし |
-| `ublox` | u-blox の受信機の出力 | 災危通報と EWSS でないデータ |
-| `l1s` | L1S アーカイブ（拡張子は `.l1s`） | 災危通報でない記録 |
+| `ublox` | u-blox の受信機の出力 | DCR、DCX、EWSS でないデータ |
+| `l1s` | L1S アーカイブ（拡張子は `.l1s`） | DCR、DCX でない記録 |
 
-`nmea` と `hex` では、災危通報でない L1S のメッセージが届くと、[AzarashiInvalidMessageError](#azarashiinvalidmessageerror) を送出します。
+`nmea` と `hex` では、DCR でも DCX でもない L1S のメッセージが届くと、[AzarashiInvalidMessageError](#azarashiinvalidmessageerror) を送出します。
 
 `net` はストリームでは使えません。UDP パケットを受け取るたびに `decode(data, 'net')` を呼んでください。
 
 引数が間違っているときは、[AzarashiFixTheCall](#azarashifixthecall) を継承した例外を送出します。
+
 ### Duplicates
+
 衛星は、同じメッセージを何度も送信します。`unique` を指定すると、`==` で等しいレポートを重複とみなし、無視します。
 
 - `True`: 一度受け取ったメッセージを、そのあとずっと無視します。
@@ -69,7 +78,9 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 - `callback` が例外を送出したレポートは記憶しません。同じメッセージが次に届くと、もう一度 `callback` を呼びます。
 - 経過時間は、レポートの `timestamp` で計ります。`decode_stream()` に `timestamp` を指定すると時間が進まないので、同じメッセージをもう一度受け取ることはありません。
 - [南海トラフ地震に関連する情報](dcr.ja.md#dcrnankaitroughearthquake)は、ほかのストリームのページで本文が完成すると、届いたことのあるページでも、もう1回受け取ります。
+
 ### Reception Time
+
 受信時刻は、レポートの `timestamp` に入ります。メッセージの日時に欠けている年や月日も、受信時刻から補います。受信時刻は、次の順に決まります。
 
 1. `timestamp` を指定したときは、その時刻です。
@@ -77,7 +88,9 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 3. 入っていなければ、現在時刻です。日付と時刻が最初に届くまでも、現在時刻です。
 
 `timestamp` は、日付と時刻の入っていない[記録](cli.ja.md#record-and-replay)を再生するときに指定します。すべてのレポートが同じ時刻になるので、リアルタイムに受信するときは指定しないでください。`l1s` では指定できません。
+
 ### Example
+
 次の例は、シリアルデバイスを pySerial で開き、デコードしたレポートを `print()` に渡します。
 ```python
 >>> import azarashi
@@ -85,6 +98,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 >>> ser = serial.Serial('/dev/ttyS0', 9600)
 >>> azarashi.decode_stream(ser, msg_format='ublox', callback=print)
 ```
+
 ## reset_reading_state()
 
 ```python
@@ -97,7 +111,7 @@ azarashi.reset_reading_state(stream, msg_format='nmea')
 
 次の順に呼んでください。
 
-1. そのストリームを使っている `decode_stream()` とコールバックが、すべて終わるのを待ちます。
+1. そのストリームを使っている `decode_stream()` と `callback` が、すべて終わるのを待ちます。
 2. ストリームと形式を渡して、`reset_reading_state()` を呼びます。
 3. ストリームを `close()` と `open()` で開き直し、受信を再開します。
 
@@ -116,6 +130,7 @@ azarashi.reset_reading_state(stream, msg_format='nmea')
 レポートは、`to_json_dict()` で JSON 用の辞書に、`to_ndjson()` で1行の JSON の文字列にできます。JSON の形式と、`json_schema()`、`json_code_tables()` の説明は [JSON Output](json.ja.md) にあります。
 
 ## AzarashiException
+
 azarashi が送出する例外は、すべてこのクラスを継承しています。すべての失敗を同じ場所でログに記録するときなどに捕捉してください。
 
 例外は、次に何をすべきかで4つに分かれます。`decode_stream()` を呼ぶループでは、はじめの3つを捕捉してください。4つ目は、プログラムを直す必要があることを表すので、捕捉しないでください。
@@ -149,13 +164,19 @@ AzarashiException
 何が起きたかを表すクラスは、これから増えることがあります。4つのほうを捕捉しておけば、プログラムを書き換えずに済みます。
 
 失敗の理由は、例外の `.message` に入ります。`str()` では、受け取ったメッセージも付きます。
+
 ## AzarashiReadOn
+
 AzarashiReadOn は、レポートが得られなかったことを表すクラスです。ストリームはそのまま使えるので、`decode_stream()` をもう一度呼んでください。デコードできなかったメッセージは失われますが、次のメッセージに進みます。タイムアウトのときは、メッセージの続きを受信します。
 
 例は [Minimal Loop](#minimal-loop) にあります。
+
 ## AzarashiDecodeError
+
 AzarashiDecodeError は、メッセージをデコードできなかったことを表すクラスです。次の2つのクラスの親で、`ValueError` も継承しています。
+
 ## AzarashiInvalidMessageError
+
 AzarashiInvalidMessageError は、メッセージが正しくないときに送出されます。
 
 - チェックサム、CRC、長さが合わないとき
@@ -164,9 +185,13 @@ AzarashiInvalidMessageError は、メッセージが正しくないときに送�
 - DCR の版や災害種別が、azarashi の対応していない値のとき
 
 コード表にない値が入っているだけでは送出されません。その値は、`火山(コード番号：999)` のような名前でレポートに入ります。
+
 ## AzarashiNotImplementedError
+
 AzarashiNotImplementedError は、実験的な配信など、azarashi が対応していないメッセージのときに送出されます。無視してかまいません。Python の `NotImplementedError` は継承していません。
+
 ## AzarashiTimeoutError
+
 AzarashiTimeoutError は、`timeout` を指定して開いたストリームで、メッセージが届く前に時間が切れたときに送出されます。途中まで届いたデータは残っています。もう一度 `decode_stream()` を呼ぶと、続きを受信します。プログラムの例は [Timeout](#timeout) にあります。
 
 **TCP のソケットで受信するときは、`socket.makefile()` と `settimeout()` を組み合わせないでください。** 一度タイムアウトすると、そのファイルオブジェクトは使えなくなり、[AzarashiReopenStream](#azarashireopenstream) になります。代わりに、pySerial の `socket://` を使ってください。
@@ -176,7 +201,9 @@ azarashi.decode_stream(port, 'ublox', print)
 ```
 
 Python の `TimeoutError` と `OSError` は継承していません。`except OSError` で再接続するプログラムは、タイムアウトでは再接続しません。
+
 ## AzarashiReopenStream
+
 AzarashiReopenStream は、ストリームが使えなくなったことを表すクラスです。USB のシリアルデバイスを引き抜いたときや、TCP の接続が切れたときに送出されます。`OSError` も継承しています。
 
 ストリームを閉じて開き直してください。開き直さずに `decode_stream()` を呼び続けると、同じエラーがすぐに返るので、CPU を使い切ります。
@@ -188,19 +215,33 @@ pySerial の `serial.SerialException` は、azarashi が AzarashiReopenStream �
 自作のストリームのクラスで `__slots__` を使うときは、`__weakref__` を含めてください。含めないと、ストリームを閉じたときに、重複の記憶が消えることがあります。
 
 次の2つのクラスが、何が起きたかを表します。どちらも開き直せばよいので、ループで分ける必要はありません。
+
 ### AzarashiDisconnectedError
+
 AzarashiDisconnectedError は、デバイスや接続相手がなくなったときに送出されます。USB のシリアルデバイスの引き抜きや、TCP 接続のリセットがこれに当たります。
+
 ### AzarashiStreamClosedError
+
 AzarashiStreamClosedError は、ストリームが閉じられていたときに送出されます。自分のプログラムのどこかで、使っているストリームを閉じていないかを確かめてください。
+
 ## AzarashiStopReading
+
 AzarashiStopReading は、データが終わったことを表すクラスです。`EOFError` も継承しています。
+
 ### AzarashiNoMoreData
+
 AzarashiNoMoreData は、ファイルの末尾に達したときや、TCP の接続を相手が閉じたときに送出されます。TCP で受信し続けるプログラムでは、もう一度接続してください。デバイスを引き抜いたときは、AzarashiNoMoreData ではなく [AzarashiDisconnectedError](#azarashidisconnectederror) です。
+
 ## AzarashiFixTheCall
+
 AzarashiFixTheCall は、関数の呼び出し方が間違っていることを表すクラスです。もう一度呼んでも、ストリームを開き直しても直りません。プログラムを直してください。
+
 ### AzarashiUnsupportedFormatError
+
 AzarashiUnsupportedFormatError は、`msg_format` に、その関数が対応していない形式を指定したときに送出されます。`l1s` で `timestamp` を指定したときにも送出されます。`ValueError` も継承しています。
+
 ### AzarashiArgumentTypeError
+
 AzarashiArgumentTypeError は、引数の型が違うときに送出されます。`TypeError` も継承しています。
 
 - `decode()` の `msg` が、文字列でもバイト列でもないとき
@@ -212,6 +253,7 @@ AzarashiArgumentTypeError は、引数の型が違うときに送出されます
 - `msg_format` と、以前の名前の `msg_type` を両方渡したとき
 
 ## Earlier Names
+
 以前の版で使っていた名前も、そのまま使えます。例外の名前は次のとおりです。
 
 | 以前の名前 | 今の名前 |
@@ -235,7 +277,9 @@ AzarashiArgumentTypeError は、引数の型が違うときに送出されます
 
 - ログやエラー出力に出るクラス名は、今の名前です。
 - 関数の呼び出し方の間違いは、`QzssDcrDecoderException` では捕捉できません。[AzarashiFixTheCall](#azarashifixthecall) になりました。
+
 ## Type Hints
+
 azarashi には型ヒントが付いているので、mypy や Pyright で型を検査できます。
 
 レポートの型は `azarashi.Report` です。`azarashi.Report` は、次の3つのどれかです。
@@ -259,8 +303,11 @@ def handler(report: azarashi.Report) -> None:
 DCX の警報は、`dcx.Base` ではなく `dcx.AlertBase` で確かめてください。`dcx.Base` には、警報のフィールドを持たない `dcx.NullMsg` も含まれます。
 
 EWSS のレポートは `dcx.AlertBase` ではありません。EWSS の警報も使うときは、上の例のように `ewss.EmergencyWarning` も確かめてください。
+
 ## Examples
+
 ### Minimal Loop
+
 次の例は、受信し続けるプログラムの、いちばん短い形です。
 ```python
 import azarashi
@@ -282,7 +329,9 @@ with serial.Serial('/dev/ttyS0', 9600) as ser:
 デコードできなかったメッセージは、`except azarashi.AzarashiReadOn` の節で捕捉して、次のメッセージに進みます。表示が不要なら、この節は `pass` だけでも構いません。3つの節は、どの順番に書いても同じように動きます。
 
 デバイスを差し直しても受信し続けるときは、[Reconnect](#reconnect) の例を見てください。タイムアウトのたびに別の処理をするときは、[Timeout](#timeout) の例を見てください。
+
 ### I/O Stream
+
 次の例は、記録したファイルを再生します。
 ```python
 import azarashi
@@ -304,7 +353,9 @@ def example():
 
 exit(example())
 ```
+
 ### pySerial
+
 次の例は、[pySerial](https://pyserial.readthedocs.io/en/latest/) でシリアルポートを開き、受信したレポートのフィールドを表示します。
 ```python
 import azarashi
@@ -331,7 +382,9 @@ def example():
 
 exit(example())
 ```
+
 ### Reconnect
+
 次の例は、USB のシリアルデバイスを抜き差ししても受信し続けます。`AzarashiReopenStream` を捕捉したら、ポートを閉じて、**同じオブジェクト**を開き直します。理由は [AzarashiReopenStream](#azarashireopenstream) にあります。
 ```python
 import azarashi
@@ -360,7 +413,9 @@ def example():
 
 exit(example())
 ```
+
 ### Timeout
+
 シリアルポートを `timeout` 付きで開くと、データが届かないときに `AzarashiTimeoutError` が送出されるので、別の処理ができます。次の例は、終了の合図を確かめます。
 
 データが届き続けている間は、タイムアウトしません。データが途切れない受信機では、この例は終了の合図を確かめられないことがあります。そのときは、[Field Receiver](#field-receiver) の方法で終了してください。
@@ -401,7 +456,9 @@ def example():
 
 exit(example())
 ```
+
 ### Several Receivers
+
 次の例は、2台の受信機で同時に受信します。1台が受信できなかったメッセージも、もう1台が受信していれば表示されます。
 
 - 受信機ごとにスレッドを作り、`decode_stream()` を呼びます。
@@ -441,7 +498,9 @@ def receive(path):
 for path in ('/dev/ttyUSB0', '/dev/ttyUSB1'):
     threading.Thread(target=receive, args=(path,)).start()
 ```
+
 ### Field Receiver
+
 次の例は、現場に置いたまま動かし続ける受信プログラムです。
 
 ```python

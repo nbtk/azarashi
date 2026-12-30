@@ -3,12 +3,15 @@
 [English](preparation.md) | 日本語
 
 # Preparation
+
 この文書では、受信機の設定方法を例で説明します。u-blox の受信機では、次の3つを設定します。
 
-1. QZSS の L1S 信号を受信します。災危通報は、この信号で届きます。[EWSS](ewss.ja.md) も受け取るときは、Galileo の E1 信号も受信します。
+1. QZSS の L1S 信号を受信します。DCR と DCX は、この信号で届きます。[EWSS](ewss.ja.md) も受け取るときは、Galileo の E1 信号も受信します。
 2. UBX-RXM-SFRBX フレームを出力します。衛星から届いたメッセージは、このフレームに入っています。
 3. 日付と時刻を出力します。NMEA の RMC センテンスか、UBX-NAV-PVT フレームを使います。メッセージの日付には年や月日が欠けているので、azarashi はこの時刻から補います。EWSS を受け取るときは必須です。
+
 ## u-blox M10S < UART > Raspberry Pi 4 + Ubuntu 22.04 + ubxtool (CLI)
+
 まず、Raspberry Pi の UART を有効にします。設定ファイル `/boot/firmware/config.txt` の末尾に `enable_uart=1` を追記してください。
 ```shell
 $ sudo vi /boot/firmware/config.txt
@@ -78,5 +81,7 @@ $ ubxtool -f /dev/ttyS0 -s 9600 -g CFG-MSGOUT-UBX_RXM_SFRBX_UART1 | grep -A3 UBX
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
+
 ## Sony Spresense
-Sony のチュートリアル[「QZSS 災危通報を出力する」](https://developer.sony.com/develop/spresense/docs/arduino_tutorials_ja.html#_qzss_災危通報を出力する)のとおりに設定してください。Spresense は、災危通報を NMEA の QZQSM センテンスで出力します。
+
+Sony のチュートリアル[「QZSS 災危通報を出力する」](https://developer.sony.com/develop/spresense/docs/arduino_tutorials_ja.html#_qzss_災危通報を出力する)のとおりに設定してください。Spresense は、DCR と DCX を NMEA の QZQSM センテンスで出力します。

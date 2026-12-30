@@ -3,6 +3,7 @@
 [English](dcr.md) | 日本語
 
 # DCR (MT43)
+
 DCR は、気象庁が発表する防災気象情報です。L1S の Message Type 43 で、仕様は IS-QZSS-DCR です。レポートのクラスは、災害種別ごとに分かれます。
 
 | `disaster_category_no` | 災害種別 | クラス |
@@ -42,6 +43,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 - 地域ごとの値を持つフィールドはリストです。地域、警報の種類、高さなどのリストは、同じ位置の要素どうしが1組です。
 
 ## dcr.EarthquakeEarlyWarning
+
 緊急地震速報のレポートです。
 
 | フィールド | 型 | 内容 |
@@ -69,6 +71,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `eew_forecast_regions_raw` | `list[int]` | |
 
 ## dcr.Hypocenter
+
 震源の情報のレポートです。
 
 | フィールド | 型 | 内容 |
@@ -87,6 +90,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `coordinates_of_hypocenter_raw` | `Coordinates` | |
 
 ## dcr.SeismicIntensity
+
 震度の情報のレポートです。
 
 | フィールド | 型 | 内容 |
@@ -99,6 +103,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `prefectures_raw` | `list[int]` | |
 
 ## dcr.NankaiTroughEarthquake
+
 南海トラフ地震に関連する情報のレポートです。
 
 | フィールド | 型 | 内容 |
@@ -122,6 +127,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 ほかのストリームのページで本文が完成しても、`decode_stream()` は、自分のストリームに次のページが届くまで `callback` を呼びません。`unique` を指定していても、そのときは、届いたことのあるページで1回だけ呼びます。本文の完成をすぐに知りたいときは、すべてのストリームに同じ関数を渡してください。プログラムの例は [Several Receivers](api.ja.md#several-receivers) にあります。
 
 ## dcr.Tsunami
+
 津波警報などのレポートです。地域ごとの値は、[`forecasts`](#tsunami-forecast-records) を使うと1件ずつ取り出せます。
 
 | フィールド | 型 | 内容 |
@@ -140,6 +146,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `tsunami_forecast_regions_raw` | `list[int]` | |
 
 ## dcr.NorthwestPacificTsunami
+
 北西太平洋津波情報のレポートです。
 
 | フィールド | 型 | 内容 |
@@ -155,6 +162,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `coastal_regions_raw` | `list[int]` | |
 
 ## dcr.Volcano
+
 噴火警報など、火山の情報のレポートです。
 
 | フィールド | 型 | 内容 |
@@ -170,6 +178,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `local_governments_raw` | `list[int]` | |
 
 ## dcr.AshFall
+
 降灰予報のレポートです。
 
 | フィールド | 型 | 内容 |
@@ -188,6 +197,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `local_governments_raw` | `list[int]` | |
 
 ## dcr.Weather
+
 気象警報などのレポートです。
 
 | フィールド | 型 | 内容 |
@@ -200,6 +210,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `weather_forecast_regions_raw` | `list[int]` | |
 
 ## dcr.Flood
+
 指定河川の洪水の情報のレポートです。
 
 | フィールド | 型 | 内容 |
@@ -210,6 +221,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `flood_forecast_regions_raw` | `list[int]` | |
 
 ## dcr.Typhoon
+
 台風の情報のレポートです。
 
 | フィールド | 型 | 内容 |
@@ -236,6 +248,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `maximum_gust_wind_speed_raw` | `int` | |
 
 ## dcr.Marine
+
 海上警報のレポートです。
 
 | フィールド | 型 | 内容 |
@@ -246,6 +259,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `marine_forecast_regions_raw` | `list[int]` | |
 
 ## Example
+
 次の例は、緊急地震速報のメッセージをデコードして、文章で表示します。
 ```python
 >>> import azarashi
@@ -357,7 +371,7 @@ if isinstance(report, azarashi.reports.dcr.Tsunami):
 | `height` | `str` | 津波の高さの名前。「不明」や「該当情報なし」も入ります。 |
 | `height_code` | `int` | 受信した津波の高さのコード |
 | `arrival_time` | `datetime \| None` | 到達予想時刻。時刻が発表されていないときは `None` |
-| `arrival_time_raw` | `DayHourMinute` | 受信した日・時・分 |
+| `arrival_time_raw` | `DayHourMinute` | 受信した日、時、分 |
 | `arrival_time_type` | `str` | 到達予想時刻の種類。「津波の到達予想時刻」「津波到達中と推測」「該当情報なし」など |
 
 レコードは、レポートのリストから作った写しです。レコードを変更しても、レポートは変わりません。レポートのリストを変更して長さが揃わなくなると、`forecasts` は `ValueError` を送出します。`forecasts` は `get_params()` の辞書には入りません。

@@ -5,8 +5,11 @@
 [English](https://github.com/nbtk/azarashi/blob/main/README.md) | 日本語
 
 # Azarashi
+
 衛星が送信する災害・緊急警報のデコーダーです。みちびきの災危通報（DCR・DCX）と、Galileo の EWSS に対応しています。
+
 ## Description
+
 災害などの緊急時に衛星が送信する警報を、読みやすい文章、Python のオブジェクト、JSON に変換します。衛星から直接受信するので、インターネットにつながっていなくても使えます。次の3種類のメッセージに対応しています。
 
 - **DCR**: 気象庁が発表する防災気象情報です。緊急地震速報、津波警報、噴火警報などがあります。
@@ -25,15 +28,20 @@ azarashi が対応している仕様の版は、次のとおりです。
 | DCX | IS-QZSS-DCX-004 |
 | EWSS | Galileo OS SIS ICD Issue 2.3 |
 | CAMF（DCX と EWSS の共通の形式） | EWSS CAMF Issue 1.2 |
+
 ## Installation
+
 ```shell
 $ pip install azarashi
 ```
 シリアルデバイスからの読み込みに使う [pySerial](https://pyserial.readthedocs.io/en/latest/) も一緒にインストールされます。
 
 azarashi は Python 3.11 以降で動きます。
+
 ## Usage
+
 ### Command
+
 azarashi コマンドは、渡されたメッセージを、読みやすい文章にして表示します。次の例は DCR のメッセージで、訓練の緊急地震速報です。
 ```shell
 $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05' | azarashi nmea
@@ -106,12 +114,16 @@ C2 - Refined longitude of centre of main ellipse: 8.945686
 C3 - Refined length of semi major axis: 1.439
 C4 - Refined length of semi minor axis: 1.322
 ```
+
 ### Receiver
+
 受信機をつないで使うときは、デバイスのパスとボーレートを指定します。u-blox の受信機は、先に設定が必要です。設定の方法は [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md) を見てください。
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600 --ewss
 ```
+
 ### Python
+
 プログラムから使うときは `decode()` にメッセージを渡します。`decode()` はレポートを返します。レポートを `print()` に渡すと、コマンドと同じ文章が表示されます。フィールドはメッセージの種類によって違います。属性として参照するか、`get_params()` でまとめて取り出せます。
 ```python
 >>> import azarashi
@@ -142,7 +154,9 @@ with serial.Serial('/dev/ttyS0', 9600) as ser:
         except azarashi.AzarashiStopReading:
             break
 ```
+
 ### Exceptions
+
 上の例が捕捉している3つの例外クラスは、次に何をすべきかを表します。
 
 - `AzarashiReadOn`: レポートが得られませんでした。メッセージが壊れていたときや、azarashi が対応していない種類のメッセージだったときに送出されます。`decode_stream()` をもう一度呼ぶと、次のメッセージに進みます。
@@ -150,7 +164,9 @@ with serial.Serial('/dev/ttyS0', 9600) as ser:
 - `AzarashiStopReading`: データが終わりました。ファイルの末尾に達したときなどに送出されます。
 
 実際に送出されるのは、この3つを継承した、`AzarashiDisconnectedError` のような具体的なクラスです。引数の間違いなど、プログラムを直す必要があるときの例外は、この3つに含まれません。詳しくは [API](https://github.com/nbtk/azarashi/blob/main/docs/api.ja.md) を見てください。
+
 ### Languages
+
 文章の言語は、メッセージの種類によって違います。
 
 | メッセージ | デフォルトの言語 | ほかに選べる言語 |
@@ -163,9 +179,11 @@ with serial.Serial('/dev/ttyS0', 9600) as ser:
 DCR を英語で表示するときは、コマンドに `--english` を指定するか、`get_text('en')` を使ってください。英語には、気象庁が公表している表現を使います。気象庁の英語がないものは、azarashi が訳しています。訳したものの一覧は [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) にあります。日本語と英語の内容が違うときは、日本語が正しい内容です。
 
 - 南海トラフ地震に関連する情報は、`--english` を指定しても日本語で表示します。`get_text('en')` は `None` を返します。
-- DCX では、指示と地名に日本語があれば、`(ja)` の付いた行に表示します。
+- 英語の文章の中の指示と地名に日本語があれば、`(ja)` の付いた行に日本語も表示します。
 - DCR のレポートの属性は、名前に `_en` の付かないものは、ほとんどが日本語です。地名やコードの英語の名前は、[JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.ja.md) の `labels.en` にあります。
+
 ## Documentation
+
 - [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md): u-blox や Sony Spresense の受信機の設定
 - [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.ja.md): azarashi コマンドのオプション、受信データの記録と再生
 - [API](https://github.com/nbtk/azarashi/blob/main/docs/api.ja.md): `decode()`、`decode_stream()`、例外、型ヒント、プログラムの例
@@ -174,14 +192,17 @@ DCR を英語で表示するときは、コマンドに `--english` を指定す
 - [Reports](https://github.com/nbtk/azarashi/blob/main/docs/reports.ja.md): レポートの共通フィールドと、メッセージの種類ごとの一覧
   - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.ja.md): DCR のクラスとフィールド、デコード例
   - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.ja.md): DCX のクラスとフィールド、デコード例
-  - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.ja.md): EWSS の受信に必要な設定、クラスとフィールド
+  - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.ja.md): EWSS の受信に必要な設定、クラスとフィールド、デコード例
   - [CAMF](https://github.com/nbtk/azarashi/blob/main/docs/camf.ja.md): DCX と EWSS に共通の警報のフィールド
 - [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.ja.md): 受信したデータの UDP での転送
 - [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.ja.md): 何も表示されないとき、Encountered EOF、衛星指定マスクの監視
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): テストと静的解析の実行方法、リリースの手順（英語）
 - [Releases](https://github.com/nbtk/azarashi/releases): 版ごとの変更
+
 ## Feedback
+
 イシュー報告、プルリクエスト、コメント等、なんでもよいのでフィードバックお待ちしています。星をもらうと開発が活発になります。
 
 ## Credits
+
 This project was originally developed during my time at BitMeister Inc., with support and resources generously provided by the company. I am really thankful for the people and the environment that helped make it happen. It is now maintained independently.

@@ -3,12 +3,15 @@
 English | [日本語](preparation.ja.md)
 
 # Preparation
+
 This document shows by example how to set up a receiver. A u-blox receiver needs three settings.
 
 1. Receive the QZSS L1S signal, which carries DCR and DCX. To receive [EWSS](ewss.md) too, also receive the Galileo E1 signal.
 2. Output UBX-RXM-SFRBX frames. They contain the messages from the satellites.
 3. Output the date and time, with the NMEA sentence RMC or the UBX-NAV-PVT frame. The dates in messages lack the year or the day, and azarashi completes them from this time. EWSS cannot be received without it.
+
 ## u-blox M10S < UART > Raspberry Pi 4 + Ubuntu 22.04 + ubxtool (CLI)
+
 First, enable the UART of the Raspberry Pi. Add `enable_uart=1` to the end of the configuration file `/boot/firmware/config.txt`.
 ```shell
 $ sudo vi /boot/firmware/config.txt
@@ -78,5 +81,7 @@ Finally, check with the azarashi command that messages come. After power-on, it 
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
+
 ## Sony Spresense
+
 Set it up as the tutorial of Sony, ["QZSS 災危通報を出力する"](https://developer.sony.com/develop/spresense/docs/arduino_tutorials_ja.html#_qzss_災危通報を出力する) (in Japanese), shows. A Spresense outputs DCR and DCX as NMEA QZQSM sentences.

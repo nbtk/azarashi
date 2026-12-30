@@ -3,9 +3,11 @@
 [English](reports.md) | 日本語
 
 # Reports
+
 この文書は、`decode()` と `decode_stream()` が返すレポートを説明します。使い方は [API](api.ja.md) にあります。
 
 ## Kinds of Reports
+
 レポートのクラスは、メッセージの種類によって変わります。クラスごとのフィールドは、それぞれの文書にあります。
 
 - [DCR](dcr.ja.md): 気象庁が発表する防災気象情報です。災害種別ごとにクラスが分かれます。
@@ -17,6 +19,7 @@ DCX と EWSS の警報に共通のフィールドは、[CAMF](camf.ja.md) の文
 種類は、`isinstance()` か `message_type` で確かめられます。
 
 ## Reading Fields
+
 フィールドは、属性として参照します。`get_params()` を使うと、すべてのフィールドを辞書で取り出せます。辞書を変更しても、もとのレポートは変わりません。JSON にするときは、[`to_json_dict()`](json.ja.md) を使ってください。
 
 DCX と EWSS では、そのメッセージで使われていないフィールドは `None` です。`get_params()` の辞書には入りません。
@@ -37,6 +40,7 @@ DCX と EWSS では、そのメッセージで使われていないフィール�
 | `Coordinates` | 緯度の `lat_ns`、`lat_d`、`lat_m`、`lat_s` と、経度の `lon_ew`、`lon_d`、`lon_m`、`lon_s`。`lat_ns` と `lon_ew` は、0 が北緯か東経、1 が南緯か西経です。 |
 
 ## Common Fields
+
 どのレポートにも、次のフィールドがあります。表の内容は DCR と DCX のものです。EWSS で違うものは [EWSS の文書](ewss.ja.md#fields)にあります。
 
 | フィールド | 型 | 内容 |
@@ -44,7 +48,7 @@ DCX と EWSS では、そのメッセージで使われていないフィール�
 | `sentence` | `str \| bytes` | 受け取った入力。NMEA センテンス、UBX フレーム、16進数の文字列など |
 | `message` | `bytes` | 250ビットの L1S メッセージを入れた32バイト |
 | `nmea` | `str` | azarashi が `message` から作った QZQSM センテンス |
-| `raw` | `bytes` | `message` から、プリアンブルや CRC など、衛星ごと・送信ごとに変わる部分を除いたもの。`==` は、これを比較します。 |
+| `raw` | `bytes` | `message` から、プリアンブルや CRC など、衛星や送信ごとに変わる部分を除いたもの。`==` は、これを比較します。 |
 | `timestamp` | `datetime` | 受信時刻 |
 | `message_header` | `str \| bytes \| None` | 入力のヘッダ。NMEA では `'$QZQSM'`、u-blox では UBX-RXM-SFRBX のヘッダのバイト列 |
 | `satellite_id` | `int \| None` | みちびきの衛星 ID。QZQSM センテンスに入る番号で、PRN の下位6ビット |
@@ -56,16 +60,17 @@ DCX と EWSS では、そのメッセージで使われていないフィール�
 `hex` 形式のようにヘッダや衛星の情報を持たないメッセージでは、`message_header` と `satellite_id` と `satellite_prn` は `None` です。`satellite_svid` は u-blox から受け取ったときだけ値が入ります。
 
 ## Text
+
 `str(report)` は、レポートを文章にします。言語を選ぶときは `get_text()` を使います。
 ```python
-report.get_text()            # そのレポートのもとの言語の文章です
+report.get_text()            # デフォルトの言語の文章です
 report.get_text('en')        # 英語の文章です。なければ None です
 report.get_text('en', 'ja')  # 英語の文章です。なければ日本語の文章です
 report.get_texts()           # すべての言語の文章です。{'ja': '…', 'en': '…'}
 ```
-もとの言語と、文章の中の時刻のタイムゾーンは、レポートによって違います。
+デフォルトの言語と、文章の中の時刻のタイムゾーンは、レポートによって違います。
 
-| レポート | もとの言語 | ほかの言語 | 時刻 | 時刻の例 |
+| レポート | デフォルトの言語 | ほかに選べる言語 | 時刻 | 時刻の例 |
 |---|---|---|---|---|
 | DCR | 日本語 | 英語 | JST | 8月21日9時4分、09:04 JST, 21 Aug. |
 | DCR の南海トラフ地震に関連する情報 | 日本語 | なし | JST | 8月21日9時4分 |
@@ -73,7 +78,7 @@ report.get_texts()           # すべての言語の文章です。{'ja': '…',
 | DCX、EWSS | 英語 | なし | UTC | 2026-09-17T01:00:00Z |
 
 - DCR の英語は、気象庁が公表している表現です。気象庁の英語がない部分は、azarashi が訳しています。詳しくは [English Translation Policy](english-translation-policy.md) にあります。
-- DCX では、`str(report)` に「(ja)」の付いた日本語の行も入ります。`get_text('en')` には入りません。
+- 英語の文章の中の指示と地名に日本語があれば、`str(report)` には「(ja)」の付いた日本語の行も入ります。`get_text('en')` には入りません。
 - 火山の活動時刻は、日付しかわからないときだけ、UTC の日付で表示します。
 
 ## Construction, Mutation and Subclassing

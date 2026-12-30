@@ -3,6 +3,7 @@
 English | [日本語](ewss.ja.md)
 
 # Galileo EWSS
+
 EWSS, the Emergency Warning Satellite Service, broadcasts warnings from Galileo, the European navigation satellite system. As of December 2026 the service has not officially started. The warnings are written in [CAMF](camf.md), the format that EWSS shares with DCX. There is one report class, `ewss.EmergencyWarning`.
 
 **The support for EWSS is experimental, and its interface is not stable.** The arguments and options, the names and values of the fields, and the form of the JSON can change in any version.
@@ -10,6 +11,7 @@ EWSS, the Emergency Warning Satellite Service, broadcasts warnings from Galileo,
 azarashi supports Galileo OS SIS ICD Issue 2.3, published in December 2026. The messages of the test broadcasts until 1 December 2026 have another layout and cannot be decoded. They give the error `LRC Mismatch`.
 
 ## Receiving
+
 Receive EWSS with a u-blox receiver. Set it up to do these three things. [Preparation](preparation.md) shows how.
 
 - Receive the Galileo E1 signal. It can be received in Japan too.
@@ -24,9 +26,10 @@ In a program, give `ignore_ewss=False` to `decode_stream()`.
 ```python
 azarashi.decode_stream(stream, 'ublox', callback=print, ignore_ewss=False)
 ```
-You receive the messages of QZSS along with EWSS. To receive only EWSS, add `-r -x` to the command, or `ignore_dcr=True` in a program.
+The command also shows DCR and DCX, and a program also receives DCR. To receive only EWSS, add `-r -x` to the command, or `ignore_dcr=True` in a program.
 
 ## Pages
+
 A message comes in eight pages, which one satellite sends two seconds apart. Receiving all of them takes 16 seconds. azarashi gathers the pages of each satellite, and makes a report when there are eight. It drops a message that lacks even one page.
 
 It makes sure that no page is missing by the navigation data in the pages and by the time that the receiver outputs. When one of these errors comes, look at the settings of the receiver again.
@@ -35,6 +38,7 @@ It makes sure that no page is missing by the navigation data in the pages and by
 - `No Time from the Receiver`: the receiver does not output the date and time.
 
 ## GARLM Sentences
+
 `nmea` of a report has the message as an NMEA `$GARLM` sentence. If you save it, you can decode it later.
 ```shell
 $ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --ewss
@@ -44,6 +48,7 @@ $ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azaras
 A `$GARLM` does not have the number of the satellite. In a report made from one, `satellite_prn` and `satellite_svid` are `None`.
 
 ## Fields
+
 Of [the fields that every report has](reports.md#common-fields), these differ from DCR and DCX.
 
 | Field | Value in EWSS |
@@ -61,6 +66,7 @@ The eight frames in `sentence` can be decoded again with `azarashi.decode(report
 The fields of the warning are in [CAMF](camf.md). Those from A12 to A17 always have a value too.
 
 ## Example
+
 This example decodes a warning sent as a test, and prints it as text.
 ```python
 >>> import azarashi

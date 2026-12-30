@@ -3,11 +3,13 @@
 English | [日本語](camf.ja.md)
 
 # CAMF
+
 CAMF, the Common Alert Message Format, is the format of warnings that [DCX](dcx.md) and [EWSS](ewss.md) share. This document describes the fields that a warning of DCX (`dcx.AlertBase`) and one of EWSS (`ewss.EmergencyWarning`) both have.
 
 `a1` or `c1` at the beginning of a name is the number of the item in the CAMF specification. The fields from A1 to A10 always have a value, except for `a6a7_hazard_onset_datetime`. The others are `None` when the message does not use them.
 
 ## A Fields
+
 | Field | Type | Content |
 |---|---|---|
 | `a1_message_type` | `str` | `Test`, `Alert`, `Update` or `All Clear` |
@@ -47,6 +49,7 @@ A11 is an instruction that says what to do in the disaster. In the international
 azarashi supports #1 of the international library and #1 of the Japanese library. For A11 of another library, every field that begins with `a11_` is `None`. `str(report)` then shows the numbers as received, as in `A11 - Instruction: Unsupported library (A9: 0, A10: 1, A11: 97)`.
 
 ## C Fields
+
 | Field | Type | Content |
 |---|---|---|
 | `c1_refined_latitude_of_centre_of_main_ellipse` | `float \| None` | a finer latitude of the centre of the main ellipse, in degrees |
@@ -66,6 +69,7 @@ The second ellipse is the main ellipse shifted, scaled and turned. `a16_ellipse_
 The instruction in C10 is `None` too for a version that is not supported. `str(report)` then shows the numbers as received, as in `C10 - Instruction library for second ellipse: Unsupported library (A10: 1, C10: 7)`.
 
 ## D Fields
+
 | Field | Type | Content |
 |---|---|---|
 | `d1_magnitude_on_richter_scale` | `str \| None` | the magnitude of the earthquake |
@@ -108,4 +112,5 @@ The instruction in C10 is `None` too for a version that is not supported. `str(r
 Which of the D items are used depends on the kind of hazard.
 
 ## Undecoded Values
+
 `report.camf` has the value of each item before it is decoded. `report.camf.get_params()` gives them as a dictionary.

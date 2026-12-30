@@ -3,8 +3,11 @@
 English | [日本語](api.ja.md)
 
 # API
+
 This document describes the functions and exceptions for using azarashi from a program. Use [`decode()`](#decode) to decode one message, and [`decode_stream()`](#decode_stream) to keep decoding the data of a receiver or a file.
+
 ## decode()
+
 ```python
 azarashi.decode(msg, msg_format='nmea', timestamp=None)
 ```
@@ -21,7 +24,9 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
 | `net` | a UDP packet that the [transmitter](network.md#transmitter) sends | `bytes` |
 
 A message that is not DCR, DCX or EWSS raises [AzarashiInvalidMessageError](#azarashiinvalidmessageerror).
+
 ### Example
+
 `decode()` returns a report. [Reports](reports.md) shows how to use it.
 ```python
 >>> import azarashi
@@ -29,7 +34,9 @@ A message that is not DCR, DCX or EWSS raises [AzarashiInvalidMessageError](#aza
 >>> report.disaster_category, report.magnitude
 ('緊急地震速報', '7.2')
 ```
+
 ## decode_stream()
+
 ```python
 azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=False, ignore_dcx=True, timestamp=None, ignore_ewss=True)
 ```
@@ -56,7 +63,9 @@ With `nmea` and `hex`, an L1S message that is not DCR or DCX raises [AzarashiInv
 `net` cannot be used with a stream. Call `decode(data, 'net')` for each UDP packet received.
 
 A wrong argument raises an exception that inherits from [AzarashiFixTheCall](#azarashifixthecall).
+
 ### Duplicates
+
 Satellites send the same message many times. With `unique`, reports that are equal by `==` are taken for duplicates and ignored.
 
 - `True`: a message that has been received once is ignored from then on.
@@ -69,7 +78,9 @@ What is remembered of duplicates follows these rules.
 - A report for which `callback` raised an exception is not remembered. The next time the same message comes, `callback` is called again.
 - The time is measured by the `timestamp` of the reports. If you give `timestamp` to `decode_stream()`, that time stands still, so the same message is never received again.
 - When a page on another stream completes the [Nankai Trough earthquake information](dcr.md#dcrnankaitroughearthquake), a page that has come before is received once more.
+
 ### Reception Time
+
 The reception time is in `timestamp` of a report. The years and days that the dates in messages lack are completed from it too. It is the first of these that there is.
 
 1. The time given as `timestamp`.
@@ -77,7 +88,9 @@ The reception time is in `timestamp` of a report. The years and days that the da
 3. The current time. It is also used until the first date and time have come.
 
 Give `timestamp` when you replay a [recording](cli.md#record-and-replay) that has no date and time in it. Every report then has the same time, so do not give it for live reception. It cannot be given with `l1s`.
+
 ### Example
+
 This example opens a serial device with pySerial and gives each decoded report to `print()`.
 ```python
 >>> import azarashi
@@ -85,6 +98,7 @@ This example opens a serial device with pySerial and gives each decoded report t
 >>> ser = serial.Serial('/dev/ttyS0', 9600)
 >>> azarashi.decode_stream(ser, msg_format='ublox', callback=print)
 ```
+
 ## reset_reading_state()
 
 ```python
@@ -97,7 +111,7 @@ Use it when you stop receiving in the middle and open the same stream object aga
 
 Call it in this order.
 
-1. Wait until every `decode_stream()` that uses the stream, and every callback, has ended.
+1. Wait until every `decode_stream()` that uses the stream, and every `callback`, has ended.
 2. Call `reset_reading_state()` with the stream and the format.
 3. Open the stream again with `close()` and `open()`, and go on receiving.
 
@@ -116,6 +130,7 @@ When the format or the stream is wrong, it throws nothing away and raises the sa
 `to_json_dict()` turns a report into a dictionary for JSON, and `to_ndjson()` into a string of one line of JSON. [JSON Output](json.md) describes the format, `json_schema()` and `json_code_tables()`.
 
 ## AzarashiException
+
 Every exception that azarashi raises inherits from this class. Catch it, for example, to log all failures in one place.
 
 The exceptions fall into four groups by what to do next. In a loop that calls `decode_stream()`, catch the first three. The fourth means that the program has to be corrected, so do not catch it.
@@ -149,13 +164,19 @@ AzarashiException
 More classes that tell what happened may be added. If you catch the four, you need not change your program then.
 
 `.message` of an exception is the reason for the failure. `str()` adds the message that was received.
+
 ## AzarashiReadOn
+
 AzarashiReadOn says that there is no report this time. The stream can still be used, so call `decode_stream()` again. A message that could not be decoded is lost, and the next one follows. After a timeout, the rest of the message is received.
 
 [Minimal Loop](#minimal-loop) has an example.
+
 ## AzarashiDecodeError
+
 AzarashiDecodeError says that a message could not be decoded. It is the parent of the next two classes, and also inherits from `ValueError`.
+
 ## AzarashiInvalidMessageError
+
 AzarashiInvalidMessageError is raised for a message that is not valid.
 
 - The checksum, the CRC or the length is wrong
@@ -164,9 +185,13 @@ AzarashiInvalidMessageError is raised for a message that is not valid.
 - The version or the kind of disaster of DCR is one that azarashi does not support
 
 A value that is not in a code table does not raise it by itself. Such a value is in the report under a name such as `火山(コード番号：999)`, volcano (code number: 999).
+
 ## AzarashiNotImplementedError
+
 AzarashiNotImplementedError is raised for a message that azarashi does not support, such as one of an experimental broadcast. You may ignore it. It does not inherit from `NotImplementedError` of Python.
+
 ## AzarashiTimeoutError
+
 AzarashiTimeoutError is raised when the time runs out before a message has come, on a stream opened with a `timeout`. The data that has come so far is kept. Call `decode_stream()` again to receive the rest. [Timeout](#timeout) has an example.
 
 **To receive over a TCP socket, do not combine `socket.makefile()` with `settimeout()`.** After one timeout, that file object can no longer be used, and [AzarashiReopenStream](#azarashireopenstream) is raised. Use `socket://` of pySerial instead.
@@ -176,7 +201,9 @@ azarashi.decode_stream(port, 'ublox', print)
 ```
 
 It does not inherit from `TimeoutError` or `OSError` of Python. A program that reconnects in `except OSError` does not reconnect for a timeout.
+
 ## AzarashiReopenStream
+
 AzarashiReopenStream says that the stream can no longer be used. It is raised when a USB serial device is pulled out, or a TCP connection is cut. It also inherits from `OSError`.
 
 Close the stream and open it again. If you go on calling `decode_stream()` without that, the same error comes back at once, and the loop uses up the CPU.
@@ -188,19 +215,33 @@ azarashi raises AzarashiReopenStream in place of `serial.SerialException` of pyS
 If a stream class of your own uses `__slots__`, include `__weakref__` in it. Otherwise what is remembered of duplicates can be lost when the stream is closed.
 
 The next two classes tell what happened. Opening the stream again is right for both, so a loop need not tell them apart.
+
 ### AzarashiDisconnectedError
+
 AzarashiDisconnectedError is raised when the device or the other end of a connection is gone: for example, when a USB serial device is pulled out or a TCP connection is reset.
+
 ### AzarashiStreamClosedError
+
 AzarashiStreamClosedError is raised when the stream was closed. Check that no part of your program closes the stream while it is in use.
+
 ## AzarashiStopReading
+
 AzarashiStopReading says that the data has ended. It also inherits from `EOFError`.
+
 ### AzarashiNoMoreData
+
 AzarashiNoMoreData is raised at the end of a file, or when the other end closes a TCP connection. A program that keeps receiving over TCP has to connect again. When a device is pulled out, it is not AzarashiNoMoreData but [AzarashiDisconnectedError](#azarashidisconnectederror).
+
 ## AzarashiFixTheCall
+
 AzarashiFixTheCall says that a function was called in a wrong way. Neither calling it again nor opening the stream again helps. Correct the program.
+
 ### AzarashiUnsupportedFormatError
+
 AzarashiUnsupportedFormatError is raised when `msg_format` is a format that the function does not support. It is also raised when `timestamp` is given with `l1s`. It also inherits from `ValueError`.
+
 ### AzarashiArgumentTypeError
+
 AzarashiArgumentTypeError is raised when an argument has the wrong type. It also inherits from `TypeError`.
 
 - `msg` of `decode()` is neither a string nor bytes
@@ -212,6 +253,7 @@ AzarashiArgumentTypeError is raised when an argument has the wrong type. It also
 - both `msg_format` and its earlier name `msg_type` are given
 
 ## Earlier Names
+
 The names of earlier versions can still be used. These are the names of exceptions.
 
 | Earlier name | Present name |
@@ -235,7 +277,9 @@ Two things differ from earlier versions.
 
 - The class names in logs and error output are the present ones.
 - `QzssDcrDecoderException` does not catch a function called in a wrong way. That is now [AzarashiFixTheCall](#azarashifixthecall).
+
 ## Type Hints
+
 azarashi has type hints, so mypy and Pyright can check the types.
 
 The type of a report is `azarashi.Report`, which is one of these three.
@@ -259,8 +303,11 @@ def handler(report: azarashi.Report) -> None:
 Check for a warning of DCX with `dcx.AlertBase`, not with `dcx.Base`. `dcx.Base` includes `dcx.NullMsg`, which does not have the fields of a warning.
 
 An EWSS report is not a `dcx.AlertBase`. To use the warnings of EWSS too, check for `ewss.EmergencyWarning` as well, as in the example above.
+
 ## Examples
+
 ### Minimal Loop
+
 This is the shortest program that keeps receiving.
 ```python
 import azarashi
@@ -282,7 +329,9 @@ with serial.Serial('/dev/ttyS0', 9600) as ser:
 A message that could not be decoded is caught in the `except azarashi.AzarashiReadOn` clause, and the next message follows. If you do not need the output, the clause can be just `pass`. The three clauses work the same in any order.
 
 To keep receiving after a device is plugged in again, see the example in [Reconnect](#reconnect). To do something else at each timeout, see the one in [Timeout](#timeout).
+
 ### I/O Stream
+
 This example replays a recorded file.
 ```python
 import azarashi
@@ -304,7 +353,9 @@ def example():
 
 exit(example())
 ```
+
 ### pySerial
+
 This example opens a serial port with [pySerial](https://pyserial.readthedocs.io/en/latest/) and shows the fields of the reports it receives.
 ```python
 import azarashi
@@ -331,7 +382,9 @@ def example():
 
 exit(example())
 ```
+
 ### Reconnect
+
 This example keeps receiving when a USB serial device is pulled out and plugged in again. When it catches `AzarashiReopenStream`, it closes the port and opens **the same object** again, for the reason given in [AzarashiReopenStream](#azarashireopenstream).
 ```python
 import azarashi
@@ -360,7 +413,9 @@ def example():
 
 exit(example())
 ```
+
 ### Timeout
+
 On a serial port opened with a `timeout`, `AzarashiTimeoutError` is raised when no data comes, so you can do something else. This example checks for a signal to end.
 
 There is no timeout while data keeps coming. With a receiver that never pauses, this example may not get to check for the signal. End the program as [Field Receiver](#field-receiver) does then.
@@ -401,7 +456,9 @@ def example():
 
 exit(example())
 ```
+
 ### Several Receivers
+
 This example receives with two receivers at once. A message that one of them could not receive is shown if the other received it.
 
 - Make a thread for each receiver, and call `decode_stream()` in it.
@@ -441,7 +498,9 @@ def receive(path):
 for path in ('/dev/ttyUSB0', '/dev/ttyUSB1'):
     threading.Thread(target=receive, args=(path,)).start()
 ```
+
 ### Field Receiver
+
 This is a receiving program that is left running in the field.
 
 ```python

@@ -3,8 +3,11 @@
 English | [日本語](network.ja.md)
 
 # Network
+
 azarashi has a transmitter, which sends received messages to another machine over UDP, and a receiver, which shows them there. Use them when the antenna and the machine that uses the messages are apart. Both work with IPv4 and IPv6.
+
 ## Transmitter
+
 Run it on the machine that the GNSS receiver is connected to.
 ```shell
 $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
@@ -35,7 +38,9 @@ options:
   --ewss                send Galileo EWSS messages too (nmea and ublox,
                         experimental) (default: False)
 ```
+
 ## Receiver
+
 Run it on the machine that uses the messages.
 ```shell
 $ python3 -m azarashi.network.receiver
@@ -64,7 +69,9 @@ options:
   -v, --verbose         verbose mode (default: False)
 ```
 When a packet comes that cannot be decoded, the receiver logs a warning and goes on receiving.
+
 ## Using from a Program
+
 In a program, give `Receiver.start()` a function that takes the reports.
 ```python
 from azarashi.network.receiver import Receiver

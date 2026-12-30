@@ -3,8 +3,11 @@
 [English](network.md) | 日本語
 
 # Network
+
 azarashi には、受信したメッセージを UDP でほかの機器に送る transmitter と、それを受け取って表示する receiver があります。アンテナを置く場所と、メッセージを使う機器が離れているときに使います。どちらも、IPv4 と IPv6 に対応しています。
+
 ## Transmitter
+
 受信機をつないだ機器で実行します。
 ```shell
 $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
@@ -35,7 +38,9 @@ options:
   --ewss                send Galileo EWSS messages too (nmea and ublox,
                         experimental) (default: False)
 ```
+
 ## Receiver
+
 メッセージを使う機器で実行します。
 ```shell
 $ python3 -m azarashi.network.receiver
@@ -64,7 +69,9 @@ options:
   -v, --verbose         verbose mode (default: False)
 ```
 デコードできないパケットを受け取ると、警告をログに出力して、受信を続けます。
+
 ## Using from a Program
+
 プログラムでは、`Receiver.start()` に、レポートを受け取る関数を渡します。
 ```python
 from azarashi.network.receiver import Receiver

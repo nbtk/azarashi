@@ -3,6 +3,7 @@
 [English](cli.md) | 日本語
 
 # CLI
+
 azarashi コマンドを使うと、プログラムを書かずにメッセージをデコードできます。
 ```shell
 $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05' | azarashi nmea
@@ -43,32 +44,44 @@ options:
 
 デフォルトでは、DCR と DCX を表示します。DCR を表示したくないときは `-r` を、DCX を表示したくないときは `-x` を指定してください。[EWSS](ewss.ja.md) を表示するときは `--ewss` を指定してください。
 
+衛星は、同じメッセージを何度も送信します。1回だけ表示するときは `-u` を指定してください。
+
 入力の形式は、`ublox`、`nmea`、`hex`、`l1s` から選びます。
+
 ## u-blox
+
 u-blox の受信機では、形式に `ublox` を指定します。先に [Preparation](preparation.ja.md) のとおりに受信機を設定してください。
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
 デバイスファイルを開く権限がないときは、sudo を使わずに、ユーザーを `dialout` グループに追加してください。
+
 ## Sony Spresense
+
 Sony Spresense では、形式に `nmea` を指定します。ボーレートは、スケッチで設定した値に合わせてください。QZQSM センテンスを保存したテキストファイルも、`nmea` です。
 ```shell
 $ azarashi nmea -f /dev/ttyUSB0 -b 115200
 ```
+
 ## Hexadecimal
+
 メッセージだけの16進数の文字列では、形式に `hex` を指定します。QZQSM センテンスからヘッダとチェックサムを除いた、63桁の文字列です。
 ```shell
 $ echo C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC | azarashi hex
 ```
+
 ## L1S Archive
+
 みちびきの L1S 信号の記録を保存した L1S アーカイブ（拡張子は `.l1s`）では、形式に `l1s` を指定します。
 ```shell
 $ azarashi l1s -f Q002_20260917.l1s
 ```
 アーカイブには、衛星の PRN と、1秒ごとの GPS 時刻とメッセージが入っています。受信時刻はこの GPS 時刻から決まるので、`--time` は指定できません。
 
-災危通報でない記録は読み飛ばします。ファイルが途中で壊れているときは、エラーを1つ出力し、次の正しい記録から続けます。
+DCR、DCX でない記録は読み飛ばします。ファイルが途中で壊れているときは、エラーを1つ出力し、次の正しい記録から続けます。
+
 ## English
+
 `--english` を指定すると、DCR を英語で表示します。
 ```shell
 $ azarashi nmea -f messages.log --english
@@ -78,7 +91,9 @@ $ azarashi nmea -f messages.log --english
 - 南海トラフ地震に関連する情報には英語がないので、日本語で表示します。
 - DCX、EWSS、北西太平洋津波情報は、`--english` を指定しなくても英語です。`--english` を指定すると、「(ja)」の付いた日本語の行を表示しません。
 - `--json` と `--verbose` とは併用できません。JSON の `texts` には、いつもすべての言語の文章が入ります。
+
 ## Record and Replay
+
 `--record` を指定すると、受信したデータを、そのままファイルに追記します。記録したファイルは、`-f` に指定して再生できます。
 ```shell
 $ azarashi ublox -f /dev/ttyS0 --record qzss.ubx

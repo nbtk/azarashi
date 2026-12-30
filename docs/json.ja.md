@@ -99,14 +99,12 @@ GARLM には衛星の番号がないので、GARLM から作ったレポート�
 
 | レポート | `ja` | `en` |
 |---|---|---|
-| DCR（南海トラフ地震に関連する情報と北西太平洋津波情報を除く） | あり | あり |
+| DCR | あり | あり |
 | DCR の南海トラフ地震に関連する情報 | あり | なし |
 | DCR の北西太平洋津波情報 | なし | あり |
-| DCX | なし | あり |
-| EWSS | なし | あり |
+| DCX、EWSS | なし | あり |
 
-DCX と EWSS の `en` には、`str(report)` にある日本語の行、「A11 - Instruction (ja)」「EX1 - Target area (ja)」「EX9 - Target area list (ja)」は入りません。
-日本語の指示と地名は、`data` のそれぞれのコードの `labels.ja` にあります。
+`str(report)` の「(ja)」の付いた日本語の行は、`en` には入りません。日本語の指示と地名は、`data` のそれぞれのコードの `labels.ja` にあります。
 
 ## Duplicates
 
@@ -135,7 +133,7 @@ DCR の `data.report_time.value` と、DCX と EWSS の `data.onset.value` に�
 
 ## Series
 
-`lifecycle` は、そのレポートが発表・訂正・取消・更新・解除のどれに当たるかを表します。
+`lifecycle` は、そのレポートが発表、訂正、取消、更新、解除のどれに当たるかを表します。
 
 | レポート | 元のコード | `lifecycle` |
 |---|---|---|
@@ -153,10 +151,10 @@ DCX と EWSS の試験（A1 が 0）と、DCX の空メッセージでは、`lif
 
 | レポート | `key` の元 | 例 |
 |---|---|---|
-| DCX の L-Alert と地方公共団体からの情報 | A2・A3・A4・EX1 | `111.1.36.43213` |
-| DCX の J-Alert | A2・A3・A4 | `111.2.95` |
-| EWSS | A2・A3・A4・A6・A7 | `108.4.71.0.2101` |
-| DCR の南海トラフ地震に関連する情報 | 発表時刻・通報区分・情報形態・情報番号・総ページ数 | `2026-08-21T01:35Z.7.0.5.27` |
+| DCX の L-Alert と地方公共団体からの情報 | A2、A3、A4、EX1 | `111.1.36.43213` |
+| DCX の J-Alert | A2、A3、A4 | `111.2.95` |
+| EWSS | A2、A3、A4、A6、A7 | `108.4.71.0.2101` |
+| DCR の南海トラフ地震に関連する情報 | 発表時刻、通報区分、情報形態、地震関連情報の種類、総ページ数 | `2026-08-21T01:35Z.7.0.5.27` |
 
 項目を定めているのは、DCX では IS-QZSS-DCX-004 の 4.2.3.1、EWSS では CAMF Issue 1.2 の 3.4 です。
 
@@ -348,7 +346,7 @@ CAMF の災害別詳細（D1〜D36）のうち、数値や数値の範囲を表�
 
 表の中で単位が混ざっている項目は、1つの単位に揃えます。視程はメートル、停電の時間は分です。
 
-D2 の地震係数は日本の震度の段階（5弱・5強など）なので、azarashi は数値にせず、コードで出力します。
+D2 の地震係数は日本の震度の段階（5弱、5強など）なので、azarashi は数値にせず、コードで出力します。
 上の表にないほかの項目も、数値ではない区分なのでコードで出力します。
 
 ## Time
@@ -375,11 +373,11 @@ azarashi は、メッセージにない年や月、週を、次の時刻から�
 
 | フィールド | 取り得る `status` | `source` | 補う元の時刻 |
 |---|---|---|---|
-| `report_time` | `valid` | 月・日・時・分 | `reception.at` |
-| `occurrence_time`、`reference_time`、降灰の `activity_time` | `valid`、`undefined` | 日・時・分 | `report_time` |
-| 火山の `activity_time` | `valid`、`special`、`undefined` | 日・時・分 | `report_time` |
-| 津波と北西太平洋津波の `arrival` | `valid`、`special`、`undefined` | 日・時・分 | `report_time` |
-| DCX と EWSS の `onset` | `valid`、`special`、`undefined` | 週・週内分 | `reception.at` |
+| `report_time` | `valid` | 月、日、時、分 | `reception.at` |
+| `occurrence_time`、`reference_time`、降灰の `activity_time` | `valid`、`undefined` | 日、時、分 | `report_time` |
+| 火山の `activity_time` | `valid`、`special`、`undefined` | 日、時、分 | `report_time` |
+| 津波と北西太平洋津波の `arrival` | `valid`、`special`、`undefined` | 日、時、分 | `report_time` |
+| DCX と EWSS の `onset` | `valid`、`special`、`undefined` | 週、週内分 | `reception.at` |
 
 メッセージの時刻の部分が時刻でない値を表すときは、`status` が `special` で、その意味は `labels` にあります。
 
@@ -387,7 +385,7 @@ azarashi は、メッセージにない年や月、週を、次の時刻から�
 |---|---|
 | 津波の `arrival` | 「津波到達中と推測」、「該当情報なし」と、その英語 |
 | 北西太平洋津波の `arrival` | `Arrived or Unknown` |
-| 火山の `activity_time` | Du が 6・7 のときの Du の名前。例 `Approximate time (month)` |
+| 火山の `activity_time` | Du が 6、7 のときの Du の名前。例 `Approximate time (month)` |
 | DCX と EWSS の `onset` | `Not used`（A7 が 0） |
 
 火山の `activity_time` の `precision` は、日時の曖昧さ（Du）で決まります。Du が 0〜3 なら `minute`、4 なら `hour`、5 なら `day` です。
@@ -399,7 +397,7 @@ DCX と EWSS の `onset` は、最初に届いた警報の `value` を使って�
 ## Regions, Forecasts and Positions
 
 地域ごとに繰り返す項目は、1つの地域を1つのオブジェクトにした配列です。
-津波の `forecasts` の要素は、`region`・`arrival`・`height` を省きません。
+津波の `forecasts` の要素は、`region`、`arrival`、`height` を省きません。
 ほかの警報の配列の要素も、地域とその警報内容を一緒に持ちます。洪水の `warnings` の要素も `{region, warning}` です。
 
 DCX の `target_regions` は地域のコードオブジェクトの配列です。
@@ -444,7 +442,7 @@ DCX と EWSS の楕円は、次の形です。
 航海用の北基準の方位角と混同しないでください。
 
 緯度は ±90 度、経度は ±180 度を超えることがあります。
-補正楕円の中心は、主楕円の中心に C1・C2 の小さな補正（最大で約0.0024度）を足すので、極や経度180度をわずかに越えることがあります。
+補正楕円の中心は、主楕円の中心に C1、C2 の小さな補正（最大で約0.0024度）を足すので、極や経度180度をわずかに越えることがあります。
 追加楕円の中心の経度は、EX4 が東経45度から数えるので、45〜225度です。
 災害の中心は主楕円の中心から最大10度ずれるので、緯度は±100度、経度は±190度までになります。楕円の方位 `azimuth_deg` は、どの楕円も -90 度以上 90 度未満です。
 
@@ -457,7 +455,7 @@ DCX と EWSS の楕円は、次の形です。
 | A17 | グループ | 内容 |
 |---|---|---|
 | 0 | `refined_ellipse` | 補正楕円 |
-| 1 | `hazard_centre` | 災害の中心。`source` は主楕円の中心からの相対コード（C5・C6） |
+| 1 | `hazard_centre` | 災害の中心。`source` は主楕円の中心からの相対コード（C5、C6） |
 | 2 | `second_ellipse` | 主楕円から作る第二楕円。下の表のとおり |
 | 3 | `hazard_details` | 災害別詳細 |
 
@@ -525,61 +523,72 @@ DCR のコードオブジェクトの `code` は、レポートの `_raw` か `_
 
 長周期地震動の上下限は、コード0「該当情報なし」のときも、`special` のコードオブジェクトです。
 
-### DCX
+### CAMF
 
-`qzss.dcx.null` 以外の DCX のレコードの `data` には、次の警報共通のキーがあります。
+DCX の警報と EWSS のレコードの `data` には、[CAMF](camf.ja.md) の項目のキーがあります。A1 から A11 までのキーは、どの警報にもあります。
 
 | CAMF の項目 | `data` のキー |
 |---|---|
-| Vn | `version` |
 | A1 | `message_type` |
 | A2 | `country` |
 | A3 | `provider` |
 | A4 | `hazard` |
 | A5 | `severity` |
-| A6・A7 | `onset` |
+| A6、A7 | `onset` |
 | A8 | `duration` |
-| A9・A10・A11 | `instruction` |
+| A9、A10、A11 | `instruction` |
+| A12〜A16 | `main_ellipse` |
+| A17、C1〜C4 | `specific_settings.refined_ellipse` |
+| A17、C5〜C6 | `specific_settings.hazard_centre` |
+| A17、C7〜C10 | `specific_settings.second_ellipse` |
+| A17、D1〜D36 | `specific_settings.hazard_details`。キーは、レポートのフィールド名から `d1_` などを除いた名前です。たとえば `d1_magnitude_on_richter_scale` は `magnitude_on_richter_scale` です。数値を表す12項目は数量、ほかはコードです。 |
 
-`message_type` は CAMF の A1 です。L1S の Message Type（43・44）ではありません。
-`hazard` は、`type`・`category`・`definition` の3つのコードオブジェクトを持ちます。
-この3つは、1つの A4 のコードを、種類・区分・説明の3つの表で引いたものです。`code` はどれも同じです。
+`message_type` は CAMF の A1 です。L1S の Message Type（43、44）ではありません。
 
-DCX の `version` も同じ形です。L-Alert、J-Alert、地方公共団体からの情報では、`value` が仕様の定める1なら、`status` は `valid`、それ以外なら `undefined` です。
-国外の機関からの情報では、`status` は値によらず `valid` です。
-種類のわからない DCX では、`status` は値によらず `undefined` です。
+`hazard` は、`type`、`category`、`definition` の3つのコードオブジェクトを持ちます。1つの A4 のコードを、種類、区分、説明の3つの表で引いたものなので、`code` はどれも同じです。
 
-クラスごとに、`data` には次のキーもあります。
+### DCX
 
-| クラス | `type` | 警報共通のキーのほかのキー |
+クラスごとに、`data` には次のキーがあります。
+
+| クラス | `type` | A1 から A11 までのキーと `version` のほかのキー |
 |---|---|---|
-| `dcx.NullMsg` | `qzss.dcx.null` | なし。`data` は `{}` で、警報共通のキーもありません。 |
+| `dcx.NullMsg` | `qzss.dcx.null` | なし。`data` は `{}` で、A1 から A11 までのキーと `version` もありません。 |
 | `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`、`specific_settings` |
 | `dcx.LAlert` | `qzss.dcx.l_alert` | `main_ellipse` か `target_regions` のどちらか一方、`specific_settings` |
 | `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
 | `dcx.MTInfo` | `qzss.dcx.mt_info` | `main_ellipse`、`target_regions`、`specific_settings`、`evacuation` |
 | `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`、`specific_settings` |
 
-EWSS の `ewss.EmergencyWarning` は `galileo.ewss.emergency_warning` で、`main_ellipse` と `specific_settings` をいつも持ちます。
-EWSS には Vn がないので、`version` はありません。ほかの警報共通のキーは、DCX と同じです。
+`specific_settings` は、メッセージが A17 を使っているときだけあります。
 
-DCX では、`specific_settings` があるかどうかと、その中身は、A17 に応じて決まります。EWSS では、中身だけが A17 に応じて決まります。
-`evacuation` は、追加楕円の EX3〜EX7 がすべて0のときは省きます。
+DCX だけの項目は、次のキーに入ります。
 
-CAMF と DCX の項目は、次のキーに入ります。
-
-| CAMF と DCX の項目 | `data` のキー |
+| DCX の項目 | `data` のキー |
 |---|---|
-| A12〜A16 | `main_ellipse` |
-| A17、C1〜C4 | `specific_settings.refined_ellipse` |
-| A17、C5〜C6 | `specific_settings.hazard_centre` |
-| A17、C7〜C10 | `specific_settings.second_ellipse` |
-| A17、D1〜D36 | `specific_settings.hazard_details`。キーは、レポートのフィールド名から `d1_` などを除いた名前です。たとえば `d1_magnitude_on_richter_scale` は `magnitude_on_richter_scale` です。数値を表す12項目は数量、ほかはコードです。 |
+| Vn | `version` |
 | EX1 | `target_regions` |
 | EX2〜EX7 | `evacuation` |
 | EX8〜EX9 | `target_regions` |
-| SDMT・SDM（衛星指定マスク）、EX10（予備）、種類ごとに使われない拡張領域 | 出力しません。元のビット列は `reception.nmea` にあります。 |
-| EWSS の160ビットのうち、CAMF でないビット（メッセージコード、LRC、予備） | 出力しません。元のビット列は `reception.nmea` にあります。 |
+| SDMT、SDM（衛星指定マスク）、EX10（予備）、種類ごとに使われない拡張領域 | 出力しません。ビット列は `reception.nmea` にあります。 |
+
+`version` は、DCR と同じ形です。`status` は、クラスによって決め方が違います。
+
+- L-Alert、J-Alert、地方公共団体からの情報: `value` が仕様の定める 1 なら `valid`、それ以外なら `undefined` です。
+- 国外の機関からの情報: いつも `valid` です。
+- 種類のわからない DCX: いつも `undefined` です。
+
+`evacuation` は、追加楕円の EX3〜EX7 がすべて 0 のときは省きます。
+
+### EWSS
+
+| クラス | `type` | `data` のキー |
+|---|---|---|
+| `ewss.EmergencyWarning` | `galileo.ewss.emergency_warning` | A1 から A11 までのキー、`main_ellipse`、`specific_settings` |
+
+`main_ellipse` と `specific_settings` は、必ずあります。Vn がないので、`version` はありません。
+
+EWSS の160ビットのうち、CAMF でないビット（メッセージコード、LRC、予備）は出力しません。ビット列は `reception.nmea` にあります。
 
 ## Corrections, Cancellations and All Clears
 

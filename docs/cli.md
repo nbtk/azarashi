@@ -3,6 +3,7 @@
 English | [日本語](cli.ja.md)
 
 # CLI
+
 The azarashi command decodes messages without a program of your own.
 ```shell
 $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05' | azarashi nmea
@@ -43,24 +44,34 @@ options:
 
 By default the command shows DCR and DCX. Give `-r` to leave out DCR, or `-x` to leave out DCX. Give `--ewss` to show [EWSS](ewss.md).
 
+Satellites send the same message many times. Give `-u` to show it only once.
+
 The format of the input is one of `ublox`, `nmea`, `hex` and `l1s`.
+
 ## u-blox
+
 For a u-blox receiver, give `ublox` as the format. Set up the receiver first, as [Preparation](preparation.md) shows.
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
 If you do not have permission to open the device file, add the user to the `dialout` group instead of using sudo.
+
 ## Sony Spresense
+
 For a Sony Spresense, give `nmea` as the format. The baud rate is the one set in your sketch. `nmea` is also for a text file of QZQSM sentences.
 ```shell
 $ azarashi nmea -f /dev/ttyUSB0 -b 115200
 ```
+
 ## Hexadecimal
+
 For hexadecimal strings of only the message, give `hex` as the format. Such a string is the 63 digits of a QZQSM sentence without its header and checksum.
 ```shell
 $ echo C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC | azarashi hex
 ```
+
 ## L1S Archive
+
 For an L1S archive (a file with the extension `.l1s`), which is a record of the L1S signal of QZSS, give `l1s` as the format.
 ```shell
 $ azarashi l1s -f Q002_20260917.l1s
@@ -68,7 +79,9 @@ $ azarashi l1s -f Q002_20260917.l1s
 An archive has the PRN of the satellite, and a GPS time and a message for each second. The GPS time gives the reception time, so `--time` cannot be given.
 
 Records that are not DCR or DCX are passed over. When a part of the file is damaged, the command prints one error and goes on from the next sound record.
+
 ## English
+
 `--english` shows DCR in English.
 ```shell
 $ azarashi nmea -f messages.log --english
@@ -78,7 +91,9 @@ The English is the wording that JMA publishes. Where JMA has none, azarashi has 
 - The Nankai Trough earthquake information has no English, so it is shown in Japanese.
 - DCX, EWSS and the Northwest Pacific Tsunami information are in English even without `--english`. With it, the Japanese lines marked "(ja)" are left out.
 - It cannot be used with `--json` or `--verbose`. In JSON, `texts` always has the text in every language.
+
 ## Record and Replay
+
 `--record` appends the received data to a file as it is. Give the recorded file to `-f` to replay it.
 ```shell
 $ azarashi ublox -f /dev/ttyS0 --record qzss.ubx

@@ -3,6 +3,7 @@
 English | [日本語](dcx.ja.md)
 
 # DCX (MT44)
+
 DCX messages come from organizations other than JMA. They are Message Type 44 of L1S, and IS-QZSS-DCX is their specification. The warnings are written in [CAMF](camf.md), the format that DCX shares with EWSS. There is a report class for each kind of sender.
 
 | Sender | Class | Description |
@@ -17,6 +18,7 @@ DCX messages come from organizations other than JMA. They are Message Type 44 of
 Every class inherits from `dcx.Base` and has [the fields that every report has](reports.md#common-fields). The classes other than `dcx.NullMsg` also inherit from `dcx.AlertBase`, and have the fields of a warning. These are the fields of the [CAMF](camf.md), and the [EX Fields](#ex-fields), which only DCX has.
 
 ## Message Type and Satellite Designation
+
 | Field | Type | Content |
 |---|---|---|
 | `dcx_message_type` | `str` | the kind of sender, such as `L-Alert` and `J-Alert` |
@@ -25,6 +27,7 @@ Every class inherits from `dcx.Base` and has [the fields that every report has](
 | `satellite_designation_mask` | `list[str]` | the satellite designation mask (SDM), which says of each satellite whether it is for Japan or for use outside Japan |
 
 ## EX Fields
+
 Only DCX has these items, and not the CAMF. They are `None` when the message does not use them.
 
 | Field | Type | Content |
@@ -42,9 +45,11 @@ Only DCX has these items, and not the CAMF. They are `None` when the message doe
 | `ex9_target_area_list_ja` | `list[str] \| None` | the areas that the warning is for, in Japanese |
 
 ## Unused Items
+
 `ignore_a12_to_a16`, `ignore_a17_to_a18`, `ignore_ex1`, `ignore_ex2_to_ex7` and `ignore_ex8_to_ex9` are `True` when the message does not use the items in their names.
 
 ## Example
+
 This example decodes an L-Alert and prints it as text.
 ```python
 >>> import azarashi
