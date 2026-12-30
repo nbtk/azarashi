@@ -1,5 +1,6 @@
 """What decode_stream() reports when the device goes away, e.g. a USB serial adapter pulled out."""
 import contextlib
+import errno
 import io
 import os
 import pathlib
@@ -23,9 +24,14 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCUMENTS = ['README.md', 'README.ja.md', 'docs/api.md']
 
 
+needs_pty = pytest.mark.skipif(not hasattr(os, 'openpty'), reason='needs a pseudo terminal')
+
+
 @pytest.fixture
 def pty():
     """A pySerial port on one end of a pty, and the other end to write to and then pull out."""
+    if not hasattr(os, 'openpty'):
+        pytest.skip('needs a pseudo terminal')
     master, slave = os.openpty()
     port = serial.Serial(os.ttyname(slave), 9600, timeout=None)
     try:
@@ -152,6 +158,7 @@ def _replug(port, slave):
     return master, slave
 
 
+@needs_pty
 def test_the_first_sentence_after_a_replug_is_not_lost():
     # a read timeout keeps the part of a line it managed to read. Once the device is gone the rest
     # can never arrive, so keeping it would corrupt the first sentence that follows the replug.
@@ -174,6 +181,7 @@ def test_the_first_sentence_after_a_replug_is_not_lost():
         os.close(master)
 
 
+@needs_pty
 def test_the_first_frame_after_a_replug_is_not_lost():
     master, slave = os.openpty()
     port = serial.Serial(os.ttyname(slave), 9600, timeout=0.2)
@@ -490,7 +498,7 @@ def test_a_socket_read_with_a_timeout_resumes_through_pyserial(idle_socket):
 def test_minimal_loop_stops_at_once_on_a_mistake_in_the_call(mistake, monkeypatch, capsys):
     # the documented loop catches the three classes that say how to go on, so a wrong call gets
     # through on the first try instead of being retried; counting calls catches a relapse into that
-    section = (ROOT / 'docs/api.md').read_text().split('### Minimal Loop\n', 1)[1]
+    section = (ROOT / 'docs/api.md').read_text(encoding='utf-8').split('### Minimal Loop\n', 1)[1]
     body = re.search(r'```python\n(.*?)```', section, re.S).group(1)
     decode_stream = azarashi.decode_stream
     calls, devices = [], []
@@ -510,7 +518,7 @@ def test_minimal_loop_stops_at_once_on_a_mistake_in_the_call(mistake, monkeypatc
     assert all(device.reads == 0 and device.reopens == 0 for device in devices)
 
 
-@pytest.mark.skipif(not hasattr(os, 'openpty'), reason='needs a pseudo terminal')
+@needs_pty
 @pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
 def test_a_serial_port_that_the_program_closed(msg_format):
     master, slave = os.openpty()
@@ -528,7 +536,7 @@ def test_a_serial_port_that_the_program_closed(msg_format):
         os.close(slave)
 
 
-@pytest.mark.skipif(not hasattr(os, 'openpty'), reason='needs a pseudo terminal')
+@needs_pty
 @pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
 def test_a_serial_port_that_another_thread_closes_amid_a_read(msg_format):
     master, slave = os.openpty()
@@ -599,6 +607,45 @@ def test_the_end_of_a_stream_that_only_looks_like_a_port(msg_format):
 
     with pytest.raises(azarashi.AzarashiNoMoreData):
         azarashi.decode_stream(Port(b''), msg_format)
+
+
+@pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
+@pytest.mark.parametrize('error, expected', [
+    (OSError(errno.EBADF, 'Bad file descriptor'), azarashi.AzarashiStreamClosedError),  # closed, as macOS tells it
+    (OSError(errno.ENXIO, 'Device not configured'), azarashi.AzarashiDisconnectedError),  # pulled out
+])
+def test_how_the_system_ends_the_read_of_a_port(msg_format, error, expected):
+    class Port:
+        is_open, timeout, fd = True, None, 3
+
+        def read(self, size=1):
+            try:
+                raise error
+            except OSError as e:
+                raise serial.SerialException(f'read failed: {e}')  # noqa: B904, as pySerial does
+
+        readline = read
+
+    with pytest.raises(expected):
+        azarashi.decode_stream(Port(), msg_format)
+
+
+@pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
+def test_an_http_response_that_breaks_off_is_a_lost_connection(msg_format):
+    class ProtocolError(Exception):  # of urllib3, which is not an OSError
+        pass
+
+    class Response:
+        closed = False
+
+        def read(self, size=-1):
+            self.closed = True
+            raise ProtocolError('Connection broken')
+
+        readline = read1 = read
+
+    with pytest.raises(azarashi.AzarashiDisconnectedError, match='ProtocolError: Connection broken'):
+        azarashi.decode_stream(Response(), msg_format)
 
 
 def test_a_type_error_of_the_stream_itself_is_not_taken_for_a_closed_one():

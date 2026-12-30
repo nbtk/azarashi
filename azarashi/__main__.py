@@ -1,5 +1,6 @@
 import argparse
 import datetime
+import errno
 import os
 import sys
 from pprint import pformat
@@ -16,6 +17,12 @@ from azarashi.input_stream import open_streams
 
 def _utc(time: datetime.datetime) -> str:
     return time.astimezone(datetime.UTC).isoformat(timespec='microseconds').replace('+00:00', 'Z')
+
+
+def _reader_has_gone(error: Exception) -> bool:
+    """Whether whoever read the output has ended, as `| head` does. On Windows that is EINVAL."""
+    return isinstance(error, BrokenPipeError) or (
+        sys.platform == 'win32' and type(error) is OSError and error.errno == errno.EINVAL)
 
 
 @quiet_on_interrupt
@@ -46,7 +53,7 @@ def main() -> int:
     if reconfigure := getattr(sys.stdout, 'reconfigure', None):  # not every stream a caller puts there has it
         if args.json:
             reconfigure(encoding='utf-8')
-        elif sys.stdout.errors == 'strict':  # otherwise PYTHONIOENCODING says what to do
+        elif sys.stdout.errors in ('strict', 'surrogateescape'):  # the default, and that of Windows; not PYTHONIOENCODING
             reconfigure(errors='backslashreplace')
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
     stream = open_streams(args.input, args.baudrate, args.record)
@@ -96,14 +103,13 @@ def main() -> int:
             print(f'{e}\n', file=sys.stderr)
             stream.close()
             return 0
-        except BrokenPipeError:  # whoever read the output has gone, as `| head` does
-            # Python flushes the standard streams while it exits, which would raise this again
-            os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
-            stream.close()
-            return 1
         except Exception as e:
-            print(f'{now()} --------------------------------\n'
-                  f'# [{type(e).__name__}] {e}\n', file=sys.stderr)
+            if _reader_has_gone(e):
+                # Python flushes the standard streams while it exits, which would raise this again
+                os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+            else:
+                print(f'{now()} --------------------------------\n'
+                      f'# [{type(e).__name__}] {e}\n', file=sys.stderr)
             stream.close()
             return 1
 

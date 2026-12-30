@@ -176,7 +176,7 @@ def test_a_changed_example_is_noticed(tmp_path, monkeypatch):
 
 
 #: the Japanese documents show the same examples as the English ones
-EVERY_DOCUMENT = ['README.md', 'README.ja.md', *sorted(str(path.relative_to(ROOT)) for path in (ROOT / 'docs').glob('*.md')
+EVERY_DOCUMENT = ['README.md', 'README.ja.md', *sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / 'docs').glob('*.md')
                                                        if not path.name.endswith('.ja.md'))]
 #: the blocks that show how a function is called; test_the_signatures_shown_are_the_functions_own holds them
 SIGNATURES = {('docs/api.md', 'azarashi.decode(msg,'): azarashi.decode,
