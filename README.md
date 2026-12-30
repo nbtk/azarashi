@@ -7,7 +7,7 @@ English | [日本語](https://github.com/nbtk/azarashi/blob/main/README.ja.md)
 # Azarashi
 A QZSS DCR Decoder.
 ## Description
-azarashi decodes the disaster and crisis alerts that Japan's QZSS (Michibiki) satellites broadcast. The alerts come straight from the satellites, so receiving them takes no internet connection. The signal can be received in Japan, Southeast Asia and Oceania. azarashi reads UBX frames from u-blox receivers, NMEA sentences from Sony Spresense, hexadecimal strings, and L1S archives. It gives each message as readable text, as a Python object, and as JSON.
+azarashi decodes the disaster and crisis alerts that Japan's QZSS (Michibiki) satellites broadcast. The alerts come straight from the satellites, so receiving them takes no internet connection. The QZSS signal can be received in Japan, Southeast Asia and Oceania. azarashi reads UBX frames from u-blox receivers, NMEA sentences from Sony Spresense, hexadecimal strings, and L1S archives. It gives each message as readable text, as a Python object, and as JSON.
 
 QZSS calls the service the Satellite Report for Disaster and Crisis Management, or DC Report for short. It has two kinds of message, and azarashi supports both.
 

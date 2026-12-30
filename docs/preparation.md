@@ -55,6 +55,12 @@ $ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-MSGOUT-UBX_RXM_SFRBX_UART1,1,2 # sets 'en
 $ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-MSGOUT-UBX_RXM_SFRBX_UART1,0,2 # sets 'disable' to bbr (battery-backed ram)
 $ ubxtool -f /dev/ttyS0 -s 9600 -g CFG-MSGOUT-UBX_RXM_SFRBX_UART1 | grep -A3 UBX-CFG-VALGET # gets the state
 ```
+続けて、QZSS の L1S 信号の受信を有効にします。
+```shell
+$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-QZSS_ENA,1,1 -z CFG-SIGNAL-QZSS_L1S_ENA,1,1 # sets 'enable' to ram
+$ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-SIGNAL-QZSS_ENA,1,2 -z CFG-SIGNAL-QZSS_L1S_ENA,1,2 # sets 'enable' to bbr (battery-backed ram)
+$ ubxtool -f /dev/ttyS0 -s 9600 -g CFG-SIGNAL-QZSS_L1S_ENA | grep -A3 UBX-CFG-VALGET # gets the state
+```
 受信機は、通電してから災危通報を含むフレームを出力し始めるまでに、しばらく時間がかかります。
 ## u-blox F9P < USB > Windows + u-center (GUI)
 設定ツール [u-center](https://www.u-blox.com/en/product/u-center) をダウンロードし、インストールしてください。
