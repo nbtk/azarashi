@@ -60,7 +60,7 @@ class Base:
     def __hash__(self) -> int:
         return hash(self.raw)
 
-    def news(self) -> tuple[Hashable, ...]:
+    def _news(self) -> tuple[Hashable, ...]:
         """What the report tells, by which decode_stream() knows with unique whether it was told before."""
         return (self.raw,)
 

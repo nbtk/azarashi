@@ -135,7 +135,7 @@ galileo.ewss:4d848e8835808cbf27865c1ccf026000
 DCR の `data.report_time.value` と、DCX と EWSS の `data.onset.value` には、受信時刻から補った年や日付が入ります。
 A7 が 0 の DCX と EWSS の警報は、始まる時刻を持たないので、受信時刻の差を使っても別の発表と見分けられません。
 
-レポートの `==` と、CLI の `--unique`・`decode_stream()` の `unique` も、`message_id` が同じレポートを同じものとみなします。
+レポートの `==` と、CLI の `--unique`・`decode_stream()` の `unique` も、`message_id` が同じレポートを同じものとみなします。例外は、[`unique`](api.md#decode_stream) の南海トラフ地震に関連する情報だけです。
 
 ## Series
 
