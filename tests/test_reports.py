@@ -86,9 +86,7 @@ def test_reports_can_be_constructed_from_their_declared_fields(sentence, monkeyp
     from datetime import UTC, datetime
     from azarashi.reports.dcr import NankaiTroughEarthquake
 
-    monkeypatch.setattr(NankaiTroughEarthquake, 'reports', {})
-    monkeypatch.setattr(NankaiTroughEarthquake, 'announcement', None)
-    monkeypatch.setattr(NankaiTroughEarthquake, 'completed', False)
+    monkeypatch.setattr(NankaiTroughEarthquake, '_announcements', {})
     original = azarashi.decode(sentence, timestamp=datetime(2026, 9, 21, tzinfo=UTC))
     supplied = original.get_params()
     restored = type(original)(**supplied)

@@ -370,9 +370,7 @@ def test_seismic_intensity_every_entry():
 
 @pytest.fixture
 def fresh_nankai_assembly(monkeypatch):
-    monkeypatch.setattr(Nankai, 'reports', {})
-    monkeypatch.setattr(Nankai, 'completed', False)
-    monkeypatch.setattr(Nankai, 'announcement', None)
+    monkeypatch.setattr(Nankai, '_announcements', {})
 
 
 def test_nankai_trough_earthquake(fresh_nankai_assembly):

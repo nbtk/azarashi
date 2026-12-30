@@ -313,9 +313,16 @@ def _run_example(where, body, monkeypatch, device=_Pulled):
     clock.sleep = lambda seconds: None
     monkeypatch.setitem(sys.modules, 'time', clock)
     handlers = {number: signal.getsignal(number) for number in (signal.SIGTERM, signal.SIGINT)}
-    exited = None
+    exited, running, raised = None, threading.enumerate(), []
+    monkeypatch.setattr(threading, 'excepthook', lambda hook: raised.append(hook.exc_value))
     try:
         exec(compile(body, where, 'exec'), {'__name__': '__main__'})
+        for thread in threading.enumerate():  # an example can read in threads of its own
+            if thread not in running:
+                thread.join(60)
+                assert not thread.is_alive()
+        if raised:
+            raise raised[0]
     except SystemExit as e:  # the examples that end in exit(example()) or sys.exit()
         exited = e.code
     except _Enough:  # the ones that reconnect
@@ -329,8 +336,9 @@ def _run_example(where, body, monkeypatch, device=_Pulled):
 
 
 def test_the_documented_examples_that_open_a_device_are_all_found():
-    # the loop of each README, and the Minimal Loop, pySerial, Reconnect, Timeout and Field Receiver examples
-    assert len(DEVICE_EXAMPLES) == 7, list(DEVICE_EXAMPLES)
+    # the loop of each README, and the Minimal Loop, pySerial, Reconnect, Timeout, Several Receivers and Field
+    # Receiver examples
+    assert len(DEVICE_EXAMPLES) == 8, list(DEVICE_EXAMPLES)
 
 
 @pytest.mark.parametrize('where', list(DEVICE_EXAMPLES))

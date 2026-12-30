@@ -1,5 +1,5 @@
 import numbers
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Hashable, Iterable
 from decimal import Decimal
 from datetime import datetime
 from functools import partial
@@ -56,15 +56,15 @@ class SupportsRead(Protocol):
 
 QzssDcrStream: TypeAlias = SupportsReadline | SupportsRead1 | SupportsRead  # what decode_stream() reads
 
-_ReportKey: TypeAlias = tuple[type[Report], bytes]
+_ReportKey: TypeAlias = tuple[type[Report], Hashable]
 caches: StreamKeyedDict[dict[_ReportKey, datetime]] = StreamKeyedDict()
 deliveries: StreamKeyedDict[set[_ReportKey]] = StreamKeyedDict()
 cache_size = 256
 
 
-def _cached(cache: dict[_ReportKey, datetime], key: _ReportKey, received: datetime) -> dict[_ReportKey, datetime]:
-    updated = {k: stamp for k, stamp in cache.items() if k != key}
-    updated[key] = received
+def _cached(cache: dict[_ReportKey, datetime], keys: Collection[_ReportKey], received: datetime) -> dict[_ReportKey, datetime]:
+    updated = {k: stamp for k, stamp in cache.items() if k not in keys}
+    updated.update(dict.fromkeys(keys, received))
     return dict(list(updated.items())[-cache_size:])
 
 
@@ -223,26 +223,19 @@ def decode_stream(stream: QzssDcrStream,
             elif report.message_type != 'EWSS':  # unknown message type; EWSS comes only when it is asked for
                 continue
 
-            key = (type(report), report.raw)
+            keys = [(type(report), news) for news in report._news()]  # pyright: ignore[reportPrivateUsage]
             received = report.timestamp
             if unique:
                 cache = caches.get(stream) or {}
-                if key in (deliveries.get(stream) or set()):  # another thread is delivering this report now
-                    continue
-                if key in cache:
-                    if unique is True:  # never expire: always suppress duplicates
-                        fire = False
-                    else:  # unique is a number of seconds: re-fire once the cached copy is stale
-                        freshness = (received - cache[key]).total_seconds()
-                        fire = freshness > unique
-                else:
-                    fire = True
-
-                if fire is False:
-                    caches[stream] = _cached(cache, key, received)
+                # another thread may be delivering an equal report now
+                keys = [key for key in keys if key not in (deliveries.get(stream) or set())]
+                if not any(key not in cache
+                           # unique is a number of seconds, not True: a copy is news again once the last one is that old
+                           or unique is not True and (received - cache[key]).total_seconds() > unique for key in keys):
+                    caches[stream] = _cached(cache, keys, received)
                     continue
 
-                deliveries[stream] = (deliveries.get(stream) or set()) | {key}
+                deliveries[stream] = (deliveries.get(stream) or set()) | set(keys)
 
         try:  # the callback runs without the lock, so it cannot block or deadlock the other readers
             if callback is not None:
@@ -250,12 +243,12 @@ def decode_stream(stream: QzssDcrStream,
         except BaseException:
             if unique:  # only a delivered report counts as seen, so a failed callback gets the next copy
                 with lock:
-                    deliveries[stream] = (deliveries.get(stream) or set()) - {key}
+                    deliveries[stream] = (deliveries.get(stream) or set()) - set(keys)
             raise
 
         if unique:
             with lock:
-                caches[stream] = _cached(caches.get(stream) or {}, key, received)
-                deliveries[stream] = (deliveries.get(stream) or set()) - {key}
+                caches[stream] = _cached(caches.get(stream) or {}, keys, received)
+                deliveries[stream] = (deliveries.get(stream) or set()) - set(keys)
         if callback is None:
             return report

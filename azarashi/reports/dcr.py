@@ -1,9 +1,10 @@
 """The reports of a JMA-DC Report message (MT43)."""
 import importlib
 import threading
+from collections.abc import Hashable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, ClassVar, cast
+from typing import Any, ClassVar, TypeAlias, cast
 
 from .base import Coordinates, DayHourMinute, MessageBase, as_utc
 from ..definitions.qzss.dcr.day_hour_minute import activity_time_undefined
@@ -377,15 +378,24 @@ class SeismicIntensity(Base):
                                      *intensities)
 
 
-#: The pages of an announcement are assembled in the class, which every stream and every thread shares,
-#: and a report renders its text outside the lock that decoding holds, so both ends take this one.
-_assembly_lock = threading.Lock()
+#: The pages of an announcement are gathered in the class, for every stream and thread of the process, on purpose:
+#: receivers read side by side make up for the pages that one of them misses. A report renders its text outside
+#: the lock that decoding holds, so both ends take this one.
+_assembly_lock = threading.RLock()  # a signal handler can render a report while its thread decodes
+#: announcements whose pages are kept, those that a page came for last. One is broadcast again and again for a
+#: while, and a receiver can lag behind another, so the one before the newest can still be incomplete.
+_ANNOUNCEMENTS_KEPT = 8
+
+#: what tells an announcement from the others: the report time, the classification, the information type,
+#: the serial code and the total page. Each page gives all of it.
+_Announcement: TypeAlias = tuple[datetime, int, int, int, int]
 
 
 class NankaiTroughEarthquake(Base):
-    completed: ClassVar[bool] = False
-    reports: ClassVar[dict[int, 'NankaiTroughEarthquake']] = {}  # page number -> page of the announcement being assembled
-    announcement: ClassVar[tuple[datetime, int, int, int, int] | None] = None  # identifies the announcement being assembled
+    __slots__ = ('_pages',)  # not among the fields that get_params() gives
+
+    #: the text of each page received, by page number, of each announcement; the one a page came for last is at the end
+    _announcements: ClassVar[dict[_Announcement, dict[int, bytes]]] = {}
 
     def __init__(self,
                  information_serial_code: str,
@@ -401,35 +411,46 @@ class NankaiTroughEarthquake(Base):
         self.page_number = page_number
         self.total_page = total_page
 
-        cls = self.__class__
+        #: the pages of this announcement, which its reports share: one that comes later is there too
+        self._pages: dict[int, bytes] = {}
         if not self._has_page_position():
             return  # a page that cannot be placed must not break the announcement being assembled
         with _assembly_lock:
-            if cls.announcement is not None and self._get_announcement() != cls.announcement:
-                if self.report_time < cls.announcement[0]:
-                    return  # a late page of an older announcement must not break the newer one
-                cls.completed = False  # a newer announcement replaces the partial one
-                cls.reports = {}
+            kept = self._announcements
+            pages = kept.pop(self._get_announcement(), {})
+            if pages.get(page_number, text_information) != text_information:
+                pages = {}  # another text, whose pages must not be put with those of the first
+            pages[page_number] = text_information
+            self._pages = kept[self._get_announcement()] = pages
+            if len(kept) > _ANNOUNCEMENTS_KEPT:
+                del kept[next(iter(kept))]
 
-            ex_report = cls.reports.get(self.page_number)
-            if ex_report is not None:
-                if ex_report == self:
-                    return
-                else:
-                    cls.completed = False
-                    cls.reports = {}
+    @property
+    def completed(self) -> bool:
+        """Whether every page of this announcement has been received."""
+        return self._has_page_position() and len(self._pages) == self.total_page
 
-            cls.announcement = self._get_announcement()
-            cls.reports.update({self.page_number: self})
-            if all(page in cls.reports for page in range(1, self.total_page + 1)):
-                cls.completed = True
+    def _news(self) -> tuple[Hashable, ...]:
+        # a page received before is news once more when another stream has completed the text since. Another text
+        # can come under the same announcement, and is news too
+        return (self.raw, (self._get_announcement(), self.extract_text_information())) if self.completed else (self.raw,)
+
+    def __getstate__(self) -> tuple[dict[str, Any], dict[int, bytes]]:
+        with _assembly_lock:  # another thread may add a page while they are copied
+            return self.__dict__, dict(self._pages)
+
+    def __setstate__(self, state: tuple[dict[str, Any], dict[int, bytes]] | dict[str, Any]) -> None:
+        # a report pickled by v0.17.1 or before has its fields alone, and so the text of its own page
+        fields, pages = state if isinstance(state, tuple) else (state, {})
+        self.__dict__.update(fields)
+        self._pages = pages or ({self.page_number: self.text_information} if self._has_page_position() else {})
 
     def _has_page_position(self) -> bool:
         """Whether the page number and the total page place this page in the text."""
         return (self.page_number in page_numbers and self.total_page in total_pages
                 and self.page_number <= self.total_page)
 
-    def _get_announcement(self) -> tuple[datetime, int, int, int, int]:
+    def _get_announcement(self) -> _Announcement:
         return (self.report_time,
                 self.report_classification_no,
                 self.information_type_no,
@@ -437,20 +458,14 @@ class NankaiTroughEarthquake(Base):
                 self.total_page)
 
     def extract_text_information(self) -> str:
-        cls = self.__class__
         if not self._has_page_position():
             return page_number_and_total_page_undefined % (self.page_number << 6 | self.total_page)
-        with _assembly_lock:  # a page of a newer announcement must not empty the pages while they are read
-            if self._get_announcement() != cls.announcement:
-                return f'受信中 ({self.page_number}) [-/{self.total_page}]'
-            if cls.completed is not True:
-                return f'受信中 ({self.page_number}) [{len(cls.reports)}/{self.total_page}]'
-
-            msg_bytes = b''
-            for i in range(1, self.total_page + 1):
-                msg_bytes += cls.reports[i].text_information
-
-        return msg_bytes.replace(b'\x00', b'').decode('utf-8', errors='ignore')  # a Te of 0 is no character
+        with _assembly_lock:  # another thread may add a page while they are read
+            text = b''.join(self._pages[page] for page in sorted(self._pages))
+            received = len(self._pages)
+        if received < self.total_page:
+            return f'受信中 ({self.page_number}) [{received}/{self.total_page}]'
+        return text.replace(b'\x00', b'').decode('utf-8', errors='ignore')  # a Te of 0 is no character
 
     def __str__(self) -> str:
         return self._join_paragraphs([self.get_header(), '南海トラフ地震に関連する情報が発表されました。'],
