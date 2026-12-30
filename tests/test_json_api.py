@@ -146,13 +146,15 @@ def test_camf_profiles_are_transcribed_from_their_tables():
 
     from azarashi.definitions.camf import d_fields
     from azarashi.json.model import PROFILES
+    from azarashi.json.tables import TABLES
 
     for name, (scalar, ranges, _unit) in PROFILES.items():
         if not name.startswith('camf.d'):
             continue
         field = name.removeprefix('camf.')
         table = getattr(d_fields, field)
-        assert set(scalar) | set(ranges) == set(table), f'{field}: not one row per defined code'
+        numbers = set(table) - TABLES[name].special  # an unknown one has no number
+        assert set(scalar) | set(ranges) == numbers, f'{field}: not one row per defined code'
         if scalar:  # the numbers are the definition's own, and its names print them
             assert scalar is getattr(d_fields, field + '_value'), field
         rows = [ranges[code] for code in sorted(ranges)]

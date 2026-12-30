@@ -5773,7 +5773,7 @@
         "45": {"status": "valid", "labels": {"en": "Christmas Island"}},
         "46": {"status": "valid", "labels": {"en": "The Cocos (Keeling) Islands"}},
         "47": {"status": "valid", "labels": {"en": "Colombia"}},
-        "48": {"status": "valid", "labels": {"en": "The Comoros the"}},
+        "48": {"status": "valid", "labels": {"en": "The Comoros"}},
         "49": {"status": "valid", "labels": {"en": "Mayotte"}},
         "50": {"status": "valid", "labels": {"en": "The Congo"}},
         "51": {"status": "valid", "labels": {"en": "The Democratic Republic of the Congo"}},
@@ -6876,7 +6876,8 @@
         "9": {"status": "valid", "labels": {"en": "10 h ≤ duration < 24 h"}},
         "10": {"status": "valid", "labels": {"en": "24 h ≤ duration < 2 days"}},
         "11": {"status": "valid", "labels": {"en": "2 days ≤ duration < 7 days"}},
-        "12": {"status": "valid", "labels": {"en": "7 days ≤ duration"}}
+        "12": {"status": "valid", "labels": {"en": "7 days ≤ duration"}},
+        "13": {"status": "special", "labels": {"en": "Unknown"}}
       }
     },
     "camf.d30_nuclear_event_scale": {

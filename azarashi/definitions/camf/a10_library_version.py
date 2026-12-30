@@ -13,3 +13,6 @@ a10_library_version = CodeTable(
     },
     undefined='Unsupported Library Version (Code: %d)'
 )
+
+#: the only version of the instruction libraries, A11 and C10, that azarashi has: #1
+READABLE_VERSION = 0

@@ -92,6 +92,8 @@ $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 `--json` を指定すると、標準出力に1行1件の JSON（NDJSON）を出力します。azarashi コマンドは、1件ごとに出力をフラッシュします。エラーと Encountered EOF は、標準エラー出力に書き込みます。
 JSON にできないレポートがあると、azarashi コマンドは、そのエラーを標準エラー出力に書き込み、そのレポートを読み飛ばして読み取りを続けます。
 `head` などが出力を読むのをやめてパイプが閉じたとき、azarashi コマンドは何も書かずに終了します。終了コードは1です。
+JSON は、いつも UTF-8 で出力します。
+
 `--json` は、`--verbose` とも `--source` とも併用できません。出力の定義は [JSON Output](json.md) を参照してください。
 
 ```shell

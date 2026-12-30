@@ -9,6 +9,7 @@ from typing import NamedTuple
 from ..code_table import CodeTable
 from . import a11_international_library as international
 from . import a11_japanese_library as japanese
+from .a10_library_version import READABLE_VERSION
 
 
 class A11Library(NamedTuple):
@@ -27,7 +28,7 @@ NO_LIBRARY = A11Library('', None, None, None)
 
 def a11_library(a9: int, a2: int, a10: int) -> A11Library:
     """The library the guidance instruction comes from, empty when azarashi cannot read it."""
-    if a10 != 0:  # only version #1 of any library is carried
+    if a10 != READABLE_VERSION:
         return NO_LIBRARY
     if a9 == 0:  # two five-bit lists, shared by every country
         return A11Library('international', None,

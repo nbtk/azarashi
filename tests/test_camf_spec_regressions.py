@@ -53,7 +53,7 @@ def test_all_international_a11_bits_keep_both_lists_without_version_fallback(ver
             if version:
                 assert report.a11_international_library_code is None
                 assert report.a11_international_library_a is None and report.a11_international_library_b is None
-                assert 'A11 - Instruction' not in str(report)
+                assert f'A11 - Instruction: Unsupported library (A9: 0, A10: 1, A11: {raw})\n' in str(report)
             else:
                 assert report.a11_international_library_a_code == f'IC-A-{list_a + 1:02d}'
                 assert report.a11_international_library_b_code == f'IC-B-{list_b + 1:02d}'

@@ -1,6 +1,8 @@
 """azarashi CLI tests."""
 import datetime
 import io
+import json
+import os
 import re
 import subprocess
 import sys
@@ -174,8 +176,22 @@ def test_run_as_a_module(tmp_path):
     assert result.stderr == 'Encountered EOF\n\n'
 
 
+@pytest.mark.parametrize('encoding', ['cp932', 'cp1252'])  # what a file or a pipe gets on Windows
+def test_a_code_page_without_some_characters_does_not_stop_the_output(encoding):
+    def run(*options):
+        return subprocess.run([sys.executable, '-m', 'azarashi', 'nmea', '-f', 'tests/qzqsm_260821.log', *options],
+                              capture_output=True, timeout=60, env={**os.environ, 'PYTHONIOENCODING': encoding})
+
+    records = run('--json')
+    assert records.returncode == 0, records.stderr
+    names = [json.loads(line)['type'] for line in records.stdout.decode('utf-8').splitlines()]
+    assert len(names) == 50
+    texts = run('--english')
+    assert texts.returncode == 0, texts.stderr
+    assert '\\u02dd' in texts.stdout.decode(encoding)  # the double acute of a position, which the code page lacks
+
+
 def test_json_output_contains_only_complete_records(monkeypatch, capsys):
-    import json
     data = NOISE + EEW.encode() + b'\n' + L_ALERT.encode() + b'\n'
     code, out, err = _run(monkeypatch, capsys, ['nmea', '--json', '--time', '2026-03-07T06:00:00Z'], data)
     assert code == 0
@@ -189,7 +205,6 @@ def test_json_output_contains_only_complete_records(monkeypatch, capsys):
 
 
 def test_json_filters_and_unique_work(monkeypatch, capsys):
-    import json
     data = (EEW + '\n' + EEW + '\n' + L_ALERT + '\n').encode()
     code, out, _ = _run(monkeypatch, capsys, ['nmea', '--json', '--unique', '--ignore-dcx'], data)
     assert code == 0
@@ -207,7 +222,6 @@ def test_json_rejects_conflicting_display_flags_before_opening(monkeypatch, caps
 
 
 def test_json_binary_and_hex_inputs_keep_recording(monkeypatch, capsys, tmp_path):
-    import json
     for kind, data in (('ublox', FRAME), ('hex', (EEW_HEX + '\n').encode())):
         recording = tmp_path / kind
         code, out, _ = _run(monkeypatch, capsys, [kind, '--json', '--record', str(recording)], data)
@@ -217,7 +231,6 @@ def test_json_binary_and_hex_inputs_keep_recording(monkeypatch, capsys, tmp_path
 
 
 def test_json_skips_a_report_it_cannot_convert(monkeypatch, capsys):
-    import json
 
     from azarashi.reports.base import MessageBase
     convert = MessageBase.to_ndjson

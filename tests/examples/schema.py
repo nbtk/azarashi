@@ -339,7 +339,8 @@ defs['specific_settings'] = {
             'shift': camf_field('c7_shift_of_second_ellipse_centre'),
             'scale_factor': camf_field('c8_homothetic_factor_of_second_ellipse'),
             'bearing': camf_field('c9_bearing_angle_of_second_ellipse'),
-            'instruction': camf_field('c10_instruction_library_for_second_ellipse'),
+            'instruction': {'allOf': [ref('code'), {'properties': {'table': {
+                'pattern': '^camf\\.c10_instruction_library_for_second_ellipse(\\.version_[1-7])?' + END}}}]},
         }, description='CAMF B3: the second ellipse, made from the main one by C7 to C9, and its C10 instruction.'),
         'hazard_details': ref('hazard_details'),
     },

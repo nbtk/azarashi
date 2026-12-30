@@ -253,7 +253,10 @@ class AlertBase(Base):
                  f"A6A7 - Hazard onset: {self.get_hazard_onset_str()}\n" + \
                  f"A8 - Hazard duration: {self.a8_hazard_duration}\n"
         # which library was read is already in the fields: a code or an instruction is there when
-        # azarashi could name one, and A9 and A10 say which library and version it came from
+        # azarashi could name one. When it could not, CAMF 3.5.1 and 3.5.2 ask to tell the user so
+        if self.a11_international_library_code is None and self.a11_japanese_library is None:
+            report += "A11 - Instruction: Unsupported library " + \
+                      f"(A9: {self.camf.a9}, A10: {self.camf.a10}, A11: {self.camf.a11})\n"
         if self.a11_international_library_code:
             report += f"A11 - Instruction code: {self.a11_international_library_code}\n"
         if self.a11_international_library:
@@ -283,6 +286,9 @@ class AlertBase(Base):
                             headline = ident.upper() + ' - ' + title.replace('_', ' ').capitalize()
                             content = self.__dict__.get(k)
                             report += f"{headline}: {content}\n"
+                if self.camf.c10 is not None and self.c10_instruction_library_for_second_ellipse_code is None:
+                    report += "C10 - Instruction library for second ellipse: Unsupported library " + \
+                              f"(A10: {self.camf.a10}, C10: {self.camf.c10})\n"
 
         if self.ignore_ex1 is False:
             report += f"EX1 - Target area: {self.ex1_target_area}\n"

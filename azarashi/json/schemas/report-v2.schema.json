@@ -4883,7 +4883,7 @@
                 {
                   "properties": {
                     "table": {
-                      "const": "camf.c10_instruction_library_for_second_ellipse"
+                      "pattern": "^camf\\.c10_instruction_library_for_second_ellipse(\\.version_[1-7])?$(?![\\s\\S])"
                     }
                   }
                 }
