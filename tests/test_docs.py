@@ -91,7 +91,7 @@ def test_the_two_readmes_name_the_same_documents():
 
 #: the documents in English that have a Japanese one beside them
 TRANSLATED = sorted(path.name[:-len('.ja.md')] for path in (ROOT / 'docs').glob('*.ja.md'))
-JAPANESE = re.compile(r'\d*[\u3040-\u30ff\u4e00-\u9fff]')
+JAPANESE = re.compile(r'(?:\d+|%d)?[\u3040-\u30ff\u4e00-\u9fff]')
 
 
 def _in_english_names(text):

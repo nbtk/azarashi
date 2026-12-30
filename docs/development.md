@@ -112,8 +112,8 @@ lead to a warning with another content. So the decoder works out which page of t
 and makes sure that the eight pages follow one another. The synchronisation pattern at the end of a page (SSP) is used only when the word leaves more than one place,
 because the CRC does not cover it, and some satellites do not send it yet.
 The bit layout and the check (LRC) of a message are in `definitions/galileo/ewss.py`, as Galileo OS SIS ICD Issue 2.3 gives them.
-In the published recordings of the test broadcasts until 1 December 2026, every message had another layout and no LRC.
-No reception of a message as the ICD lays it out has been found yet, so the tests use messages that `tests/ewss.py` builds from the ICD.
+The messages of the test broadcasts until 1 December 2026 had another layout and no LRC.
+The tests use messages that `tests/ewss.py` builds from the ICD.
 
 `tests/test_definition_values.py` compares the values of the code tables and the wording for undefined values with a reference snapshot.
 When you update a table, check the expected values in `tests/definition_values.json` against your change and update them too.

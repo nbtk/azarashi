@@ -7,13 +7,13 @@ This document describes the reports of Galileo EWSS. With EWSS, the Emergency Wa
 
 **The support for EWSS is experimental.** The names and values of the fields and the form of the JSON can change in a later version. Note three things.
 
-- **It has not been checked with a real broadcast.** azarashi reads messages as Galileo OS SIS ICD Issue 2.3, published in December 2026, lays them out. No reception of a message with that layout has been found yet.
-- **The test broadcasts until 1 December 2026 cannot be read.** In the recordings that have been published, every message of those tests was sent with a layout other than that of the ICD. azarashi reports a `LRC Mismatch` error for them.
+- **It has not been checked with a real broadcast.** azarashi reads messages as Galileo OS SIS ICD Issue 2.3, published in December 2026, lays them out.
+- **The test broadcasts until 1 December 2026 cannot be read.** Their messages had another layout than that of the ICD. azarashi reports a `LRC Mismatch` error for them.
 - **azarashi does not check whether a message is genuine.** It does not use OSNMA, the authentication of Galileo. A warning sent on a forged signal is shown as a real one is.
 
 ## Receiving
 EWSS messages come in the Galileo E1-B signal. azarashi can read them only from the UBX-RXM-SFRBX frames of a u-blox receiver. Enable the reception of Galileo and the output of UBX-RXM-SFRBX in the receiver. [Preparation](preparation.md) has examples of the settings.
-The Galileo signal can be received in Japan too. It has not been confirmed whether the satellites in view from Japan also broadcast the warnings meant for Europe.
+The Galileo signal can be received in Japan too.
 
 `decode_stream()` reads EWSS when you give `ignore_ewss=False`. It reads the DCR of QZSS as well. To receive only EWSS, give `ignore_dcr=True` too.
 ```python
