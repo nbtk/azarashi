@@ -1,10 +1,14 @@
 """Input handling of the command line tools: opening inputs and recording them."""
 import io
 import os
+import socket
 import sys
+import threading
+import types
 
 import pytest
 import serial
+from serial.rfc2217 import PortManager
 
 import azarashi
 from azarashi.input_stream import RecordingStream
@@ -56,6 +60,63 @@ def test_names_that_are_not_paths_go_to_pyserial():
     with open_input('loop://', 38400) as port:  # pySerial URL, like COM3 on Windows
         assert isinstance(port, serial.SerialBase)
         assert (port.baudrate, port.timeout) == (38400, None)
+
+
+def test_a_receiver_behind_a_socket():
+    with socket.create_server(('127.0.0.1', 0)) as server, open_input(f'socket://127.0.0.1:{server.getsockname()[1]}') as port:
+        connection, _ = server.accept()
+        with connection:
+            connection.sendall(FRAME)
+            assert azarashi.decode_stream(port, 'ublox') == azarashi.decode(EEW, 'nmea')
+
+
+def test_a_receiver_behind_an_rfc_2217_server():
+    every_byte = bytes(range(256)) + b'\xff\xff\xfa\xff\xf0'  # 0xFF begins a command of telnet, and is sent twice as data
+
+    def serve():
+        connection, _ = server.accept()
+        with connection:
+            manager = PortManager(device, types.SimpleNamespace(write=connection.sendall))
+            while received := connection.recv(1024):
+                asked = b''.join(manager.filter(received))
+                if asked == b'close':
+                    break
+                if asked == b'send':
+                    connection.sendall(b''.join(manager.escape(every_byte + FRAME)))
+
+    with socket.create_server(('127.0.0.1', 0)) as server, serial.serial_for_url('loop://', timeout=0) as device:
+        threading.Thread(target=serve, daemon=True).start()
+        with open_input(f'rfc2217://127.0.0.1:{server.getsockname()[1]}', 38400) as port:
+            assert device.baudrate == 38400
+            port.write(b'send')
+            assert port.read(len(every_byte)) == every_byte
+            assert azarashi.decode_stream(port, 'ublox') == azarashi.decode(EEW, 'nmea')
+
+
+@pytest.mark.parametrize('msg_format', ['nmea', 'hex', 'ublox', 'l1s'])
+@pytest.mark.parametrize('recorded', [False, True])
+def test_a_lost_rfc_2217_connection_is_not_the_end_of_the_data(tmp_path, msg_format, recorded):
+    def serve():
+        connection, _ = server.accept()
+        with connection:
+            manager = PortManager(device, types.SimpleNamespace(write=connection.sendall))
+            while b'close' not in b''.join(manager.filter(connection.recv(1024))):
+                pass
+
+    with socket.create_server(('127.0.0.1', 0)) as server, serial.serial_for_url('loop://', timeout=0) as device:
+        threading.Thread(target=serve, daemon=True).start()
+        with open_input(f'rfc2217://127.0.0.1:{server.getsockname()[1]}') as port:
+            port.write(b'close')
+            with pytest.raises(azarashi.AzarashiDisconnectedError):
+                azarashi.decode_stream(RecordingStream(port, open(tmp_path / 'record', 'ab')) if recorded else port, msg_format)
+
+
+@pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
+def test_a_port_whose_read_is_cancelled_has_no_more_data(msg_format):
+    with open_input('loop://') as port:
+        port.cancel_read()
+        with pytest.raises(azarashi.AzarashiNoMoreData):
+            azarashi.decode_stream(port, msg_format)
 
 
 @pytest.mark.parametrize('msg_format, data, make_stream', [

@@ -60,10 +60,6 @@ def test_nmea_satellite(satellite_id):
     assert report.nmea.startswith(f'$QZQSM,{satellite_id},')
 
 
-def test_spresense_is_nmea():
-    assert azarashi.decode(EEW, 'spresense') == azarashi.decode(EEW, 'nmea')
-
-
 @pytest.mark.parametrize('msg, msg_format', [(EEW.encode() + b'\r\n', 'nmea'), (EEW_HEX.encode() + b'\n', 'hex')])
 def test_text_formats_take_a_line_of_bytes(msg, msg_format):  # as pySerial's readline() gives it
     report = azarashi.decode(msg, msg_format)
@@ -83,8 +79,8 @@ def test_wrong_kind_of_input_is_a_decoder_error(msg, msg_format, message):
 # hex
 
 @pytest.mark.parametrize('msg, message', [
-    (' \n', 'Too Short Sentence: expected 63 characters, but got 0'),
-    (EEW_HEX[:-1], 'Too Short Sentence: expected 63 characters, but got 62'),
+    (' \n', 'Too Short Sentence: expected 63 characters, or 40 for EWSS, but got 0'),
+    (EEW_HEX[:-1], 'Too Short Sentence: expected 63 characters, or 40 for EWSS, but got 62'),
     (EEW_HEX + '0', 'Too Long Sentence: expected 63 characters, but got 64'),
     (EEW_HEX[:-1] + 'G', 'Invalid Message'),
     (EEW_HEX[:30] + '  ' + EEW_HEX[32:], 'Invalid Message'),  # bytes.fromhex() would skip the spaces

@@ -4,7 +4,7 @@ English | [日本語](preparation.ja.md)
 
 # Preparation
 
-This document shows by example how to set up a receiver. A u-blox receiver needs three settings.
+This document shows by example how to set up a u-blox receiver. It needs three settings.
 
 1. Receive the QZSS L1S signal, which carries DCR and DCX. To receive [EWSS](ewss.md) too, also receive the Galileo E1 signal.
 2. Output UBX-RXM-SFRBX frames. They contain the messages from the satellites.
@@ -33,7 +33,7 @@ $ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-MSGOUT-UBX_RXM_SFRBX_UART1,1,2 # BBR
 ```
 `-z` takes the name of the setting, the value and the layer. The value is 1 to enable and 0 to disable. The layer is 1 for the RAM and 2 for the battery-backed RAM (BBR). A setting in the RAM takes effect at once. One in the BBR stays when the power is turned off, as long as there is backup power.
 
-Check with the azarashi command that messages come. After power-on, it takes the receiver a while to begin to output them.
+Check with the azarashi command that messages come. After power-on, it takes the receiver a while to begin to output them. While there is no DCX alert, the command shows null messages (`### DCX Message - Null Message ###`).
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
@@ -47,7 +47,7 @@ $ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-UART1-BAUDRATE,38400,1 # RAM
 ```
 Writing it to the RAM changes the baud rate at once. After that, give 38400 to `-s` of ubxtool and to `-b` of the azarashi command.
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400
 ```
 
 ### Checking the Settings
@@ -67,7 +67,3 @@ Change a setting that is not as in the table with `-z`.
 | Baud rate | `CFG-UART1-BAUDRATE` | 9600 (38400 for EWSS) | 9600 |
 
 The defaults are those of a MAX-M10S with the firmware SPG 5.10.
-
-## Sony Spresense
-
-Set it up as the tutorial of Sony, ["QZSS 災危通報を出力する"](https://developer.sony.com/develop/spresense/docs/arduino_tutorials_ja.html#_qzss_災危通報を出力する) (in Japanese), shows. A Spresense outputs DCR and DCX as NMEA QZQSM sentences.

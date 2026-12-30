@@ -11,7 +11,13 @@ from typing import Any
 from ..reports import Report
 from .log import configure_logging
 from ..exceptions import AzarashiDecodeError
+from .._options import add_ignore_flags
+from .._options import add_messages
+from .._options import chosen_messages
+from .._options import quiet_on_interrupt
+from ..api import Messages
 from ..api import decode
+from ..api import select_messages
 
 logger = logging.getLogger(__name__)
 
@@ -37,9 +43,10 @@ class Receiver:
               callback: Callable[..., object] | None = None,
               callback_args: tuple[Any, ...] = (),
               callback_kwargs: dict[str, Any] | None = None,
-              ignore_dcr: bool = False,
-              ignore_dcx: bool = True,
-              ignore_ewss: bool = True) -> None:
+              ignore_dcr: bool | None = None,
+              ignore_dcx: bool | None = None,
+              messages: Messages | None = None) -> None:
+        chosen = select_messages(messages, 'net', ignore_dcr, ignore_dcx, stacklevel=2)
         if callback_kwargs is None:
             callback_kwargs = {}
         callback = callback or self.default_handler
@@ -58,19 +65,15 @@ class Receiver:
                     # a datagram that is not a message, e.g. from other software: leaving would drop what is queued
                     logger.warning(f'[{type(e).__name__}] {e}')
                     continue
-                if report.message_type == 'DCR' and ignore_dcr is True:
-                    continue
-                if report.message_type == 'DCX' and ignore_dcx is True:
-                    continue
-                if report.message_type == 'EWSS' and ignore_ewss is True:
-                    continue
-                callback(report, *callback_args, **callback_kwargs)
+                if report.message_type in chosen:
+                    callback(report, *callback_args, **callback_kwargs)
 
 
 def _simple_handler(report: Report) -> None:
     logger.info('\n' + str(report) + '\n')
 
 
+@quiet_on_interrupt
 def main() -> int:
     configure_logging()
     parser = argparse.ArgumentParser(description='azarashi network receiver',
@@ -78,17 +81,17 @@ def main() -> int:
     parser.add_argument('-b', '--bind-addr', help="address to bind", type=str, default='::')
     parser.add_argument('-p', '--bind-port', help='port to bind', type=int, default=2112)
     parser.add_argument('-i', '--bind-iface', help="iface to bind", type=str, default='any')
-    parser.add_argument('-r', '--ignore-dcr', help='ignore dcr messages', action='store_true')
-    parser.add_argument('-x', '--ignore-dcx', help='ignore dcx messages', action='store_true')
-    parser.add_argument('--ewss', help='output Galileo EWSS messages too (experimental)', action='store_true')
+    add_messages(parser, 'output')
+    add_ignore_flags(parser)
     parser.add_argument('-v', '--verbose', help="verbose mode", action='store_true')
     args = parser.parse_args()
-    recver = Receiver(args.bind_addr, args.bind_port, args.bind_iface)
-    if args.verbose:
-        recver.start(ignore_dcr=args.ignore_dcr, ignore_dcx=args.ignore_dcx, ignore_ewss=not args.ewss)
-    else:
-        recver.start(callback=_simple_handler, ignore_dcr=args.ignore_dcr, ignore_dcx=args.ignore_dcx,
-                     ignore_ewss=not args.ewss)
+    messages = chosen_messages(parser, args, 'net')
+    try:
+        recver = Receiver(args.bind_addr, args.bind_port, args.bind_iface)
+        recver.start(callback=None if args.verbose else _simple_handler, messages=messages)
+    except (OSError, UnicodeError, OverflowError) as e:  # e.g. an address that this machine does not have, or a port in use
+        logger.error(f'[{type(e).__name__}] {e}')
+        return 1
     return 0
 
 

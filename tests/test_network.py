@@ -65,7 +65,7 @@ def test_transmitter_stops_when_the_serial_device_is_gone(monkeypatch, udp_sink)
             self.closed = True
 
     stream = Unplugged()
-    monkeypatch.setattr(transmitter, 'open_input', lambda path, baudrate=9600: stream)
+    monkeypatch.setattr('azarashi.input_stream.open_input', lambda path, baudrate=9600: stream)
     monkeypatch.setattr(sys, 'argv', ['transmitter', '-d', '127.0.0.1', '-p', str(udp_sink.getsockname()[1]),
                                       '-t', 'nmea', '-f', '/dev/ttyUSB0'])
     result = []
@@ -93,19 +93,19 @@ def test_transmitter_survives_a_failed_send(monkeypatch, udp_sink, options):
     assert sent == ['failed', 'DCR']
 
 
-def test_transmitter_relays_dcr_and_dcx(udp_sink):
+def test_transmitter_relays_every_message(udp_sink):
     xmitter = transmitter.Transmitter('127.0.0.1', udp_sink.getsockname()[1], socket.AF_INET)
     with pytest.raises(EOFError):
-        xmitter.start(io.BytesIO(f'{EEW}\r\n{L_ALERT}\r\n'.encode()), msg_format='nmea')
-    received = [azarashi.decode(udp_sink.recv(256), 'net') for _ in range(2)]
-    assert [r.message_type for r in received] == ['DCR', 'DCX']
+        xmitter.start(io.BytesIO(f'{EEW}\r\n{L_ALERT}\r\n{EWSS}\r\n'.encode()), msg_format='nmea')
+    received = [azarashi.decode(udp_sink.recv(256), 'net') for _ in range(3)]
+    assert [r.message_type for r in received] == ['DCR', 'DCX', 'EWSS']
 
 
 @pytest.mark.parametrize('start_kwargs, expected_types', [
-    ({}, {'DCR'}),  # like decode_stream(), DCX is ignored by default
-    ({'ignore_dcx': False}, {'DCR', 'DCX'}),
-    ({'ignore_dcr': True, 'ignore_dcx': False}, {'DCX'}),
-    ({'ignore_ewss': False}, {'DCR', 'EWSS'}),
+    ({}, {'DCR', 'DCX', 'EWSS'}),  # as with decode_stream()
+    ({'messages': ('DCR', 'DCX')}, {'DCR', 'DCX'}),
+    ({'messages': 'DCX'}, {'DCX'}),
+    ({'messages': 'EWSS'}, {'EWSS'}),
 ])
 def test_receiver_filters_message_types(start_kwargs, expected_types):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
@@ -151,16 +151,18 @@ def test_receiver_passes_bind_iface(monkeypatch, args, expected):
 
 
 @pytest.mark.parametrize('args, expected', [
-    ([], {'ignore_dcr': False, 'ignore_dcx': False, 'ignore_ewss': True}),  # the command shows both, like the azarashi CLI
-    (['-x', '--ewss'], {'ignore_dcr': False, 'ignore_dcx': True, 'ignore_ewss': False}),
-    (['-r', '-v'], {'ignore_dcr': True, 'ignore_dcx': False, 'ignore_ewss': True}),
+    ([], ('DCR', 'DCX', 'EWSS')),  # the command shows all, like the azarashi CLI
+    (['-m', 'ewss'], ('EWSS',)),
+    (['--messages', 'dcr,ewss', '-v'], ('DCR', 'EWSS')),
+    (['-r', '-v'], ('DCX',)),
+    (['-x'], ('DCR',)),
 ])
 def test_receiver_command_filter_options(monkeypatch, args, expected):
     started = []
     monkeypatch.setattr(receiver.Receiver, 'start', lambda self, **kwargs: started.append(kwargs))
     monkeypatch.setattr(sys, 'argv', ['receiver', *args])
     receiver.main()
-    assert {k: started[0][k] for k in expected} == expected
+    assert started[0]['messages'] == expected
 
 
 @pytest.mark.parametrize('datagram, warning', [
@@ -227,6 +229,17 @@ def test_receiver_handlers_log_the_report(caplog):
     assert simple == f'\n{report}\n'
 
 
+@pytest.mark.parametrize('options, handler', [([], receiver._simple_handler), (['-v'], receiver.Receiver.default_handler)])
+def test_receiver_command_logs_all_the_fields_with_verbose(monkeypatch, options, handler):
+    def start(self, callback=None, messages=None):
+        started.append(callback or self.default_handler)
+
+    started = []
+    monkeypatch.setattr(receiver.Receiver, 'start', start)
+    monkeypatch.setattr(sys, 'argv', ['receiver', *options])
+    assert receiver.main() == 0 and started == [handler]
+
+
 def test_transmitter_command_warns_about_decoder_errors(monkeypatch, caplog, udp_sink, tmp_path):
     record = tmp_path / 'record.nmea'
     data = f'{EEW[:-2]}00\r\n{EEW}\r\n'.encode()
@@ -240,8 +253,8 @@ def test_transmitter_command_warns_about_decoder_errors(monkeypatch, caplog, udp
     assert record.read_bytes() == data
 
 
-@pytest.mark.parametrize('options, expected', [([], ['DCR']), (['--ewss'], ['EWSS', 'DCR'])])
-def test_the_transmitter_command_sends_ewss_when_it_is_asked_to(monkeypatch, udp_sink, options, expected):
+@pytest.mark.parametrize('options, expected', [([], ['EWSS', 'DCR']), (['-m', 'dcr,dcx'], ['DCR']), (['-m', 'ewss'], ['EWSS']), (['-t', 'hex'], [])])
+def test_the_transmitter_command_sends_every_message_unless_told_otherwise(monkeypatch, udp_sink, options, expected):
     monkeypatch.setattr(sys, 'argv', ['transmitter', '-d', '127.0.0.1', '-p', str(udp_sink.getsockname()[1]), *options])
     monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(f'{EWSS}\r\n{EEW}\r\n'.encode())))
     assert transmitter.main() == 0
@@ -251,7 +264,7 @@ def test_the_transmitter_command_sends_ewss_when_it_is_asked_to(monkeypatch, udp
 def test_transmitter_command_warns_about_unimplemented_decoders(monkeypatch, caplog):
     errors = [azarashi.AzarashiNotImplementedError('Decoder Not Implemented')]
 
-    def start(self, stream, msg_format, unique, ignore_ewss):
+    def start(self, stream, msg_format, unique, messages):
         if errors:
             raise errors.pop()
         raise EOFError('Encountered EOF')
@@ -276,3 +289,15 @@ def test_receiver_binds_to_an_interface_only_on_linux(monkeypatch):
     monkeypatch.setattr(sys, 'platform', 'darwin')
     with pytest.raises(OSError, match='SO_BINDTODEVICE'):
         recver.start()
+
+
+@pytest.mark.parametrize('command, options', [
+    (receiver, ['-b', '192.0.2.1']),  # an address that no machine has
+    (receiver, ['-b', 'host.invalid']),
+    (transmitter, ['-d', 'host.invalid']),
+])
+def test_an_address_that_cannot_be_used_is_told_in_a_line(monkeypatch, caplog, command, options):
+    monkeypatch.setattr(sys, 'argv', ['command', *options])
+    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO()))
+    assert command.main() == 1
+    assert len(caplog.records) == 1 and caplog.records[0].levelname == 'ERROR'

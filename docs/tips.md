@@ -8,7 +8,7 @@ This document collects common problems and what to do about them.
 
 ## Nothing Is Printed
 
-Check the baud rate. When the baud rate of the receiver differs from the one given with `-b`, the data arrives broken. The azarashi command passes over broken data without an error, so nothing is printed. These are the baud rates in common use.
+Check the baud rate. When the baud rate of the receiver differs from the one given with `-b`, no message can be found in the data. That is not an error, so nothing is printed. These are the baud rates in common use.
 ```
 9600, 19200, 38400, 57600, 115200
 ```
@@ -27,4 +27,4 @@ This is not an error. The azarashi command prints it and ends when it reaches th
 
 ## DCX Satellite Designation Field
 
-To watch the satellite designation mask of [DCX](dcx.md) for changes, do not give `unique`. It takes messages that differ only in the mask for duplicates.
+To watch the satellite designation mask of [DCX](dcx.md) for changes, do not give `unique` (`-u` in the command). It takes messages that differ only in the mask for duplicates.

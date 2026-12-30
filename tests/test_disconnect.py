@@ -1,4 +1,5 @@
 """What decode_stream() reports when the device goes away, e.g. a USB serial adapter pulled out."""
+import contextlib
 import io
 import os
 import pathlib
@@ -507,3 +508,103 @@ def test_minimal_loop_stops_at_once_on_a_mistake_in_the_call(mistake, monkeypatc
         _run_example('Minimal Loop with configuration error', body, monkeypatch)
     assert len(calls) == 1
     assert all(device.reads == 0 and device.reopens == 0 for device in devices)
+
+
+@pytest.mark.skipif(not hasattr(os, 'openpty'), reason='needs a pseudo terminal')
+@pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
+def test_a_serial_port_that_the_program_closed(msg_format):
+    master, slave = os.openpty()
+    try:
+        port = serial.Serial(os.ttyname(slave))
+        port.close()
+        with pytest.raises(azarashi.AzarashiStreamClosedError, match='^PortNotOpenError: '):
+            azarashi.decode_stream(port, msg_format)
+        port.open()  # the same object goes on
+        os.write(master, FRAME if msg_format == 'ublox' else f'{EEW}\r\n'.encode())
+        assert azarashi.decode_stream(port, msg_format) == azarashi.decode(EEW)
+        port.close()
+    finally:
+        os.close(master)
+        os.close(slave)
+
+
+@pytest.mark.skipif(not hasattr(os, 'openpty'), reason='needs a pseudo terminal')
+@pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
+def test_a_serial_port_that_another_thread_closes_amid_a_read(msg_format):
+    master, slave = os.openpty()
+    try:
+        port = serial.Serial(os.ttyname(slave))
+        timer = threading.Timer(0.3, port.close)
+        timer.start()
+        with pytest.raises(azarashi.AzarashiStreamClosedError):
+            azarashi.decode_stream(port, msg_format)
+        timer.join()
+    finally:
+        os.close(master)
+        os.close(slave)
+
+
+@pytest.mark.parametrize('msg_format, data', [('nmea', f'{EEW}\r\n'.encode()), ('ublox', FRAME)])
+def test_a_port_that_is_closed_amid_a_message_and_opened_again(msg_format, data):
+    class Port:
+        """Like pySerial, whose read returns nothing when close() wakes it."""
+        is_open, timeout = True, 0.1
+
+        def read(self, size=1):
+            if not self.data:
+                self.is_open = self.staying
+            taken, self.data = self.data[:size], self.data[size:]
+            return taken
+
+        def readline(self):
+            return self.read(len(self.data))
+
+    port = Port()
+    port.data, port.staying = data[:20], False
+    with pytest.raises(azarashi.AzarashiStreamClosedError):
+        for _ in range(2):
+            with contextlib.suppress(azarashi.AzarashiTimeoutError):
+                azarashi.decode_stream(port, msg_format)
+    port.data, port.is_open, port.staying = data, True, True
+    assert azarashi.decode_stream(port, msg_format) == azarashi.decode(EEW)
+
+
+@pytest.mark.parametrize('msg_format, data', [('nmea', f'{EEW}\r\n'.encode()), ('ublox', FRAME + b'\xb5\x62\x02\x13' + FRAME)])
+def test_the_end_of_a_stream_that_closes_itself_there(msg_format, data):
+    class Response(io.BytesIO):  # of requests or urllib3, over HTTP
+        closed = False
+
+        def read(self, size=-1):
+            taken = super().read(size)
+            self.closed = not taken
+            return taken
+
+        def readline(self, size=-1):
+            taken = super().readline(size)
+            self.closed = not taken
+            return taken
+
+        read1 = read
+
+    reports = []
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(Response(data), msg_format, callback=reports.append)
+    assert reports == [azarashi.decode(EEW)] * data.count(data[:20])
+
+
+@pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
+def test_the_end_of_a_stream_that_only_looks_like_a_port(msg_format):
+    class Port(io.BytesIO):
+        is_open = True
+
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(Port(b''), msg_format)
+
+
+def test_a_type_error_of_the_stream_itself_is_not_taken_for_a_closed_one():
+    class Broken(io.BytesIO):
+        def readline(self, size=-1):
+            raise TypeError('a mistake in this class')
+
+    with pytest.raises(TypeError, match='a mistake in this class'):
+        azarashi.decode_stream(Broken(b''))

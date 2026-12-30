@@ -91,7 +91,7 @@ def test_an_ewss_report_has_it_too():
     frames = warning(first=0, **ITALY)
     utc = datetime.datetime(2026, 12, 1, 9, tzinfo=UTC)
     data = [piece for i, frame in enumerate(frames) for piece in (rmc(utc + datetime.timedelta(seconds=i * 2)), frame)]
-    report = azarashi.decode_stream(io.BytesIO(b''.join(data)), 'ublox', ignore_ewss=False)
+    report = azarashi.decode_stream(io.BytesIO(b''.join(data)), 'ublox', messages='EWSS')
     assert report.timestamp == utc + datetime.timedelta(seconds=14)
     assert report.a6a7_hazard_onset_datetime == datetime.datetime(2026, 12, 1, 11, tzinfo=UTC)
 
@@ -123,7 +123,7 @@ def test_the_command_goes_by_it(tmp_path):
     path.write_bytes(rmc(RECEIVED) + FRAME + rmc(RECEIVED + datetime.timedelta(seconds=1)) + damaged)
     ended = subprocess.run([sys.executable, '-m', 'azarashi', 'ublox', '-f', str(path)], capture_output=True, text=True,
                            encoding='utf-8', env={**os.environ, 'PYTHONIOENCODING': 'utf-8'}, check=True)
-    assert ended.stdout.startswith('2024-09-24T01:02:03Z ---') and '2024-09-24T01:02:04Z ---' in ended.stderr
+    assert ended.stdout.startswith('2024-09-24T01:02:03.000000Z ---') and '2024-09-24T01:02:04.000000Z ---' in ended.stderr
 
 
 def test_every_byte_can_be_in_a_frame_with_the_time():

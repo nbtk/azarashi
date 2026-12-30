@@ -140,10 +140,22 @@ def _has_read_timeout(reader: Callable[..., Any]) -> bool:
     return getattr(getattr(reader, '__self__', None), 'timeout', None) is not None
 
 
-def _empty_read_error(reader: Callable[..., Any]) -> AzarashiTimeoutError | AzarashiNoMoreData:
-    """The error for a read that delivered nothing: not yet on a stream with a timeout, never otherwise."""
+def _is_closed_port(stream: object) -> bool:
+    """Whether this is a pySerial port that the program closed, e.g. while another thread was reading it."""
+    # close() wakes the read before it says that the port is not open, but after dropping the fd
+    is_open: object = getattr(stream, 'is_open', None)
+    return is_open is not None and (not is_open or getattr(stream, 'fd', 0) is None)
+
+
+def _empty_read_error(reader: Callable[..., Any]) -> AzarashiTimeoutError | AzarashiReopenStream | AzarashiNoMoreData:
+    """The error for a read that delivered nothing."""
+    owner = getattr(reader, '__self__', None)
+    if _is_closed_port(owner):  # not by closed, which an HTTP response sets itself at the end of its body
+        return AzarashiStreamClosedError('the stream was closed')
     if _has_read_timeout(reader):
         return AzarashiTimeoutError('Timed Out')
+    if hasattr(owner, 'rfc2217_send_subnegotiation'):  # pySerial's rfc2217://, which does not raise an error itself
+        return AzarashiDisconnectedError('the connection was closed')
     return AzarashiNoMoreData('Encountered EOF')
 
 
@@ -160,13 +172,15 @@ def _read_stream(reader: Callable[..., _T], reader_args: tuple[Any, ...] = ()) -
     # a TimeoutError is here on purpose: a file over a socket with settimeout() raises it and is
     # left unusable, so the way on is a new stream, not another read. pySerial hands over what it
     # read instead of raising, and that is the read timeout AzarashiTimeoutError is for.
-    except OSError as e:  # e.g. serial.SerialException once the device is unplugged
-        raise AzarashiDisconnectedError(f'{type(e).__name__}: {e}') from e
-    except ValueError as e:
-        if not getattr(getattr(reader, '__self__', None), 'closed', False):
-            raise  # a ValueError from somewhere else is not the stream failing
-        # an io object that was closed, e.g. while another thread was reopening the device
-        raise AzarashiStreamClosedError(f'{type(e).__name__}: {e}') from e
+    except Exception as e:
+        owner = getattr(reader, '__self__', None)
+        # an io object raises ValueError once it is closed, and a pySerial port PortNotOpenError, or TypeError or
+        # AttributeError when it is closed amid the read
+        if _is_closed_port(owner) or isinstance(e, ValueError) and getattr(owner, 'closed', False):
+            raise AzarashiStreamClosedError(f'{type(e).__name__}: {e}') from e
+        if isinstance(e, OSError):  # e.g. serial.SerialException once the device is unplugged
+            raise AzarashiDisconnectedError(f'{type(e).__name__}: {e}') from e
+        raise  # an error from somewhere else is not the stream failing
 
 
 def pop_bytes(size: int,
@@ -178,12 +192,12 @@ def pop_bytes(size: int,
     while size > len(buf):
         try:
             data = _read_stream(reader, reader_args)
+            _check_read_kind(data, (bytes, bytearray, memoryview), f'{msg_format} reads bytes: open the stream in binary mode')
+            if not data:
+                raise _empty_read_error(reader)
         except AzarashiReopenStream:
             buf.clear()  # the rest of the frame can never arrive, and the bytes read are half of one
             raise
-        _check_read_kind(data, (bytes, bytearray, memoryview), f'{msg_format} reads bytes: open the stream in binary mode')
-        if not data:
-            raise _empty_read_error(reader)
         buf += data
 
     ret = bytes(buf[:size])
@@ -201,20 +215,19 @@ def read_line(reader: Callable[..., str | bytes], reader_args: tuple[Any, ...]) 
     partial = _partial_lines.get(reader)
     try:
         line = _read_stream(reader, reader_args)
+        _check_read_kind(line, (str, bytes, bytearray), 'a line is read as str or bytes')
+        if not line:
+            raise _empty_read_error(reader)
     except AzarashiReopenStream:
         partial.clear()  # the rest of the line can never arrive, and would corrupt the next one
         raise
-    _check_read_kind(line, (str, bytes, bytearray), 'a line is read as str or bytes')
     if _has_read_timeout(reader):
         complete = line.endswith(b'\n') if isinstance(line, (bytes, bytearray)) else line.endswith('\n')
-        if not line or not complete:
-            if line:
-                partial.append(line)
-                if sum(map(len, partial)) > max_partial_line:
-                    partial.clear()  # a stream that never sends a newline must not fill the memory
+        if not complete:
+            partial.append(line)
+            if sum(map(len, partial)) > max_partial_line:
+                partial.clear()  # a stream that never sends a newline must not fill the memory
             raise AzarashiTimeoutError('Timed Out')
-    if not line:
-        raise AzarashiNoMoreData('Encountered EOF')
     if partial:
         line = line[:0].join(partial + [line])
         partial.clear()

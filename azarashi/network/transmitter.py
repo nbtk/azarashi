@@ -8,14 +8,17 @@ import sys
 from ..reports import Report
 from ..reports.ewss import EmergencyWarning
 from .log import configure_logging
-from ..input_stream import RecordingStream
-from ..input_stream import open_input
+from ..input_stream import open_streams
 from ..exceptions import AzarashiReadOn
 from ..exceptions import AzarashiReopenStream
+from ..api import Messages
 from ..api import StreamFormat
 from ..api import QzssDcrStream
 from ..api import decode_stream
 from .._legacy.arguments import takes_msg_type
+from .._options import add_messages
+from .._options import chosen_messages
+from .._options import quiet_on_interrupt
 
 logger = logging.getLogger(__name__)
 
@@ -39,14 +42,14 @@ class Transmitter:
 
     @takes_msg_type
     def start(self, stream: QzssDcrStream | None = None, msg_format: StreamFormat = 'ublox',
-              unique: bool | float = False, ignore_ewss: bool = True) -> None:
+              unique: bool | float = False,
+              messages: Messages | None = None) -> None:
         # sys.stdin as it is now, not as it was when this module was read
-        source: QzssDcrStream = sys.stdin if stream is None else stream
-        # relay every message; receivers choose what to use
-        decode_stream(source, msg_format=msg_format, callback=self.handler, unique=unique,
-                      ignore_dcr=False, ignore_dcx=False, ignore_ewss=ignore_ewss)
+        source: QzssDcrStream = getattr(sys.stdin, 'buffer', sys.stdin) if stream is None else stream
+        decode_stream(source, msg_format=msg_format, callback=self.handler, unique=unique, messages=messages)
 
 
+@quiet_on_interrupt
 def main() -> int:
     configure_logging()
     parser = argparse.ArgumentParser(description='azarashi network transmitter',
@@ -57,20 +60,24 @@ def main() -> int:
                         default='nmea')
     parser.add_argument('--msg-type', dest='msg_format', help=argparse.SUPPRESS, type=str,  # the earlier name of -t
                         choices=['hex', 'nmea', 'ublox'], default=argparse.SUPPRESS)
-    parser.add_argument('-f', '--input', help='input serial device or file', type=str, default='stdin')
+    parser.add_argument('-f', '--input', help='input serial device, file or pySerial URL', type=str, default='stdin')
     parser.add_argument('-b', '--baudrate', help='baud rate of the serial device', type=int, default=9600)
     parser.add_argument('--record', help='append the raw input to this file', type=str, default=None)
     parser.add_argument('-u', '--unique', help='suppress duplicate messages', action='store_true')
-    parser.add_argument('--ewss', help='send Galileo EWSS messages too (nmea and ublox, experimental)', action='store_true')
+    add_messages(parser, 'send')
     args = parser.parse_args()
+    messages = chosen_messages(parser, args, args.msg_format)
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
-    source = open_input(args.input, args.baudrate)
-    stream = source if args.record is None else RecordingStream(source, open(args.record, mode='ab'))
+    stream = open_streams(args.input, args.baudrate, args.record)
 
-    xmitter = Transmitter(dst_host=args.dst_host, dst_port=args.dst_port)
+    try:
+        xmitter = Transmitter(dst_host=args.dst_host, dst_port=args.dst_port)
+    except (OSError, UnicodeError, OverflowError) as e:  # e.g. a host name that cannot be resolved
+        logger.error(f'[{type(e).__name__}] {e}')
+        return 1
     while True:
         try:
-            xmitter.start(stream=stream, msg_format=args.msg_format, unique=args.unique, ignore_ewss=not args.ewss)
+            xmitter.start(stream=stream, msg_format=args.msg_format, unique=args.unique, messages=messages)
         except AzarashiReadOn as e:
             logger.warning(f'[{type(e).__name__}] {e}')
         except EOFError as e:

@@ -96,7 +96,7 @@ def test_the_recording_gives_the_messages_of_its_log():
         logged = {_message(azarashi.decode(line.strip())) for line in f if line.startswith('$QZQSM')}
     reports = []
     with gzip.open(os.path.join(TESTS, RECORDING)) as f, pytest.raises(azarashi.AzarashiNoMoreData):
-        azarashi.decode_stream(f, 'ublox', callback=reports.append, ignore_dcx=False, timestamp=LOGS[log])
+        azarashi.decode_stream(f, 'ublox', callback=reports.append, messages=('DCR', 'DCX'), timestamp=LOGS[log])
     assert len(reports) == RECORDING_REPORTS
     assert {_message(report) for report in reports} <= logged
 

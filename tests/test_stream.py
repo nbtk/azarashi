@@ -49,10 +49,10 @@ def test_equal_streams_do_not_share_pending_sentences():
     first = _EqualLineSource(EEW + L_ALERT + '\n')
     second = _EqualLineSource(EEW + '\n')
     assert first == second and first is not second
-    assert azarashi.decode_stream(first, ignore_dcx=False).message_type == 'DCR'
-    assert azarashi.decode_stream(second, ignore_dcx=False).message_type == 'DCR'
+    assert azarashi.decode_stream(first, messages=('DCR', 'DCX')).message_type == 'DCR'
+    assert azarashi.decode_stream(second, messages=('DCR', 'DCX')).message_type == 'DCR'
     assert second.tell() > 0
-    assert azarashi.decode_stream(first, ignore_dcx=False).message_type == 'DCX'
+    assert azarashi.decode_stream(first, messages=('DCR', 'DCX')).message_type == 'DCX'
 
 
 def test_equal_streams_do_not_share_duplicate_history():
@@ -213,7 +213,7 @@ def test_a_callback_does_not_hold_the_stream():
 
     def drain():
         try:
-            azarashi.decode_stream(stream, 'nmea', callback=callback, ignore_dcx=False)
+            azarashi.decode_stream(stream, 'nmea', callback=callback, messages=('DCR', 'DCX'))
         except EOFError:
             return
 
@@ -274,7 +274,7 @@ def test_unique_keeps_the_newest_cache_size_reports(monkeypatch):
     stream = io.StringIO(f'{EEW}\n{L_ALERT}\n{EEW}\n')
     received = []
     with pytest.raises(EOFError):
-        azarashi.decode_stream(stream, callback=received.append, unique=True, ignore_dcx=False)
+        azarashi.decode_stream(stream, callback=received.append, unique=True, messages=('DCR', 'DCX'))
     assert [report.message_type for report in received] == ['DCR', 'DCX', 'DCR']  # the L-Alert pushed the EEW out
     assert len(api.caches.get(stream)) == 1
 
@@ -300,11 +300,11 @@ def test_a_reader_that_is_not_a_bound_method_gets_its_own_state():
 
 def test_plain_function_reader_keeps_pending_sentences():
     stream = _PlainFunctionReader([(EEW + L_ALERT + '\n').encode()])
-    assert azarashi.decode_stream(stream, ignore_dcx=False).message_type == 'DCR'
+    assert azarashi.decode_stream(stream, messages=('DCR', 'DCX')).message_type == 'DCR'
     gc.collect()
-    assert azarashi.decode_stream(stream, ignore_dcx=False).message_type == 'DCX'
+    assert azarashi.decode_stream(stream, messages=('DCR', 'DCX')).message_type == 'DCX'
     with pytest.raises(EOFError):
-        azarashi.decode_stream(stream, ignore_dcx=False)
+        azarashi.decode_stream(stream, messages=('DCR', 'DCX'))
 
 
 def test_plain_function_reader_releases_its_captured_stream():
@@ -314,7 +314,7 @@ def test_plain_function_reader_releases_its_captured_stream():
             self.readline = lambda: self.lines.readline()
 
     stream = Source()
-    assert azarashi.decode_stream(stream, ignore_dcx=False, unique=True).message_type == 'DCR'
+    assert azarashi.decode_stream(stream, messages=('DCR', 'DCX'), unique=True).message_type == 'DCR'
     stream_ref, reader_ref = weakref.ref(stream), weakref.ref(stream.readline)
     lines_ref = weakref.ref(stream.lines)
     del stream

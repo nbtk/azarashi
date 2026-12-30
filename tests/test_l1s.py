@@ -57,10 +57,10 @@ def test_the_json_gives_the_satellite_and_the_time_of_the_archive():
 def test_records_that_are_not_dcr_or_dcx_are_passed_over():
     stream = io.BytesIO(archive(_record(AUGMENTATION), _record(AUGMENTATION, SECOND + 1),
                                 _record(_message(L_ALERT), SECOND + 2)))
-    report = azarashi.decode_stream(stream, 'l1s', ignore_dcx=False)
+    report = azarashi.decode_stream(stream, 'l1s', messages=('DCR', 'DCX'))
     assert report == azarashi.decode(L_ALERT)
     with pytest.raises(azarashi.AzarashiNoMoreData):
-        azarashi.decode_stream(stream, 'l1s', ignore_dcx=False)
+        azarashi.decode_stream(stream, 'l1s', messages=('DCR', 'DCX'))
 
 
 def test_a_record_with_a_crc_mismatch_shows_the_record():

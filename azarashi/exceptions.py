@@ -92,7 +92,8 @@ class AzarashiDisconnectedError(AzarashiReopenStream):
 class AzarashiStreamClosedError(AzarashiReopenStream):
     """The stream was closed while it was being read.
 
-    An io object raises ValueError rather than OSError once it is closed. Reopening is the way
+    An io object raises ValueError rather than OSError once it is closed, and a pySerial port
+    PortNotOpenError. Reopening is the way
     on if a reconnect closed it, but a program that closed the stream and kept reading it will
     see this too, and reopening in a loop would hide that.
     """
@@ -133,9 +134,10 @@ class AzarashiFixTheCall(AzarashiException):
 class AzarashiUnsupportedFormatError(AzarashiFixTheCall, ValueError):
     """The format asked for is not one azarashi reads, or not one this call reads.
 
-    A msg_format outside nmea, spresense, hex, ublox, l1s and net; net given to a call that
+    A msg_format outside nmea, hex, ublox, l1s and net; net given to a call that
     reads a stream, or l1s to decode(), which takes one message; or a timestamp given
-    with l1s, which gives the time of every message. It is a ValueError: the argument
+    with l1s, which gives the time of every message. Also messages that name no kind of
+    message, or EWSS in a format that carries none. It is a ValueError: the argument
     is one azarashi does not take.
     """
 
@@ -145,7 +147,8 @@ class AzarashiArgumentTypeError(AzarashiFixTheCall, TypeError):
 
     A message that is neither text nor bytes, a timestamp that is not a datetime, a stream without
     the method its format reads with or one that gives text where bytes are read, a callback that
-    cannot be called, callback arguments that are not a sequence or a mapping of names, or a unique=
-    that is neither a truth value nor a number. It is a TypeError, as Python's own calls report an
+    cannot be called, callback arguments that are not a sequence or a mapping of names, a unique=
+    that is neither a truth value nor a number, or messages that are neither a name nor a collection
+    of names. It is a TypeError, as Python's own calls report an
     argument of the wrong kind.
     """

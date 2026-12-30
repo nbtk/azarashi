@@ -1,4 +1,5 @@
 from ..reports import Report
+from .galileo import ewss
 from .qzss import l1s
 from .qzss.base import InputDecoder
 from ..exceptions import AzarashiInvalidMessageError
@@ -17,10 +18,12 @@ class Decoder(InputDecoder):
         if isinstance(sentence, (bytes, bytearray)):  # a line read as bytes, as from pySerial
             sentence = sentence.decode(errors='replace')
         self.sentence = sentence.strip()
+        if len(self.sentence) == ewss.HEX_DIGITS:  # a message of QZSS is longer
+            return ewss.HexDecoder(self.sentence, timestamp=self.timestamp).decode()
 
         if len(self.sentence) < SENTENCE_LENGTH:
             raise AzarashiInvalidMessageError(
-                f'Too Short Sentence: expected {SENTENCE_LENGTH} characters, but got {len(self.sentence)}',
+                f'Too Short Sentence: expected {SENTENCE_LENGTH} characters, or {ewss.HEX_DIGITS} for EWSS, but got {len(self.sentence)}',
                 self)
         if len(self.sentence) > SENTENCE_LENGTH:
             raise AzarashiInvalidMessageError(

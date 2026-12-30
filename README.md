@@ -14,11 +14,11 @@ azarashi turns the alerts that satellites broadcast in disasters and other emerg
 
 - **DCR**: weather and disaster information from the Japan Meteorological Agency (JMA), such as Earthquake Early Warnings, tsunami warnings and volcanic warnings.
 - **DCX**: the extended messages of the same service. In Japan they carry J-Alert, such as missile warnings, and L-Alert, such as evacuation instructions. The format also has room for organizations outside Japan.
-- **EWSS**: warnings from Europe's Emergency Warning Satellite Service. The support is experimental, and its interface is not stable. EWSS is ignored by default, and an option turns it on.
+- **EWSS**: warnings from Europe's Emergency Warning Satellite Service. The support is experimental, and its interface is not stable.
 
-Japan's QZSS (Michibiki) satellites broadcast DCR and DCX. QZSS calls the service the Satellite Report for Disaster and Crisis Management, or DC Report for short. The signal can be received in Japan, Southeast Asia and Oceania. Europe's Galileo satellites broadcast EWSS, and their signal can be received all over the world.
+Japan's QZSS (Michibiki) satellites broadcast DCR and DCX. QZSS calls the service the Satellite Report for Disaster and Crisis Management, or DC Report for short. The signal can be received in Japan, Southeast Asia and Oceania. Europe's Galileo satellites broadcast EWSS, and their signal can be received all over the world. As of December 2026, the service has not formally begun.
 
-The input can be the output of a u-blox receiver or of a Sony Spresense, hexadecimal strings, or an L1S archive.
+The input can be the output of a u-blox receiver, NMEA sentences, hexadecimal strings, or an L1S archive.
 
 azarashi supports these editions of the specifications.
 
@@ -42,12 +42,12 @@ azarashi runs on Python 3.11 and later.
 
 ### Command
 
-The azarashi command turns a message into readable text. This is a DCR message, an Earthquake Early Warning sent for training. DCR is shown in Japanese unless you give `--english`.
+The azarashi command turns a message into readable text. This is a DCR message, an Earthquake Early Warning sent for training. The first line is the reception time in UTC. If the input has no reception time, as in this example, it is the time at which the command was run. DCR is shown in Japanese unless you give `--english`.
 ```shell
 $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05' | azarashi nmea --english
 ```
 ```
-2026-09-17T14:22:41Z --------------------------------
+2026-09-17T14:22:41.482105Z --------------------------------
 JMA-DC Report (Earthquake Early Warning) (Issue) (Training/Test)
 *** TRAINING/TEST ***
 Earthquake Early Warning (EEW)
@@ -68,7 +68,7 @@ This is a DCX message, a test of J-Alert.
 $ echo '$QZQSM,57,C6B0840DE3E21171208800000000000000000FE00000000000000000B8C7F50*72' | azarashi nmea
 ```
 ```
-2026-09-17T02:24:05Z --------------------------------
+2026-09-17T02:24:05.482105Z --------------------------------
 ### DCX Message - J-Alert ###
 *** This is a test message ***
 A1 - Message type: Test
@@ -85,12 +85,12 @@ EX8 - Target area list type: Prefecture code
 EX9 - Target area list: ['Fukuoka Prefecture', 'Saga Prefecture', 'Nagasaki Prefecture', 'Kumamoto Prefecture', 'Oita Prefecture', 'Miyazaki Prefecture', 'Kagoshima Prefecture']
 EX9 - Target area list (ja): ['福岡県', '佐賀県', '長崎県', '熊本県', '大分県', '宮崎県', '鹿児島県']
 ```
-This is an EWSS message, a test of a heat wave warning. To read EWSS, give `--ewss`.
+This is an EWSS message, a test of a heat wave warning.
 ```shell
-$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --ewss
+$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea
 ```
 ```
-2026-12-01T11:10:15Z --------------------------------
+2026-12-01T11:10:15.482105Z --------------------------------
 ### EWSS Message ###
 *** This is a test message ***
 A1 - Message type: Test
@@ -117,9 +117,9 @@ C4 - Refined length of semi minor axis: 1.322
 
 ### Receiver
 
-To use a receiver, give the path of the device and its baud rate. A u-blox receiver must be set up first. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows how.
+To use a receiver, give the path of the device and the baud rate that the receiver is set to. A u-blox receiver must be set up first. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows how. Satellites send the same message many times. With `-u` it is shown only once.
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400 -u
 ```
 
 ### Python
@@ -137,7 +137,7 @@ In a program, pass a message to `decode()`, which returns a report. `print()` sh
 >>> report.message_type, report.a2_country_region_name, report.a4_hazard_type
 ('EWSS', 'Italy', 'Heat wave')
 ```
-To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. `decode_stream()` skips DCX unless you pass `ignore_dcx=False`, and EWSS unless you pass `ignore_ewss=False`.
+To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. With `unique=True`, the same message is passed on only once. To receive only some kinds of messages, name them, such as `messages='DCR'` or `messages=('DCR', 'DCX')`.
 ```python
 import azarashi
 import serial
@@ -148,7 +148,7 @@ def show(report):
 with serial.Serial('/dev/ttyS0', 38400) as ser:
     while True:
         try:
-            azarashi.decode_stream(ser, msg_format='ublox', callback=show, ignore_dcx=False, ignore_ewss=False)
+            azarashi.decode_stream(ser, msg_format='ublox', callback=show, unique=True)
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}')
         except azarashi.AzarashiReopenStream as e:
@@ -182,12 +182,12 @@ The language of the text depends on the kind of message.
 To show DCR in English, give `--english` to the command, or use `get_text('en')`. azarashi gives the English with JMA's own wording wherever JMA publishes one, and translates the rest itself. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) lists every translation that is azarashi's. If the two languages differ, the Japanese is authoritative.
 
 - The Nankai Trough earthquake information is shown in Japanese even with `--english`. `get_text('en')` returns `None` for it.
-- When the instructions and place names in an English text also have Japanese, lines marked `(ja)` give it.
-- Attributes without `_en` in their names are mostly in Japanese in a DCR report. For English names of places and codes, use `labels.en` in the [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md).
+- When the instructions and target areas of a DCX text also have Japanese, lines marked `(ja)` show it.
+- In a DCR report, string attributes without `_en` in their names are mostly in Japanese. For English names of places and codes, use `labels.en` in the [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md).
 
 ## Documentation
 
-- [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md): how to set up u-blox and Sony Spresense receivers
+- [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md): how to set up a u-blox receiver
 - [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.md): the options of the azarashi command, and how to record and replay received data
 - [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md): `decode()`, `decode_stream()`, exceptions, type hints and example programs
 - [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md): the JSON API, NDJSON output, the JSON Schema and the code tables

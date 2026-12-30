@@ -11,7 +11,7 @@ $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443F
 These are its options.
 ```shell
 usage: azarashi [-h] [-f INPUT] [-b BAUDRATE] [--record RECORD] [--time TIME]
-                [-s] [-u] [-r] [-x] [--ewss] [-v] [--json] [--english]
+                [-s] [-u] [-m MESSAGES] [-r] [-x] [-v] [--json] [--english]
                 {hex,nmea,ublox,l1s}
 
 azarashi CLI
@@ -22,7 +22,8 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   -f INPUT, --input INPUT
-                        input serial device or file (default: stdin)
+                        input serial device, file or pySerial URL (default:
+                        stdin)
   -b BAUDRATE, --baudrate BAUDRATE
                         baud rate of the serial device (default: 9600)
   --record RECORD       append the raw input to this file (default: None)
@@ -30,10 +31,11 @@ options:
                         (default: None)
   -s, --source          output the source messages (default: False)
   -u, --unique          suppress duplicate messages (default: False)
-  -r, --ignore-dcr      ignore dcr messages (default: False)
-  -x, --ignore-dcx      ignore dcx messages (default: False)
-  --ewss                output Galileo EWSS messages too (nmea and ublox,
-                        experimental) (default: False)
+  -m MESSAGES, --messages MESSAGES
+                        messages to output, separated by commas: dcr, dcx,
+                        ewss (default: all)
+  -r, --ignore-dcr      deprecated, use --messages (default: False)
+  -x, --ignore-dcx      deprecated, use --messages (default: False)
   -v, --verbose         verbose mode (default: False)
   --json                output one JSON record per line (NDJSON) (default:
                         False)
@@ -42,9 +44,11 @@ options:
 ```
 `-f` takes a serial device or a file. For a serial device, such as `/dev/ttyS0` or `COM3`, also give the baud rate with `-b`.
 
-By default the command shows DCR and DCX. Give `-r` to leave out DCR, or `-x` to leave out DCX. Give `--ewss` to show [EWSS](ewss.md).
+`-f` also takes a [pySerial URL](https://pyserial.readthedocs.io/en/latest/url_handlers.html). For example, `socket://192.168.1.10:2000` receives from a serial device on another machine through a server such as ser2net. Set the server to pass on the data unchanged (raw), and set the baud rate on the server. With a server that supports RFC 2217, use `rfc2217://`, and set the baud rate with `-b`. `rfc2217://` needs ser2net 4.6.1 or later.
 
-Satellites send the same message many times. Give `-u` to show it only once.
+By default the command shows DCR, DCX and [EWSS](ewss.md). To show only some of them, give `--messages` one or more of `dcr`, `dcx` and `ewss`, separated by commas, such as `--messages ewss` or `--messages dcr,dcx`. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
+
+Satellites send the same message many times. While there is no DCX alert, they also keep sending null messages of DCX. Give `-u` to show the same message only once. It is shown again when it comes after a gap of more than 24 hours.
 
 The format of the input is one of `ublox`, `nmea`, `hex` and `l1s`.
 
@@ -56,16 +60,16 @@ $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
 If you do not have permission to open the device file, add the user to the `dialout` group instead of using sudo.
 
-## Sony Spresense
+## NMEA
 
-For a Sony Spresense, give `nmea` as the format. The baud rate is the one set in your sketch. `nmea` is also for a text file of QZQSM sentences.
+For a receiver that outputs NMEA QZQSM sentences, or a text file of them, give `nmea` as the format.
 ```shell
 $ azarashi nmea -f /dev/ttyUSB0 -b 115200
 ```
 
 ## Hexadecimal
 
-For hexadecimal strings of only the message, give `hex` as the format. Such a string is the 63 digits of a QZQSM sentence without its header and checksum.
+For messages in hexadecimal, give `hex` as the format. A message of DCR or DCX has 63 digits, and one of EWSS 40. The option `-s` shows them after `# hex:`.
 ```shell
 $ echo C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC | azarashi hex
 ```
@@ -112,8 +116,8 @@ $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 
 - The output is flushed after each report.
 - When a report cannot be turned into JSON, the command prints an error and goes on to the next message.
-- When the program that takes the output, such as `head`, ends first, the command ends without printing anything, with the exit status 1.
-- It cannot be used with `--verbose` or `--source`.
+- When the program that takes the output, such as `head`, ends first, the command ends with the exit status 1 and no error message.
+- It cannot be used with `--verbose`, `--source` or `--english`.
 
 ```shell
 $ azarashi nmea --input messages.log --json > reports.ndjson

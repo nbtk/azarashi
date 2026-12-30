@@ -18,15 +18,14 @@ Receive EWSS with a u-blox receiver. Set it up to do these three things. [Prepar
 - Output UBX-RXM-SFRBX frames.
 - Output the date and time, with the NMEA sentence RMC or the UBX-NAV-PVT frame, on the same port.
 
-For the azarashi command, give `--ewss`.
+The azarashi command shows EWSS together with DCR and DCX. To show only EWSS, give `--messages ewss`.
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --messages ewss
 ```
-In a program, give `ignore_ewss=False` to `decode_stream()`.
+`decode_stream()` receives EWSS together with DCR and DCX too. To receive only EWSS, give `messages='EWSS'`.
 ```python
-azarashi.decode_stream(stream, 'ublox', callback=print, ignore_ewss=False)
+azarashi.decode_stream(stream, 'ublox', callback=print, messages='EWSS')
 ```
-The command also shows DCR and DCX, and a program also receives DCR. To receive only EWSS, add `-r -x` to the command, or `ignore_dcr=True` in a program.
 
 ## Pages
 
@@ -41,11 +40,11 @@ It makes sure that no page is missing by the navigation data in the pages and by
 
 `nmea` of a report has the message as an NMEA `$GARLM` sentence. If you save it, you can decode it later.
 ```shell
-$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --ewss
+$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea
 ```
 `$GARLM` is originally the sentence for return link messages of search and rescue. The command and `decode_stream()` pass over those messages, and `decode()` raises AzarashiInvalidMessageError for them.
 
-A `$GARLM` does not have the number of the satellite. In a report made from one, `satellite_prn` and `satellite_svid` are `None`.
+Neither a `$GARLM` sentence nor a hexadecimal string tells which satellite sent the message. In a report made from them, `satellite_prn` and `satellite_svid` are `None`.
 
 ## Fields
 
@@ -53,7 +52,7 @@ Of [the fields that every report has](reports.md#common-fields), these differ fr
 
 | Field | Value in EWSS |
 |---|---|
-| `sentence` | the UBX-RXM-SFRBX frames of the eight pages, joined, or the `$GARLM` sentence that was given |
+| `sentence` | the UBX-RXM-SFRBX frames of the eight pages, joined, or the `$GARLM` sentence or the hexadecimal digits that were given |
 | `message` | 20 bytes that hold the 160 bits of the message |
 | `raw` | 16 bytes that hold the 122 bits of the CAMF. They are the same whichever satellite sent them. |
 | `satellite_prn`, `satellite_svid` | the number of the Galileo satellite, from 1 to 36 |

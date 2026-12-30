@@ -124,7 +124,7 @@ The text comes in several pages, and one report has one of them. azarashi gather
 
 The pages are gathered from every stream in the process. With two receivers, one makes up for the pages that the other misses.
 
-When a page of another stream completes the text, `decode_stream()` does not call the `callback` until the next page comes on its own stream. Even with `unique`, it then calls it once with a page that has come before. To learn at once that the text is complete, give every stream the same function. [Several Receivers](api.md#several-receivers) has an example.
+When a page of another stream completes the text, `decode_stream()` does not call the `callback` until the next page comes on its own stream. With `unique`, the `callback` is then called once, even if that page has come before. To learn at once that the text is complete, give every stream the same function. [Several Receivers](api.md#several-receivers) has an example.
 
 ## dcr.Tsunami
 

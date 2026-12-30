@@ -4,6 +4,7 @@ import io
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -12,6 +13,8 @@ import pytest
 
 import azarashi
 from azarashi import __main__ as cli
+from azarashi.network import receiver
+from azarashi.network import transmitter
 from ewss import ITALY
 from ewss import timed
 from ewss import warning
@@ -50,7 +53,7 @@ def test_passes_the_baud_rate(monkeypatch, capsys):
         opened.append((path, baudrate))
         return io.BytesIO(FRAME)
 
-    monkeypatch.setattr(cli, 'open_input', fake_open_input)
+    monkeypatch.setattr('azarashi.input_stream.open_input', fake_open_input)
     code, out, err = _run(monkeypatch, capsys, ['ublox', '-f', '/dev/ttyUSB0', '-b', '115200'])
     assert code == 0 and opened == [('/dev/ttyUSB0', 115200)]
     _run(monkeypatch, capsys, ['ublox', '-f', '/dev/ttyS0'])
@@ -110,9 +113,9 @@ def test_given_time_replaces_the_clock(monkeypatch, capsys):
     args = ['hex', '-v', '--time', '2019-05-01T00:00:00Z']
     code, out, err = _run(monkeypatch, capsys, args, NOISE + EEW_HEX.encode() + b'\n')
     assert code == 0
-    assert out.startswith('2019-05-01T00:00:00Z -')
+    assert out.startswith('2019-05-01T00:00:00.000000Z -')
     assert "'report_time': datetime.datetime(2019, 3, 10, 1, 0," in out
-    assert err.startswith('2019-05-01T00:00:00Z -')  # the noise, dated as the input it came with
+    assert err.startswith('2019-05-01T00:00:00.000000Z -')  # the noise, dated as the input it came with
 
 
 def test_verbose_prints_every_field(monkeypatch, capsys):
@@ -132,9 +135,9 @@ def test_dcx_is_shown_unless_ignored(monkeypatch, capsys):
     l_alert = L_ALERT.encode() + b'\r\n'
     code, out, err = _run(monkeypatch, capsys, ['nmea'], EEW.encode() + b'\r\n' + l_alert)
     assert '### DCX Message - L-Alert ###' in out and '\n緊急地震速報\n' in out
-    code, out, err = _run(monkeypatch, capsys, ['nmea', '-x'], EEW.encode() + b'\r\n' + l_alert)
+    code, out, err = _run(monkeypatch, capsys, ['nmea', '--messages', 'dcr'], EEW.encode() + b'\r\n' + l_alert)
     assert '### DCX Message' not in out and '\n緊急地震速報\n' in out
-    code, out, err = _run(monkeypatch, capsys, ['nmea', '-r', '-u'], EEW.encode() + b'\r\n' + l_alert * 2)
+    code, out, err = _run(monkeypatch, capsys, ['nmea', '-m', 'dcx', '-u'], EEW.encode() + b'\r\n' + l_alert * 2)
     assert out.count('### DCX Message - L-Alert ###') == 1 and '緊急地震速報' not in out
 
 
@@ -162,7 +165,7 @@ def test_unexpected_errors_stop_with_status_1(monkeypatch, capsys):
             raise OSError('device disconnected')
 
     stream = Stream()
-    monkeypatch.setattr(cli, 'open_input', lambda path, baudrate=9600: stream)
+    monkeypatch.setattr('azarashi.input_stream.open_input', lambda path, baudrate=9600: stream)
     code, out, err = _run(monkeypatch, capsys, ['ublox', '-f', '/dev/ttyACM0'])
     assert code == 1
     assert '# [AzarashiDisconnectedError] OSError: device disconnected\n' in err
@@ -270,17 +273,19 @@ def test_a_closed_pipe_ends_quietly(args, tmp_path):
     assert b'BrokenPipeError' not in err and b'Exception ignored' not in err
 
 
-def test_ewss_is_shown_only_when_it_is_asked_for(monkeypatch, capsys):
+def test_ewss_is_shown_unless_it_is_left_out(monkeypatch, capsys):
     data = timed(warning(**ITALY)) + FRAME
-    code, out, err = _run(monkeypatch, capsys, ['ublox'], data)
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '-m', 'dcr,dcx'], data)
     assert code == 0 and 'EWSS' not in out and '\n緊急地震速報\n' in out
-    code, out, err = _run(monkeypatch, capsys, ['ublox', '--ewss', '-s'], data)
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '-s'], data)
     assert code == 0 and '\n### EWSS Message ###\nA1 - Message type: Alert\n' in out and '\n緊急地震速報\n' in out
     assert re.search(r'^# hex: [0-9A-F]{40}$', out, re.M) and re.search(r'^# hex: [0-9A-F]{63}$', out, re.M)
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '-m', 'ewss'], data)
+    assert code == 0 and '\n### EWSS Message ###\n' in out and '緊急地震速報' not in out
 
 
 def test_ewss_as_json(monkeypatch, capsys):
-    code, out, err = _run(monkeypatch, capsys, ['ublox', '--ewss', '--json'], timed(warning(**ITALY)) + FRAME)
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '--json'], timed(warning(**ITALY)) + FRAME)
     assert code == 0
     assert [json.loads(line)['type'] for line in out.splitlines()] == [
         'galileo.ewss.emergency_warning', 'qzss.dcr.earthquake_early_warning']
@@ -288,12 +293,117 @@ def test_ewss_as_json(monkeypatch, capsys):
 
 def test_ewss_is_read_from_its_sentence_too(monkeypatch, capsys):
     sentence = azarashi.decode(b''.join(warning(**ITALY)), 'ublox').nmea
-    code, out, err = _run(monkeypatch, capsys, ['nmea', '--ewss', '-s'], f'{sentence}\r\n'.encode())
+    code, out, err = _run(monkeypatch, capsys, ['nmea', '-s'], f'{sentence}\r\n'.encode())
     assert code == 0 and '\n### EWSS Message ###\nA1 - Message type: Alert\n' in out and f'\n# src: {sentence}\n' in out
 
 
-@pytest.mark.parametrize('msg_format', ['hex', 'l1s'])
-def test_ewss_needs_a_format_that_carries_it(monkeypatch, capsys, msg_format):
+def test_ewss_needs_a_format_that_carries_it(monkeypatch, capsys):
     with pytest.raises(SystemExit) as excinfo:
-        _run(monkeypatch, capsys, [msg_format, '--ewss'])
-    assert excinfo.value.code == 2 and '--ewss needs the nmea or the ublox format' in capsys.readouterr().err
+        _run(monkeypatch, capsys, ['l1s', '-m', 'dcr,ewss'])
+    assert excinfo.value.code == 2 and 'l1s carries no EWSS message' in capsys.readouterr().err
+
+
+def test_the_hex_that_source_shows_can_be_read(monkeypatch, capsys):
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '-s'], timed(warning(**ITALY)) + FRAME)
+    shown = re.findall(r'^# hex: (.*)$', out, re.M)
+    code, again, err = _run(monkeypatch, capsys, ['hex', '-s'], ''.join(f'{digits}\r\n' for digits in shown).encode())
+    assert code == 0 and re.findall(r'^# hex: (.*)$', again, re.M) == shown and len(shown) == 2
+    assert '\n### EWSS Message ###\n' in again and '\n緊急地震速報\n' in again
+
+
+@pytest.mark.parametrize('module', ['azarashi', 'azarashi.network.transmitter'])
+@pytest.mark.parametrize('options, reason', [
+    (['-f', '/nonexistent/ttyS0'], 'No such file or directory'),
+    (['-f', '/dev/ttyS0', '-b', '-1'], ''),
+    (['--record', '/nonexistent/record'], 'No such file or directory'),
+    (['-f', 'loop://', '-b', str(2 ** 70)], ''),
+])
+def test_what_cannot_be_opened_is_told_in_a_line(module, options, reason):
+    arguments = ['nmea', *options] if module == 'azarashi' else options
+    result = subprocess.run([sys.executable, '-m', module, *arguments], input='', capture_output=True, encoding='utf-8', timeout=60)
+    assert result.returncode == 1 and reason in result.stderr
+    assert re.fullmatch(r'# \[\w+\] .*\n', result.stderr)
+
+
+@pytest.mark.parametrize('module', ['azarashi', 'azarashi.network.transmitter'])
+@pytest.mark.parametrize('given', ['by name', 'by another name', 'by stdin'])
+def test_the_input_is_not_recorded_to_itself(tmp_path, module, given):
+    path, link = tmp_path / 'input', tmp_path / 'link'
+    path.write_bytes(NOISE)
+    os.link(path, link)
+    options = {'by name': ['-f', path, '--record', path],
+               'by another name': ['-f', path, '--record', link],
+               'by stdin': ['--record', path]}[given]
+    arguments = ['nmea', *options] if module == 'azarashi' else options
+    with open(path) as stdin:
+        result = subprocess.run([sys.executable, '-m', module, *arguments], stdin=stdin, capture_output=True, encoding='utf-8', timeout=5)
+    assert result.returncode == 1 and 'is the input too' in result.stderr and result.stdout == ''
+    assert path.read_bytes() == NOISE
+
+
+def test_a_device_can_be_both_the_input_and_the_record():
+    with open(os.devnull) as nothing:
+        result = subprocess.run([sys.executable, '-m', 'azarashi', 'nmea', '--record', os.devnull], stdin=nothing, capture_output=True, timeout=60)
+    assert (result.returncode, result.stdout) == (0, b'')
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='needs a POSIX shell')
+@pytest.mark.parametrize('module', ['azarashi nmea', 'azarashi.network.transmitter'])
+def test_a_closed_stdin_is_told_in_a_line(module):
+    result = subprocess.run(f'{sys.executable} -m {module} <&-', shell=True, capture_output=True, encoding='utf-8', timeout=60)
+    assert (result.returncode, result.stderr) == (1, '# [OSError] the standard input is closed\n')
+
+
+@pytest.mark.parametrize('module, option', [('receiver', '-b'), ('transmitter', '-d')])
+@pytest.mark.parametrize('address, port', [('a..b', '2112'), ('::1', str(2 ** 70))])
+def test_an_address_that_cannot_be_used_is_told_in_a_line(module, option, address, port):
+    result = subprocess.run([sys.executable, '-m', f'azarashi.network.{module}', option, address, '-p', port],
+                            stdin=subprocess.DEVNULL, capture_output=True, encoding='utf-8', timeout=60)
+    assert result.returncode == 1 and len(result.stderr.splitlines()) == 1
+
+
+@pytest.mark.parametrize('messages, unknown', [('dcr,sar', 'sar'), ('', ''), ('dcr,', '')])
+def test_unknown_messages_are_refused(monkeypatch, capsys, messages, unknown):
+    with pytest.raises(SystemExit) as excinfo:
+        _run(monkeypatch, capsys, ['nmea', '-m', messages])
+    assert excinfo.value.code == 2 and f'unknown message {unknown!r} (choose from dcr, dcx, ewss)' in capsys.readouterr().err
+
+
+def test_several_messages_options_add_up(monkeypatch, capsys):
+    data = f'{EEW}\r\n{L_ALERT}\r\n{azarashi.decode(b"".join(warning(**ITALY)), "ublox").nmea}\r\n'.encode()
+    code, out, err = _run(monkeypatch, capsys, ['nmea', '-m', 'dcx', '-m', 'dcr'], data)
+    assert '緊急地震速報' in out and '### DCX Message' in out and '### EWSS Message' not in out
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='needs POSIX signals')
+def test_ctrl_c_ends_the_command_as_the_signal_does():
+    """After an exit code, a shell would go on with the loop that runs the command."""
+    process = subprocess.Popen([sys.executable, '-m', 'azarashi', 'nmea', '--json'],
+                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                               preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+    try:
+        process.stdin.write(f'{EEW}\r\n'.encode())
+        process.stdin.flush()
+        assert json.loads(process.stdout.readline())  # it is reading now
+        process.send_signal(signal.SIGINT)
+        assert process.wait(timeout=60) == -signal.SIGINT and process.stderr.read() == b''
+    finally:
+        process.kill()
+        process.communicate()
+
+
+@pytest.mark.parametrize('module', [cli, transmitter, receiver])
+def test_ctrl_c_ends_every_command_quietly(monkeypatch, capsys, module):
+    def interrupted(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(sys, 'excepthook', sys.excepthook)  # to be put back
+    monkeypatch.setattr(sys, 'argv', ['command', 'nmea'] if module is cli else ['command'])
+    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO()))
+    monkeypatch.setattr(*(module.Receiver, 'start') if module is receiver else (module, 'decode_stream'), interrupted)
+    with pytest.raises(KeyboardInterrupt) as excinfo:
+        module.main()
+    sys.excepthook(excinfo.type, excinfo.value, excinfo.tb)
+    assert capsys.readouterr() == ('', '')
+    sys.excepthook(ValueError, ValueError('a later mistake of the caller'), None)
+    assert 'ValueError: a later mistake of the caller' in capsys.readouterr().err
