@@ -30,7 +30,7 @@ RECORDING_REPORTS = 7039
 
 
 def render(log):
-    Nankai.reports, Nankai.completed, Nankai.announcement = {}, False, None  # pages are assembled across the log
+    Nankai._announcements.clear()  # pages are assembled across the log
     blocks = []
     with open(os.path.join(TESTS, log), encoding='utf-8') as f:
         for line in f:
@@ -54,7 +54,7 @@ def render(log):
 
 
 def render_json(log):
-    Nankai.reports, Nankai.completed, Nankai.announcement = {}, False, None
+    Nankai._announcements.clear()
     records = []
     with open(os.path.join(TESTS, log), encoding='utf-8') as f:
         for line in f:
@@ -69,9 +69,7 @@ def _golden(log, suffix='.txt'):
 
 @pytest.fixture(autouse=True)
 def fresh_nankai_assembly(monkeypatch):
-    monkeypatch.setattr(Nankai, 'reports', {})
-    monkeypatch.setattr(Nankai, 'completed', False)
-    monkeypatch.setattr(Nankai, 'announcement', None)
+    monkeypatch.setattr(Nankai, '_announcements', {})
 
 
 @pytest.mark.parametrize('log', sorted(LOGS))

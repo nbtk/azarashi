@@ -60,7 +60,8 @@ def _messages():
 
 def _reports():
     nankai = reports.dcr.NankaiTroughEarthquake
-    assembly = dict(nankai.reports), nankai.completed, nankai.announcement  # reports is updated in place
+    announcements = dict(nankai._announcements)
+    nankai._announcements.clear()
     decoded = []
     try:
         for message in _messages():
@@ -69,7 +70,8 @@ def _reports():
             except azarashi.AzarashiInvalidMessageError:
                 continue
     finally:  # the pages are assembled in the class: leave it as the other tests expect to find it
-        nankai.reports, nankai.completed, nankai.announcement = assembly
+        nankai._announcements.clear()
+        nankai._announcements.update(announcements)
     warnings = (ITALY, {**ITALY, 'a7': 0}, {**ITALY, 'a7': 10081}, {},
                 *({**ITALY, 'a17': a17} for a17 in range(1, 4)), {**ITALY, 'a1': 3, 'a2': 111, 'a9': 1, 'a11': 126})
     decoded += [azarashi.decode(b''.join(warning(**fields)), 'ublox', RECEIVED) for fields in warnings]
@@ -186,15 +188,6 @@ def test_only_the_camf_c_and_d_fields_are_optional():
 def test_every_declared_camf_field_can_be_read():
     camfs = [report.camf for report in REPORTS if hasattr(report, 'camf')]
     assert camfs and [name for camf in camfs for name in typing.get_type_hints(type(camf)) if not hasattr(camf, name)] == []
-
-
-def test_the_nankai_assembly_state_is_declared():
-    hints = typing.get_type_hints(reports.dcr.NankaiTroughEarthquake)
-    cls = reports.dcr.NankaiTroughEarthquake
-    for name in ('completed', 'reports', 'announcement'):
-        assert typing.get_origin(hints[name]) is typing.ClassVar
-        (inner,) = typing.get_args(hints[name])
-        assert _fits(getattr(cls, name), inner), name
 
 
 def test_what_decode_returns_is_a_report():

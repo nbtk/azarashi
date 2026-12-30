@@ -31,9 +31,7 @@ def _reports():
 
 @pytest.fixture(autouse=True)
 def fresh_nankai_assembly(monkeypatch):
-    monkeypatch.setattr(Nankai, 'reports', {})
-    monkeypatch.setattr(Nankai, 'completed', False)
-    monkeypatch.setattr(Nankai, 'announcement', None)
+    monkeypatch.setattr(Nankai, '_announcements', {})
 
 
 def test_every_dcr_report_but_nankai_has_english_with_no_japanese():

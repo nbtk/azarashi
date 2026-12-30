@@ -1,6 +1,10 @@
 """Page assembly of Nankai Trough earthquake information."""
+import copy
 import gzip
+import io
 import os
+import pickle
+import threading
 
 import pytest
 
@@ -20,9 +24,7 @@ TEXT_BYTES = [(57 + i * 8, 8) for i in range(18)]
 
 @pytest.fixture(autouse=True)
 def fresh_assembly(monkeypatch):
-    monkeypatch.setattr(Nankai, 'reports', {})
-    monkeypatch.setattr(Nankai, 'completed', False)
-    monkeypatch.setattr(Nankai, 'announcement', None)
+    monkeypatch.setattr(Nankai, '_announcements', {})
 
 
 def _field(sentence, pos, size):
@@ -88,11 +90,11 @@ def test_issue_and_cancellation_pages_have_separate_keys_and_are_not_assembled_t
     cancelled = azarashi.decode(with_fields(pages[27], [(41, 2, 2)]))
     cancellation = cancelled.to_json_dict()['series']
     assert cancellation['lifecycle'] == 'cancellation' and cancellation['key'] != issue_key
-    assert cancelled.completed is False and set(Nankai.reports) == {27}
+    assert cancelled.completed is False and [set(pages) for pages in Nankai._announcements.values()] == [set(range(1, 27)), {27}]
     assert cancelled.extract_text_information() == '受信中 (27) [1/27]'
 
 
-def test_newer_announcement_replaces_a_partial_one():
+def test_newer_announcement_is_assembled_beside_a_partial_one():
     a, b = _announcement_a(), _announcement_b()
     for page in range(1, 11):
         azarashi.decode(a[page])
@@ -102,15 +104,72 @@ def test_newer_announcement_replaces_a_partial_one():
     assert report.extract_text_information() == 'B' * 18 * 27
 
 
-def test_late_page_of_an_older_announcement_is_ignored():
+def test_an_older_announcement_is_read_after_a_newer_one():
+    # as a recording is, by a program that has received something since
     a, b = _announcement_a(), _announcement_b()
-    for page in range(1, 27):
-        azarashi.decode(b[page])
-    late = azarashi.decode(a[5])
-    assert late.extract_text_information() == '受信中 (5) [-/27]'
-    report = azarashi.decode(b[27])
-    assert report.completed is True
-    assert report.extract_text_information() == 'B' * 18 * 27
+    newer = [azarashi.decode(b[page]) for page in b]
+    older = [azarashi.decode(a[page]) for page in a]
+    assert all(report.completed for report in newer + older)
+    assert older[0].extract_text_information().startswith('南海トラフ沿いのプレート境界で')
+    assert newer[0].extract_text_information() == 'B' * 18 * 27
+
+
+@pytest.mark.parametrize('lag', [0, 1, 3, 10])
+def test_two_receivers_make_up_for_the_pages_each_of_them_misses(lag):
+    # the second gives the last page of the older announcement when the first has begun the newer one
+    a, b = _announcement_a(), _announcement_b()
+    pages = [*a.items(), *b.items()]
+    whole = set()
+    for i in range(len(pages) + lag):
+        for missed, position in ((27, i), (1, i - lag)):
+            if 0 <= position < len(pages) and pages[position][0] != missed:
+                report = azarashi.decode(pages[position][1])
+                if report.completed:
+                    whole.add(report.extract_text_information()[:4])
+    assert whole == {'南海トラ', 'BBBB'}
+
+
+def test_streams_read_at_the_same_time_share_the_pages():
+    a, b = _announcement_a(), _announcement_b()
+    received, errors = [], []
+
+    def receive(missed):
+        stream = io.StringIO(''.join(f'{pages[page]}\n' for pages in (a, b) for page in pages if page not in missed))
+        try:
+            while True:
+                azarashi.decode_stream(stream, callback=received.append)
+        except azarashi.AzarashiNoMoreData:
+            pass
+        except Exception as e:
+            errors.append(e)
+
+    threads = [threading.Thread(target=receive, args=(range(start, 28, 3),)) for start in (1, 2, 3)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert errors == [] and len(received) == 3 * 2 * 18 and all(report.completed for report in received)
+    assert {report.extract_text_information()[:4] for report in received} == {'南海トラ', 'BBBB'}
+
+
+def test_the_pages_of_the_latest_announcements_are_kept():
+    a = _announcement_a()
+    minutes = range(dcr.ANNOUNCEMENTS_KEPT + 1)
+    first = [azarashi.decode(with_fields(a[1], [(*REPORT_MINUTE, minute)])) for minute in minutes]
+    assert len(Nankai._announcements) == dcr.ANNOUNCEMENTS_KEPT
+    second = [azarashi.decode(with_fields(a[2], [(*REPORT_MINUTE, minute)])) for minute in reversed(minutes)]
+    # a page of the one that was dropped begins it again; the report from before keeps the page it has
+    assert [report.extract_text_information() for report in second] == ['受信中 (2) [2/27]'] * 8 + ['受信中 (2) [1/27]']
+    assert [report.extract_text_information() for report in first] == ['受信中 (1) [1/27]'] + ['受信中 (1) [2/27]'] * 8
+
+
+def test_a_report_keeps_the_pages_of_its_announcement():
+    reports = [azarashi.decode(sentence) for sentence in _announcement_a().values()]
+    text = reports[0].extract_text_information()
+    Nankai._announcements.clear()
+    for report in reports[0], copy.deepcopy(reports[0]), pickle.loads(pickle.dumps(reports[0])):
+        assert report.completed is True and report.extract_text_information() == text
+    assert not [name for name in reports[0].get_params() if name.startswith('_')]
 
 
 def test_page_that_differs_from_the_one_received_restarts_the_assembly():
@@ -120,7 +179,7 @@ def test_page_that_differs_from_the_one_received_restarts_the_assembly():
     changed = with_fields(a[1], [(*TEXT_BYTES[0], ord('C'))])  # the same page of the same announcement, other text
     report = azarashi.decode(changed)
     assert report.extract_text_information() == '受信中 (1) [1/27]'
-    assert Nankai.reports == {1: report}
+    assert list(Nankai._announcements.values()) == [{1: report.text_information}]
 
 
 def _with_page(sentence, page, total):
@@ -138,7 +197,7 @@ def test_page_that_cannot_be_placed_is_a_code(page, total, code):
     assert (report.page_number, report.total_page) == (page, total)
     assert report.extract_text_information() == f'ページ番号・総ページ数(コード番号：{code})'
     assert str(report).endswith(f'\nページ番号・総ページ数(コード番号：{code})')
-    assert (Nankai.reports, Nankai.completed, Nankai.announcement) == ({}, False, None)
+    assert report.completed is False and Nankai._announcements == {}
 
 
 @pytest.mark.parametrize('page, total', [(0, 27), (1, 0), (28, 27)])
@@ -166,25 +225,20 @@ class _WatchingTheLock(dict):
         self._note()
         return super().__getitem__(key)
 
-    def update(self, *args, **kwargs):
+    def __setitem__(self, key, value):
         self._note()
-        return super().update(*args, **kwargs)
+        super().__setitem__(key, value)
 
 
-def test_the_pages_are_read_under_the_lock(monkeypatch):
-    # another thread starting a newer announcement empties the pages, and a report renders its text
-    # from a callback, which decode_stream runs outside its own lock
+def test_the_pages_are_read_and_placed_under_the_lock():
+    # a report renders its text from a callback, which decode_stream runs outside its own lock, while
+    # another thread can be adding a page
     a = _announcement_a()
-    for number in sorted(a):
+    for number in range(1, 27):
         report = azarashi.decode(a[number])
-    watched = _WatchingTheLock(Nankai.reports)
-    monkeypatch.setattr(Nankai, 'reports', watched)
-    assert report.extract_text_information().startswith('南海トラフ沿いのプレート境界で')
-    assert watched.held == [True] * 27
-
-
-def test_a_page_is_placed_under_the_lock(monkeypatch):
-    watched = _WatchingTheLock()
-    monkeypatch.setattr(Nankai, 'reports', watched)
-    azarashi.decode(_announcement_a()[1])
+    (announcement, pages), = Nankai._announcements.items()
+    Nankai._announcements[announcement] = watched = _WatchingTheLock(pages)
+    report = azarashi.decode(a[27])
     assert watched.held == [True]
+    assert report.extract_text_information().startswith('南海トラフ沿いのプレート境界で')
+    assert watched.held == [True] * 28
