@@ -1,13 +1,15 @@
-[azarashi](../README.ja.md) / JSON
+[azarashi](../README.md) / JSON
+
+English | [日本語](json.ja.md)
 
 # JSON Output v2
 
-この文書は、レポートの `to_json_dict()` と `to_ndjson()`、CLI の `--json` が出力する JSON の形式と、各項目の意味を説明します。
+This document describes the JSON that `to_json_dict()` and `to_ndjson()` of a report and `--json` of the CLI give, and what each item means.
 
-- [JSON Schema](../azarashi/json/schemas/report-v2.schema.json)：Draft 2020-12。レポートの19種類すべてを定めます
-- [コード表](json/code-tables-v2.json)：レコードの `table` と `code` で引ける表
-- [整形した完全な出力例](json/report-v2.examples.pretty.json)
-- [同じ内容の NDJSON](json/report-v2.examples.ndjson)
+- [JSON Schema](../azarashi/json/schemas/report-v2.schema.json): Draft 2020-12. It defines all 19 report types
+- [Code tables](json/code-tables-v2.json): the tables to look up by `table` and `code` of a record
+- [Complete examples, formatted](json/report-v2.examples.pretty.json)
+- [The same as NDJSON](json/report-v2.examples.ndjson)
 
 ## API
 
@@ -22,11 +24,11 @@ schema = azarashi.json_schema()
 tables = azarashi.json_code_tables()
 ```
 
-レポートの `to_json_dict()` はレコードを、`json_schema()` はパッケージに同梱されたスキーマを、`json_code_tables()` はコード表を辞書として返します。
-どれも呼び出すたびに新しい辞書を返すので、返った辞書を書き換えても、レポートやほかの呼び出しの結果は変わりません。
-レポートの `to_ndjson()` は、末尾の改行を含む1件分の文字列を返します。`print()` を使う場合は `end=''` を指定します。
-`to_json_dict()`・`json_schema()`・`json_code_tables()` の戻り値の型は、`dict[str, JsonValue]` です。`JsonValue` は、JSON の値を表す型の別名です。
-`JsonValue` が表すのは、文字列・整数・小数・真偽値・`None`、または中身が `JsonValue` のリストと辞書です。`JsonValue` は `azarashi` から import できます。
+`to_json_dict()` of a report returns the record, `json_schema()` the schema that comes with the package, and `json_code_tables()` the code tables, each as a dictionary.
+Each returns a new dictionary at every call, so changing one does not change the report or the result of another call.
+`to_ndjson()` returns the string of one record, with a newline at the end. With `print()`, give `end=''`.
+The type that `to_json_dict()`, `json_schema()` and `json_code_tables()` return is `dict[str, JsonValue]`. `JsonValue` is an alias for a JSON value:
+a string, an integer, a float, a truth value, `None`, or a list or dictionary of `JsonValue`. It can be imported from `azarashi`.
 
 ## CLI
 
@@ -35,7 +37,7 @@ azarashi nmea --input messages.log --json > reports.ndjson
 azarashi ublox --input /dev/ttyUSB0 --json --unique
 ```
 
-出力とエラーの扱いは [CLI](cli.md#json-output) にあります。
+[CLI](cli.md#json-output) describes the output and how errors are handled.
 
 ## Record
 
@@ -56,68 +58,68 @@ azarashi ublox --input /dev/ttyUSB0 --json --unique
 }
 ```
 
-レコードの中のどのオブジェクトでも、キーを出さないことと、値を `null` にすることは、意味が違います。
-この文書では、キーを出さないことを「省く」と書きます。
+In every object of a record, leaving a key out and giving it the value `null` mean different things.
+This document says "left out" for a key that is not there.
 
-- キーを省く：その項目が、このレコードに当てはまらないことを表します。たとえば、南海トラフ地震に関連する情報でない DCR のレポートには、`series.key` がありません。
-- 値を `null` にする：その項目は当てはまるが、値がないことを表します。たとえば、衛星のわからない入力では、`reception.satellite` が `null` です。
+- A key is left out: the item does not apply to the record. For example, a DCR report other than the Nankai Trough earthquake information has no `series.key`.
+- The value is `null`: the item applies, but there is no value. For example, `reception.satellite` is `null` when the input does not tell the satellite.
 
-| キー | 何がわかるか | 内容 |
+| Key | What it tells | Content |
 |---|---|---|
-| `schema_version` | どの版の形式か | 整数 `2` |
-| `type` | 何のレポートか | `qzss.dcr.tsunami` などの固定識別子 |
-| `is_test` | 訓練/試験か | 真偽値 |
-| `message_id` | どのメッセージか | `==` で等しいレポートなら同じ値。[Duplicates](#duplicates) を参照 |
-| `series` | ほかのメッセージとどうつながるか | [Series](#series) を参照。つながりのないレポートでは省きます |
-| `reception` | いつ、どの衛星で受けたか | 受信ごとに変わる値 |
-| `texts` | 何と言っているか | 言語ごとの文章 |
-| `data` | その中身を項目ごとに | 種類ごとに定めた内容 |
+| `schema_version` | which version of the format | the integer `2` |
+| `type` | what the report is | a fixed identifier such as `qzss.dcr.tsunami` |
+| `is_test` | whether it is a training or a test | a truth value |
+| `message_id` | which message it is | the same for reports equal by `==`. See [Duplicates](#duplicates). |
+| `series` | how it relates to other messages | see [Series](#series). Left out for a report that relates to none. |
+| `reception` | when and from which satellite it was received | values that change with each reception |
+| `texts` | what it says | the text in each language |
+| `data` | its content, item by item | defined for each type |
 
-`is_test` は、DCR では通報区分のコードが 7（訓練/試験）のとき、DCX と EWSS では A1 のコードが 0（Test）のときに `true` です。
-DCX の空メッセージ（`qzss.dcx.null`）は警報を持たないので、`is_test` は常に `false` です。
-`is_test` の元のコードは、DCR では `data.report_classification`、DCX と EWSS では `data.message_type` にあります。
+`is_test` is `true` when the report classification of DCR is 7 (Training/Test), and when A1 of DCX and EWSS is 0 (Test).
+The null message of DCX (`qzss.dcx.null`) has no warning, so its `is_test` is always `false`.
+The code behind `is_test` is in `data.report_classification` for DCR, and in `data.message_type` for DCX and EWSS.
 
 ### Reception
 
-| キー | 内容 |
+| Key | Content |
 |---|---|
-| `at` | UTC の受信時刻。ミリ秒まで書き、末尾は `Z` |
-| `satellite` | `{"system": "qzss", "prn": 186}`。不明なら `null`。EWSS では `system` が `galileo` で、`prn` は Galileo の衛星の番号です |
-| `nmea` | azarashi が生成した QZQSM センテンス。DCR と DCX のレコードには必ずあります。EWSS のレコードにはありません。行末の改行は含みません |
+| `at` | the reception time in UTC, to the millisecond, ending in `Z` |
+| `satellite` | `{"system": "qzss", "prn": 186}`, or `null` when not known. For EWSS, `system` is `galileo` and `prn` is the number of the Galileo satellite. |
+| `nmea` | the QZQSM sentence that azarashi made. DCR and DCX records always have it, EWSS records do not. It has no newline at the end. |
 
-QZQSM センテンスは `$QZQSM,<衛星 ID>,<メッセージの16進63桁>*<チェックサム>` の形です。
-衛星 ID は、L1S の PRN の下位6ビットを十進で書いたもので、PRN183 なら 55 です。
-hex のように衛星のわからない入力では、azarashi は衛星 ID を 55 にします。
-受信した衛星は `satellite` で確かめてください。衛星がわからないときは、`satellite` は `null` です。
+A QZQSM sentence has the form `$QZQSM,<satellite ID>,<63 hexadecimal digits of the message>*<checksum>`.
+The satellite ID is the lower six bits of the L1S PRN, written in decimal: 55 for PRN183.
+For an input that does not tell the satellite, such as hex, azarashi uses the satellite ID 55.
+See `satellite` for the satellite that the message came from. It is `null` when that is not known.
 
 ### Texts
 
-`texts` は、言語コードをキーにした文章です。`texts` の中身は、`report.get_texts()` と同じです。
+`texts` holds the text by language code. Its content is the same as that of `report.get_texts()`.
 
-| レポート | `ja` | `en` |
+| Report | `ja` | `en` |
 |---|---|---|
-| DCR（南海トラフ地震に関連する情報と北西太平洋津波情報を除く） | あり | あり |
-| DCR の南海トラフ地震に関連する情報 | あり | なし |
-| DCR の北西太平洋津波情報 | なし | あり |
-| DCX | なし | あり |
-| EWSS | なし | あり |
+| DCR, except the Nankai Trough earthquake and the Northwest Pacific Tsunami information | yes | yes |
+| Nankai Trough earthquake information of DCR | yes | no |
+| Northwest Pacific Tsunami information of DCR | no | yes |
+| DCX | no | yes |
+| EWSS | no | yes |
 
-DCX と EWSS の `en` には、`str(report)` にある日本語の行、「A11 - Instruction (ja)」「EX1 - Target area (ja)」「EX9 - Target area list (ja)」は入りません。
-日本語の指示と地名は、`data` のそれぞれのコードの `labels.ja` にあります。
+`en` of DCX and EWSS does not have the Japanese lines of `str(report)`: "A11 - Instruction (ja)", "EX1 - Target area (ja)" and "EX9 - Target area list (ja)".
+The Japanese instructions and place names are in `labels.ja` of the codes in `data`.
 
 ## Duplicates
 
-同じメッセージは、複数の衛星から、違うプリアンブルで繰り返し届きます。
-`message_id` は、メッセージの種類とレポートの `raw` から作る文字列です。同じメッセージなら、衛星やプリアンブルが違っても、`message_id` は同じ値です。
+The same message comes again and again from several satellites, with different preambles.
+`message_id` is a string made from the kind of message and `raw` of the report. The same message has the same `message_id`, whatever the satellite and the preamble.
 
-`message_id` の形は「システムとメッセージの種類」「:」「レポートの `raw` の16進」です。
+A `message_id` is the system and kind of message, a colon, and `raw` of the report in hexadecimal.
 
-- システムとメッセージの種類は、`type` の先頭の2つです。例：`qzss.dcr`、`qzss.dcx`、`galileo.ewss`。
-- `raw` は、メッセージから衛星ごと・送信ごとに変わる部分を除いたビット列です。`message_id` には、小文字の16進で書きます。
-  DCR の `raw` は、メッセージの Message Type から Vn（Version Number）までです。DCX の `raw` は、CAMF の A1 から Vn までです。
-  どちらの `raw` も、プリアンブル、Vn のあとの予約ビット、CRC を含みません。DCX の `raw` は、Message Type と衛星指定マスクも含みません。
-  `raw` の最後のバイトの下位4ビットは0です。`raw` の長さは、DCR では27バイト（54桁）、DCX では25バイト（50桁）です。
-  EWSS の `raw` は、CAMF の A1 から A18 までの122ビットに、0を6ビット足した16バイト（32桁）です。
+- The system and kind of message are the first two parts of `type`, such as `qzss.dcr`, `qzss.dcx` and `galileo.ewss`.
+- `raw` is the message without the bits that change from one satellite or transmission to another. `message_id` has it in lower-case hexadecimal.
+  `raw` of DCR goes from the Message Type to Vn, the Version Number. `raw` of DCX goes from A1 of the CAMF to Vn.
+  Neither includes the preamble, the reserved bits after Vn or the CRC. `raw` of DCX does not include the Message Type or the satellite designation mask either.
+  The lower four bits of the last byte of `raw` are 0. `raw` is 27 bytes (54 digits) long for DCR, and 25 bytes (50 digits) for DCX.
+  `raw` of EWSS is the 122 bits of the CAMF from A1 to A18 and six bits of 0: 16 bytes (32 digits).
 
 ```text
 qzss.dcr:af89a820000324000050400548c5e2c000000003dff8001c000010
@@ -125,73 +127,73 @@ qzss.dcx:0de102111de000000000000000000001134000000000000000
 galileo.ewss:4d848e8835808cbf27865c1ccf026000
 ```
 
-別の発表のメッセージでも、`message_id` が同じになることがあります。`raw` の中の時刻に、DCR では年がなく、DCX と EWSS では日付がないからです。
+Messages of different announcements can have the same `message_id`. The times in `raw` have no year in DCR, and no date in DCX and EWSS.
 
-- DCR の `raw` は、発表時刻を月・日・時・分で持ちます。たとえば、2026年3月10日10時0分の発表と、2027年3月10日10時0分の発表は、ほかの中身も同じなら、`message_id` が同じです。
-- DCX と EWSS の `raw` は、災害の始まる時刻を、受信した週から数えた週（A6）と、週の中の曜日と時分（A7）で持ちます。たとえば、ある週に受信した「その週の月曜日13時0分に始まる」警報と、次の週に受信した「その週の月曜日13時0分に始まる」警報は、ほかの中身も同じなら、`message_id` が同じです。
+- `raw` of DCR has the month, day, hour and minute of the report time. An announcement of 10:00 on 10 March 2026 and one of 10:00 on 10 March 2027 have the same `message_id` if all else is the same.
+- `raw` of DCX and EWSS has the onset of the hazard as a week counted from the week of reception (A6) and the day, hour and minute within the week (A7). A warning received in one week that "begins at 13:00 on Monday of this week", and one received in the next week that says the same, have the same `message_id` if all else is the same.
 
-`message_id` が同じでも、受信時刻の差だけでは、同じ発表の繰り返しかどうかは判断できません。
-たとえば、上の DCX の例を、ある週の月曜日13時1分と次の週の月曜日13時0分に受信すると、受信間隔は1週間未満でも、災害の始まる日付は別です（時刻は UTC）。
-DCR の `data.report_time.value` と、DCX と EWSS の `data.onset.value` には、受信時刻から補った年や日付が入ります。
-A7 が 0 の DCX と EWSS の警報は、始まる時刻を持たないので、受信時刻の差を使っても別の発表と見分けられません。
+When the `message_id` is the same, the time between the receptions alone does not tell whether it is the same announcement again.
+If the DCX warnings above are received at 13:01 on Monday of one week and at 13:00 on Monday of the next, they are less than a week apart, but the hazards begin on different dates (times in UTC).
+`data.report_time.value` of DCR and `data.onset.value` of DCX and EWSS have the year or date completed from the reception time.
+A DCX or EWSS warning whose A7 is 0 has no onset, so not even the time between the receptions tells it from another announcement.
 
-レポートの `==` と、CLI の `--unique`・`decode_stream()` の `unique` も、`message_id` が同じレポートを同じものとみなします。例外は、[`unique`](api.md#decode_stream) の南海トラフ地震に関連する情報だけです。
+`==` of reports, `--unique` of the CLI and `unique` of `decode_stream()` also take reports with the same `message_id` for the same. The only exception is the Nankai Trough information with [`unique`](api.md#decode_stream).
 
 ## Series
 
-`lifecycle` は、そのレポートが発表・訂正・取消・更新・解除のどれに当たるかを表します。
+`lifecycle` tells whether the report is an issue, a correction, a cancellation, an update or an all clear.
 
-| レポート | 元のコード | `lifecycle` |
+| Report | Code behind it | `lifecycle` |
 |---|---|---|
-| DCR | 情報形態 0 発表 | `issue` |
-| DCR | 情報形態 1 訂正 | `correction` |
-| DCR | 情報形態 2 取消 | `cancellation` |
-| DCR | 表にない情報形態 | `null` |
-| DCX、EWSS | A1 1 Alert | `issue` |
-| DCX、EWSS | A1 2 Update | `update` |
-| DCX、EWSS | A1 3 All Clear | `all_clear` |
+| DCR | information type 0, Issue | `issue` |
+| DCR | information type 1, Correction | `correction` |
+| DCR | information type 2, Cancellation | `cancellation` |
+| DCR | an information type that is not in the table | `null` |
+| DCX, EWSS | A1 1, Alert | `issue` |
+| DCX, EWSS | A1 2, Update | `update` |
+| DCX, EWSS | A1 3, All Clear | `all_clear` |
 
-DCX と EWSS の A1 0 Test と、DCX の空メッセージは、そのどれにも当たらないので `lifecycle` を省きます。
+A1 0, Test, of DCX and EWSS and the null message of DCX are none of these, so `lifecycle` is left out.
 
-`key` は、更新や解除のレポートが、どの警報に当たるかを表す文字列です。
-IS-QZSS-DCX-004 の 4.2.3.1 は、更新（Update）と解除（All Clear）が指す警報を、項目の値が一致することで見分けると定めています。L-Alert と地方公共団体からの情報では A2・A3・A4・EX1、J-Alert では A2・A3・A4 です。`key` は、これらの値を `.` でつないだものです。
+`key` is a string that tells which warning an update or an all clear is about.
+IS-QZSS-DCX-004, 4.2.3.1, says that the warning which an Update or an All Clear refers to is found by items with equal values: A2, A3, A4 and EX1 for L-Alert and the information from local governments, and A2, A3 and A4 for J-Alert. `key` joins these values with `.`.
 
-| レポート | `key` の元 | 例 |
+| Report | What `key` is made of | Example |
 |---|---|---|
-| DCX の L-Alert と地方公共団体からの情報 | A2・A3・A4・EX1 | `111.1.36.43213` |
-| DCX の J-Alert | A2・A3・A4 | `111.2.95` |
-| EWSS | A2・A3・A4・A6・A7 | `108.4.71.0.2101` |
-| DCR の南海トラフ地震に関連する情報 | 発表時刻・通報区分・情報形態・情報番号・総ページ数 | `2026-08-21T01:35Z.7.0.5.27` |
+| L-Alert and information from local governments of DCX | A2, A3, A4, EX1 | `111.1.36.43213` |
+| J-Alert of DCX | A2, A3, A4 | `111.2.95` |
+| EWSS | A2, A3, A4, A6, A7 | `108.4.71.0.2101` |
+| Nankai Trough earthquake information of DCR | report time, report classification, information type, serial code, total page | `2026-08-21T01:35Z.7.0.5.27` |
 
-表の例の `111.1.36.43213` は、日本（A2=111）の L-Alert（A3=1）が出した、地震（A4=36）の、熊本県宇城市（EX1=43213）の警報です。`111.2.95` は、日本の消防庁（A3=2）が出した Safety warning（A4=95）です。
-南海トラフ地震に関連する情報は、1つの発表を複数のページに分けて送ります。同じ発表のページは、どれも同じ `key` を持ちます。
-EWSS の `key` は、CAMF Issue 1.2 の 3.4 が定める Alert Identifier の5つの項目を、受信した値のまま `.` でつないだものです。更新と解除は、A6 と A7 を元の警報から変えずに送信すると定められています。`key` には日付が入らないので、別の週の別の警報が、同じ `key` を持つことがあります。どの警報の更新や解除かは、`key` と受信時刻の両方で判断してください。Test のレコードも、警報と同じ `key` を持つことがあります。`key` でまとめる前に、`is_test` を確かめてください。
-ほかの DCR、国外の機関からの情報、種類のわからない DCX には `key` がありません。
+`111.1.36.43213` in the table is a warning of an earthquake (A4=36) for Uki City in Kumamoto Prefecture (EX1=43213), issued by L-Alert (A3=1) in Japan (A2=111). `111.2.95` is a Safety warning (A4=95) issued by the Fire and Disaster Management Agency (A3=2) of Japan.
+The Nankai Trough earthquake information sends one announcement in several pages. All pages of an announcement have the same `key`.
+`key` of EWSS joins with `.` the five items of the Alert Identifier that CAMF Issue 1.2, 3.4, defines, as received. An update and an all clear are to be sent with the A6 and A7 of the original warning unchanged. `key` has no date, so another warning in another week can have the same `key`. Judge by both `key` and the reception time which warning an update or an all clear is about. A Test record can have the same `key` as a warning too. Check `is_test` before you group records by `key`.
+Other DCR, information from organizations outside Japan, and DCX of an unknown kind have no `key`.
 
-`lifecycle` も `key` もないレポートでは、`series` を省きます。
+A report with neither `lifecycle` nor `key` leaves out `series`.
 
 ## Status
 
-`data` のコード・数量・時刻・位置・楕円には、どれにも `status` があります。その値をそのまま使ってよいかは、`status` だけで判断できます。ただし DCX と EWSS の `onset` は、[受信した週によって変わります](#time)。
-`hazard` や `instruction`、`forecasts` の要素のように、ほかのオブジェクトをまとめるオブジェクトと、南海トラフの `page` には、`status` はありません。
+Every code, quantity, time, position and ellipse in `data` has a `status`. It alone tells whether the value can be used as it is. The exception is `onset` of DCX and EWSS, which [changes with the week of reception](#time).
+Objects that hold other objects, such as `hazard`, `instruction` and the elements of `forecasts`, and `page` of the Nankai Trough information have no `status`.
 
-| `status` | 意味 |
+| `status` | Meaning |
 |---|---|
-| `valid` | そのまま使ってよい値 |
-| `assumed` | 仮の値。緊急地震速報の仮定震源（仕様書の assumptive hypocenter）の深さとマグニチュード |
-| `special` | 仕様が定めた特殊な値。そのまま使える値ではありません。意味は `labels` にあり、`labels` は空になりません |
-| `undefined` | 表にないコード |
+| `valid` | a value to use as it is |
+| `assumed` | a provisional value: the depth and magnitude of the assumptive hypocenter in an Earthquake Early Warning |
+| `special` | a special value that the specification defines, not one to use as it is. `labels` has its meaning and is never empty. |
+| `undefined` | a code that is not in the table |
 
-`special` のコードには、次のようなものがあります。
+`special` codes are, for example:
 
-- 値がわからない：「不明 / Unknown」
-- 値がない：「なし / None」「該当情報なし / No data」「指示なし / No instruction」
-- 仕様が値のない印として割り当てた値：「Not used」
-- 気象庁が表にない値を送るときのコード：「その他の警報」「北海道のその他の市町村」など。IS-QZSS-DCR-017 は、このコードを、気象庁のシステムの改修で
-  表にない値を送るときに使う、と注で説明しています。地域ごとの「その他」は、`labels` でどの都道府県や地方かがわかります
-- 月や年までしかわからない時刻：火山の日時で Du が 6（Approximate time (month)）・7（Approximate time (year)）のとき。メッセージの時刻の部分は日・時・分なので、月や年の精度の時刻を表せません
+- The value is not known: 「不明 / Unknown」
+- There is no value: 「なし / None」, 「該当情報なし / No data」, 「指示なし / No instruction」
+- A value that the specification assigned to say that there is none: "Not used"
+- The codes by which JMA sends a value that is not in the table, such as 「その他の警報 / Other Warning」 and 「北海道のその他の市町村」 of Hokkaido. A note in IS-QZSS-DCR-017
+  says that such a code is used when a revision of the JMA system leads to a value that is not in the table. For those of a region, `labels` tells the prefecture or the region
+- A time known only to the month or the year: a time of a volcano when Du is 6 (Approximate time (month)) or 7 (Approximate time (year)). The time in the message is a day, an hour and a minute, so it cannot express that precision
 
-仕様が割り当てていない値は `undefined` です。
+A value that the specification has not assigned is `undefined`.
 
 ## Codes and Labels
 
@@ -204,62 +206,62 @@ EWSS の `key` は、CAMF Issue 1.2 の 3.4 が定める Alert Identifier の5�
 }
 ```
 
-`table` と `code` を合わせて、1つのコードを表します。
-`code` は非負整数の十進文字列で、先頭にゼロを付けません。
-コード表のファイルのキーも文字列なので、`code` の値でそのまま表を引けます。
+`table` and `code` together stand for one code.
+`code` is a non-negative integer as a decimal string without leading zeros.
+The keys in the file of the code tables are strings too, so `code` looks up the table as it is.
 
-`table` は `<仕様の名前>.<表の名前>` です。国や版で中身が変わる表は、そのあとに `.` で国や版を続けます。
+`table` is `<name of the specification>.<name of the table>`. A table whose content depends on a country or a version goes on with `.` and the country or version.
 
-| `table` | 表 |
+| `table` | Table |
 |---|---|
-| `qzss.dcr.<表の名前>` | DCR の表。例：`qzss.dcr.tsunami_height` |
-| `camf.a1_message_type` など | CAMF の A1〜A10、A17、C7〜C10、D1〜D36 |
-| `camf.a3_provider_identifier.country_N` | A2 の国 N が割り当てる提供者 |
-| `camf.a11_instruction_library.international.version_V.list_a`、`camf.a11_instruction_library.international.version_V.list_b` | CAMF の国際ライブラリ（A9=0）の版 V の List A と List B |
-| `camf.a11_instruction_library.country_N.version_V` | 国 N のライブラリ（A9=1）の版 V |
-| `camf.c10_instruction_library_for_second_ellipse.version_V` | C10 の指示の、版 V の表。V が0の表は、`.version_0` を付けない `camf.c10_instruction_library_for_second_ellipse` です |
-| `qzss.dcx.ex1_target_area_code` | DCX の EX1 の地域コード。EX8=1 のときの EX9 の地域コードも同じ表です |
-| `qzss.dcx.ex2_evacuate_direction_type` | DCX の EX2 |
-| `qzss.dcx.ex9_target_area_code_list` | DCX の EX9 の都道府県。`code` は都道府県の番号（北海道1〜沖縄47）で、DCR の都道府県のコードと同じです |
+| `qzss.dcr.<name of the table>` | a DCR table, such as `qzss.dcr.tsunami_height` |
+| `camf.a1_message_type` and others | A1 to A10, A17, C7 to C10 and D1 to D36 of the CAMF |
+| `camf.a3_provider_identifier.country_N` | the providers that country N in A2 assigns |
+| `camf.a11_instruction_library.international.version_V.list_a`, `camf.a11_instruction_library.international.version_V.list_b` | List A and List B of version V of the international library (A9=0) of the CAMF |
+| `camf.a11_instruction_library.country_N.version_V` | version V of the library of country N (A9=1) |
+| `camf.c10_instruction_library_for_second_ellipse.version_V` | the instructions of C10 in version V. The table for V=0 is `camf.c10_instruction_library_for_second_ellipse`, without `.version_0`. |
+| `qzss.dcx.ex1_target_area_code` | the area codes of EX1 of DCX. The area codes of EX9 when EX8=1 are in the same table. |
+| `qzss.dcx.ex2_evacuate_direction_type` | EX2 of DCX |
+| `qzss.dcx.ex9_target_area_code_list` | the prefectures of EX9 of DCX. `code` is the number of the prefecture, from 1 for Hokkaido to 47 for Okinawa, the same as the prefecture code of DCR. |
 
-N と V は、伝送されたコード値です。
+N and V are the code values as transmitted.
 
-`labels` は、コードの名前を言語ごとに持ちます。日本語の名前があるときだけ `ja` を、英語の名前があるときだけ `en` を持ちます。
-`labels` の値が空文字列になることはありません。`undefined` のコードは、`labels` が空オブジェクトです。
+`labels` has the names of the code by language. It has `ja` only when there is a Japanese name, and `en` only when there is an English one.
+A value in `labels` is never an empty string. For an `undefined` code, `labels` is an empty object.
 
-DCR の英語は、気象庁の多言語辞書や気象庁のページ、DCR 仕様書の英語から取っています。
-気象庁が英語を出していないものは、azarashi の訳です。
-英訳の方針と、azarashi の訳の一覧は [English Translation Policy](english-translation-policy.md) にあります。
-azarashi が訳した防災事項の文には、末尾に `(Translated by azarashi)` を付けています。
-この印がない英語が、気象庁の英語だとは限りません。
-意味の基準は、常に日本語の `ja` です。
+The English of DCR is taken from the multilingual dictionary and the web pages of JMA, and from the English of the DCR specification.
+Where JMA has no English, it is azarashi's translation.
+The [English Translation Policy](english-translation-policy.md) gives the rules and lists the translations of azarashi.
+A notification on disaster prevention that azarashi has translated ends in `(Translated by azarashi)`.
+English without that mark is not always JMA's.
+The Japanese in `ja` is always authoritative.
 
-日本のライブラリのコード0は、DCX 仕様書が本文で no instruction と定めるコードです。`status` は `special`、`labels` は
-`{"ja": "指示なし", "en": "No instruction"}` です。このコードは表にないので、この名前は日本語も英語も azarashi が付けたものです。
-国際ライブラリの List A と List B のコード0も、CAMF の注記が指示なしと定めているので、`status` は `special`、`labels.en` は `No instruction` です。
-List B のコード29と30は、表で reserved なので `undefined` です。
-C10 のコード0は、CAMF の注記が指示なしと定めているので、`status` は `special`、`labels.en` は `No instruction` です。
-azarashi が対応していない A10 の版では、C10 はコード0も `undefined` です。
-A4 のコード0と、4か国（日本、オーストラリア、フィジー、タイ）の A3 のコード0は、仕様が not used と定めているので、
-`status` は `special`、`labels.en` は `Not used` です。azarashi はほかの国の A3 の表を持たないので、ほかの国の A3 は、コード0も `undefined` です。
+Code 0 of the Japanese library is the code that the text of the DCX specification defines as no instruction. Its `status` is `special` and its `labels` are
+`{"ja": "指示なし", "en": "No instruction"}`. The code is not in the table, so azarashi gave it both names.
+A note in the CAMF defines code 0 of List A and List B of the international library as no instruction too, so `status` is `special` and `labels.en` is `No instruction`.
+Codes 29 and 30 of List B are reserved in the table, so they are `undefined`.
+A note in the CAMF defines code 0 of C10 as no instruction, so `status` is `special` and `labels.en` is `No instruction`.
+For a version in A10 that azarashi does not support, every code of C10, 0 included, is `undefined`.
+The specification says "not used" for code 0 of A4, and for code 0 of A3 of four countries (Japan, Australia, Fiji and Thailand), so
+`status` is `special` and `labels.en` is `Not used`. azarashi has no A3 table for other countries, so A3 of those, code 0 included, is `undefined`.
 
 ### Instruction
 
-`data.instruction` は、A9 のライブラリ（`library`）、A10 の版（`library_version`）、A11 の指示（`content`）を持ちます。
-国際ライブラリ（A9=0）では、`content.list_a` と `content.list_b` がそれぞれ5ビットのコードオブジェクトです。
-各オブジェクトには、CAMF の指示の名前 `identifier`（`IC-A-04`、`IC-B-02` など）があります。
-azarashi が対応していない A10 の版では、両方のオブジェクトの `status` は `undefined`、`identifier` は `null` です。
-`source.a11` は、分割前の10ビット全体の整数です。
+`data.instruction` has the library in A9 (`library`), the version in A10 (`library_version`) and the instruction in A11 (`content`).
+For the international library (A9=0), `content.list_a` and `content.list_b` are each a code object of five bits.
+Each has `identifier`, the name of the instruction in the CAMF, such as `IC-A-04` or `IC-B-02`.
+For a version in A10 that azarashi does not support, `status` of both is `undefined` and `identifier` is `null`.
+`source.a11` is the integer of the whole ten bits before they are split.
 
-国のライブラリ（A9=1）では、`content` が10ビット全体のコードオブジェクトです。
-`identifier` と `source` は省きます。
+For the library of a country (A9=1), `content` is a code object of the whole ten bits.
+`identifier` and `source` are left out.
 
 ## Code Tables
 
-コード表は、レコードの `table` と `code` で引ける1つの JSON です。
-[docs/json/code-tables-v2.json](json/code-tables-v2.json) にあります。Python では `json_code_tables()` で同じ中身が取れます。
-コード表にあるコードでは、レコードの `labels` は、コード表の `labels` と同じです。
-`status` も同じですが、緊急地震速報の仮定震源の深さとマグニチュードは例外です。この2項目では、コード表で `valid` のコードが、レコードでは `assumed` になります。
+The code tables are one JSON file to look up by `table` and `code` of a record,
+[docs/json/code-tables-v2.json](json/code-tables-v2.json). In Python, `json_code_tables()` gives the same content.
+For a code that is in the tables, `labels` in the record is the same as in the tables.
+So is `status`, except for the depth and magnitude of the assumptive hypocenter in an Earthquake Early Warning: codes that are `valid` in the tables are `assumed` in the record.
 
 ```json
 {
@@ -276,22 +278,22 @@ azarashi が対応していない A10 の版では、両方のオブジェクト
 }
 ```
 
-| キー | 内容 |
+| Key | Content |
 |---|---|
-| `source` | コードを定める仕様書の表 |
-| `codes` | 表にあるコードごとの `status` と `labels`。`status` は `valid` か `special` です |
+| `source` | the table of the specification that defines the codes |
+| `codes` | `status` and `labels` of each code in the table. `status` is `valid` or `special`. |
 
-コードの数の大小は、値の大小を表しません。たとえば、国内津波の高さのコード15「その他の津波の高さ」は、コード6「10m超」より高いという意味ではありません。値を比べるときは、数量の `value` や `range` を使ってください。
-国や版で中身が変わる表は、azarashi が持っている国と版の分だけ、コード表に入っています。
-持っていない国や版の表（たとえば `camf.a3_provider_identifier.country_103`）は、ファイルにありません。
-そうした表を指すコードは、`status` が `undefined`、`labels` が `{}` です。
+A larger code does not mean a larger value. For example, code 15 of the domestic tsunami height, 「その他の津波の高さ / Other Tsunami Height」, is not higher than code 6, 「10m超 / Over 10 m」. To compare values, use `value` and `range` of the quantity.
+Of the tables whose content depends on a country or a version, the code tables have those that azarashi has.
+A table for a country or a version that it does not have, such as `camf.a3_provider_identifier.country_103`, is not in the file.
+A code that refers to such a table has the `status` `undefined` and the `labels` `{}`.
 
-`labels` の決め方は、どの表も同じです。表がコードに言葉を付けていればその言葉、数だけを定めていれば、その数に仕様の単位を付けた文字列です。
-たとえば、DCR の深さの `labels.en` は `10 km`、CAMF の D3 は `22.5°` です。単位のない数の `labels` は数だけで、マグニチュードは `7.2`、CAMF の D4 は `0.25` です。
+`labels` are made in the same way for every table: the words that the table gives the code, or, when it gives only a number, that number with the unit of the specification.
+For example, `labels.en` is `10 km` for a depth of DCR, and `22.5°` for D3 of the CAMF. For a number without a unit it is only the number: `7.2` for a magnitude, `0.25` for D4 of the CAMF.
 
 ## Quantities
 
-深さや高さなど、コードが数を表す値は、コードオブジェクトに数を足した形です。
+A value whose code stands for a number, such as a depth or a height, is a code object with the number added.
 
 ```json
 {
@@ -304,65 +306,65 @@ azarashi が対応していない A10 の版では、両方のオブジェクト
 }
 ```
 
-| キー | 内容 |
+| Key | Content |
 |---|---|
-| `value` | コードが表す1つの数 |
-| `range` | コードが表す範囲。`{"lower": 数, "upper": 数}`。片側がなければその側が `null` |
-| `unit` | UCUM の単位。`Cel` は ℃、`"1"` は単位のない数（マグニチュードや倍率など） |
-| `relative_to` | 値が倍率や相対的な角度のとき、何に対する値か。同じレコードの項目を指します。CAMF の D4 と C7〜C9 だけです |
+| `value` | the one number that the code stands for |
+| `range` | the range that the code stands for: `{"lower": number, "upper": number}`. A side that is open is `null`. |
+| `unit` | the unit in UCUM. `Cel` is ℃, and `"1"` is a number without a unit, such as a magnitude or a factor. |
+| `relative_to` | for a factor or a relative angle, what the value is relative to: an item of the same record. Only D4 and C7 to C9 of the CAMF have it. |
 
-1つのオブジェクトに、`value` と `range` が両方あることはありません。
-`special` のコードで数がないものは、`value` が `null` です。「不明」や「その他の津波の高さ」がこれに当たります。
-`valid` のコードで数を表さないものは、`value` と `range` のどちらも省きます。北西太平洋津波の高さの「巨大」「高い」がこれに当たります。
-範囲が端を含むかどうかは、`labels` の「未満」「超」などの言い回しで判断してください。
+An object never has both `value` and `range`.
+For a `special` code without a number, such as 「不明 / Unknown」 and 「その他の津波の高さ / Other Tsunami Height」, `value` is `null`.
+For a `valid` code that does not stand for a number, both `value` and `range` are left out. This is so for "Huge" and "High" of the Northwest Pacific tsunami height.
+Whether a range includes its ends is told by the wording of `labels`, such as "less than" and "over".
 
-震源のマグニチュードのコード126「不明(8.0より大きい)」は、`status` が `special` で、`range` が `{"lower": 8, "upper": null}` です。
+Code 126 of the magnitude of a hypocenter, 「不明(8.0より大きい) / Unknown (Over 8.0)」, has the `status` `special` and the `range` `{"lower": 8, "upper": null}`.
 
 ### Tsunami Height
 
-国内津波の表示区分と範囲は次のとおりです。h は津波の高さ（m）です。
+These are the classes and ranges of a domestic tsunami. h is the height of the tsunami in metres.
 
-| コード | 表示 | 範囲 |
+| Code | Label | Range |
 |---|---|---|
-| 1 | 0.2m未満 | h < 0.2 |
-| 2 | 1m | 0.2 ≤ h ≤ 1 |
-| 3 | 3m | 1 < h ≤ 3 |
-| 4 | 5m | 3 < h ≤ 5 |
-| 5 | 10m | 5 < h ≤ 10 |
-| 6 | 10m超 | 10 < h |
-| 13 / 14 | 該当情報なし / 不明 | `special`、`value` は `null` |
-| 15 | その他の津波の高さ | `special`、`value` は `null` |
+| 1 | 0.2m未満 / Less than 0.2 m | h < 0.2 |
+| 2 | 1m / 1 m | 0.2 ≤ h ≤ 1 |
+| 3 | 3m / 3 m | 1 < h ≤ 3 |
+| 4 | 5m / 5 m | 3 < h ≤ 5 |
+| 5 | 10m / 10 m | 5 < h ≤ 10 |
+| 6 | 10m超 / Over 10 m | 10 < h |
+| 13 / 14 | 該当情報なし / No data, 不明 / Unknown | `special`, `value` is `null` |
+| 15 | その他の津波の高さ / Other Tsunami Height | `special`, `value` is `null` |
 
-この範囲の境界は[気象庁の高さ区分](https://www.jma.go.jp/jma/kishou/know/jishin/joho/tsunamiinfo.html)に対応します。
+The limits of the ranges are those of [JMA's classes of height](https://www.jma.go.jp/jma/kishou/know/jishin/joho/tsunamiinfo.html) (in Japanese).
 
-北西太平洋津波の高さのコード1〜4では、`range` は仕様の表の範囲です。たとえば 0.3〜1 です。
-508「10m 超」の `range` は `{"lower": 10, "upper": null}` です。
-511「不明」の `status` は `special` です。
+For codes 1 to 4 of the Northwest Pacific tsunami height, `range` is the range in the table of the specification, such as 0.3 to 1.
+`range` of 508, "More than 10m", is `{"lower": 10, "upper": null}`.
+`status` of 511, "Unknown", is `special`.
 
-CAMF の災害別詳細（D1〜D36）のうち、数値や数値の範囲を表す12項目も同じ形で出力します。
+Of the details by hazard in the CAMF, D1 to D36, the twelve items that stand for a number or a range of numbers have the same form.
 
-| 項目 | 形 | 単位 |
+| Item | Form | Unit |
 |---|---|---|
-| D1 マグニチュード | `range` | `1` |
-| D3 主楕円中心から震央への方位 | `value` | `deg` |
-| D4 主楕円中心から震央への距離 | `value` | `1`。主楕円の半長軸の何倍か。km は `value` × `main_ellipse.value.semi_major_axis_km` |
-| D5 波の高さ | `range` | `m` |
-| D6 気温 | `range` | `Cel`（℃） |
-| D8 風速 | `range` | `km/h` |
-| D9 降水量 | `range` | `mm/h` |
-| D13 視程 | `range` | `m` |
-| D14 積雪深 | `range` | `cm` |
-| D26 10万人あたりの患者数 | `range` | `1` |
-| D27 騒音 | `range` | `dB` |
-| D29 停電の見込み時間 | `range` | `min` |
+| D1 magnitude | `range` | `1` |
+| D3 direction from the centre of the main ellipse to the epicentre | `value` | `deg` |
+| D4 distance from the centre of the main ellipse to the epicentre | `value` | `1`, in lengths of the semi-major axis of the main ellipse. In km it is `value` × `main_ellipse.value.semi_major_axis_km`. |
+| D5 wave height | `range` | `m` |
+| D6 temperature | `range` | `Cel` (℃) |
+| D8 wind speed | `range` | `km/h` |
+| D9 rainfall | `range` | `mm/h` |
+| D13 visibility | `range` | `m` |
+| D14 snow depth | `range` | `cm` |
+| D26 cases per 100,000 inhabitants | `range` | `1` |
+| D27 noise | `range` | `dB` |
+| D29 estimated duration of an outage | `range` | `min` |
 
-仕様の表には `1.0-1.9` と `2.0-2.9`、`1km/h < v < 5km/h` と `6km/h < v < 11km/h` のように丸めた数で
-書かれた範囲があります。azarashi は、D26 以外の表を、すきまのない範囲の並びとして読みます。各範囲の上限は次の範囲の下限です。
-たとえば、D1 のコード0「1.0-1.9」の `range` は `{"lower": 1.0, "upper": 2.0}`、D8 のコード2「6km/h < v < 11km/h」の `range` は `{"lower": 6, "upper": 12}` です。
-azarashi は、表によって単位が違う項目を、1つの単位にそろえます。視程はメートル、停電時間は分です。
+The tables of the specification have ranges written in rounded numbers, such as `1.0-1.9` and `2.0-2.9`, or `1km/h < v < 5km/h` and `6km/h < v < 11km/h`.
+azarashi reads every table but D26 as a row of ranges without gaps: the upper limit of a range is the lower limit of the next.
+For example, `range` of code 0 of D1, "1.0-1.9", is `{"lower": 1.0, "upper": 2.0}`, and that of code 2 of D8, "6km/h < v < 11km/h", is `{"lower": 6, "upper": 12}`.
+Items whose unit differs within a table are given in one unit: visibility in metres, and the duration of an outage in minutes.
 
-D2 の地震係数は日本の震度の段階（5弱・5強など）なので、azarashi は数値にせず、コードで出力します。
-上の表にないほかの項目も、数値ではない区分なのでコードで出力します。
+The seismic coefficient in D2 is a grade of the Japanese seismic intensity scale, such as 5 lower and 5 upper, so azarashi gives it as a code and not as a number.
+The other items that are not in the table above are classes and not numbers, and are given as codes too.
 
 ## Time
 
@@ -375,54 +377,54 @@ D2 の地震係数は日本の震度の段階（5弱・5強など）なので、
 }
 ```
 
-| キー | 内容 |
+| Key | Content |
 |---|---|
-| `value` | UTC の日時。末尾は `Z`。`status` が `valid` でなければ `null` |
-| `precision` | どこまでわかっている時刻か。`minute`、`hour`、`day` |
-| `labels` | `special` の時刻が何を意味するか |
-| `source` | メッセージにある時刻の部分。`status` によらず省きません |
+| `value` | the date and time in UTC, ending in `Z`. `null` unless `status` is `valid`. |
+| `precision` | how precisely the time is known: `minute`, `hour` or `day` |
+| `labels` | what a `special` time means |
+| `source` | the part of the message that has the time. It is there whatever the `status`. |
 
-`precision` は、`status` が `valid` のときだけあります。
+`precision` is there only when `status` is `valid`.
 
-azarashi は、メッセージにない年や月、週を、次の時刻から補います。
+azarashi completes the year, month or week that a message lacks from these times.
 
-| フィールド | 取り得る `status` | `source` | 補う元の時刻 |
+| Field | Possible `status` | `source` | Completed from |
 |---|---|---|---|
-| `report_time` | `valid` | 月・日・時・分 | `reception.at` |
-| `occurrence_time`、`reference_time`、降灰の `activity_time` | `valid`、`undefined` | 日・時・分 | `report_time` |
-| 火山の `activity_time` | `valid`、`special`、`undefined` | 日・時・分 | `report_time` |
-| 津波と北西太平洋津波の `arrival` | `valid`、`special`、`undefined` | 日・時・分 | `report_time` |
-| DCX と EWSS の `onset` | `valid`、`special`、`undefined` | 週・週内分 | `reception.at` |
+| `report_time` | `valid` | month, day, hour, minute | `reception.at` |
+| `occurrence_time`, `reference_time`, `activity_time` of an ash fall | `valid`, `undefined` | day, hour, minute | `report_time` |
+| `activity_time` of a volcano | `valid`, `special`, `undefined` | day, hour, minute | `report_time` |
+| `arrival` of a tsunami and a Northwest Pacific tsunami | `valid`, `special`, `undefined` | day, hour, minute | `report_time` |
+| `onset` of DCX and EWSS | `valid`, `special`, `undefined` | week, minute of the week | `reception.at` |
 
-メッセージの時刻の部分が時刻でない値を表すときは、`status` が `special` で、その意味は `labels` にあります。
+When the time in the message has a value that is not a time, `status` is `special` and `labels` has its meaning.
 
-| フィールド | `labels` |
+| Field | `labels` |
 |---|---|
-| 津波の `arrival` | 「津波到達中と推測」、「該当情報なし」と、その英語 |
-| 北西太平洋津波の `arrival` | `Arrived or Unknown` |
-| 火山の `activity_time` | Du が 6・7 のときの Du の名前。例 `Approximate time (month)` |
-| DCX と EWSS の `onset` | `Not used`（A7 が 0） |
+| `arrival` of a tsunami | 「津波到達中と推測 / Tsunami arrival expected」 and 「該当情報なし / No data」 |
+| `arrival` of a Northwest Pacific tsunami | `Arrived or Unknown` |
+| `activity_time` of a volcano | the name of Du when it is 6 or 7, such as `Approximate time (month)` |
+| `onset` of DCX and EWSS | `Not used` (A7 is 0) |
 
-火山の `activity_time` の `precision` は、日時の曖昧さ（Du）で決まります。Du が 0〜3 なら `minute`、4 なら `hour`、5 なら `day` です。
-火山のレコードは、`activity_time_ambiguity` も省きません。`activity_time_ambiguity` は Du のコードオブジェクトで、表は `qzss.dcr.ambiguity_of_activity_time` です。
-この表の英語のラベルは DCR 仕様書の文言です。日本語の表はないので、`labels` に `ja` はありません。
+`precision` of `activity_time` of a volcano depends on the ambiguity of the time, Du: `minute` for 0 to 3, `hour` for 4, and `day` for 5.
+A volcano record always has `activity_time_ambiguity` too. It is the code object of Du, in the table `qzss.dcr.ambiguity_of_activity_time`.
+The English labels of that table are the words of the DCR specification. There is no Japanese table, so `labels` has no `ja`.
 
-DCX と EWSS の `onset` は、`status` が `valid` でも、実際より1週間以上遅い日時になることがあります。A6 は「その週」か「次の週」かだけを表し、azarashi は受信した週から数えるからです。
-CAMF Issue 1.2 の 3.4 は、更新や解除のときに A6 と A7 を変えないように定めています。そのため、最初の警報の週が終わったあとに届いた更新や解除では、`value` がその分だけ遅くなります。
-始まる日時には、最初に届いた警報の `value` を使ってください。
+`onset` of DCX and EWSS can be a week or more later than the real onset even when `status` is `valid`. A6 tells only "this week" or "next week", and azarashi counts from the week of reception.
+CAMF Issue 1.2, 3.4, keeps A6 and A7 the same in an update and in an all clear. So when an update or an all clear comes after the week of the first warning, `value` is later by that much.
+Take the onset from `value` of the warning that came first.
 
 ## Regions, Forecasts and Positions
 
-地域ごとに繰り返す項目は、1つの地域を1つのオブジェクトにした配列です。
-津波の `forecasts` の要素は、`region`・`arrival`・`height` を省きません。
-ほかの警報の配列の要素も、地域とその警報内容を一緒に持ちます。洪水の `warnings` の要素も `{region, warning}` です。
+Items that are repeated for regions are arrays with one object for each region.
+The elements of `forecasts` of a tsunami always have `region`, `arrival` and `height`.
+The elements of the arrays of other warnings also have the region and its warning together. Those of `warnings` of a flood are `{region, warning}` too.
 
-DCX の `target_regions` は地域のコードオブジェクトの配列です。
-EX1 が 0 のときは、対象地域の指定がないので、`target_regions` は空の配列です。
-EX9 のコードは、EX8 によって都道府県か市町村かが変わります。
-都道府県なら `qzss.dcx.ex9_target_area_code_list`、市町村なら EX1 と同じ `qzss.dcx.ex1_target_area_code` の表のコードになります。
+`target_regions` of DCX is an array of code objects of regions.
+When EX1 is 0, no target area is given, so `target_regions` is an empty array.
+Whether a code of EX9 is a prefecture or a municipality depends on EX8.
+A prefecture is a code of the table `qzss.dcx.ex9_target_area_code_list`, and a municipality one of `qzss.dcx.ex1_target_area_code`, the same as in EX1.
 
-DCR の位置は、次の形です。
+A position of DCR has this form.
 
 ```json
 {
@@ -436,10 +438,10 @@ DCR の位置は、次の形です。
 }
 ```
 
-緯度経度は符号付きで、北緯と東経が正です。メッセージの位置のコードが位置を表さないときは、`status` は `undefined`、`value` は `null` です。
-azarashi は、DCR の緯度経度を小数点以下9桁に、DCX と EWSS の楕円の中心を小数点以下6桁に丸めます。
+Latitudes and longitudes are signed: north and east are positive. When the position in the message does not stand for a position, `status` is `undefined` and `value` is `null`.
+azarashi rounds latitudes and longitudes of DCR to nine decimal places, and the centres of ellipses of DCX and EWSS to six.
 
-DCX と EWSS の楕円は、次の形です。
+An ellipse of DCX and EWSS has this form.
 
 ```json
 {
@@ -454,48 +456,48 @@ DCX と EWSS の楕円は、次の形です。
 }
 ```
 
-`value` の中の軸の長さは km、座標と角度は度です。単位は、キーの名前の末尾に付いています。
-角度は、仕様の規約どおり、東を0度として、東から北へ回る向きを正とします。
-航海用の北基準の方位角と混同しないでください。
+Lengths of axes in `value` are in km, and coordinates and angles in degrees. The unit is at the end of the name of the key.
+Angles follow the specification: 0 is east, and they grow from east to north.
+Do not take them for navigational bearings, which start from north.
 
-緯度は ±90 度、経度は ±180 度を超えることがあります。
-補正楕円の中心は、主楕円の中心に C1・C2 の小さな補正（最大で約0.0024度）を足すので、極や経度180度をわずかに越えることがあります。
-追加楕円の中心の経度は、EX4 が東経45度から数えるので、45〜225度です。
-災害の中心は主楕円の中心から最大10度ずれるので、緯度は±100度、経度は±190度までになります。楕円の方位 `azimuth_deg` は、どの楕円も -90 度以上 90 度未満です。
+A latitude can go beyond ±90 degrees, and a longitude beyond ±180.
+The centre of a refined ellipse adds the small corrections of C1 and C2, at most about 0.0024 degrees, to the centre of the main ellipse, so it can go slightly beyond a pole or the longitude of 180 degrees.
+The longitude of the centre of an additional ellipse is 45 to 225 degrees, as EX4 counts from 45 degrees east.
+The centre of the hazard is up to 10 degrees away from the centre of the main ellipse, so its latitude goes up to ±100 degrees and its longitude up to ±190. `azimuth_deg` of every ellipse is at least -90 and less than 90 degrees.
 
-楕円の `source` は、その楕円を組み立てた伝送コードです。
-`source` がどのフィールドのコードかは、どの楕円かで決まります。`main_ellipse` は A12〜A16、
-`specific_settings.refined_ellipse` は C1〜C4 と A16、`evacuation.ellipse` は EX3〜EX7 です。
+`source` of an ellipse holds the transmitted codes that the ellipse was made from.
+Which fields they are of depends on the ellipse: A12 to A16 for `main_ellipse`,
+C1 to C4 and A16 for `specific_settings.refined_ellipse`, and EX3 to EX7 for `evacuation.ellipse`.
 
-`specific_settings` は、A17 のコードオブジェクト `type` と、その種類のグループを1つ持ちます。
+`specific_settings` has `type`, the code object of A17, and one group of that kind.
 
-| A17 | グループ | 内容 |
+| A17 | Group | Content |
 |---|---|---|
-| 0 | `refined_ellipse` | 補正楕円 |
-| 1 | `hazard_centre` | 災害の中心。`source` は主楕円の中心からの相対コード（C5・C6） |
-| 2 | `second_ellipse` | 主楕円から作る第二楕円。下の表のとおり |
-| 3 | `hazard_details` | 災害別詳細 |
+| 0 | `refined_ellipse` | the refined ellipse |
+| 1 | `hazard_centre` | the centre of the hazard. `source` has the codes relative to the centre of the main ellipse (C5 and C6). |
+| 2 | `second_ellipse` | a second ellipse made from the main one, as in the table below |
+| 3 | `hazard_details` | details by hazard |
 
-第二楕円は、主楕円を動かし、拡げ、主楕円の中心を軸に回して作ります。中心も一緒に回ります（CAMF Issue 1.2 の 3.7.3、Figure 8 から Figure 11）。
+The second ellipse is made by moving the main ellipse, scaling it, and turning it around the centre of the main ellipse. Its centre is turned too (CAMF Issue 1.2, 3.7.3, Figures 8 to 11).
 
-| キー | CAMF | 形 | 単位 | `relative_to` | 意味 |
+| Key | CAMF | Form | Unit | `relative_to` | Meaning |
 |---|---|---|---|---|---|
-| `shift` | C7 | 数量 | `1` | `main_ellipse.semi_major_axis` | 主楕円の中心から第二楕円の中心までの距離。km は `value` × `main_ellipse.value.semi_major_axis_km`。向きは `bearing` で決まります |
-| `scale_factor` | C8 | 数量 | `1` | `main_ellipse` | 軸の長さの倍率。第二楕円の半長軸は `value` × `semi_major_axis_km`、半短軸は `value` × `semi_minor_axis_km` |
-| `bearing` | C9 | 数量 | `deg` | `main_ellipse.azimuth` | 主楕円の方位からの回転角。`main_ellipse.value.azimuth_deg` + `value`（東から北へ）が、第二楕円の方位と、主楕円の中心から見た第二楕円の中心の向きになります |
-| `instruction` | C10 | コード | | | 第二楕円の中にいる人への指示 |
+| `shift` | C7 | quantity | `1` | `main_ellipse.semi_major_axis` | the distance from the centre of the main ellipse to that of the second. In km it is `value` × `main_ellipse.value.semi_major_axis_km`. `bearing` gives the direction. |
+| `scale_factor` | C8 | quantity | `1` | `main_ellipse` | the factor for the axes. The semi-major axis of the second ellipse is `value` × `semi_major_axis_km`, and the semi-minor axis `value` × `semi_minor_axis_km`. |
+| `bearing` | C9 | quantity | `deg` | `main_ellipse.azimuth` | the angle by which it is turned from the azimuth of the main ellipse. `main_ellipse.value.azimuth_deg` + `value` (from east to north) is both the azimuth of the second ellipse and the direction of its centre from the centre of the main ellipse. |
+| `instruction` | C10 | code | | | the instruction for people in the second ellipse |
 
-JSON には、第二楕円の中心の緯度経度と、軸の長さは入りません。上の表の式で求めてください。
+The JSON does not have the latitude and longitude of the centre of the second ellipse, or the lengths of its axes. Work them out as the table says.
 
-`evacuation` は、追加楕円 `ellipse` と、避難方向 `direction`（EX2 のコードオブジェクト）を持ちます。
+`evacuation` has an additional ellipse, `ellipse`, and the direction to evacuate, `direction`, the code object of EX2.
 
 ## Report Types and Field Mapping
 
-この節は、レポートのクラスと `type` の対応と、レポートのフィールドが JSON のどのキーになるかを示します。
+This section shows the `type` of each report class, and the key of the JSON that each field of a report becomes.
 
-レポートの次のフィールドとメソッドは、レコードの `data` の外のキーになります。
+These fields and methods of a report become keys outside of `data`.
 
-| レポート | JSON |
+| Report | JSON |
 |---|---|
 | `timestamp` | `reception.at` |
 | `satellite_prn` | `reception.satellite` |
@@ -505,46 +507,46 @@ JSON には、第二楕円の中心の緯度経度と、軸の長さは入りま
 
 ### DCR
 
-どの DCR のレコードの `data` にも、次のキーがあります。
+`data` of every DCR record has these keys.
 
-| レポート | `data` のキー |
+| Report | Key in `data` |
 |---|---|
 | `version` | `version` |
 | `report_time` | `report_time` |
-| `report_classification_no`（通報区分） | `report_classification` |
-| `information_type_no`（情報形態） | `information_type` |
+| `report_classification_no` | `report_classification` |
+| `information_type_no` | `information_type` |
 
-災害種別（`disaster_category_no`）は、`type` で表します。
+`type` stands for the kind of disaster (`disaster_category_no`).
 
-DCR の `version` は `{"status": …, "value": …}` です。`value` が仕様の定める1なら、`status` は `valid`、それ以外なら `undefined` です。
+`version` of DCR is `{"status": …, "value": …}`. `status` is `valid` when `value` is 1, which the specification defines, and otherwise `undefined`.
 
-DCR のコードオブジェクトの `code` は、レポートの `_raw` か `_no` のフィールドの値を、十進の文字列にしたものです。
-レポートの表示用のフィールド（たとえば `magnitude`）に当たるのは、`labels` です。
+`code` of a code object of DCR is the value of the `_raw` or `_no` field of the report as a decimal string.
+`labels` corresponds to the field of the report for display, such as `magnitude`.
 
-災害種別ごとに、`data` には次のキーもあります。
+Depending on the kind of disaster, `data` also has these keys.
 
-| クラス | `type` | `data` のキー |
+| Class | `type` | Keys in `data` |
 |---|---|---|
-| `dcr.EarthquakeEarlyWarning` | `qzss.dcr.earthquake_early_warning` | `occurrence_time`、`depth`、`magnitude`、`epicenter`、`intensity_lower`、`intensity_upper`、`long_period_ground_motion_lower`、`long_period_ground_motion_upper`、`target_regions`、`notifications` |
-| `dcr.Hypocenter` | `qzss.dcr.hypocenter` | `occurrence_time`、`depth`、`magnitude`、`epicenter`、`position`、`notifications` |
-| `dcr.SeismicIntensity` | `qzss.dcr.seismic_intensity` | `occurrence_time`、`observations`（要素のキーは `region`、`intensity`） |
-| `dcr.NankaiTroughEarthquake` | `qzss.dcr.nankai_trough_earthquake` | `information_serial`、`page`（キーは `number`、`total`、`content_hex`） |
-| `dcr.Tsunami` | `qzss.dcr.tsunami` | `warning`、`notifications`、`forecasts`（要素のキーは `region`、`height`、`arrival`） |
-| `dcr.NorthwestPacificTsunami` | `qzss.dcr.northwest_pacific_tsunami` | `tsunamigenic_potential`、`forecasts`（要素のキーは `region`、`height`、`arrival`） |
-| `dcr.Volcano` | `qzss.dcr.volcano` | `volcano`、`warning`、`activity_time`、`activity_time_ambiguity`、`target_regions` |
-| `dcr.AshFall` | `qzss.dcr.ash_fall` | `volcano`、`warning_type`、`activity_time`、`forecasts`（要素のキーは `region`、`elapsed_time`、`warning`） |
-| `dcr.Weather` | `qzss.dcr.weather` | `warning_state`、`warnings`（要素のキーは `region`、`warning`） |
-| `dcr.Flood` | `qzss.dcr.flood` | `warnings`（要素のキーは `region`、`warning`） |
-| `dcr.Typhoon` | `qzss.dcr.typhoon` | `reference_time`、`reference_time_type`、`elapsed_time`、`number`、`scale_category`、`intensity_category`、`position`、`central_pressure`、`maximum_wind_speed`、`maximum_gust_wind_speed` |
-| `dcr.Marine` | `qzss.dcr.marine` | `warnings`（要素のキーは `region`、`warning`） |
+| `dcr.EarthquakeEarlyWarning` | `qzss.dcr.earthquake_early_warning` | `occurrence_time`, `depth`, `magnitude`, `epicenter`, `intensity_lower`, `intensity_upper`, `long_period_ground_motion_lower`, `long_period_ground_motion_upper`, `target_regions`, `notifications` |
+| `dcr.Hypocenter` | `qzss.dcr.hypocenter` | `occurrence_time`, `depth`, `magnitude`, `epicenter`, `position`, `notifications` |
+| `dcr.SeismicIntensity` | `qzss.dcr.seismic_intensity` | `occurrence_time`, `observations` (its elements have `region`, `intensity`) |
+| `dcr.NankaiTroughEarthquake` | `qzss.dcr.nankai_trough_earthquake` | `information_serial`, `page` (it has `number`, `total`, `content_hex`) |
+| `dcr.Tsunami` | `qzss.dcr.tsunami` | `warning`, `notifications`, `forecasts` (its elements have `region`, `height`, `arrival`) |
+| `dcr.NorthwestPacificTsunami` | `qzss.dcr.northwest_pacific_tsunami` | `tsunamigenic_potential`, `forecasts` (its elements have `region`, `height`, `arrival`) |
+| `dcr.Volcano` | `qzss.dcr.volcano` | `volcano`, `warning`, `activity_time`, `activity_time_ambiguity`, `target_regions` |
+| `dcr.AshFall` | `qzss.dcr.ash_fall` | `volcano`, `warning_type`, `activity_time`, `forecasts` (its elements have `region`, `elapsed_time`, `warning`) |
+| `dcr.Weather` | `qzss.dcr.weather` | `warning_state`, `warnings` (its elements have `region`, `warning`) |
+| `dcr.Flood` | `qzss.dcr.flood` | `warnings` (its elements have `region`, `warning`) |
+| `dcr.Typhoon` | `qzss.dcr.typhoon` | `reference_time`, `reference_time_type`, `elapsed_time`, `number`, `scale_category`, `intensity_category`, `position`, `central_pressure`, `maximum_wind_speed`, `maximum_gust_wind_speed` |
+| `dcr.Marine` | `qzss.dcr.marine` | `warnings` (its elements have `region`, `warning`) |
 
-長周期地震動の上下限は、コード0「該当情報なし」のときも、`special` のコードオブジェクトです。
+The limits of long-period ground motion are a `special` code object when the code is 0, 「該当情報なし / No data」.
 
 ### DCX
 
-`qzss.dcx.null` 以外の DCX のレコードの `data` には、次の警報共通のキーがあります。
+`data` of every DCX record but `qzss.dcx.null` has these keys, common to all warnings.
 
-| CAMF の項目 | `data` のキー |
+| Item of the CAMF | Key in `data` |
 |---|---|
 | Vn | `version` |
 | A1 | `message_type` |
@@ -552,91 +554,92 @@ DCR のコードオブジェクトの `code` は、レポートの `_raw` か `_
 | A3 | `provider` |
 | A4 | `hazard` |
 | A5 | `severity` |
-| A6・A7 | `onset` |
+| A6, A7 | `onset` |
 | A8 | `duration` |
-| A9・A10・A11 | `instruction` |
+| A9, A10, A11 | `instruction` |
 
-`message_type` は CAMF の A1 です。L1S の Message Type（43・44）ではありません。
-`hazard` は、`type`・`category`・`definition` の3つのコードオブジェクトを持ちます。
-この3つは、1つの A4 のコードを、種類・区分・説明の3つの表で引いたものです。`code` はどれも同じです。
+`message_type` is A1 of the CAMF, not the Message Type of L1S (43 or 44).
+`hazard` has three code objects, `type`, `category` and `definition`.
+They look up the one code of A4 in three tables, for the type, the category and the definition. `code` is the same in all three.
 
-DCX の `version` も同じ形です。L-Alert、J-Alert、地方公共団体からの情報では、`value` が仕様の定める1なら、`status` は `valid`、それ以外なら `undefined` です。
-国外の機関からの情報では、`status` は値によらず `valid` です。
-種類のわからない DCX では、`status` は値によらず `undefined` です。
+`version` of DCX has the same form. For L-Alert, J-Alert and information from local governments, `status` is `valid` when `value` is 1, which the specification defines, and otherwise `undefined`.
+For information from organizations outside Japan, `status` is `valid` whatever the value.
+For DCX of an unknown kind, `status` is `undefined` whatever the value.
 
-クラスごとに、`data` には次のキーもあります。
+Depending on the class, `data` also has these keys.
 
-| クラス | `type` | 警報共通のキーのほかのキー |
+| Class | `type` | Keys besides the common ones |
 |---|---|---|
-| `dcx.NullMsg` | `qzss.dcx.null` | なし。`data` は `{}` で、警報共通のキーもありません |
-| `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`、`specific_settings` |
-| `dcx.LAlert` | `qzss.dcx.l_alert` | `main_ellipse` か `target_regions` のどちらか一方、`specific_settings` |
+| `dcx.NullMsg` | `qzss.dcx.null` | none. `data` is `{}`, without the common keys either. |
+| `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`, `specific_settings` |
+| `dcx.LAlert` | `qzss.dcx.l_alert` | either `main_ellipse` or `target_regions`, and `specific_settings` |
 | `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
-| `dcx.MTInfo` | `qzss.dcx.mt_info` | `main_ellipse`、`target_regions`、`specific_settings`、`evacuation` |
-| `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`、`specific_settings` |
+| `dcx.MTInfo` | `qzss.dcx.mt_info` | `main_ellipse`, `target_regions`, `specific_settings`, `evacuation` |
+| `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`, `specific_settings` |
 
-EWSS の `ewss.EmergencyWarning` は `galileo.ewss.emergency_warning` で、`main_ellipse` と `specific_settings` をいつも持ちます。
-EWSS には Vn がないので、`version` はありません。ほかの警報共通のキーは、DCX と同じです。
+`ewss.EmergencyWarning` of EWSS is `galileo.ewss.emergency_warning`, and always has `main_ellipse` and `specific_settings`.
+EWSS has no Vn, so there is no `version`. The other common keys are the same as in DCX.
 
-DCX では、`specific_settings` があるかどうかと、その中身は、A17 に応じて決まります。EWSS では、中身だけが A17 に応じて決まります。
-`evacuation` は、追加楕円の EX3〜EX7 がすべて0のときは省きます。
+In DCX, A17 decides whether there is a `specific_settings`, and what is in it. In EWSS, A17 decides only what is in it.
+`evacuation` is left out when EX3 to EX7 of the additional ellipse are all 0.
 
-CAMF と DCX の項目は、次のキーに入ります。
+The items of the CAMF and DCX go to these keys.
 
-| CAMF と DCX の項目 | `data` のキー |
+| Item of the CAMF or DCX | Key in `data` |
 |---|---|
-| A12〜A16 | `main_ellipse` |
-| A17、C1〜C4 | `specific_settings.refined_ellipse` |
-| A17、C5〜C6 | `specific_settings.hazard_centre` |
-| A17、C7〜C10 | `specific_settings.second_ellipse` |
-| A17、D1〜D36 | `specific_settings.hazard_details`。キーは、レポートのフィールド名から `d1_` などを除いた名前です。たとえば `d1_magnitude_on_richter_scale` は `magnitude_on_richter_scale` です。数値を表す12項目は数量、ほかはコードです |
+| A12 to A16 | `main_ellipse` |
+| A17, C1 to C4 | `specific_settings.refined_ellipse` |
+| A17, C5, C6 | `specific_settings.hazard_centre` |
+| A17, C7 to C10 | `specific_settings.second_ellipse` |
+| A17, D1 to D36 | `specific_settings.hazard_details`. A key is the name of the field of the report without `d1_` and the like: `d1_magnitude_on_richter_scale` is `magnitude_on_richter_scale`. The twelve items that stand for numbers are quantities, the others codes. |
 | EX1 | `target_regions` |
-| EX2〜EX7 | `evacuation` |
-| EX8〜EX9 | `target_regions` |
-| SDMT・SDM（衛星指定マスク）、EX10（予備）、種類ごとに使われない拡張領域 | 出力しません。元のビット列は `reception.nmea` にあります |
-| EWSS の160ビットのうち、CAMF でないビット（メッセージコード、LRC、予備） | 出力しません。レポートの `message` にはあります |
+| EX2 to EX7 | `evacuation` |
+| EX8, EX9 | `target_regions` |
+| SDMT and SDM (the satellite designation mask), EX10 (spare), and extended fields that a kind of message does not use | not in the output. The bits are in `reception.nmea`. |
+| the bits of the 160 of EWSS that are not CAMF: the message code, the LRC and spare bits | not in the output. `message` of the report has them. |
 
 ## Corrections, Cancellations and All Clears
 
-DCX の L-Alert、J-Alert、地方公共団体からの情報と、EWSS の更新と解除は、`series.key` が同じレポートの警報を指します。
-DCR の訂正と取消、国外の機関からの情報には、元のレポートと対応づける項目がありません。
+An update or an all clear of L-Alert, J-Alert, the information from local governments and EWSS is about the warning of the report with the same `series.key`.
+Corrections and cancellations of DCR, and information from organizations outside Japan, have no item that ties them to the report they are about.
 
-レポートを取り消すことと、警報そのものが終わることは別のものです。
+That a report is cancelled and that the warning itself ends are different things.
 
-| 意味 | レポート | どこで読むか |
+| Meaning | Report | Where to read it |
 |---|---|---|
-| レポートの取消 | DCR | `series.lifecycle` が `cancellation`（情報形態 2） |
-| 危険の終わり | DCX、EWSS | `series.lifecycle` が `all_clear`（A1 3） |
-| 警報の解除（警報すべて） | 気象 | `data.warning_state` のコード 2 解除 |
-| 警報の解除 | 津波 | `data.warning` のコード 2 警報解除 |
-| 警報の解除（地域ごと） | 洪水 | `data.warnings[].warning` のコード 1 警報解除 |
-| 警報の解除（地域ごと） | 海上 | `data.warnings[].warning` のコード 0 海上警報解除 |
+| the report is cancelled | DCR | `series.lifecycle` is `cancellation` (information type 2) |
+| the danger is over | DCX, EWSS | `series.lifecycle` is `all_clear` (A1 3) |
+| the warning is cleared, for the whole warning | Weather | code 2 of `data.warning_state`, 「解除 / Cancel」 |
+| the warning is cleared | Tsunami | code 2 of `data.warning`, 「警報解除 / Warning Lifted」 |
+| the warning is cleared, by region | Flood | code 1 of `data.warnings[].warning`, 「警報解除 / Warning Lifted」 |
+| the warning is cleared, by region | Marine | code 0 of `data.warnings[].warning`, 「海上警報解除 / Marine Warning Lifted」 |
 
 ## Nankai Trough Pages
 
-`page` は1ページ分です。ページの境界で UTF-8 の文字が切れることがあるので、`page` は本文を `content_hex` に16進で持ちます。
-同じ発表のページは、`series.key` でまとめられます。
-`texts.ja` は、変換する時点までに受信したページから組み立てた文章です。後からページが届くと、同じページを変換し直したときに文章が変わります。
+`page` is one page. A UTF-8 character can be cut at the end of a page, so `page` has the text in hexadecimal, in `content_hex`.
+The pages of an announcement can be grouped by `series.key`.
+`texts.ja` is the text put together from the pages received by the time of the conversion. When later pages have come, converting the same page again gives another text.
 
 ## Validation and Versioning
 
-`$id` は `urn:azarashi:report:2` です。外部スキーマの参照はありません。
-スキーマは形を検証します。下限≦上限のような項目間の関係と、コードと名前の一致は検証しません。名前が正しいかは、コード表と照らして確かめられます。
-スキーマで検証するときは、format の検証を有効にしてください。
+`$id` is `urn:azarashi:report:2`. The schema refers to no other schema.
+The schema validates the form. It does not validate relations between items, such as that a lower limit is not above the upper one, or that a name belongs to a code. The code tables can be used to check the names.
+When you validate with the schema, enable the validation of formats.
 
-azarashi は、同じ版の中でも、キーとレポートの種類を足すことがあります。読む側は、知らないキーと知らない `type` を無視してください。
-スキーマも、知らないキーと、`qzss.dcr.tsunami` と同じ形の知らない `type` を受け付けます。
+Within the same version, azarashi can add keys and report types. A reader should ignore keys and a `type` that it does not know.
+The schema too accepts unknown keys, and an unknown `type` of the same form as `qzss.dcr.tsunami`.
 
-すでにある種類のレポートで、キーの意味・形・単位を変えるとき、キーに新しい値（`status` や `lifecycle` の種類など）を足すとき、
-キーを消すときは、`schema_version` を上げます。コード表に新しいコードが加わるのと、表示の文言の修正は、このどれにも当たりません。
-新しい種類のレポートだけが持つ値は、同じ版の中で足します。レコードは、先に `type` を確かめてから読んでください。`reception.satellite.system` の `galileo` は、[EWSS](ewss.md) とともに v2 に加わった値で、
-`type` が `galileo.` で始まるレコードにだけ現れます。0.17.1 のスキーマは `galileo` を知らないので、EWSS のレコードを受け付けません。検証には、使う版の azarashi のスキーマを使ってください。
+`schema_version` is raised when, in a report type that exists already, the meaning, the form or the unit of a key changes, a key gets a new value (such as a new `status` or `lifecycle`),
+or a key is removed. A new code in the code tables and a correction of the wording for display are none of these.
+Values that only new report types have are added within the same version. Check `type` before you read a record. `galileo` in `reception.satellite.system` was added to v2 with [EWSS](ewss.md),
+and appears only in records whose `type` begins with `galileo.`. The schema of 0.17.1 does not know `galileo`, so it does not accept EWSS records. Validate with the schema of the azarashi version you use.
 
-EWSS への対応は実験的なものです。`type` が `galileo.ewss.` で始まるレコードは、`schema_version` を上げずに、キーや値を変えることがあります。
+The support for EWSS is experimental. Records whose `type` begins with `galileo.ewss.` can change in their keys and values without a new `schema_version`.
 
-`schema_version` は整数で、azarashi 自身のバージョンとは独立です。
+`schema_version` is an integer, independent of the version of azarashi itself.
 
-公開しているのは、レポートの `to_json_dict()`・`to_ndjson()` と、`azarashi` から取れる `json_schema()`・`json_code_tables()`・`JsonValue` です。
-`azarashi.json` の中の内部名は互換性の対象ではありません。
+What is public is `to_json_dict()` and `to_ndjson()` of a report, and `json_schema()`, `json_code_tables()` and `JsonValue` from `azarashi`.
+The names within `azarashi.json` are internal and not kept compatible.
 
-`to_json_dict()` は、返すレコードをスキーマで検証しません。検証が必要なときは、`json_schema()` でスキーマを取得し、検証ライブラリに渡してください。
+`to_json_dict()` does not validate the record it returns. If you need that, get the schema with `json_schema()` and give it to a validation library.
+

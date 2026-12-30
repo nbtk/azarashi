@@ -84,9 +84,46 @@ def test_every_example_is_covered_or_known_not_to_be():
 
 def test_the_two_readmes_name_the_same_documents():
     # the English and the Japanese README are changed together; a document added to one is noticed here
-    listed = [re.findall(r'^ *- \[([^]]+)\]\((\S+)\)', (ROOT / name).read_text(encoding='utf-8'), re.M)
+    listed = [re.findall(r'^ *- \[([^]]+)\]\((\S+)\)', _in_english_names((ROOT / name).read_text(encoding='utf-8')), re.M)
               for name in ('README.md', 'README.ja.md')]
     assert listed[0] and listed[0] == listed[1]
+
+
+#: the documents in English that have a Japanese one beside them
+TRANSLATED = sorted(path.name[:-len('.ja.md')] for path in (ROOT / 'docs').glob('*.ja.md'))
+JAPANESE = re.compile(r'(?:\d+|%d)?[\u3040-\u30ff\u4e00-\u9fff]')
+
+
+def _in_english_names(text):
+    """The text with its links to Japanese documents turned to the English ones."""
+    return re.sub(r'(?<=[\w])\.ja\.md(?=[)#])', '.md', text)
+
+
+def _outline(name):
+    """What the two languages have in common outside the examples."""
+    text = re.sub(r'^( *)```.*?^\1```$', '', _in_english_names((ROOT / name).read_text(encoding='utf-8')), flags=re.S | re.M)
+    return {'headings': re.findall(r'^#+ .*$', text, re.M),
+            'rows': [line.count('|') - line.count('\\|') for line in text.splitlines() if line.startswith('|')],
+            'items': len(re.findall(r'^ *- ', text, re.M)),
+            'steps': re.findall(r'^\d+\. ', text, re.M),
+            'links': sorted(set(re.findall(r'\]\(([^)\s]+)\)', text.split('\n# ', 1)[1])))}
+
+
+def test_only_the_documents_for_users_are_in_two_languages():
+    english = {path.stem for path in (ROOT / 'docs').glob('*.md') if not path.name.endswith('.ja.md')}
+    assert english - set(TRANSLATED) == {'development', 'english-translation-policy'} and set(TRANSLATED) <= english
+
+
+@pytest.mark.parametrize('name', TRANSLATED)
+def test_a_document_is_the_same_in_both_languages(name):
+    # what a test can see of it: the outline, and the examples but for what is in Japanese on a line
+    english, japanese = f'docs/{name}.md', f'docs/{name}.ja.md'
+    assert _outline(english) == _outline(japanese)
+    assert f'\nEnglish | [日本語]({name}.ja.md)\n' in (ROOT / english).read_text(encoding='utf-8')
+    assert f'\n[English]({name}.md) | 日本語\n' in (ROOT / japanese).read_text(encoding='utf-8')
+    for (_, shown), (_, there) in zip(_blocks(english), _blocks(japanese), strict=True):
+        for line, other in zip(shown.splitlines(), there.splitlines(), strict=True):
+            assert line == other or JAPANESE.search(other) and line.startswith(JAPANESE.split(other)[0]), other
 
 
 def test_a_changed_example_is_noticed(tmp_path, monkeypatch):
@@ -98,7 +135,9 @@ def test_a_changed_example_is_noticed(tmp_path, monkeypatch):
         test_the_examples_print_what_they_say('drifted.md')
 
 
-EVERY_DOCUMENT = ['README.md', 'README.ja.md', *sorted(str(path.relative_to(ROOT)) for path in (ROOT / 'docs').glob('*.md'))]
+#: the Japanese documents show the same examples as the English ones
+EVERY_DOCUMENT = ['README.md', 'README.ja.md', *sorted(str(path.relative_to(ROOT)) for path in (ROOT / 'docs').glob('*.md')
+                                                       if not path.name.endswith('.ja.md'))]
 #: the blocks that show how a function is called; test_the_signatures_shown_are_the_functions_own holds them
 SIGNATURES = {('docs/api.md', 'azarashi.decode(msg,'): azarashi.decode,
               ('docs/api.md', 'azarashi.decode_stream(stream,'): azarashi.decode_stream,

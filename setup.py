@@ -6,14 +6,14 @@ with open('README.md', encoding='utf-8') as f:
 setuptools.setup(
     name='azarashi',
     version='0.17.1',
-    description='QZSS DCR Decoder',
+    description='A decoder for emergency alerts from satellites: QZSS DC Report (DCR, DCX) and Galileo EWSS',
     long_description=long_description,
     long_description_content_type='text/markdown',
     url='https://github.com/nbtk/azarashi',
     author='nbtk',
     license='MIT',
     classifiers=[
-        'Development Status :: 4 - Beta',
+        'Development Status :: 5 - Production/Stable',
         'Programming Language :: Python :: 3',
         'Programming Language :: Python :: 3.11',
         'Programming Language :: Python :: 3.12',

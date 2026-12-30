@@ -1,10 +1,12 @@
-[azarashi](../README.ja.md) / [Reports](reports.md) / DCR
+[azarashi](../README.md) / [Reports](reports.md) / DCR
+
+English | [日本語](dcr.ja.md)
 
 # DCR (MT43)
-この文書は、DCR のレポートを説明します。DCR は、気象庁が発表する防災気象情報のメッセージで、L1S の Message Type 43 です。DCR の仕様は IS-QZSS-DCR です。DCR のレポートは `dcr.Base` を継承します。
+This document describes the reports of DCR. DCR messages, Message Type 43 of L1S, carry weather and disaster information from JMA. The specification is IS-QZSS-DCR. A DCR report inherits from `dcr.Base`.
 
-DCR のレポートのクラスは、災害種別ごとに分かれます。どのクラスにもある共通のフィールドは、次のとおりです。
-| フィールド | 型 |
+There is a class for each kind of disaster. Every class has these common fields.
+| Field | Type |
 |---|---|
 | `version` | `int` |
 | `report_classification` | `str` |
@@ -18,25 +20,25 @@ DCR のレポートのクラスは、災害種別ごとに分かれます。ど�
 | `information_type_en` | `str` |
 | `information_type_no` | `int` |
 
-`decode()` と `decode_stream()` は、災害種別ごとに、次のクラスのレポートを返します。
-| `disaster_category_no` | 災害種別 | クラス |
+`decode()` and `decode_stream()` return a report of one of the following classes.
+| `disaster_category_no` | Kind of disaster | Class |
 |---|---|---|
-| 1 | 緊急地震速報 | `dcr.EarthquakeEarlyWarning` |
-| 2 | 震源 | `dcr.Hypocenter` |
-| 3 | 震度 | `dcr.SeismicIntensity` |
-| 4 | 南海トラフ地震 | `dcr.NankaiTroughEarthquake` |
-| 5 | 津波 | `dcr.Tsunami` |
-| 6 | 北西太平洋津波 | `dcr.NorthwestPacificTsunami` |
-| 8 | 火山 | `dcr.Volcano` |
-| 9 | 降灰 | `dcr.AshFall` |
-| 10 | 気象 | `dcr.Weather` |
-| 11 | 洪水 | `dcr.Flood` |
-| 12 | 台風 | `dcr.Typhoon` |
-| 14 | 海上 | `dcr.Marine` |
+| 1 | Earthquake Early Warning | `dcr.EarthquakeEarlyWarning` |
+| 2 | Hypocenter | `dcr.Hypocenter` |
+| 3 | Seismic Intensity | `dcr.SeismicIntensity` |
+| 4 | Nankai Trough Earthquake | `dcr.NankaiTroughEarthquake` |
+| 5 | Tsunami | `dcr.Tsunami` |
+| 6 | Northwest Pacific Tsunami | `dcr.NorthwestPacificTsunami` |
+| 8 | Volcano | `dcr.Volcano` |
+| 9 | Ash Fall | `dcr.AshFall` |
+| 10 | Weather | `dcr.Weather` |
+| 11 | Flood | `dcr.Flood` |
+| 12 | Typhoon | `dcr.Typhoon` |
+| 14 | Marine | `dcr.Marine` |
 
 ## dcr.EarthquakeEarlyWarning
-`dcr.EarthquakeEarlyWarning` は、緊急地震速報のレポートです。`disaster_category_no` は 1 です。上の共通フィールドに加えて、次のフィールドがあります。
-| フィールド | 型 |
+`dcr.EarthquakeEarlyWarning` is the report of an Earthquake Early Warning. Its `disaster_category_no` is 1. Besides the common fields above, it has these.
+| Field | Type |
 |---|---|
 | `long_period_ground_motion_lower_limit` | `str \| None` |
 | `long_period_ground_motion_lower_limit_raw` | `int` |
@@ -61,8 +63,8 @@ DCR のレポートのクラスは、災害種別ごとに分かれます。ど�
 | `eew_forecast_regions_raw` | `list[int]` |
 
 ## dcr.Hypocenter
-`dcr.Hypocenter` は、震源のレポートです。`disaster_category_no` は 2 です。上の共通フィールドに加えて、次のフィールドがあります。
-| フィールド | 型 |
+`dcr.Hypocenter` is the report of information on a hypocenter. Its `disaster_category_no` is 2. Besides the common fields above, it has these.
+| Field | Type |
 |---|---|
 | `notifications_on_disaster_prevention` | `list[str]` |
 | `notifications_on_disaster_prevention_raw` | `list[int]` |
@@ -78,8 +80,8 @@ DCR のレポートのクラスは、災害種別ごとに分かれます。ど�
 | `coordinates_of_hypocenter_raw` | `Coordinates` |
 
 ## dcr.SeismicIntensity
-`dcr.SeismicIntensity` は、震度のレポートです。`disaster_category_no` は 3 です。上の共通フィールドに加えて、次のフィールドがあります。
-| フィールド | 型 |
+`dcr.SeismicIntensity` is the report of information on seismic intensity. Its `disaster_category_no` is 3. Besides the common fields above, it has these.
+| Field | Type |
 |---|---|
 | `occurrence_time_of_earthquake` | `datetime \| None` |
 | `occurrence_time_of_earthquake_raw` | `DayHourMinute` |
@@ -89,8 +91,8 @@ DCR のレポートのクラスは、災害種別ごとに分かれます。ど�
 | `prefectures_raw` | `list[int]` |
 
 ## dcr.NankaiTroughEarthquake
-`dcr.NankaiTroughEarthquake` は、南海トラフ地震のレポートです。`disaster_category_no` は 4 です。上の共通フィールドに加えて、次のフィールドがあります。
-| フィールド | 型 |
+`dcr.NankaiTroughEarthquake` is the report of the Nankai Trough earthquake information. Its `disaster_category_no` is 4. Besides the common fields above, it has these.
+| Field | Type |
 |---|---|
 | `information_serial_code` | `str` |
 | `information_serial_code_raw` | `int` |
@@ -98,24 +100,24 @@ DCR のレポートのクラスは、災害種別ごとに分かれます。ど�
 | `page_number` | `int` |
 | `total_page` | `int` |
 
-南海トラフ地震に関連する情報の本文は、複数のページに分かれて届きます。azarashi は、届いたページを集めて本文を組み立てます。
-本文は、発表ごとに組み立てます。発表時刻・通報区分・情報形態・情報番号・総ページ数がすべて同じページを、同じ発表のページとみなします。
-1つのプロセスの中では、どのストリームやスレッドで受けたページも、同じ発表のページなら一緒に組み立てます。複数の受信機を同時に使うと、1台が落としたページを、ほかの受信機のページで補えます。
-azarashi が続きのページを待つのは、最近ページを受けた8つの発表だけです。それより前の発表のページがあとから届くと、初めから組み立て直します。
+The text of the Nankai Trough earthquake information comes in several pages. azarashi gathers the pages it receives and puts the text together.
+It does so for each announcement. Pages with the same report time, classification, information type, serial code and total page are taken to be of the same announcement.
+Within a process, the pages of an announcement are put together whichever stream or thread they came on. With several receivers at once, the others make up for the pages that one of them misses.
+azarashi waits for further pages of only the eight announcements that a page came for last. When a page of an older one comes later, that announcement begins anew.
 
-`text_information` は、そのレポートのメッセージで受信した1ページ分のバイト列です。
-本文は、`extract_text_information()` か `str(report)` で読みます。どちらも、そのときまでに届いた、同じ発表のページから本文を作ります。
-そのため、あとのページが届くと、前に受け取ったレポートからも、完成した本文を読めます。
-ページが揃うまでは、本文の代わりに `受信中 (3) [2/5]` のような文字列を返します。
-`completed` は、そのレポートの発表のページがすべて揃うと `True` になります。
+`text_information` is the bytes of the one page that the message of the report carried.
+Read the text with `extract_text_information()` or `str(report)`. Both make it from the pages of the same announcement that have come by then.
+So once the later pages have come, the whole text can also be read from a report received before.
+Until all pages are there, they give a string such as `受信中 (3) [2/5]` in place of the text: receiving, page 3, 2 of 5 pages received.
+`completed` is `True` once every page of the announcement of the report is there.
 
-`decode_stream()` が通知するのは、そのストリームにメッセージが届いたときです。ほかのストリームで受けたページで本文が完成したときは、そのストリームに同じ発表のページが次に届いたときに通知します。
-`unique` を指定していると、届いたことのあるページは通知しません。ただし、ほかのストリームのページで本文が完成していれば、もう1回通知します。
-どのストリームで完成してもすぐに知りたいときは、すべてのストリームに同じ関数を渡してください。プログラムの例は [Several Receivers](api.md#several-receivers) にあります。
+`decode_stream()` passes on a report when a message comes on its stream. When a page received on another stream completes the text, it does so when the next page of the announcement comes on this one.
+With `unique` it does not pass on a page that has come before. If the pages of another stream have completed the text, though, it passes it on once more.
+To learn of the completed text at once, whichever stream completed it, give every stream the same function. [Several Receivers](api.md#several-receivers) has an example.
 
 ## dcr.Tsunami
-`dcr.Tsunami` は、津波のレポートです。`disaster_category_no` は 5 です。上の共通フィールドに加えて、次のフィールドがあります。
-| フィールド | 型 |
+`dcr.Tsunami` is the report of a tsunami warning or advisory. Its `disaster_category_no` is 5. Besides the common fields above, it has these.
+| Field | Type |
 |---|---|
 | `notifications_on_disaster_prevention` | `list[str]` |
 | `notifications_on_disaster_prevention_raw` | `list[int]` |
@@ -131,8 +133,8 @@ azarashi が続きのページを待つのは、最近ページを受けた8つ�
 | `tsunami_forecast_regions_raw` | `list[int]` |
 
 ## dcr.NorthwestPacificTsunami
-`dcr.NorthwestPacificTsunami` は、北西太平洋津波のレポートです。`disaster_category_no` は 6 です。上の共通フィールドに加えて、次のフィールドがあります。
-| フィールド | 型 |
+`dcr.NorthwestPacificTsunami` is the report of the Northwest Pacific Tsunami information. Its `disaster_category_no` is 6. Besides the common fields above, it has these.
+| Field | Type |
 |---|---|
 | `tsunamigenic_potential_en` | `str` |
 | `tsunamigenic_potential_raw` | `int` |
@@ -145,8 +147,8 @@ azarashi が続きのページを待つのは、最近ページを受けた8つ�
 | `coastal_regions_raw` | `list[int]` |
 
 ## dcr.Volcano
-`dcr.Volcano` は、火山のレポートです。`disaster_category_no` は 8 です。上の共通フィールドに加えて、次のフィールドがあります。
-| フィールド | 型 |
+`dcr.Volcano` is the report of information on a volcano. Its `disaster_category_no` is 8. Besides the common fields above, it has these.
+| Field | Type |
 |---|---|
 | `ambiguity_of_activity_time_no` | `int` |
 | `activity_time` | `datetime \| None` |
@@ -159,8 +161,8 @@ azarashi が続きのページを待つのは、最近ページを受けた8つ�
 | `local_governments_raw` | `list[int]` |
 
 ## dcr.AshFall
-`dcr.AshFall` は、降灰のレポートです。`disaster_category_no` は 9 です。上の共通フィールドに加えて、次のフィールドがあります。
-| フィールド | 型 |
+`dcr.AshFall` is the report of an ash fall forecast. Its `disaster_category_no` is 9. Besides the common fields above, it has these.
+| Field | Type |
 |---|---|
 | `activity_time` | `datetime \| None` |
 | `activity_time_raw` | `DayHourMinute` |
@@ -176,8 +178,8 @@ azarashi が続きのページを待つのは、最近ページを受けた8つ�
 | `local_governments_raw` | `list[int]` |
 
 ## dcr.Weather
-`dcr.Weather` は、気象のレポートです。`disaster_category_no` は 10 です。上の共通フィールドに加えて、次のフィールドがあります。
-| フィールド | 型 |
+`dcr.Weather` is the report of a weather warning. Its `disaster_category_no` is 10. Besides the common fields above, it has these.
+| Field | Type |
 |---|---|
 | `weather_warning_state` | `str` |
 | `weather_warning_state_raw` | `int` |
@@ -187,8 +189,8 @@ azarashi が続きのページを待つのは、最近ページを受けた8つ�
 | `weather_forecast_regions_raw` | `list[int]` |
 
 ## dcr.Flood
-`dcr.Flood` は、洪水のレポートです。`disaster_category_no` は 11 です。上の共通フィールドに加えて、次のフィールドがあります。
-| フィールド | 型 |
+`dcr.Flood` is the report of a flood forecast. Its `disaster_category_no` is 11. Besides the common fields above, it has these.
+| Field | Type |
 |---|---|
 | `flood_warning_levels` | `list[str]` |
 | `flood_warning_levels_raw` | `list[int]` |
@@ -196,8 +198,8 @@ azarashi が続きのページを待つのは、最近ページを受けた8つ�
 | `flood_forecast_regions_raw` | `list[int]` |
 
 ## dcr.Typhoon
-`dcr.Typhoon` は、台風のレポートです。`disaster_category_no` は 12 です。上の共通フィールドに加えて、次のフィールドがあります。
-| フィールド | 型 |
+`dcr.Typhoon` is the report of information on a typhoon. Its `disaster_category_no` is 12. Besides the common fields above, it has these.
+| Field | Type |
 |---|---|
 | `reference_time` | `datetime \| None` |
 | `reference_time_raw` | `DayHourMinute` |
@@ -221,8 +223,8 @@ azarashi が続きのページを待つのは、最近ページを受けた8つ�
 | `maximum_gust_wind_speed_raw` | `int` |
 
 ## dcr.Marine
-`dcr.Marine` は、海上のレポートです。`disaster_category_no` は 14 です。上の共通フィールドに加えて、次のフィールドがあります。
-| フィールド | 型 |
+`dcr.Marine` is the report of a marine warning. Its `disaster_category_no` is 14. Besides the common fields above, it has these.
+| Field | Type |
 |---|---|
 | `marine_warning_codes` | `list[str]` |
 | `marine_warning_codes_raw` | `list[int]` |
@@ -230,7 +232,7 @@ azarashi が続きのページを待つのは、最近ページを受けた8つ�
 | `marine_forecast_regions_raw` | `list[int]` |
 
 ## Example
-次の例は、緊急地震速報のメッセージをデコードします。`decode()` はレポートを返します。レポートを `print()` に渡すと、災害情報が読みやすい文章で表示されます。
+This example decodes an Earthquake Early Warning. `decode()` returns a report. Give it to `print()` to see it as readable text. The text is in Japanese; `report.get_text('en')` gives it in English.
 ```python
 >>> import azarashi
 >>> msg = '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05'
@@ -253,7 +255,7 @@ azarashi が続きのページを待つのは、最近ページを受けた8つ�
 震度(上限): 〜程度以上
 島根、岡山、広島、山口、香川、愛媛、高知、福岡、佐賀、長崎、熊本、大分、宮崎、鹿児島、中国、四国、九州
 ```
-レポートのフィールドは、`get_params()` で辞書として取り出せます。時刻のフィールドは、すべて UTC のタイムゾーンが付いた `datetime` です。`str()` が返す文章では、時刻が JST に変換されています。
+`get_params()` gives the fields of a report as a dictionary. Every time in it is a `datetime` with the UTC time zone. In the text of `str()` the times are in JST.
 ```python
 >>> from pprint import pprint
 >>> pprint(report.get_params())
@@ -309,9 +311,9 @@ azarashi が続きのページを待つのは、最近ページを受けた8つ�
  'timestamp': datetime.datetime(2024, 6, 21, 6, 40, 34, 960948, tzinfo=datetime.timezone.utc),
  'version': 1}
 ```
-時刻として読めない値が届いたときは、その時刻のフィールドは `None` になります。受信した日・時・分は、名前の末尾に `_raw` が付いたフィールドに残ります。たとえば `occurrence_time_of_earthquake` なら `occurrence_time_of_earthquake_raw` です。ただし発表時刻の `report_time` だけは、読めない値が届くと `None` にならず、`AzarashiInvalidMessageError` が送出されます。
+When a value cannot be read as a time, the field of that time is `None`. The day, hour and minute as received stay in the field whose name ends in `_raw`: for `occurrence_time_of_earthquake`, in `occurrence_time_of_earthquake_raw`. Only the report time, `report_time`, does not become `None`: a value that cannot be read raises `AzarashiInvalidMessageError`.
 
-同じメッセージを重複して受信したかどうかは、レポートを `==` で比べると判別できます。次の `msg2` は、プリアンブルと、`raw` に入らない末尾のビットだけが `msg` と違います。
+To see whether you have received the same message twice, compare the reports with `==`. `msg2` below differs from `msg` only in the preamble and in the last bits, which are not in `raw`.
 ```python
 >>> msg2 = '$QZQSM,55,9AAF89A820000324000050400548C5E2C000000003DFF8001C0000123FB3EB0*03'
 >>> report2 = azarashi.decode(msg2, 'nmea')
@@ -323,8 +325,8 @@ True
 
 ## Tsunami Forecast Records
 
-`Tsunami.forecasts` は `tuple[TsunamiForecast, ...]` を返します。
-`forecasts` を使うと、地域・高さ・到達時刻を同じ添字で組み合わせる代わりに、地域ごとのレコードを参照できます。
+`Tsunami.forecasts` returns a `tuple[TsunamiForecast, ...]`.
+With it you can read one record for each region, instead of putting regions, heights and arrival times together by their index.
 
 ```python
 if isinstance(report, azarashi.reports.dcr.Tsunami):
@@ -333,18 +335,18 @@ if isinstance(report, azarashi.reports.dcr.Tsunami):
               forecast.arrival_time or forecast.arrival_time_type)
 ```
 
-`TsunamiForecast` は `azarashi.reports.dcr` にあるデータクラスです。
+`TsunamiForecast` is a data class in `azarashi.reports.dcr`.
 
-| フィールド | 型 | 内容 |
+| Field | Type | Content |
 |---|---|---|
-| `region` | `str` | 津波予報区の名前 |
-| `region_code` | `int` | 受信した津波予報区のコード |
-| `height` | `str` | 津波の高さの名前。「不明」や「該当情報なし」も入ります |
-| `height_code` | `int` | 受信した津波の高さのコード |
-| `arrival_time` | `datetime \| None` | 到達予想時刻。津波到達中と推測、該当情報なし、表にない値のときは `None` |
-| `arrival_time_raw` | `DayHourMinute` | 受信した日・時・分 |
-| `arrival_time_type` | `str` | 到達予想時刻の種類。「津波の到達予想時刻」「津波到達中と推測」「該当情報なし」のどれかか、表にない値の名前 |
+| `region` | `str` | the name of the tsunami forecast region |
+| `region_code` | `int` | the code of the region as received |
+| `height` | `str` | the name of the tsunami height, which can also be 「不明」 (Unknown) or 「該当情報なし」 (No data) |
+| `height_code` | `int` | the code of the height as received |
+| `arrival_time` | `datetime \| None` | the expected arrival time. `None` when the tsunami is presumed to have arrived, when there is no information, or for a value that is not in the table. |
+| `arrival_time_raw` | `DayHourMinute` | the day, hour and minute as received |
+| `arrival_time_type` | `str` | the kind of arrival time: 「津波の到達予想時刻」 (expected arrival time), 「津波到達中と推測」 (Tsunami arrival expected), 「該当情報なし」 (No data), or the name of a value that is not in the table |
 
-`forecasts` のレコードは、レポートのリストの値を写したものです。レコードを書き換えても、レポートは変わりません。
-レポートの地域・高さ・到達時刻のリストを書き換えて、長さが揃わなくなったときは、`forecasts` は `ValueError` を送出します。
-`forecasts` は `get_params()` の辞書に入りません。
+The records of `forecasts` are copies of the values in the lists of the report. Changing a record does not change the report.
+If you change the lists of regions, heights and arrival times so that their lengths differ, `forecasts` raises `ValueError`.
+`forecasts` is not in the dictionary of `get_params()`.
