@@ -13,6 +13,9 @@ from ..exceptions import AzarashiReopenStream
 #: hold it back for some seconds more. The shortest loss that the decoder cannot see makes the wait 32 s, or 18 s
 #: from a satellite that sends no synchronisation pattern
 LONGEST_WAIT = 16
+#: seconds of another satellite's signal that can come before the next page. A damaged frame holds back that signal as
+#: well, so there is no need to allow for it: in recordings of Galileo pages it is never more than 4 s
+MOST_SENT = 8
 
 
 class Pending:
@@ -62,8 +65,9 @@ class Pending:
     def take(self, svid: int) -> list[bytes]:
         """The frames of the satellite so far; none when the page just read is too late to be the next one."""
         _, spent, sent, frames = self._messages.pop(svid, (0.0, 0.0, {}, []))
-        waits = (seconds - sent.get(satellite, 0) for satellite, seconds in self._sent.items())
-        return frames if max(time.time() - self._away - spent, *waits, 0) <= LONGEST_WAIT else []
+        late = (time.time() - self._away - spent > LONGEST_WAIT
+                or any(seconds - sent.get(satellite, 0) > MOST_SENT for satellite, seconds in self._sent.items()))
+        return [] if late else frames
 
     def keep(self, svid: int, frames: list[bytes]) -> None:
         now = time.time()
