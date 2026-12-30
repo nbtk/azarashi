@@ -140,14 +140,22 @@ def _has_read_timeout(reader: Callable[..., Any]) -> bool:
     return getattr(getattr(reader, '__self__', None), 'timeout', None) is not None
 
 
-def _empty_read_error(reader: Callable[..., Any]) -> AzarashiTimeoutError | AzarashiDisconnectedError | AzarashiNoMoreData:
-    """The error for a read that delivered nothing: not yet on a stream with a timeout, never otherwise."""
+def _is_closed(stream: object) -> bool:
+    if getattr(stream, 'closed', False):
+        return True
+    # a pySerial port, whose close() wakes the read before it says that the port is not open, but after dropping the fd
+    is_open: object = getattr(stream, 'is_open', None)
+    return is_open is not None and (not is_open or getattr(stream, 'fd', 0) is None)
+
+
+def _empty_read_error(reader: Callable[..., Any]) -> AzarashiTimeoutError | AzarashiReopenStream | AzarashiNoMoreData:
+    """The error for a read that delivered nothing."""
+    owner = getattr(reader, '__self__', None)
+    if _is_closed(owner):  # while it was being read
+        return AzarashiStreamClosedError('the stream was closed')
     if _has_read_timeout(reader):
         return AzarashiTimeoutError('Timed Out')
-    owner = getattr(reader, '__self__', None)
-    if hasattr(owner, 'is_open') and not hasattr(owner, 'cancel_read'):
-        # pySerial's rfc2217://, which returns nothing when the connection is lost. Its other ports raise an error then,
-        # and return nothing only after cancel_read()
+    if hasattr(owner, 'rfc2217_send_subnegotiation'):  # pySerial's rfc2217://, which does not raise an error itself
         return AzarashiDisconnectedError('the connection was closed')
     return AzarashiNoMoreData('Encountered EOF')
 
@@ -156,10 +164,6 @@ def _check_read_kind(data: object, kinds: tuple[type, ...], expected: str) -> No
     """Refuse what a stream gave when its format cannot read that kind; None is a read that brought nothing."""
     if data is not None and not isinstance(data, kinds):
         raise AzarashiArgumentTypeError(f'the stream gave {type(data).__name__}, but {expected}')
-
-
-def _is_closed(stream: object) -> bool:
-    return bool(getattr(stream, 'closed', False)) or getattr(stream, 'is_open', True) is False  # the latter is pySerial's
 
 
 def _read_stream(reader: Callable[..., _T], reader_args: tuple[Any, ...] = ()) -> _T:
@@ -188,12 +192,12 @@ def pop_bytes(size: int,
     while size > len(buf):
         try:
             data = _read_stream(reader, reader_args)
+            _check_read_kind(data, (bytes, bytearray, memoryview), f'{msg_format} reads bytes: open the stream in binary mode')
+            if not data:
+                raise _empty_read_error(reader)
         except AzarashiReopenStream:
             buf.clear()  # the rest of the frame can never arrive, and the bytes read are half of one
             raise
-        _check_read_kind(data, (bytes, bytearray, memoryview), f'{msg_format} reads bytes: open the stream in binary mode')
-        if not data:
-            raise _empty_read_error(reader)
         buf += data
 
     ret = bytes(buf[:size])
@@ -211,20 +215,19 @@ def read_line(reader: Callable[..., str | bytes], reader_args: tuple[Any, ...]) 
     partial = _partial_lines.get(reader)
     try:
         line = _read_stream(reader, reader_args)
+        _check_read_kind(line, (str, bytes, bytearray), 'a line is read as str or bytes')
+        if not line:
+            raise _empty_read_error(reader)
     except AzarashiReopenStream:
         partial.clear()  # the rest of the line can never arrive, and would corrupt the next one
         raise
-    _check_read_kind(line, (str, bytes, bytearray), 'a line is read as str or bytes')
     if _has_read_timeout(reader):
         complete = line.endswith(b'\n') if isinstance(line, (bytes, bytearray)) else line.endswith('\n')
-        if not line or not complete:
-            if line:
-                partial.append(line)
-                if sum(map(len, partial)) > max_partial_line:
-                    partial.clear()  # a stream that never sends a newline must not fill the memory
+        if not complete:
+            partial.append(line)
+            if sum(map(len, partial)) > max_partial_line:
+                partial.clear()  # a stream that never sends a newline must not fill the memory
             raise AzarashiTimeoutError('Timed Out')
-    if not line:
-        raise AzarashiNoMoreData('Encountered EOF')
     if partial:
         line = line[:0].join(partial + [line])
         partial.clear()

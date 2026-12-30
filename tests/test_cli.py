@@ -341,6 +341,12 @@ def test_the_input_is_not_recorded_to_itself(tmp_path, module, given):
     assert path.read_bytes() == NOISE
 
 
+def test_a_device_can_be_both_the_input_and_the_record():
+    with open(os.devnull) as nothing:
+        result = subprocess.run([sys.executable, '-m', 'azarashi', 'nmea', '--record', os.devnull], stdin=nothing, capture_output=True, timeout=60)
+    assert (result.returncode, result.stdout) == (0, b'')
+
+
 @pytest.mark.skipif(sys.platform == 'win32', reason='needs a POSIX shell')
 @pytest.mark.parametrize('module', ['azarashi nmea', 'azarashi.network.transmitter'])
 def test_a_closed_stdin_is_told_in_a_line(module):
@@ -399,4 +405,5 @@ def test_ctrl_c_ends_every_command_quietly(monkeypatch, capsys, module):
         module.main()
     sys.excepthook(excinfo.type, excinfo.value, excinfo.tb)
     assert capsys.readouterr() == ('', '')
-
+    sys.excepthook(ValueError, ValueError('a later mistake of the caller'), None)
+    assert 'ValueError: a later mistake of the caller' in capsys.readouterr().err

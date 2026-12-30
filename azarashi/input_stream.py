@@ -26,7 +26,8 @@ def open_input(path: str, baudrate: int = 9600) -> BinaryIO | serial.SerialBase:
 
 def _is_same_file(source: BinaryIO | serial.SerialBase, copy: BinaryIO) -> bool:
     try:
-        return os.path.samestat(os.fstat(source.fileno()), os.fstat(copy.fileno()))
+        copied = os.fstat(copy.fileno())
+        return not stat.S_ISCHR(copied.st_mode) and os.path.samestat(os.fstat(source.fileno()), copied)  # e.g. /dev/null
     except (AttributeError, OSError, ValueError):  # a stream without a file descriptor
         return False
 

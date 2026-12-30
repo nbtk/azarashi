@@ -120,7 +120,7 @@ azarashi.reset_reading_state(stream, msg_format='nmea')
 - AzarashiTimeoutError が送出された場合は、呼び出さないでください。次の `decode_stream()` で続きから受信できます。
 - `l1s` では、アーカイブの先頭から読み込み直してください。衛星の PRN は先頭にのみ記録されています。
 - `ublox` と `l1s` で `sys.stdin` のように `.buffer` を持つストリームを渡した場合、同じ `.buffer` を共有するほかのストリームのデータも破棄されます。
-- 別のスレッドの `decode_stream()` が同じストリームを使用している場合、`reset_reading_state()` は受信中のメッセージの処理が終わるまで待機します。`decode_stream()` の終了は待たないため、必ず手順1を先に行ってください。待機時間はストリームの `timeout` より長くなることがあります。
+- 別のスレッドの `decode_stream()` が同じストリームを使用している場合、`reset_reading_state()` は受信中のメッセージの読み取りとデコードが終わるまで待機します。`decode_stream()` の終了は待たないため、必ず手順1を先に行ってください。待機時間はストリームの `timeout` より長くなることがあります。
 
 フォーマットまたはストリームに誤りがある場合は、データを破棄せずに、`decode_stream()` と同じ例外を送出します。
 

@@ -16,8 +16,9 @@ def _names(text: str) -> tuple[MessageName, ...]:
     return tuple(name for name in MESSAGES if name in given)
 
 
-def _show_nothing(*exception: object) -> None:
-    pass
+def _show_unless_interrupt(show: Callable[..., object], kind: type[BaseException], *rest: object) -> None:
+    if not issubclass(kind, KeyboardInterrupt):
+        show(kind, *rest)
 
 
 def quiet_on_interrupt(main: Callable[[], int]) -> Callable[[], int]:
@@ -31,7 +32,7 @@ def quiet_on_interrupt(main: Callable[[], int]) -> Callable[[], int]:
         try:
             return main()
         except KeyboardInterrupt:
-            sys.excepthook = _show_nothing
+            sys.excepthook = functools.partial(_show_unless_interrupt, sys.excepthook)
             raise
 
     return wrapper

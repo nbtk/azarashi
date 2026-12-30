@@ -1,4 +1,5 @@
 """What decode_stream() reports when the device goes away, e.g. a USB serial adapter pulled out."""
+import contextlib
 import io
 import os
 import pathlib
@@ -541,6 +542,40 @@ def test_a_serial_port_that_another_thread_closes_amid_a_read(msg_format):
     finally:
         os.close(master)
         os.close(slave)
+
+
+@pytest.mark.parametrize('msg_format, data', [('nmea', f'{EEW}\r\n'.encode()), ('ublox', FRAME)])
+def test_a_port_that_is_closed_amid_a_message_and_opened_again(msg_format, data):
+    class Port:
+        """Like pySerial, whose read returns nothing when close() wakes it."""
+        is_open, timeout = True, 0.1
+
+        def read(self, size=1):
+            if not self.data:
+                self.is_open = self.staying
+            taken, self.data = self.data[:size], self.data[size:]
+            return taken
+
+        def readline(self):
+            return self.read(len(self.data))
+
+    port = Port()
+    port.data, port.staying = data[:20], False
+    with pytest.raises(azarashi.AzarashiStreamClosedError):
+        for _ in range(2):
+            with contextlib.suppress(azarashi.AzarashiTimeoutError):
+                azarashi.decode_stream(port, msg_format)
+    port.data, port.is_open, port.staying = data, True, True
+    assert azarashi.decode_stream(port, msg_format) == azarashi.decode(EEW)
+
+
+@pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
+def test_the_end_of_a_stream_that_only_looks_like_a_port(msg_format):
+    class Port(io.BytesIO):
+        is_open = True
+
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(Port(b''), msg_format)
 
 
 def test_a_type_error_of_the_stream_itself_is_not_taken_for_a_closed_one():
