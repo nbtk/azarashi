@@ -153,7 +153,7 @@ def _check_read_kind(data: object, kinds: tuple[type, ...], expected: str) -> No
         raise AzarashiArgumentTypeError(f'the stream gave {type(data).__name__}, but {expected}')
 
 
-def read_stream(reader: Callable[..., _T], reader_args: tuple[Any, ...] = ()) -> _T:
+def _read_stream(reader: Callable[..., _T], reader_args: tuple[Any, ...] = ()) -> _T:
     """Read from a stream, reporting a stream that failed rather than one that ended."""
     try:
         return reader(*reader_args)
@@ -173,12 +173,11 @@ def pop_bytes(size: int,
               buf: bytearray,
               reader: Callable[..., bytes | None],
               reader_args: tuple[Any, ...],
-              msg_format: str,
-              read: Callable[[Callable[..., bytes | None], tuple[Any, ...]], bytes | None] = read_stream) -> bytes:
+              msg_format: str) -> bytes:
     """Take size bytes from buf, reading the binary stream until it holds them; what was read stays in buf until then."""
     while size > len(buf):
         try:
-            data = read(reader, reader_args)
+            data = _read_stream(reader, reader_args)
         except AzarashiReopenStream:
             buf.clear()  # the rest of the frame can never arrive, and the bytes read are half of one
             raise
@@ -201,7 +200,7 @@ def read_line(reader: Callable[..., str | bytes], reader_args: tuple[Any, ...]) 
     """Read a line; a line cut off by a read timeout is kept and completed on the next call."""
     partial = _partial_lines.get(reader)
     try:
-        line = read_stream(reader, reader_args)
+        line = _read_stream(reader, reader_args)
     except AzarashiReopenStream:
         partial.clear()  # the rest of the line can never arrive, and would corrupt the next one
         raise
