@@ -44,7 +44,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 - `callback`: a function that takes a report. With it, `decode_stream()` calls `callback(report, *callback_args, **callback_kwargs)` for each report, until an exception is raised. Without it, `decode_stream()` returns the first report and ends.
 - `callback_args`, `callback_kwargs`: the arguments to give to `callback`.
 - `unique`: whether to ignore [duplicate messages](#duplicates). The default is `False`: they are not ignored.
-- `messages`: the kinds of messages to receive. Give `'DCR'`, `'DCX'` or `'EWSS'`, or a tuple or a list of them, such as `('DCR', 'DCX')`. By default only DCR is received. The other kinds in the stream are lost, so do not call `decode_stream()` for each kind: ask for all the kinds you need in one call, and tell them apart by `message_type`. The format `l1s` has no [EWSS](ewss.md).
+- `messages`: the kinds of messages to receive. Give `'DCR'`, `'DCX'` or `'EWSS'`, or a tuple or a list of them, such as `('DCR', 'DCX')`. By default every kind is received. The kinds that you leave out are lost, so do not call `decode_stream()` for each kind: ask for all the kinds you need in one call, and tell them apart by `message_type`. The format `l1s` has no [EWSS](ewss.md).
 - `timestamp`: the [reception time](#reception-time). By default it is the date and time that the receiver outputs.
 - `ignore_dcr`, `ignore_dcx`: deprecated, and will be removed in v2.0.0. Use `messages`.
 
@@ -488,7 +488,7 @@ def receive(path):
     with serial.Serial(path, 9600) as ser:
         while True:
             try:
-                azarashi.decode_stream(ser, 'ublox', handler, messages=('DCR', 'DCX'))
+                azarashi.decode_stream(ser, 'ublox', handler)
             except azarashi.AzarashiReadOn as e:
                 print(f'# {path} [{type(e).__name__}] {e}', file=sys.stderr)
             except (azarashi.AzarashiReopenStream, azarashi.AzarashiStopReading) as e:
@@ -535,7 +535,7 @@ def read(port):
     """Receive until the data ends; return the exit status, or None to have the port opened again."""
     while True:
         try:
-            azarashi.decode_stream(port, 'ublox', deliver, unique=3600 * 24, messages=('DCR', 'DCX'))
+            azarashi.decode_stream(port, 'ublox', deliver, unique=3600 * 24)
         except azarashi.AzarashiReadOn as e:
             logger.warning('[%s] %s', type(e).__name__, e)  # only one message is lost, so go on
         except azarashi.AzarashiStopReading as e:

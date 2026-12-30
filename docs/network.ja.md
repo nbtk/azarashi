@@ -80,8 +80,8 @@ options:
 ```python
 from azarashi.network.receiver import Receiver
 
-Receiver().start(callback=print, messages=('DCR', 'DCX'))
+Receiver().start(callback=print)
 ```
-[`decode_stream()`](api.ja.md#decode_stream) と同様に、デフォルトでは DCR のみを受信します。受信するメッセージは `messages` で選択できます。
+[`decode_stream()`](api.ja.md#decode_stream) と同様に、デフォルトではすべての種類を受信します。受信するメッセージは `messages` で選択できます。
 
 レシーバーを使わずに UDP パケットを直接受信する場合は、ペイロードを `azarashi.decode(data, 'net')` に渡してください。

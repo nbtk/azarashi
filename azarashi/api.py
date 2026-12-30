@@ -121,15 +121,16 @@ def carried_messages(msg_format: str) -> tuple[MessageName, ...]:
     return ('DCR', 'DCX') if msg_format == 'l1s' else MESSAGES
 
 
-def select_messages(messages: Messages | None,
+def select_messages(messages: Messages | None, msg_format: str,
                     ignore_dcr: bool | None, ignore_dcx: bool | None, stacklevel: int) -> tuple[MessageName, ...]:
-    """Give the kinds of messages to pass on, DCR unless the caller says otherwise."""
+    """Give the kinds of messages to pass on, all that the format carries unless the caller says otherwise."""
     if ignore_dcr is None and ignore_dcx is None:
-        return ('DCR',) if messages is None else _check_messages(messages)
+        return carried_messages(msg_format) if messages is None else _check_messages(messages)
     if messages is not None:
         raise AzarashiArgumentTypeError('messages cannot be combined with ignore_dcr or ignore_dcx, which are deprecated')
     warnings.warn('ignore_dcr and ignore_dcx are deprecated and will be removed in 2.0.0; use messages',
                   DeprecationWarning, stacklevel=stacklevel + 1)
+    # what 0.17.1 gave: DCX only when it was asked for, and never EWSS
     ignored = {'DCR': bool(ignore_dcr), 'DCX': ignore_dcx is None or bool(ignore_dcx), 'EWSS': True}
     return tuple(name for name in MESSAGES if not ignored[name])
 
@@ -249,7 +250,7 @@ def decode_stream(stream: QzssDcrStream,
     if msg_format == 'l1s' and timestamp is not None:
         raise AzarashiUnsupportedFormatError(
             'Message Format l1s gives the time of every message; do not give a timestamp')
-    chosen = select_messages(messages, ignore_dcr, ignore_dcx, stacklevel=3)  # the caller of the decorated function
+    chosen = select_messages(messages, msg_format, ignore_dcr, ignore_dcx, stacklevel=3)  # the caller of the decorated function
     if callback_kwargs is None:
         callback_kwargs = {}
     if 'EWSS' in chosen:

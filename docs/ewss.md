@@ -18,15 +18,14 @@ Receive EWSS with a u-blox receiver. Set it up to do these three things. [Prepar
 - Output UBX-RXM-SFRBX frames.
 - Output the date and time, with the NMEA sentence RMC or the UBX-NAV-PVT frame, on the same port.
 
-The azarashi command shows EWSS together with DCR and DCX. `--messages ewss` shows only EWSS.
+The azarashi command shows EWSS together with DCR and DCX. To show only EWSS, give `--messages ewss`.
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 38400 --messages ewss
 ```
-In a program, give `messages='EWSS'` to `decode_stream()`.
+`decode_stream()` receives EWSS together with DCR and DCX too. To receive only EWSS, give `messages='EWSS'`.
 ```python
 azarashi.decode_stream(stream, 'ublox', callback=print, messages='EWSS')
 ```
-To receive DCR and DCX too, give `messages=('DCR', 'DCX', 'EWSS')`.
 
 ## Pages
 

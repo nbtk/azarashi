@@ -103,7 +103,7 @@ def test_every_message_type_from_a_stream(msg_format, data):
 # decode_stream(): filtering and callbacks
 
 @pytest.mark.parametrize('kwargs, expected', [
-    ({}, ['DCR', 'DCR']),  # DCX is ignored by default
+    ({}, ['DCR', 'DCX', 'DCR']),
     ({'messages': 'DCR'}, ['DCR', 'DCR']),
     ({'messages': 'DCX'}, ['DCX']),
     ({'messages': ['DCX', 'DCR']}, ['DCR', 'DCX', 'DCR']),

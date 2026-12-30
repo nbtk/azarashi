@@ -80,8 +80,8 @@ In a program, give `Receiver.start()` a function that takes the reports.
 ```python
 from azarashi.network.receiver import Receiver
 
-Receiver().start(callback=print, messages=('DCR', 'DCX'))
+Receiver().start(callback=print)
 ```
-As with [`decode_stream()`](api.md#decode_stream), only DCR is received by default. Choose the messages to receive with `messages`.
+As with [`decode_stream()`](api.md#decode_stream), every kind of message is received by default. Choose the messages to receive with `messages`.
 
 To receive the UDP packets yourself, without the receiver, give the content of each packet to `azarashi.decode(data, 'net')`.

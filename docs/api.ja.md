@@ -44,7 +44,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 - `callback`: コールバック関数です。指定した場合、メッセージをデコードするたびに `callback(report, *callback_args, **callback_kwargs)` を呼び出し、例外が発生するまで処理を続けます。指定しない場合は、最初にデコードしたレポートを返します。
 - `callback_args`、`callback_kwargs`: コールバック関数に渡す引数とキーワード引数です。
 - `unique`: [重複したメッセージ](#duplicates)を無視したいときは `True` または秒数を指定してください。デフォルトは `False` です。
-- `messages`: 受信するメッセージの種類です。`'DCR'`、`'DCX'`、`'EWSS'` のいずれか、または `('DCR', 'DCX')` のようなタプルやリストを指定してください。デフォルトでは DCR のみを受信します。指定していない種類のメッセージは破棄されます。複数の種類を受信する場合は、種類ごとに `decode_stream()` を呼び出さず、まとめて指定して `message_type` で判別してください。`l1s` には [EWSS](ewss.ja.md) が含まれません。
+- `messages`: 受信するメッセージの種類です。`'DCR'`、`'DCX'`、`'EWSS'` のいずれか、または `('DCR', 'DCX')` のようなタプルやリストを指定してください。デフォルトではすべての種類を受信します。指定から外した種類のメッセージは破棄されます。複数の種類を受信する場合は、種類ごとに `decode_stream()` を呼び出さず、まとめて指定して `message_type` で判別してください。`l1s` には [EWSS](ewss.ja.md) が含まれません。
 - `timestamp`: [受信時刻](#reception-time)です。デフォルトでは、受信機が出力する日付と時刻を使用します。
 - `ignore_dcr`、`ignore_dcx`: 非推奨です。v2.0.0 で削除される予定です。代わりに `messages` を使用してください。
 
@@ -488,7 +488,7 @@ def receive(path):
     with serial.Serial(path, 9600) as ser:
         while True:
             try:
-                azarashi.decode_stream(ser, 'ublox', handler, messages=('DCR', 'DCX'))
+                azarashi.decode_stream(ser, 'ublox', handler)
             except azarashi.AzarashiReadOn as e:
                 print(f'# {path} [{type(e).__name__}] {e}', file=sys.stderr)
             except (azarashi.AzarashiReopenStream, azarashi.AzarashiStopReading) as e:
@@ -535,7 +535,7 @@ def read(port):
     """入力が終わるまで受信します。戻り値は終了コードです。None の場合は開き直しが必要です。"""
     while True:
         try:
-            azarashi.decode_stream(port, 'ublox', deliver, unique=3600 * 24, messages=('DCR', 'DCX'))
+            azarashi.decode_stream(port, 'ublox', deliver, unique=3600 * 24)
         except azarashi.AzarashiReadOn as e:
             logger.warning('[%s] %s', type(e).__name__, e)  # 失ったのは1メッセージだけなので、受信を続けます。
         except azarashi.AzarashiStopReading as e:

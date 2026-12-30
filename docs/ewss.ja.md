@@ -22,11 +22,10 @@ u-blox の受信機が必要です。受信機を以下のように設定して�
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 38400 --messages ewss
 ```
-プログラムでは `decode_stream()` に `messages='EWSS'` を指定します。
+`decode_stream()` も、DCR や DCX と一緒に EWSS を受信します。EWSS だけを受信する場合は `messages='EWSS'` を指定します。
 ```python
 azarashi.decode_stream(stream, 'ublox', callback=print, messages='EWSS')
 ```
-DCR と DCX も受信する場合は、`messages=('DCR', 'DCX', 'EWSS')` を指定してください。
 
 ## Pages
 
