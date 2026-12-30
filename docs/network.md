@@ -1,13 +1,15 @@
-[azarashi](../README.ja.md) / Network
+[azarashi](../README.md) / Network
+
+English | [日本語](network.ja.md)
 
 # Network
-azarashi には、受信したデータを UDP パケットで別の装置に送るための、送信側と受信側の2つのスクリプトがあります。この2つのスクリプトは、アンテナを置く場所と、データを処理する装置が離れているときに使います。どちらのスクリプトも、IPv4 と IPv6 の両方に対応しています。
+azarashi has two scripts, a transmitter and a receiver, that send received data to another machine in UDP packets. Use them when the antenna and the machine that processes the data are apart. Both work with IPv4 and IPv6.
 ## Transmitter
-送信側のスクリプトは `azarashi.network.transmitter` です。transmitter は、DCR と DCX の両方のメッセージを送信します。Galileo EWSS のメッセージは送信しません。デフォルトの宛先は IPv6 のリンクローカルマルチキャストアドレスです。宛先を変えるときは `-d` で指定してください。`--msg-format` は、以前の名前の `--msg-type` でも指定できます。`-f`、`-b`、`--record` の使い方は [azarashi コマンド](cli.md) と同じです。
+The transmitter is `azarashi.network.transmitter`. It sends both DCR and DCX messages. It does not send Galileo EWSS messages. The default destination is an IPv6 link-local multicast address; give another with `-d`. `--msg-format` can also be written with its earlier name, `--msg-type`. `-f`, `-b` and `--record` work as in the [azarashi command](cli.md).
 ```shell
 $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 ```
-transmitter のオプションは、次のとおりです。
+These are its options.
 ```
 usage: transmitter.py [-h] [-d DST_HOST] [-p DST_PORT] [-t {hex,nmea,ublox}]
                       [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u]
@@ -30,11 +32,11 @@ options:
   -u, --unique          suppress duplicate messages (default: False)
 ```
 ## Receiver
-受信側のスクリプトは `azarashi.network.receiver` です。receiver は、DCR と DCX の両方を表示します。DCR を表示したくないときは `-r` を、DCX を表示したくないときは `-x` を指定してください。受信するインタフェースは `-i` で指定できます。ただし `-i` は Linux の `SO_BINDTODEVICE` を使うので、Linux でしか使えません。
+The receiver is `azarashi.network.receiver`. It shows both DCR and DCX. Give `-r` to leave out DCR, or `-x` to leave out DCX. `-i` chooses the interface to receive on. It uses `SO_BINDTODEVICE` of Linux, so it works on Linux only.
 ```shell
 $ python3 -m azarashi.network.receiver
 ```
-receiver のオプションは、次のとおりです。
+These are its options.
 ```
 usage: receiver.py [-h] [-b BIND_ADDR] [-p BIND_PORT] [-i BIND_IFACE] [-r]
                    [-x] [-v]
@@ -53,6 +55,6 @@ options:
   -x, --ignore-dcx      ignore dcx messages (default: False)
   -v, --verbose         verbose mode (default: False)
 ```
-プログラムから呼ぶ `Receiver.start()` は、[`decode_stream()`](api.md#decode_stream) と同じく、デフォルトで DCX を無視します。DCX も受け取るときは `ignore_dcx=False` を指定してください。
+`Receiver.start()`, for use from a program, ignores DCX by default, as [`decode_stream()`](api.md#decode_stream) does. Give `ignore_dcx=False` to receive DCX too.
 
-受信したパケットをデコードできないとき、receiver と `Receiver.start()` は警告をログに出力し、そのパケットを読み飛ばして受信を続けます。
+When a received packet cannot be decoded, the receiver and `Receiver.start()` log a warning, pass over the packet and go on receiving.

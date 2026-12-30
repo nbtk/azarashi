@@ -1,27 +1,29 @@
-[azarashi](../README.ja.md) / [Reports](reports.md) / DCX
+[azarashi](../README.md) / [Reports](reports.md) / DCX
+
+English | [日本語](dcx.ja.md)
 
 # DCX (MT44)
-この文書は、DCX のレポートを説明します。DCX は、気象庁以外の機関が発表するメッセージで、L1S の Message Type 44 です。DCX の仕様は IS-QZSS-DCX で、DCX のメッセージは CAMF という共通の形式で書かれています。DCX のレポートは `dcx.Base` を継承します。
+This document describes the reports of DCX. DCX messages, Message Type 44 of L1S, come from organizations other than JMA. The specification is IS-QZSS-DCX, and the messages are written in a common format, CAMF. A DCX report inherits from `dcx.Base`.
 
-DCX のレポートのクラスは、発信元ごとに分かれます。
+There is a class for each kind of sender.
 
-| 発信元 | クラス | 説明 |
+| Sender | Class | Description |
 |---|---|---|
-| L-Alert | `dcx.LAlert` | 一般財団法人マルチメディア振興センターが発表します。 |
-| J-Alert | `dcx.JAlert` | 消防庁と関係省庁が発表します。 |
-| 地方公共団体からの情報 | `dcx.MTInfo` | 地方公共団体が発表します。 |
-| 国外の機関からの情報 | `dcx.OutsideJapan` | 日本国外の機関が発表します。 |
-| 空メッセージ | `dcx.NullMsg` | 警報を持たず、衛星指定マスクだけを運びます。 |
-| 上記以外 | `dcx.Unknown` | 日本から発表されたもので、発信元が上のどれでもないものです。正確にデコードできない可能性が高いので、デバッグのとき以外は無視してください。 |
+| L-Alert | `dcx.LAlert` | issued by the Foundation for MultiMedia Communications |
+| J-Alert | `dcx.JAlert` | issued by the Fire and Disaster Management Agency and the ministries concerned |
+| Information from local governments | `dcx.MTInfo` | issued by local governments |
+| Information from organizations outside Japan | `dcx.OutsideJapan` | issued by organizations outside Japan |
+| Null message | `dcx.NullMsg` | has no warning, and carries only the satellite designation mask |
+| None of the above | `dcx.Unknown` | issued in Japan, by none of the senders above. It is likely not to be decoded correctly, so ignore it except for debugging |
 
-上の表の `dcx.NullMsg` 以外の5クラスは、`dcx.AlertBase` のサブクラスです。この5クラスのレポートは、A Fields 以降の節にある警報のフィールドを持ちます。
+The five classes other than `dcx.NullMsg` are subclasses of `dcx.AlertBase`. Their reports have the fields of the warning, given from A Fields on.
 
-メッセージの種類や内容によって設定されないフィールドは `None` になります。A1 から A10 までのフィールドと `dcx_version` は、どの `dcx.AlertBase` のレポートにも設定されます。このうち、値が `None` になることがあるのは `a6a7_hazard_onset_datetime` だけです。
+A field that the kind or the content of the message does not set is `None`. Every `dcx.AlertBase` report has the fields from A1 to A10 and `dcx_version`. Of these, only `a6a7_hazard_onset_datetime` can be `None`.
 
-`dcx.NullMsg` は、これらのフィールドを一つも持ちません。
+`dcx.NullMsg` has none of these fields.
 
 ## Message Type and Satellite Designation
-| フィールド | 型 |
+| Field | Type |
 |---|---|
 | `dcx_message_type` | `str` |
 | `dcx_version` | `int` |
@@ -29,7 +31,7 @@ DCX のレポートのクラスは、発信元ごとに分かれます。
 | `satellite_designation_mask` | `list[str]` |
 
 ## A Fields
-| フィールド | 型 | 単位 |
+| Field | Type | Unit |
 |---|---|---|
 | `a1_message_type` | `str` | |
 | `a2_country_region_name` | `str` | |
@@ -52,53 +54,53 @@ DCX のレポートのクラスは、発信元ごとに分かれます。
 | `a11_international_library_b` | `str \| None` | |
 | `a11_japanese_library` | `str \| None` | |
 | `a11_japanese_library_ja` | `str \| None` | |
-| `a12_ellipse_centre_latitude` | `float \| None` | 度 |
-| `a13_ellipse_centre_longitude` | `float \| None` | 度 |
+| `a12_ellipse_centre_latitude` | `float \| None` | degrees |
+| `a13_ellipse_centre_longitude` | `float \| None` | degrees |
 | `a14_ellipse_semi_major_axis` | `float \| None` | km |
 | `a15_ellipse_semi_minor_axis` | `float \| None` | km |
-| `a16_ellipse_azimuth` | `float \| None` | 度 |
+| `a16_ellipse_azimuth` | `float \| None` | degrees |
 | `a17_type_of_specific_settings` | `str \| None` | |
 
-azarashi は、国際ライブラリの A11 を、先頭5ビットの List A と後半5ビットの List B に分けて読みます。
-`a11_international_library_a_code` と `a11_international_library_b_code` は各リストの識別子、
-`a11_international_library_a` と `a11_international_library_b` は各リストの指示です。
-`a11_international_library_code` は両識別子を `; ` でつなぎ、
-`a11_international_library` は両指示を空白でつないだ文字列です。片方の指示が空の文字列のときは、もう片方の指示だけになります。
-azarashi は、日本のライブラリの A11 を、10ビット全体で1つのコードとして読みます。
+azarashi reads A11 of the international library as two parts: List A in the first five bits, and List B in the last five.
+`a11_international_library_a_code` and `a11_international_library_b_code` are the identifiers in the two lists,
+and `a11_international_library_a` and `a11_international_library_b` are the instructions.
+`a11_international_library_code` joins the identifiers with `; `,
+and `a11_international_library` joins the instructions with a space. When one of the instructions is an empty string, it is the other one alone.
+azarashi reads A11 of the Japanese library as one code of ten bits.
 
-azarashi が持つライブラリは、国際ライブラリの #1 と、日本のライブラリの #1 だけです。
-ほかのライブラリや版の A11 では、`a11_` で始まるフィールドはすべて `None` です。
-そのとき `str(report)` は、指示の代わりに `A11 - Instruction: Unsupported library (A9: 0, A10: 1, A11: 97)` のような行を表示します。数値は、受信した A9、A10、A11 です。
+azarashi has only #1 of the international library and #1 of the Japanese library.
+For A11 of another library or version, every field that begins with `a11_` is `None`.
+`str(report)` then has a line such as `A11 - Instruction: Unsupported library (A9: 0, A10: 1, A11: 97)` in place of the instruction. The numbers are A9, A10 and A11 as received.
 
 ## C Fields
-| フィールド | 型 | 単位 |
+| Field | Type | Unit |
 |---|---|---|
-| `c1_refined_latitude_of_centre_of_main_ellipse` | `float \| None` | 度 |
-| `c2_refined_longitude_of_centre_of_main_ellipse` | `float \| None` | 度 |
+| `c1_refined_latitude_of_centre_of_main_ellipse` | `float \| None` | degrees |
+| `c2_refined_longitude_of_centre_of_main_ellipse` | `float \| None` | degrees |
 | `c3_refined_length_of_semi_major_axis` | `float \| None` | km |
 | `c4_refined_length_of_semi_minor_axis` | `float \| None` | km |
-| `c5_latitude_of_centre_of_hazard` | `float \| None` | 度 |
-| `c6_longitude_of_centre_of_hazard` | `float \| None` | 度 |
-| `c7_shift_of_second_ellipse_centre` | `int \| None` | 倍 |
-| `c8_homothetic_factor_of_second_ellipse` | `float \| None` | 倍 |
-| `c9_bearing_angle_of_second_ellipse` | `float \| None` | 度 |
+| `c5_latitude_of_centre_of_hazard` | `float \| None` | degrees |
+| `c6_longitude_of_centre_of_hazard` | `float \| None` | degrees |
+| `c7_shift_of_second_ellipse_centre` | `int \| None` | times |
+| `c8_homothetic_factor_of_second_ellipse` | `float \| None` | times |
+| `c9_bearing_angle_of_second_ellipse` | `float \| None` | degrees |
 | `c10_instruction_library_for_second_ellipse_code` | `str \| None` | |
 | `c10_instruction_library_for_second_ellipse` | `str \| None` | |
 
-`c7_shift_of_second_ellipse_centre` は、第二楕円の中心をずらす距離が、主楕円の半長軸の何倍かを表します。
-`c8_homothetic_factor_of_second_ellipse` は、第二楕円の軸の長さが、主楕円の軸の長さの何倍かを表します。
-`c9_bearing_angle_of_second_ellipse` は、主楕円の方位からの角度です。`a16_ellipse_azimuth` に足した角度（東から北へ）が、第二楕円の方位と、主楕円の中心から見た第二楕円の中心の向きになります。
+`c7_shift_of_second_ellipse_centre` is how far the centre of the second ellipse is shifted, in lengths of the semi-major axis of the main ellipse.
+`c8_homothetic_factor_of_second_ellipse` is how many times as long the axes of the second ellipse are as those of the main ellipse.
+`c9_bearing_angle_of_second_ellipse` is an angle from the azimuth of the main ellipse. Added to `a16_ellipse_azimuth` (from east to north), it gives both the azimuth of the second ellipse and the direction in which its centre lies from the centre of the main ellipse.
 
-C10 の指示も、A11 と同じく A10 の版で変わります。azarashi が持つ #1 以外の版では、C10 の2つのフィールドは `None` です。
-そのとき `str(report)` は、`C10 - Instruction library for second ellipse: Unsupported library (A10: 1, C10: 7)` のような行を表示します。
+The instruction in C10 changes with the version in A10, as that in A11 does. For a version other than #1, which azarashi has, the two fields of C10 are `None`.
+`str(report)` then has a line such as `C10 - Instruction library for second ellipse: Unsupported library (A10: 1, C10: 7)`.
 
 ## D Fields
-| フィールド | 型 | 単位 |
+| Field | Type | Unit |
 |---|---|---|
 | `d1_magnitude_on_richter_scale` | `str \| None` | |
 | `d2_seismic_coefficient` | `str \| None` | |
-| `d3_azimuth_from_centre_of_main_ellipse_to_epicentre` | `float \| None` | 度 |
-| `d4_vector_length_between_centre_of_main_ellipse_and_epicentre` | `float \| None` | 倍 |
+| `d3_azimuth_from_centre_of_main_ellipse_to_epicentre` | `float \| None` | degrees |
+| `d4_vector_length_between_centre_of_main_ellipse_and_epicentre` | `float \| None` | times |
 | `d5_wave_height` | `str \| None` | |
 | `d6_temperature_range` | `str \| None` | |
 | `d7_hurricane_category` | `str \| None` | |
@@ -132,29 +134,29 @@ C10 の指示も、A11 と同じく A10 の版で変わります。azarashi が�
 | `d35_infection_type` | `str \| None` | |
 | `d36_typhoon_category` | `str \| None` | |
 
-`d4_vector_length_between_centre_of_main_ellipse_and_epicentre` は、主楕円の中心から震央までの距離が、主楕円の半長軸の何倍かを表します。
+`d4_vector_length_between_centre_of_main_ellipse_and_epicentre` is the distance from the centre of the main ellipse to the epicentre, in lengths of the semi-major axis of the main ellipse.
 
 ## EX Fields
-| フィールド | 型 | 単位 |
+| Field | Type | Unit |
 |---|---|---|
 | `ex1_target_area` | `str \| None` | |
 | `ex1_target_area_ja` | `str \| None` | |
 | `ex2_evacuate_direction_type` | `str \| None` | |
-| `ex3_additional_ellipse_centre_latitude` | `float \| None` | 度 |
-| `ex4_additional_ellipse_centre_longitude` | `float \| None` | 度 |
+| `ex3_additional_ellipse_centre_latitude` | `float \| None` | degrees |
+| `ex4_additional_ellipse_centre_longitude` | `float \| None` | degrees |
 | `ex5_additional_ellipse_semi_major_axis` | `float \| None` | km |
 | `ex6_additional_ellipse_semi_minor_axis` | `float \| None` | km |
-| `ex7_additional_ellipse_azimuth` | `float \| None` | 度 |
+| `ex7_additional_ellipse_azimuth` | `float \| None` | degrees |
 | `ex8_target_area_list_type` | `str \| None` | |
 | `ex9_target_area_list` | `list[str] \| None` | |
 | `ex9_target_area_list_ja` | `list[str] \| None` | |
 
-DCX のレポートには、ほかに `camf` と、`ignore_a12_to_a16`、`ignore_a17_to_a18`、`ignore_ex1`、`ignore_ex2_to_ex7`、`ignore_ex8_to_ex9` があります。
-`camf` は、デコードする前の各項目の値です。
-`ignore_a12_to_a16` は、そのメッセージで A12〜A16 が使われていないとき `True` です。ほかの `ignore_` で始まるフィールドも同じで、名前にある範囲の項目が使われていないとき `True` です。
+A DCX report also has `camf`, `ignore_a12_to_a16`, `ignore_a17_to_a18`, `ignore_ex1`, `ignore_ex2_to_ex7` and `ignore_ex8_to_ex9`.
+`camf` holds the values of the items before they are decoded.
+`ignore_a12_to_a16` is `True` when the message does not use A12 to A16. The other fields that begin with `ignore_` tell the same of the items in their names.
 
 ## Example
-次の例は、L-Alert をデコードします。
+This example decodes an L-Alert.
 ```python
 >>> import azarashi
 >>> msg = '$QZQSM,55,53B0604DE19524CDA305B2C1E355B57800000CCC000000000000001022A8188*7E' # l-alert
@@ -184,7 +186,7 @@ C2 - Refined longitude of centre of main ellipse: 139.690855
 C3 - Refined length of semi major axis: 10.933
 C4 - Refined length of semi minor axis: 5.979
 ```
-レポートのフィールドは、`get_params()` で辞書として取り出せます。
+`get_params()` gives the fields of a report as a dictionary.
 ```python
 >>> from pprint import pprint
 >>> pprint(report.get_params(), sort_dicts=False)
@@ -250,7 +252,7 @@ C4 - Refined length of semi minor axis: 5.979
  'c4_refined_length_of_semi_minor_axis': 5.979,
  'dcx_version': 1}
 ```
-デコードする前のビットフィールドの値は、`report.camf` に入っています。
+The values of the bit fields before they are decoded are in `report.camf`.
 ```python
 >>> print(report.camf.get_params())
 ```

@@ -1,154 +1,162 @@
-[azarashi](../README.ja.md) / Development
+[azarashi](../README.md) / Development
 
 # Development
-リポジトリを取得して開発用のツールをインストールすると、テストと静的解析を実行できます。GitHub Actions も、push と pull request のたびに同じチェックを実行します。
+Get the repository and install the development tools to run the tests and the static analysis. GitHub Actions runs the same checks at every push and pull request.
 ```shell
 $ pip install -e . pytest pytest-cov 'jsonschema[format]' ruff mypy 'pyright[nodejs]' types-pyserial
-$ python -m pytest tests        # CI は Python 3.11 から 3.14 で実行します
-$ python -m pytest --cov=azarashi tests  # カバレッジも測るとき。設定: pyproject.toml の [tool.coverage]
-$ ruff check .                  # 規則: pyproject.toml の [tool.ruff]
-$ mypy --strict azarashi/       # 型検査
-$ pyright                       # 設定: pyproject.toml の [tool.pyright]
+$ python -m pytest tests        # CI runs them on Python 3.11 to 3.14
+$ python -m pytest --cov=azarashi tests  # with the coverage; settings: [tool.coverage] in pyproject.toml
+$ ruff check .                  # rules: [tool.ruff] in pyproject.toml
+$ mypy --strict azarashi/       # type check
+$ pyright                       # settings: [tool.pyright] in pyproject.toml
 ```
-GitHub Actions の typing ジョブは、ビルドした wheel をインストールして、利用者と同じ立場で型検査をします。確かめている内容は次のとおりです。
+The typing job of GitHub Actions installs the wheel that was built, and checks types from the position of a user. It makes sure of the following.
 
-- `tests/typing/consumer.py` の正しい使い方が、エラーなく通ること
-- `tests/typing/consumer_mistakes.py` の誤った使い方が、エラーとして検出されること
-- `tests/typing/generate_mistakes.py` が作る誤用が、すべて検出されること。誤用は、公開している関数とメソッドのすべての引数と戻り値、およびプロパティの戻り値について作ります
+- The right uses in `tests/typing/consumer.py` pass without an error.
+- The wrong uses in `tests/typing/consumer_mistakes.py` are reported as errors.
+- Every wrong use that `tests/typing/generate_mistakes.py` makes is reported. It makes them for every argument and return value of the public functions and methods, and for the return values of properties.
 
-CI は、内部のデコーダー間の受け渡しも検査します。`tests/typing/decoder_mistakes.py` は、
-QZSS L1S デコーダーへの必須値の欠落・型違い・引数名の誤記と、DCR と DCX のデコーダーへの誤った context の受け渡しを含みます。
-CI は mypy と Pyright の両方で、各行が意図した種類のエラーになることを確認します。
-`decoders.qzss.l1s.Decoder` の `sentence`・`message`・`timestamp` には既定値がありません。入力のデコーダーは、この3つを渡し、`timestamp` には自分が決めた受信時刻を渡します。
+CI also checks what the internal decoders hand to each other. `tests/typing/decoder_mistakes.py` has
+missing required values, wrong types and misspelt argument names for the QZSS L1S decoder, and wrong contexts for the DCR and DCX decoders.
+CI makes sure, with both mypy and Pyright, that each line gives the kind of error it is meant to.
+`sentence`, `message` and `timestamp` of `decoders.qzss.l1s.Decoder` have no defaults. An input decoder gives all three, with the reception time it has decided on as `timestamp`.
 
-デコーダーは、内部で `Frame` → `Message` → `Jma`（DCR）の順に型付きの情報を渡し、最後のレポートだけを生成します。
-入力のデコーダーは `InputDecoder` を、後続の段階のデコーダーは `ContextDecoder` を継承します。後続の段階のデコーダーは、
-受信時刻や発表時刻などを `self.context` から直接読み、その段階で計算した値を自身の属性に保存します。
-DCX のデコーダーは、レポートを生成するときに、設定済みのフィールドだけをキーワード引数に変換して渡します。
-これにより、`get_params()` が返す辞書には未設定のフィールドが含まれません。
-公開レポートで互換性を維持する範囲は [Reports](reports.md#construction-mutation-and-subclassing) を参照してください。
+Inside, the decoders hand on typed information in the order `Frame` → `Message` → `Jma` (DCR), and make only the report at the end.
+An input decoder inherits `InputDecoder`, and the decoder of a later stage `ContextDecoder`. A decoder of a later stage
+reads the reception time, the report time and the like directly from `self.context`, and keeps the values it works out in its own attributes.
+When the DCX decoder makes a report, it turns only the fields that were set into keyword arguments.
+So the dictionary of `get_params()` does not have fields that were not set.
+[Reports](reports.md#construction-mutation-and-subclassing) says what is kept compatible in the public reports.
 
-`tests/test_reports.py` は、レポートの生成・変更・継承を確かめます。
-レポートのコンストラクタ間で受け渡す `**kwargs` には `Any` が含まれるため、自動生成した誤用テストでは
-コンストラクタの型の誤りをすべて検出できるわけではありません。
+`tests/test_reports.py` checks how reports are made, changed and inherited from.
+The `**kwargs` that the constructors of reports hand on include `Any`, so the generated wrong uses
+cannot find every wrong type in a constructor.
 
-また `tests/test_declared_types.py` は、実際にデコードしたレポートの値が、宣言した型に合っていることを確かめます。
+`tests/test_declared_types.py` checks that the values of decoded reports fit the declared types.
 
-`tests/test_v0_16_4.py` は、v0.16.4 のレポートにあった属性とメソッドが、いまのレポートにもあることを確かめます。
-属性とメソッドの一覧 `tests/v0_16_4_reports.json` は、v0.16.4 のタグを取り出してログをデコードし、一度だけ作ったものです。作り直す必要はありません。
+`tests/test_v0_16_4.py` checks that the reports of today have the attributes and methods that those of v0.16.4 had.
+Their list, `tests/v0_16_4_reports.json`, was made once, by decoding the logs with the tag v0.16.4. It need not be made again.
 
-`tests/golden/` には、`tests/*.log` のサンプルログにある全メッセージのデコード結果を保存してあります。保存しているのは、`str()` の文章と全フィールドの値です。出力が変わるとテストが失敗します。意図して出力を変えたときは、`python tests/test_golden.py` で再生成し、差分を確認してからコミットしてください。
+`tests/golden/` holds the result of decoding every message in the sample logs, `tests/*.log`: the text of `str()` and the values of all fields. A test fails when the output changes. When you change the output on purpose, make them again with `python tests/test_golden.py`, and look through the differences before you commit.
 
-テスト用のメッセージは、`tests/qzqsm.py` を使ってフィールドの値から組み立てられます。`tests/qzqsm.py` は、CRC とチェックサムも自動で計算します。
+`tests/qzqsm.py` builds messages for the tests from field values. It works out the CRC and the checksum too.
 ```python
 from qzqsm import jma, sfrbx
-sentence = jma(11, [(53, 4, 2), (57, 40, 830303020300)])  # 洪水: 鬼怒川の氾濫警戒情報
-frame = sfrbx(sentence)  # 同じメッセージの UBX-RXM-SFRBX
+sentence = jma(11, [(53, 4, 2), (57, 40, 830303020300)])  # flood: a warning for the Kinugawa River
+frame = sfrbx(sentence)  # the same message as a UBX-RXM-SFRBX frame
 ```
 
-Galileo EWSS のメッセージは、`tests/ewss.py` を使って、Galileo OS SIS ICD Issue 2.3 の配置で組み立てられます。LRC とページの CRC も自動で計算します。
+`tests/ewss.py` builds Galileo EWSS messages with the layout of Galileo OS SIS ICD Issue 2.3. It works out the LRC and the CRC of the pages too.
 ```python
 from ewss import ITALY, warning
-frames = warning(svid=5, **{**ITALY, 'a4': 68})  # 洪水の警報を運ぶ、衛星 E05 の8つのページ
+frames = warning(svid=5, **{**ITALY, 'a4': 68})  # the eight pages of satellite E05 that carry a flood warning
 ```
 
-## README
-README は、英語の `README.md` と日本語の `README.ja.md` の2つがあります。GitHub と PyPI が最初に表示するのは `README.md` です。
-どちらかの内容を変えたら、もう一方も同じように変えてください。
-英語の文章についての説明（English Text）と、英語で表示するための指定は、`README.md` にだけあります。
+## Languages of the Documents
+The README and the documents in `docs/` are in English and in Japanese. The English is `README.md` and `docs/<name>.md`, the Japanese `README.ja.md` and `docs/<name>.ja.md`. GitHub and PyPI show `README.md` first.
+When you change one, change the other in the same way. The tests make sure that both have the same headings, the same number of rows and items, and the same examples but for their comments. They cannot see whether the sentences say the same.
+This document and the [English Translation Policy](english-translation-policy.md) are in English only.
+Only `README.md` explains the English text (English Text) and shows how to ask for it.
 
 ## Source Layout
 
-`definitions` と `decoders` は、どちらも、入力の形式・衛星システム・共通警報形式（CAMF）でディレクトリを分けています。
+`definitions` and `decoders` are both divided by input format, satellite system and the common alert format (CAMF).
 
-| 所属 | 定義 | デコード処理 |
+| Belongs to | Definitions | Decoding |
 |---|---|---|
 | NMEA / UBX | `definitions/nmea.py`, `ubx.py` | `decoders/nmea.py`, `ubx.py` |
 | QZSS L1S | `definitions/qzss/l1s.py` | `decoders/qzss/l1s.py` |
-| 気象庁 DCR | `definitions/qzss/dcr/` | `decoders/qzss/dcr.py` |
+| DCR of JMA | `definitions/qzss/dcr/` | `decoders/qzss/dcr.py` |
 | DCX | `definitions/qzss/dcx/` | `decoders/qzss/dcx.py` |
-| CAMF 共通部分 | `definitions/camf/` | `decoders/camf/` |
+| What CAMF messages share | `definitions/camf/` | `decoders/camf/` |
 | Galileo EWSS | `definitions/galileo/` | `decoders/galileo/` |
 
-コード表を置く場所は、**どのフィールドがその表を引くか**で決めます。CAMF のフィールドが引く表は
-`definitions/camf/` に置きます。値を誰が決めるかは問いません。A3 の提供者は各国が割り当て、
-A11 の国別ライブラリの文言はその国のものですが、CAMF のメッセージを運ぶどのサービスも同じ表を読むので
-`definitions/camf/` に置きます。新しいサービスが加わっても、表が増えるのではなく項目が増えます。
+A code table goes where **the field that looks it up** belongs. A table that a CAMF field looks up goes to
+`definitions/camf/`, whoever decides its values. Each country assigns the providers of A3,
+and the wording of a national library of A11 is that of its country, but every service that carries CAMF messages reads the same tables,
+so they are in `definitions/camf/`. When a service is added, the tables get more entries, not more copies.
 
-サービスが CAMF に足したフィールドの表は、そのサービスの下に置きます。DCX の場合、そのような表は、拡張領域の
-EX1・EX2・EX9 の表と、DCX 自身のメッセージ種別の表の4つです。
+The table of a field that a service has added to the CAMF goes under that service. For DCX there are four: those of EX1, EX2 and EX9
+in the extended field, and that of the kinds of DCX message.
 
-`a3_provider_identifier_map` のキーは、国名ではなく A2 の国コードです。メッセージが
-運ぶのはコードで、国名は改称されることがあってもコードは変わらないからです。
+The keys of `a3_provider_identifier_map` are the country codes of A2, not the names of the countries. A message carries
+the code, and the code stays when a country changes its name.
 
-JSON 出力のコードは `azarashi/json/` にあります。`__init__.py` は、公開する関数と、レポートの `to_json_dict()`・`to_ndjson()` が使う変換を持ちます。
-`model.py` は、レポートから JSON への対応を持ちます。`tables.py` は、レコードが参照するコード表の一覧を持ちます。`schemas/` には、配布するスキーマがあります。
-`json_code_tables()` は、呼ばれたときに `tables.py` からコード表を作ります。そのため、コード表のファイルは配布物に含めません。
-`docs/json/code-tables-v2.json` も `tables.py` から作ります。コードの名前や `special` を変えたら、
-`PYTHONPATH=.:tests python -m examples.generate` で作り直してください。テストは、このファイルと `json_code_tables()` が一致することを確かめます。
-スキーマは、`tests/examples/schema.py` が、`model.py` の `PROFILES` などの変換の表から作ります。スキーマを変えるときは、
-`tests/examples/schema.py` を直し、同じコマンドで作り直してください。テストは、作ったスキーマと配布するスキーマが一致することを確かめます。
-スキーマは配布物に含めるので、`setup.py` の `package_data` に `azarashi.json` として登録しています。
+The code of the JSON output is in `azarashi/json/`. `__init__.py` has the public functions and the conversion that `to_json_dict()` and `to_ndjson()` of a report use.
+`model.py` has the mapping from reports to JSON, `tables.py` the list of the code tables that records refer to, and `schemas/` the schema that is distributed.
+`json_code_tables()` makes the code tables from `tables.py` when it is called, so the package does not have a file of them.
+`docs/json/code-tables-v2.json` is made from `tables.py` too. When you change the name of a code or what is `special`, make it again with
+`PYTHONPATH=.:tests python -m examples.generate`. A test makes sure that the file and `json_code_tables()` agree.
+`tests/examples/schema.py` makes the schema from the tables of the conversion, such as `PROFILES` in `model.py`. To change the schema, change
+`tests/examples/schema.py` and make it again with the same command. A test makes sure that the schema made and the one distributed agree.
+The schema is part of the package, so `package_data` in `setup.py` has it under `azarashi.json`.
 
-`definitions/code_table.py` の `CodeTable` は、未定義コードの扱いを備えた辞書です。
-QZSS の PRN と UBX の SVID の対応は `definitions/qzss/ubx.py` に置きます。
-QZSS に固有の context と補助処理は `decoders/qzss/` に置きます。
-モジュール名は `ubx` ですが、公開 API の形式名は `ublox` です。
+`CodeTable` in `definitions/code_table.py` is a dictionary that also deals with undefined codes.
+The mapping between the PRN of QZSS and the SVID of UBX is in `definitions/qzss/ubx.py`.
+The context and helpers that only QZSS needs are in `decoders/qzss/`.
+The module is named `ubx`, but the format name in the public API is `ublox`.
 
-`definitions/camf/` には A1〜A11、A17、C7〜C10、D1〜D36 の表を置きます。A1〜A18 の
-読み取りは `decoders/camf/alert.py` に、レポートのフィールドと文章は `reports/camf.py` にあり、DCX と EWSS の両方が使います。
-A12〜A15 の座標・半軸長の変換は、`decoders/camf/geometry.py` にあります。これらの表のコードの意味と変換は、CAMF Issue 1.2
-（2026年3月、現行版）の 3.1、3.2、3.3、3.5、3.6、3.7 節と照合しています。
-公開されている [Issue 1.1](https://www.gsc-europa.eu/sites/default/files/sites/all/files/EWSS-CAMF_v1.1.pdf)
-は前の版です。表示の文言と、未定義の値の扱いは、azarashi が決めたものです。
-伝送とビット位置の処理は、各システムに置きます。
+`definitions/camf/` has the tables of A1 to A11, A17, C7 to C10 and D1 to D36. A1 to A18 are
+read in `decoders/camf/alert.py`, and the fields and the text of the report are in `reports/camf.py`. Both DCX and EWSS use them.
+The conversion of the coordinates and semi-axes of A12 to A15 is in `decoders/camf/geometry.py`. The meaning of the codes in these tables and the conversions
+have been compared with sections 3.1, 3.2, 3.3, 3.5, 3.6 and 3.7 of CAMF Issue 1.2 (March 2026, the current one).
+The published [Issue 1.1](https://www.gsc-europa.eu/sites/default/files/sites/all/files/EWSS-CAMF_v1.1.pdf)
+is the one before. The wording for display and the treatment of undefined values are azarashi's own.
+Transmission and bit positions are dealt with in each system.
 
-EWSS のメッセージは、同じ衛星が続けて送る8つの I/NAV ページに分かれています。`streams/ewss.py` は、受信機のフレームを
-衛星ごとに集め、8つ揃ったらつないで返します。次のページを16秒待っても届かないメッセージは、ここで捨てます。
-`decoders/galileo/inav.py` は、1つのページから22ビットの欄を取り出します。
-ページには番号がなく、LRC は8つの部分の順番が違っても一致します。そのままでは、ページを受信し損ねたときに、内容の違う警報を
-作ることがあります。そのため、ページが運ぶワードの種類と時刻から、30秒の中の何番目のページかを求め（ICD の Table 40）、
-8つのページが続いていることを確かめます。ページの末尾の同期パターン（SSP）は、ワードだけでは1つに決まらないときに使います。
-同期パターンは CRC で守られておらず、まだ送信していない衛星もあるからです。
-メッセージのビット配置と検査（LRC）は、`definitions/galileo/ewss.py` に、Galileo OS SIS ICD Issue 2.3 のとおりに書いてあります。
-2026年12月1日までの試験放送を、公開されている受信記録で調べたところ、どのメッセージもこの配置とは違い、LRC もありませんでした。
-ICD どおりのメッセージは、まだ受信例が見つかっていません。そのため、テストは `tests/ewss.py` で ICD から組み立てたメッセージを使います。
+An EWSS message is spread over eight I/NAV pages that one satellite sends one after another. `streams/ewss.py` gathers the frames of the receiver
+by satellite, and returns them joined when there are eight. A message whose next page comes too late is dropped here. The class `Pending` tells how that is seen.
+`decoders/galileo/inav.py` takes the field of 22 bits out of a page.
+The pages have no number, and the LRC is right in any order of the eight parts. With nothing more, a page that was missed could
+lead to a warning with another content. So the decoder works out which page of the 30 seconds each one is (Table 40 of the ICD) by the kind and time of the word in it,
+and makes sure that the eight pages follow one another. The synchronisation pattern at the end of a page (SSP) is used only when the word leaves more than one place,
+because the CRC does not cover it, and some satellites do not send it yet.
+The bit layout and the check (LRC) of a message are in `definitions/galileo/ewss.py`, as Galileo OS SIS ICD Issue 2.3 gives them.
+In the published recordings of the test broadcasts until 1 December 2026, every message had another layout and no LRC.
+No reception of a message as the ICD lays it out has been found yet, so the tests use messages that `tests/ewss.py` builds from the ICD.
 
-`tests/test_definition_values.py` は、コード表の値と未定義値の文言を参照スナップショットと比較します。
-表を更新する際は `tests/definition_values.json` の該当する期待値も、変更内容と照合して更新してください。
+`tests/test_definition_values.py` compares the values of the code tables and the wording for undefined values with a reference snapshot.
+When you update a table, check the expected values in `tests/definition_values.json` against your change and update them too.
 
-DCR の表の英語は、各モジュールの中で、日本語の隣にあります。モジュールの docstring には、英語の出典と、azarashi が訳した項目を書きます。
-英語を変えたら、`tests/definition_values.json` の期待値を直し、`PYTHONPATH=.:tests python -m examples.generate` で JSON の例を作り直してください。
-英語の方針は [English Translation Policy](english-translation-policy.md) にあります。
+The English of the DCR tables is in each module, next to the Japanese. The docstring of the module gives the source of the English and what azarashi has translated.
+When you change the English, correct the expected values in `tests/definition_values.json`, and make the JSON examples again with `PYTHONPATH=.:tests python -m examples.generate`.
+The [English Translation Policy](english-translation-policy.md) gives the rules for the English.
 
 ## Release
-リリースは、GitHub のリリースを公開して行います。公開すると `.github/workflows/release.yml` が wheel と sdist を作り、PyPI に公開します。
-途中で承認を求められることはありません。PyPI に一度公開した版番号は、取り消しても同じ番号で出し直せません。
+A release is made by publishing a release on GitHub. `.github/workflows/release.yml` then builds the wheel and the sdist and publishes them on PyPI.
+Nothing asks for approval on the way. A version number that was published on PyPI once cannot be used again, even after the release is withdrawn.
 
-版番号は `0.<IS-QZSS-DCR の版>.<修正の番号>` です。IS-QZSS-DCR-017 に対応している間は 0.17.x で、修正や機能の追加では最後の数だけを上げます。
-新しい IS-QZSS-DCR の版に対応したら、2番目の数をその版に合わせ、最後の数を0に戻します。IS-QZSS-DCR-018 に対応した版は 0.18.0 です。
+A version number has three parts.
 
-タグの名前は、版番号の前に `v` を付けたものです。たとえば `v0.17.1` です。リリースの題名もタグと同じにします。
-タグは、確かめたコミットに1つだけ付けます。公開したあとは付け直しません。
+- The first goes up with a change that is not compatible.
+- The second goes up with a new feature, or with support for a new edition of a specification.
+- The third goes up with a correction.
 
-1. 上の規則で版番号を決め、`setup.py` の `version` を書き換えてコミットします。
-2. リリースするコミットを push し、GitHub Actions の Test がすべて通ることを確かめます。同じ push で動く Dependency Graph は、Test ではありません。
-3. リリースするコミットからパッケージを作り、中身を確かめます。前の版の wheel と、入っているファイルを比べます。
-   新しい環境に wheel を入れ、デコードと CLI が動くことも確かめます。
-   展開先には空のディレクトリを用意し、その中でビルドします。確認後は、元のリポジトリに戻ります。
+What is kept compatible is what [API](api.md), [CLI](cli.md), [Reports](reports.md), [DCR](dcr.md), [DCX](dcx.md) and [JSON](json.md) describe. [EWSS](ewss.md) is experimental and can change in any version.
+The README has a table of the editions of the specifications that azarashi supports. Give them in the release notes too.
+Until 0.17 the second part was the edition of IS-QZSS-DCR.
+
+The name of the tag is the version number with `v` before it, such as `v1.0.0`. The title of the release is the same as the tag.
+Put a single tag on the commit that you have checked. Do not move it once it is published.
+
+1. Decide the version number by the rules above, change `version` in `setup.py` and commit it.
+2. Push the commit to release, and make sure that every Test of GitHub Actions passes. The Dependency Graph that runs with the same push is not a Test.
+3. Build the package from the commit to release, and check its content. Compare the files in it with those in the wheel of the version before.
+   Install the wheel in a new environment too, and make sure that decoding and the CLI work.
+   Unpack into an empty directory and build there. Go back to the repository when you are done.
    ```shell
-   $ git archive <commit> | tar -x -C <展開先のディレクトリ>
-   $ cd <展開先のディレクトリ>
+   $ git archive <commit> | tar -x -C <directory to unpack into>
+   $ cd <directory to unpack into>
    $ python -m build
    $ python -m twine check dist/*
-   $ pip download --no-deps azarashi==<前の版> -d <別のディレクトリ>
+   $ pip download --no-deps azarashi==<version before> -d <another directory>
    $ cd -
    ```
-4. リリースノートを書きます。リポジトリには置かず、ほかの場所のファイルにします。
-   見出しは前の版にならい、`## Highlights`、`## Upgrade Notes`、`## Added`、`## Fixed` などにします。
-   最後に `Tested on Python 3.11 to 3.14.` と、`**Full Changelog**: https://github.com/nbtk/azarashi/compare/v<前の版>...v<この版>` を書きます。
-5. タグとその版が、まだ GitHub にも PyPI にもないことを確かめてから、リリースを作って公開します。
+4. Write the release notes, in a file outside the repository.
+   Follow the version before for the headings: `## Highlights`, `## Upgrade Notes`, `## Added`, `## Fixed` and so on.
+   End with `Tested on Python 3.11 to 3.14.` and `**Full Changelog**: https://github.com/nbtk/azarashi/compare/v<version before>...v<this version>`.
+5. Make sure that neither GitHub nor PyPI has the tag and the version yet, then make the release and publish it.
    ```shell
-   $ gh release create v<この版> --target <commit> --title v<この版> --notes-file <リリースノートのファイル>
+   $ gh release create v<this version> --target <commit> --title v<this version> --notes-file <file of the release notes>
    ```
-6. Actions の Upload Python Package to PyPI が成功したことを確かめます。PyPI の最新版が新しい版になり、`pip install azarashi==<この版>` でその版が入ることも確かめます。
+6. Make sure that Upload Python Package to PyPI succeeded in Actions, that the latest version on PyPI is the new one, and that `pip install azarashi==<this version>` installs it.

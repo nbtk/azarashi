@@ -5,13 +5,22 @@
 [English](https://github.com/nbtk/azarashi/blob/main/README.md) | 日本語
 
 # Azarashi
-A QZSS DCR Decoder.
+衛星が送信する災害・緊急警報のデコーダーです。みちびきの災危通報（DCR・DCX）と、Galileo の EWSS を読めます。
 ## Description
 azarashi は、準天頂衛星みちびきが送信する災危通報メッセージのデコーダーです。u-blox の UBX フレーム、Sony Spresense の NMEA センテンス、16進数の文字列、L1S アーカイブを読めます。災危通報は「災害・危機管理通報サービス」の略です。このサービスでは、防災機関が発表した地震や津波などの情報を、みちびきが送信します。衛星から直接受信するので、インターネットにつながっていなくても使えます。みちびきの信号は、日本のほか、東南アジアとオセアニアでも受信できます。
 
-azarashi は、IS-QZSS-DCR-017 と IS-QZSS-DCX-004 に対応しています。DCR は、気象庁が発表する防災気象情報のメッセージです。DCX は災危通報の拡張メッセージで、L-Alert や J-Alert などを伝えます。
+災危通報のメッセージには、DCR と DCX の2種類があり、azarashi はどちらにも対応しています。DCR は、気象庁が発表する防災気象情報のメッセージです。DCX は災危通報の拡張メッセージで、L-Alert や J-Alert などを伝えます。
 
-欧州の測位衛星 Galileo が送信する警報、EWSS（Emergency Warning Satellite Service）のメッセージも読めます。Galileo の信号は世界中で受信できます。EWSS への対応は実験的なもので、azarashi は、指定したときだけ EWSS を読みます。受信のしかたと注意は [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.md) を見てください。
+欧州の測位衛星 Galileo が送信する警報、EWSS（Emergency Warning Satellite Service）のメッセージも読めます。Galileo の信号は世界中で受信できます。EWSS への対応は実験的なもので、azarashi は、指定したときだけ EWSS を読みます。受信のしかたと注意は [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.ja.md) を見てください。
+
+azarashi が対応している仕様の版は、次のとおりです。
+
+| | 仕様 |
+|---|---|
+| DCR | IS-QZSS-DCR-017 |
+| DCX | IS-QZSS-DCX-004 |
+| EWSS | Galileo OS SIS ICD Issue 2.3 |
+| CAMF（DCX と EWSS の共通の形式） | EWSS CAMF Issue 1.2 |
 ## Installation
 ```shell
 $ pip install azarashi
@@ -41,7 +50,7 @@ $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443F
 震度(上限): 〜程度以上
 島根、岡山、広島、山口、香川、愛媛、高知、福岡、佐賀、長崎、熊本、大分、宮崎、鹿児島、中国、四国、九州
 ```
-受信機から直接読むときは、デバイスのパスとボーレートを指定します。u-blox の受信機では、先に、QZSS の L1S 信号の受信と、`UBX-RXM-SFRBX` フレームの出力を有効にしてください。設定の例は [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) にあります。
+受信機から直接読むときは、デバイスのパスとボーレートを指定します。u-blox の受信機では、先に、QZSS の L1S 信号の受信と、`UBX-RXM-SFRBX` フレームの出力を有効にしてください。設定の例は [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md) にあります。
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
@@ -79,20 +88,20 @@ with serial.Serial('/dev/ttyS0', 9600) as ser:
 
 呼び出し方を間違えたときは、この3つのどれでもない、`AzarashiFixTheCall` を継承した例外が送出されます。たとえば対応していない形式を指定したときです。この例外は上のループでは捕捉されず、理由を示してプログラムを止めます。コードを直してください。
 
-azarashi は、仕様にないコード値を受け取っただけでは例外を送出しません。そのコード値を `火山(コード番号：999)` のような名前にして、レポートに入れます。例外の一覧は [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md) を見てください。
+azarashi は、仕様にないコード値を受け取っただけでは例外を送出しません。そのコード値を `火山(コード番号：999)` のような名前にして、レポートに入れます。例外の一覧は [API](https://github.com/nbtk/azarashi/blob/main/docs/api.ja.md) を見てください。
 ## Documentation
-- [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md): u-blox や Sony Spresense に災危通報を出力させる設定
-- [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.md): azarashi コマンドのオプション、受信データの記録と再生
-- [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md): `decode()`、`decode_stream()`、例外、型ヒント、プログラムの例
-- [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md): JSON API、NDJSON 出力、JSON Schema、コード表
-- [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md): DCR の英語の方針と出典、azarashi が訳した英語の一覧
-- [Reports](https://github.com/nbtk/azarashi/blob/main/docs/reports.md): レポートの共通フィールドと、メッセージの種類ごとの一覧
-  - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.md): MT43 のクラスとフィールド、デコード例
-  - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.md): MT44 のクラスとフィールド、デコード例
-  - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.md): Galileo EWSS のクラスとフィールド、受信のしかたと注意
-- [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.md): 受信したデータを UDP で別の装置に送る
-- [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.md): 何も表示されないとき、Encountered EOF、衛星指定マスクの監視
-- [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): テストと静的解析の実行方法、リリースの手順
+- [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md): u-blox や Sony Spresense に災危通報を出力させる設定
+- [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.ja.md): azarashi コマンドのオプション、受信データの記録と再生
+- [API](https://github.com/nbtk/azarashi/blob/main/docs/api.ja.md): `decode()`、`decode_stream()`、例外、型ヒント、プログラムの例
+- [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.ja.md): JSON API、NDJSON 出力、JSON Schema、コード表
+- [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md): DCR の英語の方針と出典、azarashi が訳した英語の一覧（英語）
+- [Reports](https://github.com/nbtk/azarashi/blob/main/docs/reports.ja.md): レポートの共通フィールドと、メッセージの種類ごとの一覧
+  - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.ja.md): MT43 のクラスとフィールド、デコード例
+  - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.ja.md): MT44 のクラスとフィールド、デコード例
+  - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.ja.md): Galileo EWSS のクラスとフィールド、受信のしかたと注意
+- [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.ja.md): 受信したデータを UDP で別の装置に送る
+- [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.ja.md): 何も表示されないとき、Encountered EOF、衛星指定マスクの監視
+- [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): テストと静的解析の実行方法、リリースの手順（英語）
 - [Releases](https://github.com/nbtk/azarashi/releases): 版ごとの変更
 ## Feedback
 イシュー報告、プルリクエスト、コメント等、なんでもよいのでフィードバックお待ちしています。星をもらうと開発が活発になります。

@@ -5,16 +5,25 @@
 English | [日本語](https://github.com/nbtk/azarashi/blob/main/README.ja.md)
 
 # Azarashi
-A QZSS DCR Decoder.
+A decoder for emergency alerts from satellites: QZSS DC Report (DCR, DCX) and Galileo EWSS.
 ## Description
 azarashi decodes the disaster and crisis alerts that Japan's QZSS (Michibiki) satellites broadcast. The alerts come straight from the satellites, so receiving them takes no internet connection. The QZSS signal can be received in Japan, Southeast Asia and Oceania. azarashi reads UBX frames from u-blox receivers, NMEA sentences from Sony Spresense, hexadecimal strings, and L1S archives. It gives each message as readable text, as a Python object, and as JSON.
 
 QZSS calls the service the Satellite Report for Disaster and Crisis Management, or DC Report for short. It has two kinds of message, and azarashi supports both.
 
-- **DCR** (IS-QZSS-DCR-017): weather and disaster information from the Japan Meteorological Agency (JMA), such as Earthquake Early Warnings, tsunami warnings and volcanic warnings.
-- **DCX** (IS-QZSS-DCX-004): the extended messages. In Japan they carry J-Alert, such as missile warnings, and L-Alert, such as evacuation instructions. The format also has room for organizations outside Japan. DCX is built on the Common Alert Message Format (CAMF).
+- **DCR**: weather and disaster information from the Japan Meteorological Agency (JMA), such as Earthquake Early Warnings, tsunami warnings and volcanic warnings.
+- **DCX**: the extended messages. In Japan they carry J-Alert, such as missile warnings, and L-Alert, such as evacuation instructions. The format also has room for organizations outside Japan. DCX is built on the Common Alert Message Format (CAMF).
 
 azarashi can also read the warnings of the Emergency Warning Satellite Service (EWSS), which Europe's Galileo satellites broadcast. The Galileo signal can be received all over the world. This support is experimental, and azarashi reads EWSS only when you ask for it. [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.md) explains how to receive it and what to be careful about.
+
+azarashi supports these editions of the specifications.
+
+| | Specification |
+|---|---|
+| DCR | IS-QZSS-DCR-017 |
+| DCX | IS-QZSS-DCX-004 |
+| EWSS | Galileo OS SIS ICD Issue 2.3 |
+| CAMF, the format of DCX and EWSS | EWSS CAMF Issue 1.2 |
 ## Installation
 ```shell
 $ pip install azarashi
@@ -95,8 +104,6 @@ A DCR report is in Japanese unless you ask for English. azarashi gives the Engli
 - Attributes without `_en` in their names are mostly in Japanese in a DCR report. For English names of places and codes, use `labels.en` in the [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md).
 - DCX messages and the Northwest Pacific Tsunami information are in English from the start.
 ## Documentation
-The documents are in Japanese, except for the English Translation Policy. Their code examples and field names can be read without Japanese.
-
 - [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md): how to make u-blox receivers and Sony Spresense output the messages
 - [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.md): the options of the azarashi command, and how to record and replay received data
 - [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md): `decode()`, `decode_stream()`, exceptions, type hints and example programs

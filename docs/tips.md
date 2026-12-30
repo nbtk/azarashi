@@ -1,19 +1,21 @@
-[azarashi](../README.ja.md) / Tips
+[azarashi](../README.md) / Tips
+
+English | [日本語](tips.ja.md)
 
 # Tips
-この文書は、よくつまずくところと、その見分け方をまとめます。
+This document collects common problems and how to recognize them.
 ## Nothing Is Printed / UnicodeDecodeError
-受信機のボーレートと、それを読むシリアルポートのボーレートが違うと、azarashi は壊れたビット列を受け取るので、災危通報を見つけられません。azarashi コマンドは、災危通報でないデータを、エラーを出さずに読み飛ばします。そのため、何も出力されないまま時間が過ぎることがあります。よく使われるボーレートは次のとおりです。
+When the baud rate of the receiver and that of the serial port reading it differ, azarashi gets broken bits and finds no message in them. The azarashi command passes over data that is not a message without an error, so time can go by with nothing printed. These are the baud rates in common use.
 ```
 9600, 19200, 38400, 57600, 115200
 ```
-シリアルポートのボーレートは、azarashi コマンドでは [`-b` オプション](cli.md)で指定します。受信機の設定方法は、受信機のマニュアルを参照してください。
+The azarashi command takes the baud rate of the serial port with the [`-b` option](cli.md). See the manual of your receiver for how to set the receiver.
 
-[`decode_stream()`](api.md#decode_stream) にテキストモードで開いたストリームを渡していると、壊れたビット列を読んだときに、ストリーム自体が次の例外を送出することがあります。ストリームを `'rb'` のバイナリモードで開けば、この例外は送出されません。azarashi は、壊れた行を読み飛ばすか、`AzarashiReadOn` を継承した例外で知らせます。
+If you give [`decode_stream()`](api.md#decode_stream) a stream opened in text mode, the stream itself can raise the following exception when it reads broken bits. A stream opened in binary mode, `'rb'`, does not raise it. azarashi then passes over the broken line, or reports it with an exception that inherits `AzarashiReadOn`.
 ```
 [UnicodeDecodeError] 'utf-8' codec can't decode byte 0xNN in position XX: ~
 ```
 ## Encountered EOF
-azarashi コマンドは、読み込んでいるストリームの書き込み側が閉じられると、標準エラー出力に Encountered EOF と出力して終了します。これはエラーではなく、正常な終了です。
+When the writing side of the stream is closed, the azarashi command prints Encountered EOF to the standard error and ends. This is a normal end, not an error.
 ## DCX Satellite Designation Field
-[DCX メッセージ](dcx.md)の衛星指定マスクを監視するときは、`decode_stream()` の `unique` を指定しないでください。`unique` は衛星指定マスクの違いを見ないので、衛星指定マスクだけが変わったメッセージを重複として捨てます。
+To watch the satellite designation mask of [DCX messages](dcx.md), do not give `unique` to `decode_stream()`. `unique` does not look at the mask, so it drops a message in which only the mask has changed as a duplicate.
