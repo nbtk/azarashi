@@ -44,11 +44,11 @@ options:
 ```
 `-f` takes a serial device or a file. For a serial device, such as `/dev/ttyS0` or `COM3`, also give the baud rate with `-b`.
 
-`-f` also takes a [URL of pySerial](https://pyserial.readthedocs.io/en/latest/url_handlers.html). `socket://192.168.1.10:2000`, for example, receives from a serial device that is connected over TCP. The server has to send the data as it is (raw), and sets the baud rate itself. For a server that speaks RFC 2217, use `rfc2217://`. ser2net has to be 4.6.1 or later for it.
+`-f` also takes a [pySerial URL](https://pyserial.readthedocs.io/en/latest/url_handlers.html). For example, `socket://192.168.1.10:2000` receives from a serial device on another machine through a server such as ser2net. Set the server to pass on the data unchanged (raw), and set the baud rate on the server. With a server that supports RFC 2217, use `rfc2217://`, and set the baud rate with `-b`. `rfc2217://` needs ser2net 4.6.1 or later.
 
 By default the command shows DCR, DCX and [EWSS](ewss.md). To show only some of them, give `--messages` one or more of `dcr`, `dcx` and `ewss`, separated by commas, such as `--messages ewss` or `--messages dcr,dcx`. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 
-Satellites send the same message many times. While there is no alert, they send null messages of DCX. Give `-u` to show the same message only once. It is shown again when it comes after a gap of more than 24 hours.
+Satellites send the same message many times. While there is no DCX alert, they also keep sending null messages of DCX. Give `-u` to show the same message only once. It is shown again when it comes after a gap of more than 24 hours.
 
 The format of the input is one of `ublox`, `nmea`, `hex` and `l1s`.
 
@@ -116,8 +116,8 @@ $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 
 - The output is flushed after each report.
 - When a report cannot be turned into JSON, the command prints an error and goes on to the next message.
-- When the program that takes the output, such as `head`, ends first, the command ends without printing anything, with the exit status 1.
-- It cannot be used with `--verbose` or `--source`.
+- When the program that takes the output, such as `head`, ends first, the command ends with the exit status 1 and no error message.
+- It cannot be used with `--verbose`, `--source` or `--english`.
 
 ```shell
 $ azarashi nmea --input messages.log --json > reports.ndjson

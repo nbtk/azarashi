@@ -42,7 +42,7 @@ azarashi runs on Python 3.11 and later.
 
 ### Command
 
-The azarashi command turns a message into readable text. This is a DCR message, an Earthquake Early Warning sent for training. The first line is the reception time in UTC. For an input that does not tell it, as here, it is the time at which the command runs. DCR is shown in Japanese unless you give `--english`.
+The azarashi command turns a message into readable text. This is a DCR message, an Earthquake Early Warning sent for training. The first line is the reception time in UTC. If the input has no reception time, as in this example, it is the time at which the command was run. DCR is shown in Japanese unless you give `--english`.
 ```shell
 $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05' | azarashi nmea --english
 ```
@@ -137,7 +137,7 @@ In a program, pass a message to `decode()`, which returns a report. `print()` sh
 >>> report.message_type, report.a2_country_region_name, report.a4_hazard_type
 ('EWSS', 'Italy', 'Heat wave')
 ```
-To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. To receive only some kinds of messages, name them, such as `messages='DCR'` or `messages=('DCR', 'DCX')`.
+To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. With `unique=True`, the same message is passed on only once. To receive only some kinds of messages, name them, such as `messages='DCR'` or `messages=('DCR', 'DCX')`.
 ```python
 import azarashi
 import serial
@@ -148,7 +148,7 @@ def show(report):
 with serial.Serial('/dev/ttyS0', 38400) as ser:
     while True:
         try:
-            azarashi.decode_stream(ser, msg_format='ublox', callback=show)
+            azarashi.decode_stream(ser, msg_format='ublox', callback=show, unique=True)
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}')
         except azarashi.AzarashiReopenStream as e:
@@ -182,8 +182,8 @@ The language of the text depends on the kind of message.
 To show DCR in English, give `--english` to the command, or use `get_text('en')`. azarashi gives the English with JMA's own wording wherever JMA publishes one, and translates the rest itself. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) lists every translation that is azarashi's. If the two languages differ, the Japanese is authoritative.
 
 - The Nankai Trough earthquake information is shown in Japanese even with `--english`. `get_text('en')` returns `None` for it.
-- When the instructions and place names in an English text also have Japanese, lines marked `(ja)` give it.
-- Attributes without `_en` in their names are mostly in Japanese in a DCR report. For English names of places and codes, use `labels.en` in the [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md).
+- When the instructions and target areas of a DCX text also have Japanese, lines marked `(ja)` show it.
+- In a DCR report, string attributes without `_en` in their names are mostly in Japanese. For English names of places and codes, use `labels.en` in the [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md).
 
 ## Documentation
 

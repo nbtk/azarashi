@@ -14,7 +14,7 @@ $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 ```
 宛先は `-d` オプションで指定します。デフォルトでは IPv6 のリンクローカルマルチキャストアドレスに送信します。
 
-デフォルトではすべてのメッセージを送信します。送信するメッセージは `--messages` オプションで選択できます。`--messages`、`-f`、`-b`、`--record` の使い方は [azarashi コマンド](cli.ja.md)と同じです。
+デフォルトではすべてのメッセージを送信します。送信するメッセージは `--messages` オプションで選択できます。`--messages`、`-f`、`-b`、`-u`、`--record` の使い方は [azarashi コマンド](cli.ja.md)と同じです。
 ```
 usage: transmitter.py [-h] [-d DST_HOST] [-p DST_PORT] [-t {hex,nmea,ublox}]
                       [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u]
@@ -82,6 +82,6 @@ from azarashi.network.receiver import Receiver
 
 Receiver().start(callback=print)
 ```
-[`decode_stream()`](api.ja.md#decode_stream) と同様に、デフォルトではすべての種類を受信します。受信するメッセージは `messages` で選択できます。
+[`decode_stream()`](api.ja.md#decode_stream) と同様に、デフォルトではすべての種類のメッセージを受信します。受信するメッセージは `messages` で選択できます。
 
 レシーバーを使わずに UDP パケットを直接受信する場合は、ペイロードを `azarashi.decode(data, 'net')` に渡してください。

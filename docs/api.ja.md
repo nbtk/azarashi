@@ -44,7 +44,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 - `callback`: コールバック関数です。指定した場合、メッセージをデコードするたびに `callback(report, *callback_args, **callback_kwargs)` を呼び出し、例外が発生するまで処理を続けます。指定しない場合は、最初にデコードしたレポートを返します。
 - `callback_args`、`callback_kwargs`: コールバック関数に渡す引数とキーワード引数です。
 - `unique`: [重複したメッセージ](#duplicates)を無視したいときは `True` または秒数を指定してください。デフォルトは `False` です。
-- `messages`: 受信するメッセージの種類です。`'DCR'`、`'DCX'`、`'EWSS'` のいずれか、または `('DCR', 'DCX')` のようなタプルやリストを指定してください。デフォルトではすべての種類を受信します。指定から外した種類のメッセージは破棄されます。複数の種類を受信する場合は、種類ごとに `decode_stream()` を呼び出さず、まとめて指定して `message_type` で判別してください。`l1s` には [EWSS](ewss.ja.md) が含まれません。
+- `messages`: 受信するメッセージの種類です。`'DCR'`、`'DCX'`、`'EWSS'` のいずれか、または `('DCR', 'DCX')` のようなタプルやリストを指定してください。デフォルトではすべての種類を受信します。指定しなかった種類のメッセージは破棄されるため、種類ごとに `decode_stream()` を呼び分けると取りこぼします。複数の種類を受信する場合は、まとめて指定して `message_type` で判別してください。`l1s` には [EWSS](ewss.ja.md) が含まれません。
 - `timestamp`: [受信時刻](#reception-time)です。デフォルトでは、受信機が出力する日付と時刻を使用します。
 - `ignore_dcr`、`ignore_dcx`: 非推奨です。v2.0.0 で削除される予定です。代わりに `messages` を使用してください。
 
@@ -55,9 +55,9 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 | `ublox` | u-blox の受信機の出力 | DCR、DCX、EWSS 以外のデータ |
 | `l1s` | L1S アーカイブ（拡張子 `.l1s`） | DCR、DCX 以外のレコード |
 
-DCX には、警報を含まない空メッセージ（`dcx.NullMsg`）もあります。警報のフィールドを参照する前に、[Type Hints](#type-hints) の例のように、レポートが `dcx.AlertBase` かどうかを確認してください。
-
 `nmea` と `hex` では、DCR と DCX 以外の L1S メッセージを受信すると [AzarashiInvalidMessageError](#azarashiinvalidmessageerror) が送出されます。
+
+レポートのフィールドは種類によって異なります。デフォルトではすべての種類が渡されるため、フィールドを参照する前に `isinstance()` でクラスを確認してください。DCX には、警報を含まない空メッセージ（`dcx.NullMsg`）もあります。サンプルコードは [Type Hints](#type-hints) にあります。
 
 `net` は指定できません。UDP パケットを受信するたびに `decode(data, 'net')` を呼び出してください。
 
@@ -67,7 +67,7 @@ DCX には、警報を含まない空メッセージ（`dcx.NullMsg`）もあり
 
 同じメッセージは繰り返し放送されます。`unique` を指定すると、等価演算子 `==` で等しいと判定されるレポートを重複とみなして無視します。
 
-- `True`: 最後に受信してから24時間を超えると、同じメッセージでも新しいメッセージとして扱います。放送が続いている間は、最初の1回だけ処理されます。
+- `True`: 同じメッセージは最初の1回だけ処理されます。24時間を超えて途切れたあとに再び受信した場合は、もう一度処理されます。
 - 秒数: 24時間の代わりに、指定した秒数で判定します。例えば `unique=60` の場合、30秒間隔で放送されているメッセージは最初の1回だけ処理されます。放送が止まり、60秒を超えてから再開すると、もう一度処理されます。
 
 重複の判定には以下の仕様があります。
@@ -75,7 +75,7 @@ DCX には、警報を含まない空メッセージ（`dcx.NullMsg`）もあり
 - 受信済みのメッセージはストリームオブジェクトごとに管理されます。2つのストリームで同じメッセージを受信した場合は、それぞれで1回ずつ処理されます。
 - 判定の対象は直近の256件です。
 - コールバック関数が例外を送出した場合、そのメッセージは受信済みとして扱われません。同じメッセージを再び受信すると、もう一度コールバック関数が呼び出されます。
-- 経過時間はレポートの `timestamp` から計算されます。`decode_stream()` に `timestamp` を指定した場合は時刻が進まないため、秒数を指定しても、同じメッセージが再び処理されることはありません。
+- 経過時間はレポートの `timestamp` から計算されます。`decode_stream()` に `timestamp` を指定した場合は時刻が進まないため、同じメッセージが再び処理されることはありません。
 - [南海トラフ地震に関連する情報](dcr.ja.md#dcrnankaitroughearthquake)は、ほかのストリームで受信したページによって本文が完成した場合、受信済みのページでももう一度処理されます。
 
 ### Reception Time
@@ -120,7 +120,7 @@ azarashi.reset_reading_state(stream, msg_format='nmea')
 - AzarashiTimeoutError が送出された場合は、呼び出さないでください。次の `decode_stream()` で続きから受信できます。
 - `l1s` では、アーカイブの先頭から読み込み直してください。衛星の PRN は先頭にのみ記録されています。
 - `ublox` と `l1s` で `sys.stdin` のように `.buffer` を持つストリームを渡した場合、同じ `.buffer` を共有するほかのストリームのデータも破棄されます。
-- 別のスレッドの `decode_stream()` が同じストリームを使用している場合、`reset_reading_state()` はその終了を待ちます。待機時間はストリームの `timeout` より長くなることがあります。
+- 別のスレッドの `decode_stream()` が同じストリームを使用している場合、`reset_reading_state()` は受信中のメッセージの処理が終わるまで待機します。`decode_stream()` の終了は待たないため、必ず手順1を先に行ってください。待機時間はストリームの `timeout` より長くなることがあります。
 
 フォーマットまたはストリームに誤りがある場合は、データを破棄せずに、`decode_stream()` と同じ例外を送出します。
 
@@ -132,7 +132,7 @@ azarashi.reset_reading_state(stream, msg_format='nmea')
 
 azarashi が送出するすべての例外の基底クラスです。すべてのエラーをまとめてログに記録する場合などに使用してください。
 
-例外は、取るべき対応によって4つに分類されています。`decode_stream()` を繰り返し呼び出すプログラムでは、最初の3つを捕捉してください。4つ目はプログラムの誤りを示すため、捕捉して処理を続けないでください。
+例外は、取るべき対応によって4つに分類されています。`decode_stream()` を繰り返し呼び出すプログラムでは、最初の3つを捕捉してください。4つ目はプログラムの誤りを示します。捕捉して続行せず、プログラムを修正してください。
 
 | 例外クラス | 対応 |
 | --- | --- |
@@ -187,7 +187,7 @@ AzarashiException
 
 ## AzarashiNotImplementedError
 
-実験的な配信など、azarashi が対応していないメッセージを受信したときに送出されます。通常は無視して構いません。Python の `NotImplementedError` は継承していません。
+デコーダーが未実装のメッセージのための例外です。現在のバージョンでは送出されません。対応していないメッセージを受信した場合は、[AzarashiInvalidMessageError](#azarashiinvalidmessageerror) が送出されます。Python の `NotImplementedError` は継承していません。
 
 ## AzarashiTimeoutError
 
@@ -229,7 +229,7 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 
 ### AzarashiNoMoreData
 
-ファイルの終端に達したときや、TCP 接続が相手側から正常に閉じられたときに送出されます。TCP で受信を続けるプログラムでは、再接続してください。デバイスが取り外された場合は、AzarashiNoMoreData ではなく [AzarashiDisconnectedError](#azarashidisconnectederror) が送出されます。
+ファイルの終端に達したときに送出されます。`socket.makefile()` で作成したストリームでは、相手側が TCP 接続を閉じたときにも送出されます。pySerial の `socket://` や `rfc2217://` の接続が閉じられた場合や、デバイスが取り外された場合は、AzarashiNoMoreData ではなく [AzarashiDisconnectedError](#azarashidisconnectederror) が送出されます。
 
 ## AzarashiFixTheCall
 
@@ -250,7 +250,7 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 - `callback` が呼び出し可能ではないとき、`callback_args` がタプルやリストなどのシーケンスではないとき、`callback_kwargs` が辞書ではないとき
 - `unique` が真偽値でも数値でもないとき
 - `messages` が文字列でも、文字列のタプルやリストなどでもないとき
-- `msg_format` と旧名の `msg_type` を両方指定したとき、または `messages` と `ignore_dcr`、`ignore_dcx` を同時に指定したとき
+- `msg_format` と旧名の `msg_type` を両方指定したとき、または `messages` と、`ignore_dcr` か `ignore_dcx` を同時に指定したとき
 
 ## Earlier Names
 

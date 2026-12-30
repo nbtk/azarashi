@@ -124,7 +124,7 @@ $ azarashi ublox -f /dev/ttyS0 -b 38400 -u
 
 ### Python
 
-メッセージを `decode()` に渡すと、レポートオブジェクトが返ります。`print()` に渡せば、コマンドと同じテキストが出力されます。フィールドには属性としてアクセスします。`get_params()` でまとめて取得することもできます。フィールドはメッセージの種類によって異なります。
+メッセージを `decode()` に渡すと、レポートオブジェクトが返ります。`print()` に渡せば、コマンドと同じテキストが出力されます。フィールドはメッセージの種類によって異なります。属性としてアクセスするほか、`get_params()` でまとめて取得することもできます。
 ```python
 >>> import azarashi
 >>> report = azarashi.decode('$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05')
@@ -137,7 +137,7 @@ $ azarashi ublox -f /dev/ttyS0 -b 38400 -u
 >>> report.message_type, report.a2_country_region_name, report.a4_hazard_type
 ('EWSS', 'Italy', 'Heat wave')
 ```
-連続して受信する場合は `decode_stream()` を使います。シリアルポートは pySerial で開いて渡してください。メッセージをデコードするたびに `callback` が呼び出されます。一部の種類だけを受信する場合は、`messages='DCR'` や `messages=('DCR', 'DCX')` のように指定してください。
+連続して受信する場合は `decode_stream()` を使います。シリアルポートは pySerial で開いて渡してください。メッセージをデコードするたびに `callback` が呼び出されます。`unique=True` を指定すると、同じメッセージは1回だけ渡されます。一部の種類だけを受信する場合は、`messages='DCR'` や `messages=('DCR', 'DCX')` のように指定してください。
 ```python
 import azarashi
 import serial
@@ -145,7 +145,7 @@ import serial
 with serial.Serial('/dev/ttyS0', 38400) as ser:
     while True:
         try:
-            azarashi.decode_stream(ser, msg_format='ublox', callback=print)
+            azarashi.decode_stream(ser, msg_format='ublox', callback=print, unique=True)
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}')
         except azarashi.AzarashiReopenStream as e:
@@ -180,7 +180,7 @@ DCR を英語で表示するには、コマンドでは `--english` オプショ
 
 - 南海トラフ地震に関連する情報には英訳がありません。`--english` を指定しても日本語で表示され、`get_text('en')` は `None` を返します。
 - DCX のテキストでは、指示文と対象地域に日本語がある場合、`(ja)` の行に日本語も表示されます。
-- DCR レポートの文字列の属性は、名前が `_en` で終わるものを除き、ほとんどの値が日本語です。地名やコードの英語名は、[JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.ja.md) の `labels.en` で取得できます。
+- DCR レポートの文字列は、名前が `_en` で終わる属性を除き、ほとんどが日本語です。地名やコードの英語名は、[JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.ja.md) の `labels.en` で取得できます。
 
 ## Documentation
 
