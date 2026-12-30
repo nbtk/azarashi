@@ -79,6 +79,8 @@ def test_a_receiver_behind_an_rfc_2217_server():
             manager = PortManager(device, types.SimpleNamespace(write=connection.sendall))
             while received := connection.recv(1024):
                 asked = b''.join(manager.filter(received))
+                if asked == b'close':
+                    break
                 if asked == b'send':
                     connection.sendall(b''.join(manager.escape(every_byte + FRAME)))
 
@@ -89,6 +91,16 @@ def test_a_receiver_behind_an_rfc_2217_server():
             port.write(b'send')
             assert port.read(len(every_byte)) == every_byte
             assert azarashi.decode_stream(port, 'ublox') == azarashi.decode(EEW, 'nmea')
+            port.write(b'close')
+            with pytest.raises(azarashi.AzarashiDisconnectedError):  # and not the end of the data
+                azarashi.decode_stream(port, 'ublox')
+
+
+def test_a_port_whose_read_is_cancelled_has_no_more_data():
+    with open_input('loop://') as port:
+        port.cancel_read()
+        with pytest.raises(azarashi.AzarashiNoMoreData):
+            azarashi.decode_stream(port, 'ublox')
 
 
 @pytest.mark.parametrize('msg_format, data, make_stream', [

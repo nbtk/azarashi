@@ -281,8 +281,9 @@ def decode_stream(stream: QzssDcrStream,
                 # another thread may be delivering an equal report now
                 keys = [key for key in keys if key not in (deliveries.get(stream) or set())]
                 if not any(key not in cache
-                           # a copy is news again once the last one is that old
-                           or (received - cache[key]).total_seconds() > period for key in keys):
+                           # a copy is news again once the last one is that old, or that far ahead, which only a
+                           # wrong time can be: it would hide every later copy
+                           or abs((received - cache[key]).total_seconds()) > period for key in keys):
                     caches[stream] = _cached(cache, keys, received)
                     continue
 

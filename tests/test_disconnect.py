@@ -525,3 +525,28 @@ def test_a_serial_port_that_the_program_closed(msg_format):
     finally:
         os.close(master)
         os.close(slave)
+
+
+@pytest.mark.skipif(not hasattr(os, 'openpty'), reason='needs a pseudo terminal')
+@pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
+def test_a_serial_port_that_another_thread_closes_amid_a_read(msg_format):
+    master, slave = os.openpty()
+    try:
+        port = serial.Serial(os.ttyname(slave))
+        timer = threading.Timer(0.3, port.close)
+        timer.start()
+        with pytest.raises(azarashi.AzarashiStreamClosedError):
+            azarashi.decode_stream(port, msg_format)
+        timer.join()
+    finally:
+        os.close(master)
+        os.close(slave)
+
+
+def test_a_type_error_of_the_stream_itself_is_not_taken_for_a_closed_one():
+    class Broken(io.BytesIO):
+        def readline(self, size=-1):
+            raise TypeError('a mistake in this class')
+
+    with pytest.raises(TypeError, match='a mistake in this class'):
+        azarashi.decode_stream(Broken(b''))

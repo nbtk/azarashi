@@ -72,7 +72,7 @@ def main() -> int:
 
     try:
         xmitter = Transmitter(dst_host=args.dst_host, dst_port=args.dst_port)
-    except OSError as e:  # e.g. a host name that cannot be resolved
+    except (OSError, UnicodeError, OverflowError) as e:  # e.g. a host name that cannot be resolved
         logger.error(f'[{type(e).__name__}] {e}')
         return 1
     while True:
