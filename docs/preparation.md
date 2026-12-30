@@ -4,7 +4,7 @@ English | [日本語](preparation.ja.md)
 
 # Preparation
 
-This document shows by example how to set up a receiver. A u-blox receiver needs three settings.
+This document shows by example how to set up a u-blox receiver. It needs three settings.
 
 1. Receive the QZSS L1S signal, which carries DCR and DCX. To receive [EWSS](ewss.md) too, also receive the Galileo E1 signal.
 2. Output UBX-RXM-SFRBX frames. They contain the messages from the satellites.
@@ -67,7 +67,3 @@ Change a setting that is not as in the table with `-z`.
 | Baud rate | `CFG-UART1-BAUDRATE` | 9600 (38400 for EWSS) | 9600 |
 
 The defaults are those of a MAX-M10S with the firmware SPG 5.10.
-
-## Sony Spresense
-
-Set it up as the tutorial of Sony, ["QZSS 災危通報を出力する"](https://developer.sony.com/develop/spresense/docs/arduino_tutorials_ja.html#_qzss_災危通報を出力する) (in Japanese), shows. A Spresense outputs DCR and DCX as NMEA QZQSM sentences.

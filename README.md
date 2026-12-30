@@ -18,7 +18,7 @@ azarashi turns the alerts that satellites broadcast in disasters and other emerg
 
 Japan's QZSS (Michibiki) satellites broadcast DCR and DCX. QZSS calls the service the Satellite Report for Disaster and Crisis Management, or DC Report for short. The signal can be received in Japan, Southeast Asia and Oceania. Europe's Galileo satellites broadcast EWSS, and their signal can be received all over the world.
 
-The input can be the output of a u-blox receiver or of a Sony Spresense, hexadecimal strings, or an L1S archive.
+The input can be the output of a u-blox receiver, NMEA sentences, hexadecimal strings, or an L1S archive.
 
 azarashi supports these editions of the specifications.
 
@@ -187,7 +187,7 @@ To show DCR in English, give `--english` to the command, or use `get_text('en')`
 
 ## Documentation
 
-- [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md): how to set up u-blox and Sony Spresense receivers
+- [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md): how to set up a u-blox receiver
 - [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.md): the options of the azarashi command, and how to record and replay received data
 - [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md): `decode()`, `decode_stream()`, exceptions, type hints and example programs
 - [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md): the JSON API, NDJSON output, the JSON Schema and the code tables

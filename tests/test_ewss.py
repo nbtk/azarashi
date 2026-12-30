@@ -345,8 +345,7 @@ def test_a_stream_of_sentences():
             except azarashi.AzarashiStopReading:
                 return kinds, errors
 
-    for msg_format in ('nmea', 'spresense'):
-        assert read(msg_format=msg_format) == (['DCX', 'EWSS', 'EWSS', 'DCX', 'EWSS', 'DCX', 'EWSS'], 0)
+    assert read() == (['DCX', 'EWSS', 'EWSS', 'DCX', 'EWSS', 'DCX', 'EWSS'], 0)
     lines.append(ewss[:-2] + '01')  # its checksum is wrong
     assert read()[1] == 1
     assert read(messages=('DCR', 'DCX')) == (['DCX', 'DCX', 'DCX'], 0)

@@ -18,7 +18,6 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
 | `msg_format` | `msg` | Type |
 |---|---|---|
 | `nmea` | an NMEA QZQSM sentence, or a [GARLM sentence](ewss.md#garlm-sentences) of EWSS | `str` or `bytes` |
-| `spresense` | the same as `nmea` | `str` or `bytes` |
 | `hex` | a string of 63 hexadecimal digits: a QZQSM sentence without its header and checksum | `str` or `bytes` |
 | `ublox` | a UBX-RXM-SFRBX frame. For EWSS, the frames of the eight pages, joined. | `bytes` |
 | `net` | a UDP packet that the [transmitter](network.md#transmitter) sends | `bytes` |
@@ -52,7 +51,6 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 | `msg_format` | Content of the stream | What is passed over |
 |---|---|---|
 | `nmea` | NMEA sentences, one on a line | sentences other than QZQSM and the GARLM of EWSS |
-| `spresense` | the same as `nmea` | the same as `nmea` |
 | `hex` | strings of 63 hexadecimal digits, one on a line | nothing |
 | `ublox` | the output of a u-blox receiver | data other than DCR, DCX and EWSS |
 | `l1s` | an L1S archive (a file with the extension `.l1s`) | records other than DCR and DCX |
@@ -245,7 +243,7 @@ AzarashiArgumentTypeError is raised when an argument has the wrong type. It also
 
 - `msg` of `decode()` is neither a string nor bytes
 - `timestamp` is not a `datetime`
-- `stream` lacks a method that is needed: `readline()` for `nmea`, `spresense` and `hex`, and `read1()` or `read()` for `ublox` and `l1s`
+- `stream` lacks a method that is needed: `readline()` for `nmea` and `hex`, and `read1()` or `read()` for `ublox` and `l1s`
 - `stream` gives strings and not bytes with `ublox` or `l1s`. Open files in binary mode.
 - `callback` is not a function, `callback_args` is not a sequence such as a tuple or a list, or `callback_kwargs` is not a dictionary
 - `unique` is neither a truth value nor a number

@@ -57,9 +57,9 @@ $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
 デバイスファイルのアクセス権限が不足している場合は、sudo を使わずに、ユーザーを `dialout` グループに追加してください。
 
-## Sony Spresense
+## NMEA
 
-フォーマットに `nmea` を指定します。ボーレートはスケッチの設定に合わせてください。QZQSM センテンスを保存したテキストファイルにも `nmea` を指定します。
+NMEA の QZQSM センテンスを出力する受信機や、QZQSM センテンスを保存したテキストファイルでは、フォーマットに `nmea` を指定します。
 ```shell
 $ azarashi nmea -f /dev/ttyUSB0 -b 115200
 ```

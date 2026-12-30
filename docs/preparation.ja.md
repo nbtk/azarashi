@@ -4,7 +4,7 @@
 
 # Preparation
 
-受信機の設定例です。u-blox の受信機では、以下の設定が必要です。
+u-blox の受信機の設定例です。以下の3つの設定が必要です。
 
 1. QZSS の L1S 信号の受信を有効にします。DCR と DCX は L1S 信号で放送されています。[EWSS](ewss.ja.md) を受信する場合は、Galileo の E1 信号も必要です。
 2. UBX-RXM-SFRBX の出力を有効にします。衛星からの航法メッセージが含まれています。
@@ -67,7 +67,3 @@ $ ubxtool -f /dev/ttyS0 -s 9600 -g CFG-MSGOUT-UBX_RXM_SFRBX_UART1 | grep -A3 UBX
 | ボーレート | `CFG-UART1-BAUDRATE` | 9600（EWSS は 38400） | 9600 |
 
 デフォルト値は MAX-M10S（ファームウェア SPG 5.10）のものです。
-
-## Sony Spresense
-
-Sony の公式チュートリアル[「QZSS 災危通報を出力する」](https://developer.sony.com/develop/spresense/docs/arduino_tutorials_ja.html#_qzss_災危通報を出力する)に従って設定してください。DCR と DCX が NMEA の QZQSM センテンスで出力されます。

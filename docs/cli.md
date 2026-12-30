@@ -57,9 +57,9 @@ $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
 If you do not have permission to open the device file, add the user to the `dialout` group instead of using sudo.
 
-## Sony Spresense
+## NMEA
 
-For a Sony Spresense, give `nmea` as the format. The baud rate is the one set in your sketch. `nmea` is also for a text file of QZQSM sentences.
+For a receiver that outputs NMEA QZQSM sentences, or a text file of them, give `nmea` as the format.
 ```shell
 $ azarashi nmea -f /dev/ttyUSB0 -b 115200
 ```
