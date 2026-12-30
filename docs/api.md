@@ -44,7 +44,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 - `callback`: a function that takes a report. With it, `decode_stream()` calls `callback(report, *callback_args, **callback_kwargs)` for each report, until an exception is raised. Without it, `decode_stream()` returns the first report and ends.
 - `callback_args`, `callback_kwargs`: the arguments to give to `callback`.
 - `unique`: whether to ignore [duplicate messages](#duplicates). The default is `False`: they are not ignored.
-- `messages`: the kinds of messages to receive. Give `'DCR'`, `'DCX'` or `'EWSS'`, or a tuple or a list of them, such as `('DCR', 'DCX')`. By default only DCR is received. The format `l1s` has no [EWSS](ewss.md).
+- `messages`: the kinds of messages to receive. Give `'DCR'`, `'DCX'` or `'EWSS'`, or a tuple or a list of them, such as `('DCR', 'DCX')`. By default only DCR is received. The other kinds in the stream are lost, so do not call `decode_stream()` for each kind: ask for all the kinds you need in one call, and tell them apart by `message_type`. The format `l1s` has no [EWSS](ewss.md).
 - `timestamp`: the [reception time](#reception-time). By default it is the date and time that the receiver outputs.
 - `ignore_dcr`, `ignore_dcx`: deprecated, and will be removed in v2.0.0. Use `messages`.
 
@@ -275,6 +275,8 @@ A program that uses the earlier names has to take two things into account.
 
 - The class names in logs and error output are the present ones.
 - `QzssDcrDecoderException` does not catch a function called in a wrong way. That is now [AzarashiFixTheCall](#azarashifixthecall).
+
+`azarashi.to_json_dict(report)`, `azarashi.to_ndjson(report)` and `azarashi.code_tables()` are deprecated, and will be removed in v2.0.0. Use `report.to_json_dict()`, `report.to_ndjson()` and `azarashi.json_code_tables()`.
 
 ## Type Hints
 

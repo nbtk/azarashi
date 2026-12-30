@@ -45,7 +45,7 @@ $ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azaras
 ```
 `$GARLM` は本来、捜索救助サービスのリターンリンクメッセージに使われるセンテンスです。捜索救助のメッセージには対応していません。コマンドと `decode_stream()` ではスキップされ、`decode()` では AzarashiInvalidMessageError が送出されます。
 
-`$GARLM` には衛星の情報が含まれないため、`$GARLM` をデコードしたレポートでは `satellite_prn` と `satellite_svid` が `None` になります。
+`$GARLM` と16進数文字列には衛星の情報が含まれないため、これらをデコードしたレポートでは `satellite_prn` と `satellite_svid` が `None` になります。
 
 ## Fields
 
@@ -53,7 +53,7 @@ $ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azaras
 
 | フィールド | EWSS での内容 |
 |---|---|
-| `sentence` | 8ページ分の UBX-RXM-SFRBX フレームを連結したもの、または入力された `$GARLM` センテンス |
+| `sentence` | 8ページ分の UBX-RXM-SFRBX フレームを連結したもの、または入力された `$GARLM` センテンスや16進数文字列 |
 | `message` | 160ビットのメッセージ（20バイト） |
 | `raw` | 122ビットの CAMF（16バイト）。どの衛星から受信しても同じ値になります。 |
 | `satellite_prn`、`satellite_svid` | Galileo の衛星番号（1〜36） |

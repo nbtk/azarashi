@@ -47,7 +47,7 @@ The azarashi command turns a message into readable text. This is a DCR message, 
 $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05' | azarashi nmea --english
 ```
 ```
-2026-09-17T14:22:41Z --------------------------------
+2026-09-17T14:22:41.482105Z --------------------------------
 JMA-DC Report (Earthquake Early Warning) (Issue) (Training/Test)
 *** TRAINING/TEST ***
 Earthquake Early Warning (EEW)
@@ -68,7 +68,7 @@ This is a DCX message, a test of J-Alert.
 $ echo '$QZQSM,57,C6B0840DE3E21171208800000000000000000FE00000000000000000B8C7F50*72' | azarashi nmea
 ```
 ```
-2026-09-17T02:24:05Z --------------------------------
+2026-09-17T02:24:05.482105Z --------------------------------
 ### DCX Message - J-Alert ###
 *** This is a test message ***
 A1 - Message type: Test
@@ -90,7 +90,7 @@ This is an EWSS message, a test of a heat wave warning.
 $ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea
 ```
 ```
-2026-12-01T11:10:15Z --------------------------------
+2026-12-01T11:10:15.482105Z --------------------------------
 ### EWSS Message ###
 *** This is a test message ***
 A1 - Message type: Test

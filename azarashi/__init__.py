@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 from . import reports
 from ._legacy import *  # compatibility aliases for earlier public names
 from .api import decode
@@ -19,6 +21,10 @@ from .exceptions import AzarashiTimeoutError
 from .exceptions import AzarashiUnsupportedFormatError
 from .reports import Report
 from .json import JsonValue, json_code_tables, json_schema
+
+if not TYPE_CHECKING:  # a type checker would take a package with __getattr__ to have every name
+    from ._legacy.functions import earlier_function as __getattr__  # noqa: F401  Python calls it
+del TYPE_CHECKING
 
 __all__ = [
     # the decoding and reading-state entry points

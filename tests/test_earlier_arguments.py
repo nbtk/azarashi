@@ -11,7 +11,11 @@ from azarashi.network import receiver
 from azarashi.network import transmitter
 from samples import EEW
 from samples import EEW_HEX
+from samples import FRAME
 from samples import L_ALERT
+
+#: a test message of Italy
+EWSS = '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07'
 
 TAKERS = [azarashi.decode, azarashi.decode_stream, azarashi.reset_reading_state, transmitter.Transmitter.start]
 
@@ -85,11 +89,11 @@ def test_the_transmitter_command_takes_msg_type(options, msg_format, monkeypatch
     ({'ignore_dcx': True}, ['DCR']),
     ({'ignore_dcr': True, 'ignore_dcx': False}, ['DCX']),
     ({'ignore_dcr': 1, 'ignore_dcx': 0}, ['DCX']),  # any truth value
-])
+])  # EWSS never comes: a program written before it does not know its report
 def test_the_ignore_arguments_still_work_with_a_warning(ignore, kept):
     reports = []
     with pytest.warns(DeprecationWarning) as warned, pytest.raises(azarashi.AzarashiNoMoreData):
-        azarashi.decode_stream(io.StringIO(EEW + '\n' + L_ALERT + '\n'), callback=reports.append, **ignore)
+        azarashi.decode_stream(io.StringIO(f'{EEW}\n{L_ALERT}\n{EWSS}\n'), callback=reports.append, **ignore)
     assert [report.message_type for report in reports] == kept
     assert [str(w.message) for w in warned] == [
         'ignore_dcr and ignore_dcx are deprecated and will be removed in 2.0.0; use messages']
@@ -132,9 +136,10 @@ def test_the_ignore_arguments_are_refused_beside_messages(call):
 @pytest.mark.parametrize('option, kept', [('-r', 'DCX'), ('--ignore-dcr', 'DCX'), ('-x', 'DCR'), ('--ignore-dcx', 'DCR')])
 def test_the_ignore_options_still_work_with_a_warning(monkeypatch, capsys, option, kept):
     monkeypatch.setattr(sys, 'argv', ['azarashi', 'nmea', option])
-    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(f'{EEW}\r\n{L_ALERT}\r\n'.encode())))
+    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(f'{EEW}\r\n{L_ALERT}\r\n{EWSS}\r\n'.encode())))
     assert main() == 0
     out, err = capsys.readouterr()
+    assert '### EWSS Message' not in out  # as before there was any
     assert ('緊急地震速報' in out, '### DCX Message' in out) == (kept == 'DCR', kept == 'DCX')
     assert err.startswith('azarashi: warning: --ignore-dcr and --ignore-dcx are deprecated and will be removed in 2.0.0; '
                           'use --messages\n')
@@ -143,10 +148,51 @@ def test_the_ignore_options_still_work_with_a_warning(monkeypatch, capsys, optio
 @pytest.mark.parametrize('command, arguments, reason', [
     (main, ['azarashi', 'nmea', '-r', '-m', 'dcx'], '--messages cannot be combined with --ignore-dcr or --ignore-dcx'),
     (receiver.main, ['receiver', '-x', '-m', 'dcr'], '--messages cannot be combined with --ignore-dcr or --ignore-dcx'),
-    (main, ['azarashi', 'l1s', '-r', '-x'], '--ignore-dcr and --ignore-dcx together leave no message'),
+    (main, ['azarashi', 'nmea', '-r', '-x'], '--ignore-dcr and --ignore-dcx together leave no message'),
 ])
 def test_ignore_options_that_cannot_be_followed(monkeypatch, capsys, command, arguments, reason):
     monkeypatch.setattr(sys, 'argv', arguments)
     with pytest.raises(SystemExit) as error:
         command()
     assert error.value.code == 2 and reason in capsys.readouterr().err
+
+
+# functions that have another place now
+
+def test_the_json_functions_of_0_17_1_still_work_with_a_warning():
+    report = azarashi.decode(EEW)
+    for name, value in (('to_json_dict', report.to_json_dict()), ('to_ndjson', report.to_ndjson())):
+        with pytest.warns(DeprecationWarning, match=rf'^azarashi\.{name}\(\) is deprecated .* use report\.{name}\(\)$') as warned:
+            assert getattr(azarashi, name)(report) == value
+        assert warned[0].filename == __file__
+    with pytest.warns(DeprecationWarning, match=r'use azarashi\.json_code_tables\(\)$'):
+        from azarashi import code_tables
+    assert code_tables() == azarashi.json_code_tables()
+    with pytest.raises(AttributeError, match="^module 'azarashi' has no attribute 'to_xml'$"):
+        azarashi.to_xml  # noqa: B018
+    assert not hasattr(azarashi, 'to_xml')
+
+
+@pytest.mark.parametrize('call', [azarashi.decode, azarashi.decode_stream])
+def test_the_format_spresense_is_gone(call):
+    with pytest.raises(azarashi.AzarashiUnsupportedFormatError, match='^Unknown Message Format: spresense$'):
+        call(io.StringIO(EEW) if call is azarashi.decode_stream else EEW, 'spresense')
+
+
+def test_the_transmitter_reads_ublox_by_default():
+    sent = []
+    sender = transmitter.Transmitter('127.0.0.1')
+    sender.handler = sent.append
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        sender.start(io.BytesIO(FRAME))
+    assert sent == [azarashi.decode(EEW)]
+
+
+def test_the_transmitter_reads_the_bytes_of_stdin(monkeypatch):
+    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(b'\xff\xfe\r\n' + f'{EEW}\r\n'.encode()), encoding='utf-8'))
+    sent = []
+    sender = transmitter.Transmitter('127.0.0.1')
+    sender.handler = sent.append
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        sender.start(msg_format='nmea')
+    assert sent == [azarashi.decode(EEW)]

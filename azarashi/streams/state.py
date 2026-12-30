@@ -3,6 +3,8 @@ import weakref
 from collections.abc import Callable
 from typing import Any, Generic, TypeVar
 
+import serial
+
 from ..exceptions import AzarashiArgumentTypeError
 from ..exceptions import AzarashiDisconnectedError
 from ..exceptions import AzarashiNoMoreData
@@ -160,6 +162,8 @@ def _read_stream(reader: Callable[..., _T], reader_args: tuple[Any, ...] = ()) -
     # a TimeoutError is here on purpose: a file over a socket with settimeout() raises it and is
     # left unusable, so the way on is a new stream, not another read. pySerial hands over what it
     # read instead of raising, and that is the read timeout AzarashiTimeoutError is for.
+    except serial.PortNotOpenError as e:  # pySerial's way to say that the program closed the port
+        raise AzarashiStreamClosedError(f'{type(e).__name__}: {e}') from e
     except OSError as e:  # e.g. serial.SerialException once the device is unplugged
         raise AzarashiDisconnectedError(f'{type(e).__name__}: {e}') from e
     except ValueError as e:

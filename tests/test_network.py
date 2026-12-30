@@ -154,8 +154,8 @@ def test_receiver_passes_bind_iface(monkeypatch, args, expected):
     ([], ('DCR', 'DCX', 'EWSS')),  # the command shows all, like the azarashi CLI
     (['-m', 'ewss'], ('EWSS',)),
     (['--messages', 'dcr,ewss', '-v'], ('DCR', 'EWSS')),
-    (['-r', '-v'], ('DCX', 'EWSS')),
-    (['-r', '-x'], ('EWSS',)),
+    (['-r', '-v'], ('DCX',)),
+    (['-x'], ('DCR',)),
 ])
 def test_receiver_command_filter_options(monkeypatch, args, expected):
     started = []
@@ -278,3 +278,15 @@ def test_receiver_binds_to_an_interface_only_on_linux(monkeypatch):
     monkeypatch.setattr(sys, 'platform', 'darwin')
     with pytest.raises(OSError, match='SO_BINDTODEVICE'):
         recver.start()
+
+
+@pytest.mark.parametrize('command, options', [
+    (receiver, ['-b', '192.0.2.1']),  # an address that no machine has
+    (receiver, ['-b', 'host.invalid']),
+    (transmitter, ['-d', 'host.invalid']),
+])
+def test_an_address_that_cannot_be_used_is_told_in_a_line(monkeypatch, caplog, command, options):
+    monkeypatch.setattr(sys, 'argv', ['command', *options])
+    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO()))
+    assert command.main() == 1
+    assert len(caplog.records) == 1 and caplog.records[0].levelname == 'ERROR'

@@ -92,7 +92,8 @@ class AzarashiDisconnectedError(AzarashiReopenStream):
 class AzarashiStreamClosedError(AzarashiReopenStream):
     """The stream was closed while it was being read.
 
-    An io object raises ValueError rather than OSError once it is closed. Reopening is the way
+    An io object raises ValueError rather than OSError once it is closed, and a pySerial port
+    PortNotOpenError. Reopening is the way
     on if a reconnect closed it, but a program that closed the stream and kept reading it will
     see this too, and reopening in a loop would hide that.
     """

@@ -44,7 +44,7 @@ options:
 ```
 `-f` オプションには、シリアルデバイスまたはファイルを指定します。`/dev/ttyS0` や `COM3` などのシリアルデバイスを指定する場合は、`-b` オプションでボーレートも指定してください。
 
-[pySerial の URL](https://pyserial.readthedocs.io/en/latest/url_handlers.html)も指定できます。例えば `socket://192.168.1.10:2000` を指定すると、TCP で接続されたシリアルデバイスから受信します。サーバーは、データをそのまま送信する raw モードにしてください。RFC 2217 に対応したサーバーでは `rfc2217://` を使います。
+[pySerial の URL](https://pyserial.readthedocs.io/en/latest/url_handlers.html)も指定できます。例えば `socket://192.168.1.10:2000` を指定すると、TCP で接続されたシリアルデバイスから受信します。サーバーは、データをそのまま送信する raw モードにしてください。ボーレートはサーバー側で設定します。
 
 デフォルトでは DCR、DCX、[EWSS](ewss.ja.md) をすべて表示します。一部だけを表示する場合は、`--messages dcr,dcx` のように、表示するメッセージをカンマ区切りで指定してください。指定できるのは `dcr`、`dcx`、`ewss` です。`-r` と `-x` は非推奨です。v2.0.0 で削除される予定です。
 

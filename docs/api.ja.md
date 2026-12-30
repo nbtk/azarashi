@@ -44,7 +44,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 - `callback`: コールバック関数です。指定した場合、メッセージをデコードするたびに `callback(report, *callback_args, **callback_kwargs)` を呼び出し、例外が発生するまで処理を続けます。指定しない場合は、最初にデコードしたレポートを返します。
 - `callback_args`、`callback_kwargs`: コールバック関数に渡す引数とキーワード引数です。
 - `unique`: [重複したメッセージ](#duplicates)を無視したいときは `True` または秒数を指定してください。デフォルトは `False` です。
-- `messages`: 受信するメッセージの種類です。`'DCR'`、`'DCX'`、`'EWSS'` のいずれか、または `('DCR', 'DCX')` のようなタプルやリストを指定してください。デフォルトでは DCR のみを受信します。`l1s` には [EWSS](ewss.ja.md) が含まれません。
+- `messages`: 受信するメッセージの種類です。`'DCR'`、`'DCX'`、`'EWSS'` のいずれか、または `('DCR', 'DCX')` のようなタプルやリストを指定してください。デフォルトでは DCR のみを受信します。指定していない種類のメッセージは破棄されます。複数の種類を受信する場合は、種類ごとに `decode_stream()` を呼び出さず、まとめて指定して `message_type` で判別してください。`l1s` には [EWSS](ewss.ja.md) が含まれません。
 - `timestamp`: [受信時刻](#reception-time)です。デフォルトでは、受信機が出力する日付と時刻を使用します。
 - `ignore_dcr`、`ignore_dcx`: 非推奨です。v2.0.0 で削除される予定です。代わりに `messages` を使用してください。
 
@@ -275,6 +275,8 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 
 - ログやエラー出力に表示されるクラス名は新名になりました。
 - 関数の呼び出し方の誤りは、`QzssDcrDecoderException` では捕捉できなくなりました。代わりに [AzarashiFixTheCall](#azarashifixthecall) が送出されます。
+
+`azarashi.to_json_dict(report)`、`azarashi.to_ndjson(report)`、`azarashi.code_tables()` は非推奨です。v2.0.0 で削除される予定です。代わりに `report.to_json_dict()`、`report.to_ndjson()`、`azarashi.json_code_tables()` を使用してください。
 
 ## Type Hints
 

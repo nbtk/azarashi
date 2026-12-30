@@ -23,7 +23,7 @@ class Decoder(InputDecoder):
 
         if len(self.sentence) < SENTENCE_LENGTH:
             raise AzarashiInvalidMessageError(
-                f'Too Short Sentence: expected {SENTENCE_LENGTH} characters, but got {len(self.sentence)}',
+                f'Too Short Sentence: expected {SENTENCE_LENGTH} characters, or {ewss.HEX_DIGITS} for EWSS, but got {len(self.sentence)}',
                 self)
         if len(self.sentence) > SENTENCE_LENGTH:
             raise AzarashiInvalidMessageError(

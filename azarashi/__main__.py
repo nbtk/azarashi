@@ -9,14 +9,16 @@ from azarashi import decode_stream
 from azarashi._options import add_ignore_flags
 from azarashi._options import add_messages
 from azarashi._options import chosen_messages
+from azarashi._options import quiet_on_interrupt
 from azarashi.api import data_time
 from azarashi.input_stream import open_streams
 
 
 def _utc(time: datetime.datetime) -> str:
-    return time.astimezone(datetime.UTC).isoformat().replace('+00:00', 'Z')
+    return time.astimezone(datetime.UTC).isoformat(timespec='microseconds').replace('+00:00', 'Z')
 
 
+@quiet_on_interrupt
 def main() -> int:
     parser = argparse.ArgumentParser(description='azarashi CLI', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('msg_format', help='message format', type=str, choices=['hex', 'nmea', 'ublox', 'l1s'])

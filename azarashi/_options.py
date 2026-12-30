@@ -1,6 +1,8 @@
-"""The options by which the commands choose what kinds of messages they pass on."""
+"""What the commands share: the options that choose the kinds of messages, and the way they end."""
 import argparse
+import functools
 import sys
+from collections.abc import Callable
 
 from .api import MESSAGES
 from .api import MessageName
@@ -14,9 +16,21 @@ def _names(text: str) -> tuple[MessageName, ...]:
     return tuple(name for name in MESSAGES if name in given)
 
 
+def quiet_on_interrupt(main: Callable[[], int]) -> Callable[[], int]:
+    """End a command that Ctrl-C stops without a traceback, with the exit code that shells give for it."""
+    @functools.wraps(main)
+    def wrapper() -> int:
+        try:
+            return main()
+        except KeyboardInterrupt:
+            return 130
+
+    return wrapper
+
+
 def add_messages(parser: argparse.ArgumentParser, purpose: str) -> None:
     # without a default, so that chosen_messages() can tell whether it was given
-    parser.add_argument('-m', '--messages', type=_names, default=argparse.SUPPRESS,
+    parser.add_argument('-m', '--messages', type=_names, action='extend', default=argparse.SUPPRESS,
                         help=f'messages to {purpose}, separated by commas: dcr, dcx, ewss (default: all)')
 
 
@@ -27,17 +41,17 @@ def add_ignore_flags(parser: argparse.ArgumentParser) -> None:
 
 def chosen_messages(parser: argparse.ArgumentParser, args: argparse.Namespace, msg_format: str) -> tuple[MessageName, ...]:
     carried = carried_messages(msg_format)
-    given: tuple[MessageName, ...] | None = getattr(args, 'messages', None)
+    given: list[MessageName] | None = getattr(args, 'messages', None)  # what every -m named
     ignored = [name for name, flag in (('DCR', 'ignore_dcr'), ('DCX', 'ignore_dcx')) if getattr(args, flag, False)]
     if given is not None:
         if ignored:
             parser.error('--messages cannot be combined with --ignore-dcr or --ignore-dcx')
         if not set(given) <= set(carried):
             parser.error(f'{msg_format} carries no EWSS message')
-        return given
+        return tuple(name for name in carried if name in given)
     if not ignored:
         return carried
-    left: tuple[MessageName, ...] = tuple(name for name in carried if name not in ignored)
+    left: tuple[MessageName, ...] = tuple(name for name in ('DCR', 'DCX') if name not in ignored)  # as before EWSS
     if not left:
         parser.error('--ignore-dcr and --ignore-dcx together leave no message')
     print(f'{parser.prog}: warning: --ignore-dcr and --ignore-dcx are deprecated and will be removed in 2.0.0; '

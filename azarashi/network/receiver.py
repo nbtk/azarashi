@@ -5,7 +5,6 @@ import logging
 import socket
 import sys
 from collections.abc import Callable
-from collections.abc import Collection
 from pprint import pformat
 from typing import Any
 
@@ -15,7 +14,8 @@ from ..exceptions import AzarashiDecodeError
 from .._options import add_ignore_flags
 from .._options import add_messages
 from .._options import chosen_messages
-from ..api import MessageName
+from .._options import quiet_on_interrupt
+from ..api import Messages
 from ..api import decode
 from ..api import select_messages
 
@@ -45,7 +45,7 @@ class Receiver:
               callback_kwargs: dict[str, Any] | None = None,
               ignore_dcr: bool | None = None,
               ignore_dcx: bool | None = None,
-              messages: MessageName | Collection[MessageName] | None = None) -> None:
+              messages: Messages | None = None) -> None:
         chosen = select_messages(messages, ignore_dcr, ignore_dcx, stacklevel=2)
         if callback_kwargs is None:
             callback_kwargs = {}
@@ -73,6 +73,7 @@ def _simple_handler(report: Report) -> None:
     logger.info('\n' + str(report) + '\n')
 
 
+@quiet_on_interrupt
 def main() -> int:
     configure_logging()
     parser = argparse.ArgumentParser(description='azarashi network receiver',
@@ -85,11 +86,12 @@ def main() -> int:
     parser.add_argument('-v', '--verbose', help="verbose mode", action='store_true')
     args = parser.parse_args()
     messages = chosen_messages(parser, args, 'net')
-    recver = Receiver(args.bind_addr, args.bind_port, args.bind_iface)
-    if args.verbose:
-        recver.start(messages=messages)
-    else:
-        recver.start(callback=_simple_handler, messages=messages)
+    try:
+        recver = Receiver(args.bind_addr, args.bind_port, args.bind_iface)
+        recver.start(callback=None if args.verbose else _simple_handler, messages=messages)
+    except OSError as e:  # e.g. an address that this machine does not have, or a port in use
+        logger.error(f'[{type(e).__name__}] {e}')
+        return 1
     return 0
 
 

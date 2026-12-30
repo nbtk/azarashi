@@ -507,3 +507,21 @@ def test_minimal_loop_stops_at_once_on_a_mistake_in_the_call(mistake, monkeypatc
         _run_example('Minimal Loop with configuration error', body, monkeypatch)
     assert len(calls) == 1
     assert all(device.reads == 0 and device.reopens == 0 for device in devices)
+
+
+@pytest.mark.skipif(not hasattr(os, 'openpty'), reason='needs a pseudo terminal')
+@pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
+def test_a_serial_port_that_the_program_closed(msg_format):
+    master, slave = os.openpty()
+    try:
+        port = serial.Serial(os.ttyname(slave))
+        port.close()
+        with pytest.raises(azarashi.AzarashiStreamClosedError, match='^PortNotOpenError: '):
+            azarashi.decode_stream(port, msg_format)
+        port.open()  # the same object goes on
+        os.write(master, FRAME if msg_format == 'ublox' else f'{EEW}\r\n'.encode())
+        assert azarashi.decode_stream(port, msg_format) == azarashi.decode(EEW)
+        port.close()
+    finally:
+        os.close(master)
+        os.close(slave)
