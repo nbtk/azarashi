@@ -3,24 +3,8 @@
 English | [日本語](dcr.ja.md)
 
 # DCR (MT43)
-This document describes the reports of DCR. DCR messages, Message Type 43 of L1S, carry weather and disaster information from JMA. The specification is IS-QZSS-DCR. A DCR report inherits from `dcr.Base`.
+DCR messages carry the weather and disaster information that JMA issues. They are Message Type 43 of L1S, and IS-QZSS-DCR is their specification. There is a report class for each kind of disaster.
 
-There is a class for each kind of disaster. Every class has these common fields.
-| Field | Type |
-|---|---|
-| `version` | `int` |
-| `report_classification` | `str` |
-| `report_classification_en` | `str` |
-| `report_classification_no` | `int` |
-| `disaster_category` | `str` |
-| `disaster_category_en` | `str` |
-| `disaster_category_no` | `int` |
-| `report_time` | `datetime` |
-| `information_type` | `str` |
-| `information_type_en` | `str` |
-| `information_type_no` | `int` |
-
-`decode()` and `decode_stream()` return a report of one of the following classes.
 | `disaster_category_no` | Kind of disaster | Class |
 |---|---|---|
 | 1 | Earthquake Early Warning | `dcr.EarthquakeEarlyWarning` |
@@ -36,203 +20,233 @@ There is a class for each kind of disaster. Every class has these common fields.
 | 12 | Typhoon | `dcr.Typhoon` |
 | 14 | Marine | `dcr.Marine` |
 
+Every class inherits from `dcr.Base`. Besides [the fields that every report has](reports.md#common-fields), it has these.
+
+| Field | Type | Content |
+|---|---|---|
+| `version` | `int` | the version of the message format (Vn) |
+| `report_classification` | `str` | the report classification: `最優先` (Maximum Priority), `優先` (Priority), `通常` (Regular) or `訓練/試験` (Training/Test) |
+| `report_classification_en` | `str` | |
+| `report_classification_no` | `int` | |
+| `disaster_category` | `str` | the kind of disaster |
+| `disaster_category_en` | `str` | |
+| `disaster_category_no` | `int` | |
+| `report_time` | `datetime` | the report time |
+| `information_type` | `str` | the information type: `発表` (Issue), `訂正` (Correction) or `取消` (Cancellation) |
+| `information_type_en` | `str` | |
+| `information_type_no` | `int` | |
+
+The sections below give the fields of each class.
+
+- A row without a content is the item just above it in another form. [Reports](reports.md#reading-fields) says what `_raw`, `_en` and `_no` at the end of a name mean.
+- Fields with a value for each region are lists. In the lists of regions, kinds of warning, heights and so on, the elements at the same position belong together.
+
 ## dcr.EarthquakeEarlyWarning
-`dcr.EarthquakeEarlyWarning` is the report of an Earthquake Early Warning. Its `disaster_category_no` is 1. Besides the common fields above, it has these.
-| Field | Type |
-|---|---|
-| `long_period_ground_motion_lower_limit` | `str \| None` |
-| `long_period_ground_motion_lower_limit_raw` | `int` |
-| `long_period_ground_motion_upper_limit` | `str \| None` |
-| `long_period_ground_motion_upper_limit_raw` | `int` |
-| `notifications_on_disaster_prevention` | `list[str]` |
-| `notifications_on_disaster_prevention_raw` | `list[int]` |
-| `occurrence_time_of_earthquake` | `datetime \| None` |
-| `occurrence_time_of_earthquake_raw` | `DayHourMinute` |
-| `depth_of_hypocenter` | `str` |
-| `depth_of_hypocenter_raw` | `int` |
-| `magnitude` | `str` |
-| `magnitude_raw` | `int` |
-| `assumptive` | `bool` |
-| `seismic_epicenter` | `str` |
-| `seismic_epicenter_raw` | `int` |
-| `seismic_intensity_lower_limit` | `str` |
-| `seismic_intensity_lower_limit_raw` | `int` |
-| `seismic_intensity_upper_limit` | `str` |
-| `seismic_intensity_upper_limit_raw` | `int` |
-| `eew_forecast_regions` | `list[str]` |
-| `eew_forecast_regions_raw` | `list[int]` |
+The report of an Earthquake Early Warning.
+
+| Field | Type | Content |
+|---|---|---|
+| `long_period_ground_motion_lower_limit` | `str \| None` | the lower limit of the expected class of long-period ground motion, or `None` when it is not given |
+| `long_period_ground_motion_lower_limit_raw` | `int` | |
+| `long_period_ground_motion_upper_limit` | `str \| None` | the upper limit of the expected class of long-period ground motion, or `None` when it is not given |
+| `long_period_ground_motion_upper_limit_raw` | `int` | |
+| `notifications_on_disaster_prevention` | `list[str]` | the notifications on disaster prevention: sentences that say, for example, what to do |
+| `notifications_on_disaster_prevention_raw` | `list[int]` | |
+| `occurrence_time_of_earthquake` | `datetime \| None` | the time when the earthquake occurred |
+| `occurrence_time_of_earthquake_raw` | `DayHourMinute` | |
+| `depth_of_hypocenter` | `str` | the depth of the hypocenter |
+| `depth_of_hypocenter_raw` | `int` | |
+| `magnitude` | `str` | the magnitude |
+| `magnitude_raw` | `int` | |
+| `assumptive` | `bool` | whether the hypocenter is assumptive. When it is `True`, the depth and the magnitude only stand in for the real values. |
+| `seismic_epicenter` | `str` | the place name of the epicenter |
+| `seismic_epicenter_raw` | `int` | |
+| `seismic_intensity_lower_limit` | `str` | the lower limit of the expected seismic intensity |
+| `seismic_intensity_lower_limit_raw` | `int` | |
+| `seismic_intensity_upper_limit` | `str` | the upper limit of the expected seismic intensity |
+| `seismic_intensity_upper_limit_raw` | `int` | |
+| `eew_forecast_regions` | `list[str]` | the prefectures and regions that the warning is for |
+| `eew_forecast_regions_raw` | `list[int]` | |
 
 ## dcr.Hypocenter
-`dcr.Hypocenter` is the report of information on a hypocenter. Its `disaster_category_no` is 2. Besides the common fields above, it has these.
-| Field | Type |
-|---|---|
-| `notifications_on_disaster_prevention` | `list[str]` |
-| `notifications_on_disaster_prevention_raw` | `list[int]` |
-| `occurrence_time_of_earthquake` | `datetime \| None` |
-| `occurrence_time_of_earthquake_raw` | `DayHourMinute` |
-| `depth_of_hypocenter` | `str` |
-| `depth_of_hypocenter_raw` | `int` |
-| `magnitude` | `str` |
-| `magnitude_raw` | `int` |
-| `seismic_epicenter` | `str` |
-| `seismic_epicenter_raw` | `int` |
-| `coordinates_of_hypocenter` | `str` |
-| `coordinates_of_hypocenter_raw` | `Coordinates` |
+The report of information on a hypocenter.
+
+| Field | Type | Content |
+|---|---|---|
+| `notifications_on_disaster_prevention` | `list[str]` | the notifications on disaster prevention: sentences that say, for example, what to do |
+| `notifications_on_disaster_prevention_raw` | `list[int]` | |
+| `occurrence_time_of_earthquake` | `datetime \| None` | the time when the earthquake occurred |
+| `occurrence_time_of_earthquake_raw` | `DayHourMinute` | |
+| `depth_of_hypocenter` | `str` | the depth of the hypocenter |
+| `depth_of_hypocenter_raw` | `int` | |
+| `magnitude` | `str` | the magnitude |
+| `magnitude_raw` | `int` | |
+| `seismic_epicenter` | `str` | the place name of the epicenter |
+| `seismic_epicenter_raw` | `int` | |
+| `coordinates_of_hypocenter` | `str` | the latitude and longitude of the hypocenter |
+| `coordinates_of_hypocenter_raw` | `Coordinates` | |
 
 ## dcr.SeismicIntensity
-`dcr.SeismicIntensity` is the report of information on seismic intensity. Its `disaster_category_no` is 3. Besides the common fields above, it has these.
-| Field | Type |
-|---|---|
-| `occurrence_time_of_earthquake` | `datetime \| None` |
-| `occurrence_time_of_earthquake_raw` | `DayHourMinute` |
-| `seismic_intensities` | `list[str]` |
-| `seismic_intensities_raw` | `list[int]` |
-| `prefectures` | `list[str]` |
-| `prefectures_raw` | `list[int]` |
+The report of information on seismic intensity.
+
+| Field | Type | Content |
+|---|---|---|
+| `occurrence_time_of_earthquake` | `datetime \| None` | the time when the earthquake occurred |
+| `occurrence_time_of_earthquake_raw` | `DayHourMinute` | |
+| `seismic_intensities` | `list[str]` | the seismic intensities |
+| `seismic_intensities_raw` | `list[int]` | |
+| `prefectures` | `list[str]` | the prefectures |
+| `prefectures_raw` | `list[int]` | |
 
 ## dcr.NankaiTroughEarthquake
-`dcr.NankaiTroughEarthquake` is the report of the Nankai Trough earthquake information. Its `disaster_category_no` is 4. Besides the common fields above, it has these.
-| Field | Type |
-|---|---|
-| `information_serial_code` | `str` |
-| `information_serial_code_raw` | `int` |
-| `text_information` | `bytes` |
-| `page_number` | `int` |
-| `total_page` | `int` |
+The report of the Nankai Trough earthquake information.
 
-The text of the Nankai Trough earthquake information comes in several pages. azarashi gathers the pages it receives and puts the text together.
-It does so for each announcement. Pages with the same report time, classification, information type, serial code and total page are taken to be of the same announcement.
-Within a process, the pages of an announcement are put together whichever stream or thread they came on. With several receivers at once, the others make up for the pages that one of them misses.
-azarashi waits for further pages of only the eight announcements that a page came for last. When a page of an older one comes later, that announcement begins anew.
+| Field | Type | Content |
+|---|---|---|
+| `information_serial_code` | `str` | the kind of information, such as `巨大地震警戒` (megaquake warning), `巨大地震注意` (megaquake advisory) and `調査終了` (investigation completed) |
+| `information_serial_code_raw` | `int` | |
+| `text_information` | `bytes` | the bytes of the text on the one page that this message carried |
+| `page_number` | `int` | the number of the page |
+| `total_page` | `int` | the number of pages of the text |
 
-`text_information` is the bytes of the one page that the message of the report carried.
-Read the text with `extract_text_information()` or `str(report)`. Both make it from the pages of the same announcement that have come by then.
-So once the later pages have come, the whole text can also be read from a report received before.
-Until all pages are there, they give a string such as `受信中 (3) [2/5]` in place of the text: receiving, page 3, 2 of 5 pages received.
-`completed` is `True` once every page of the announcement of the report is there.
+The text comes in several pages, and one report has one of them. azarashi gathers the pages of an announcement and puts the text together. Get it with `str(report)` or `report.extract_text_information()`.
 
-`decode_stream()` passes on a report when a message comes on its stream. When a page received on another stream completes the text, it does so when the next page of the announcement comes on this one.
-With `unique` it does not pass on a page that has come before. If the pages of another stream have completed the text, though, it passes it on once more.
-To learn of the completed text at once, whichever stream completed it, give every stream the same function. [Several Receivers](api.md#several-receivers) has an example.
+- Once all pages are there, `report.completed` is `True`.
+- Until then, a string such as `受信中 (3) [2/5]` stands in for the text. It means "receiving": this is the report of page 3, and 2 of 5 pages have come.
+- Once the other pages have come, a report received before gives the whole text too.
+- Pages with the same report time, report classification, information type, `information_serial_code` and number of pages are taken to be of the same announcement.
+- Pages are kept only for the eight announcements that a page came for last.
+
+The pages are gathered from every stream in the process. With two receivers, one makes up for the pages that the other misses.
+
+When a page of another stream completes the text, `decode_stream()` does not call the `callback` until the next page comes on its own stream. Even with `unique`, it then calls it once with a page that has come before. To learn at once that the text is complete, give every stream the same function. [Several Receivers](api.md#several-receivers) has an example.
 
 ## dcr.Tsunami
-`dcr.Tsunami` is the report of a tsunami warning or advisory. Its `disaster_category_no` is 5. Besides the common fields above, it has these.
-| Field | Type |
-|---|---|
-| `notifications_on_disaster_prevention` | `list[str]` |
-| `notifications_on_disaster_prevention_raw` | `list[int]` |
-| `tsunami_warning_code` | `str` |
-| `tsunami_warning_code_raw` | `int` |
-| `expected_tsunami_arrival_times` | `list[datetime \| None]` |
-| `expected_tsunami_arrival_times_raw` | `list[DayHourMinute]` |
-| `expected_tsunami_arrival_time_types` | `list[str]` |
-| `expected_tsunami_arrival_time_types_en` | `list[str]` |
-| `tsunami_heights` | `list[str]` |
-| `tsunami_heights_raw` | `list[int]` |
-| `tsunami_forecast_regions` | `list[str]` |
-| `tsunami_forecast_regions_raw` | `list[int]` |
+The report of a tsunami warning or advisory. [`forecasts`](#tsunami-forecast-records) gives the values region by region.
+
+| Field | Type | Content |
+|---|---|---|
+| `notifications_on_disaster_prevention` | `list[str]` | the notifications on disaster prevention: sentences that say, for example, what to do |
+| `notifications_on_disaster_prevention_raw` | `list[int]` | |
+| `tsunami_warning_code` | `str` | the kind of warning, such as `津波警報` (Tsunami Warning), `大津波警報` (Major Tsunami Warning) and `警報解除` (Warning Lifted) |
+| `tsunami_warning_code_raw` | `int` | |
+| `expected_tsunami_arrival_times` | `list[datetime \| None]` | the expected arrival times of the tsunami, with `None` for a region without a time |
+| `expected_tsunami_arrival_times_raw` | `list[DayHourMinute]` | |
+| `expected_tsunami_arrival_time_types` | `list[str]` | the kinds of arrival time, such as `津波到達中と推測` (Tsunami arrival expected) |
+| `expected_tsunami_arrival_time_types_en` | `list[str]` | |
+| `tsunami_heights` | `list[str]` | the expected heights of the tsunami |
+| `tsunami_heights_raw` | `list[int]` | |
+| `tsunami_forecast_regions` | `list[str]` | the tsunami forecast regions |
+| `tsunami_forecast_regions_raw` | `list[int]` | |
 
 ## dcr.NorthwestPacificTsunami
-`dcr.NorthwestPacificTsunami` is the report of the Northwest Pacific Tsunami information. Its `disaster_category_no` is 6. Besides the common fields above, it has these.
-| Field | Type |
-|---|---|
-| `tsunamigenic_potential_en` | `str` |
-| `tsunamigenic_potential_raw` | `int` |
-| `expected_tsunami_arrival_times` | `list[datetime \| None]` |
-| `expected_tsunami_arrival_times_raw` | `list[DayHourMinute]` |
-| `expected_tsunami_arrival_time_types_en` | `list[str]` |
-| `tsunami_heights_en` | `list[str]` |
-| `tsunami_heights_raw` | `list[int]` |
-| `coastal_regions_en` | `list[str]` |
-| `coastal_regions_raw` | `list[int]` |
+The report of the Northwest Pacific Tsunami information.
+
+| Field | Type | Content |
+|---|---|---|
+| `tsunamigenic_potential_en` | `str` | the possibility of a tsunami |
+| `tsunamigenic_potential_raw` | `int` | |
+| `expected_tsunami_arrival_times` | `list[datetime \| None]` | the expected arrival times of the tsunami, with `None` for a region without a time |
+| `expected_tsunami_arrival_times_raw` | `list[DayHourMinute]` | |
+| `expected_tsunami_arrival_time_types_en` | `list[str]` | the kinds of arrival time |
+| `tsunami_heights_en` | `list[str]` | the expected heights of the tsunami |
+| `tsunami_heights_raw` | `list[int]` | |
+| `coastal_regions_en` | `list[str]` | the coastal regions |
+| `coastal_regions_raw` | `list[int]` | |
 
 ## dcr.Volcano
-`dcr.Volcano` is the report of information on a volcano. Its `disaster_category_no` is 8. Besides the common fields above, it has these.
-| Field | Type |
-|---|---|
-| `ambiguity_of_activity_time_no` | `int` |
-| `activity_time` | `datetime \| None` |
-| `activity_time_raw` | `DayHourMinute` |
-| `volcanic_warning_code` | `str` |
-| `volcanic_warning_code_raw` | `int` |
-| `volcano_name` | `str` |
-| `volcano_name_raw` | `int` |
-| `local_governments` | `list[str]` |
-| `local_governments_raw` | `list[int]` |
+The report of information on a volcano, such as a volcanic warning.
+
+| Field | Type | Content |
+|---|---|---|
+| `ambiguity_of_activity_time_no` | `int` | the code of how exact the activity time is, such as to the hour or the day (Du) |
+| `activity_time` | `datetime \| None` | the time of the volcanic activity |
+| `activity_time_raw` | `DayHourMinute` | |
+| `volcanic_warning_code` | `str` | the kind of warning, such as a Volcanic Alert Level |
+| `volcanic_warning_code_raw` | `int` | |
+| `volcano_name` | `str` | the name of the volcano |
+| `volcano_name_raw` | `int` | |
+| `local_governments` | `list[str]` | the municipalities that it is for |
+| `local_governments_raw` | `list[int]` | |
 
 ## dcr.AshFall
-`dcr.AshFall` is the report of an ash fall forecast. Its `disaster_category_no` is 9. Besides the common fields above, it has these.
-| Field | Type |
-|---|---|
-| `activity_time` | `datetime \| None` |
-| `activity_time_raw` | `DayHourMinute` |
-| `ash_fall_warning_type` | `str` |
-| `ash_fall_warning_type_raw` | `int` |
-| `volcano_name` | `str` |
-| `volcano_name_raw` | `int` |
-| `expected_ash_fall_times` | `list[str]` |
-| `expected_ash_fall_times_raw` | `list[int]` |
-| `ash_fall_warning_codes` | `list[str]` |
-| `ash_fall_warning_codes_raw` | `list[int]` |
-| `local_governments` | `list[str]` |
-| `local_governments_raw` | `list[int]` |
+The report of an ash fall forecast.
+
+| Field | Type | Content |
+|---|---|---|
+| `activity_time` | `datetime \| None` | the time of the volcanic activity |
+| `activity_time_raw` | `DayHourMinute` | |
+| `ash_fall_warning_type` | `str` | the kind of ash fall forecast: `速報` (Preliminary) or `詳細` (Detailed) |
+| `ash_fall_warning_type_raw` | `int` | |
+| `volcano_name` | `str` | the name of the volcano |
+| `volcano_name_raw` | `int` | |
+| `expected_ash_fall_times` | `list[str]` | when ash fall is expected, as the time from the reference time: `1時間` (one hour) to `6時間` (six hours) |
+| `expected_ash_fall_times_raw` | `list[int]` | |
+| `ash_fall_warning_codes` | `list[str]` | what is expected, such as `多量の降灰` (Heavy ash fall) |
+| `ash_fall_warning_codes_raw` | `list[int]` | |
+| `local_governments` | `list[str]` | the municipalities that it is for |
+| `local_governments_raw` | `list[int]` | |
 
 ## dcr.Weather
-`dcr.Weather` is the report of a weather warning. Its `disaster_category_no` is 10. Besides the common fields above, it has these.
-| Field | Type |
-|---|---|
-| `weather_warning_state` | `str` |
-| `weather_warning_state_raw` | `int` |
-| `weather_related_disaster_sub_categories` | `list[str]` |
-| `weather_related_disaster_sub_categories_raw` | `list[int]` |
-| `weather_forecast_regions` | `list[str]` |
-| `weather_forecast_regions_raw` | `list[int]` |
+The report of weather warnings.
+
+| Field | Type | Content |
+|---|---|---|
+| `weather_warning_state` | `str` | `発表` (Announcement) or `解除` (Cancel) |
+| `weather_warning_state_raw` | `int` | |
+| `weather_related_disaster_sub_categories` | `list[str]` | the kinds of warning, such as `大雨特別警報` (Heavy Rain Emergency Warning) and `竜巻注意情報` (Hazardous Wind Watch) |
+| `weather_related_disaster_sub_categories_raw` | `list[int]` | |
+| `weather_forecast_regions` | `list[str]` | the regions that the warnings are for |
+| `weather_forecast_regions_raw` | `list[int]` | |
 
 ## dcr.Flood
-`dcr.Flood` is the report of a flood forecast. Its `disaster_category_no` is 11. Besides the common fields above, it has these.
-| Field | Type |
-|---|---|
-| `flood_warning_levels` | `list[str]` |
-| `flood_warning_levels_raw` | `list[int]` |
-| `flood_forecast_regions` | `list[str]` |
-| `flood_forecast_regions_raw` | `list[int]` |
+The report of information on floods of rivers.
+
+| Field | Type | Content |
+|---|---|---|
+| `flood_warning_levels` | `list[str]` | the kinds of flood information, such as `氾濫危険情報` (Information on potential flood hazards) and `氾濫発生情報` (Information on flooding) |
+| `flood_warning_levels_raw` | `list[int]` | |
+| `flood_forecast_regions` | `list[str]` | the rivers that they are for |
+| `flood_forecast_regions_raw` | `list[int]` | |
 
 ## dcr.Typhoon
-`dcr.Typhoon` is the report of information on a typhoon. Its `disaster_category_no` is 12. Besides the common fields above, it has these.
-| Field | Type |
-|---|---|
-| `reference_time` | `datetime \| None` |
-| `reference_time_raw` | `DayHourMinute` |
-| `reference_time_type` | `str` |
-| `reference_time_type_raw` | `int` |
-| `elapsed_time_from_reference_time` | `str` |
-| `elapsed_time_from_reference_time_raw` | `int` |
-| `typhoon_number` | `str` |
-| `typhoon_number_raw` | `int` |
-| `typhoon_scale_category` | `str` |
-| `typhoon_scale_category_raw` | `int` |
-| `typhoon_intensity_category` | `str` |
-| `typhoon_intensity_category_raw` | `int` |
-| `coordinates_of_typhoon` | `str` |
-| `coordinates_of_typhoon_raw` | `Coordinates` |
-| `central_pressure` | `str` |
-| `central_pressure_raw` | `int` |
-| `maximum_wind_speed` | `str` |
-| `maximum_wind_speed_raw` | `int` |
-| `maximum_gust_wind_speed` | `str` |
-| `maximum_gust_wind_speed_raw` | `int` |
+The report of information on a typhoon.
+
+| Field | Type | Content |
+|---|---|---|
+| `reference_time` | `datetime \| None` | the reference time |
+| `reference_time_raw` | `DayHourMinute` | |
+| `reference_time_type` | `str` | `実況` (Analysis), `推定` (Estimate) or `予報` (Forecast) |
+| `reference_time_type_raw` | `int` | |
+| `elapsed_time_from_reference_time` | `str` | the time from the reference time to the time that the position, the wind speeds and the other values are for |
+| `elapsed_time_from_reference_time_raw` | `int` | |
+| `typhoon_number` | `str` | the number of the typhoon |
+| `typhoon_number_raw` | `int` | |
+| `typhoon_scale_category` | `str` | the scale, such as `大型` (Large) and `超大型` (Very large) |
+| `typhoon_scale_category_raw` | `int` | |
+| `typhoon_intensity_category` | `str` | the intensity, such as `強い` (Strong), `非常に強い` (Very Strong) and `猛烈な` (Violent) |
+| `typhoon_intensity_category_raw` | `int` | |
+| `coordinates_of_typhoon` | `str` | the latitude and longitude of the centre |
+| `coordinates_of_typhoon_raw` | `Coordinates` | |
+| `central_pressure` | `str` | the central pressure |
+| `central_pressure_raw` | `int` | |
+| `maximum_wind_speed` | `str` | the maximum wind speed |
+| `maximum_wind_speed_raw` | `int` | |
+| `maximum_gust_wind_speed` | `str` | the maximum wind gust speed |
+| `maximum_gust_wind_speed_raw` | `int` | |
 
 ## dcr.Marine
-`dcr.Marine` is the report of a marine warning. Its `disaster_category_no` is 14. Besides the common fields above, it has these.
-| Field | Type |
-|---|---|
-| `marine_warning_codes` | `list[str]` |
-| `marine_warning_codes_raw` | `list[int]` |
-| `marine_forecast_regions` | `list[str]` |
-| `marine_forecast_regions_raw` | `list[int]` |
+The report of marine warnings.
+
+| Field | Type | Content |
+|---|---|---|
+| `marine_warning_codes` | `list[str]` | the kinds of warning, such as `海上強風警報` (Gale Warning) |
+| `marine_warning_codes_raw` | `list[int]` | |
+| `marine_forecast_regions` | `list[str]` | the sea areas that the warnings are for |
+| `marine_forecast_regions_raw` | `list[int]` | |
 
 ## Example
-This example decodes an Earthquake Early Warning. `decode()` returns a report. Give it to `print()` to see it as readable text. The text is in Japanese; `report.get_text('en')` gives it in English.
+This example decodes an Earthquake Early Warning and prints it as text. The text is in Japanese; `report.get_text('en')` gives it in English.
 ```python
 >>> import azarashi
 >>> msg = '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC*05'
@@ -255,7 +269,7 @@ This example decodes an Earthquake Early Warning. `decode()` returns a report. G
 震度(上限): 〜程度以上
 島根、岡山、広島、山口、香川、愛媛、高知、福岡、佐賀、長崎、熊本、大分、宮崎、鹿児島、中国、四国、九州
 ```
-`get_params()` gives the fields of a report as a dictionary. Every time in it is a `datetime` with the UTC time zone. In the text of `str()` the times are in JST.
+`get_params()` returns all fields as a dictionary. The times in the text are in JST, but those in the fields are in UTC.
 ```python
 >>> from pprint import pprint
 >>> pprint(report.get_params())
@@ -311,9 +325,9 @@ This example decodes an Earthquake Early Warning. `decode()` returns a report. G
  'timestamp': datetime.datetime(2024, 6, 21, 6, 40, 34, 960948, tzinfo=datetime.timezone.utc),
  'version': 1}
 ```
-When a value cannot be read as a time, the field of that time is `None`. The day, hour and minute as received stay in the field whose name ends in `_raw`: for `occurrence_time_of_earthquake`, in `occurrence_time_of_earthquake_raw`. Only the report time, `report_time`, does not become `None`: a value that cannot be read raises `AzarashiInvalidMessageError`.
+When a value comes that is not a valid time, the field of that time is `None`. The day, hour and minute as received stay in the `_raw` field. A message whose report time is not valid, however, does not become a report. It raises `AzarashiInvalidMessageError`.
 
-To see whether you have received the same message twice, compare the reports with `==`. `msg2` below differs from `msg` only in the preamble and in the last bits, which are not in `raw`.
+Compare reports with `==` to see whether two messages have the same content. `msg2` below has the same content as `msg`, and differs only in the bits that change with each transmission.
 ```python
 >>> msg2 = '$QZQSM,55,9AAF89A820000324000050400548C5E2C000000003DFF8001C0000123FB3EB0*03'
 >>> report2 = azarashi.decode(msg2, 'nmea')
@@ -325,8 +339,7 @@ True
 
 ## Tsunami Forecast Records
 
-`Tsunami.forecasts` returns a `tuple[TsunamiForecast, ...]`.
-With it you can read one record for each region, instead of putting regions, heights and arrival times together by their index.
+`forecasts` of `dcr.Tsunami` puts the region, the height and the arrival time together in one record for each region.
 
 ```python
 if isinstance(report, azarashi.reports.dcr.Tsunami):
@@ -335,7 +348,7 @@ if isinstance(report, azarashi.reports.dcr.Tsunami):
               forecast.arrival_time or forecast.arrival_time_type)
 ```
 
-`TsunamiForecast` is a data class in `azarashi.reports.dcr`.
+The type of `forecasts` is `tuple[TsunamiForecast, ...]`. `TsunamiForecast` is a data class in `azarashi.reports.dcr` with these fields.
 
 | Field | Type | Content |
 |---|---|---|
@@ -343,10 +356,8 @@ if isinstance(report, azarashi.reports.dcr.Tsunami):
 | `region_code` | `int` | the code of the region as received |
 | `height` | `str` | the name of the tsunami height, which can also be 「不明」 (Unknown) or 「該当情報なし」 (No data) |
 | `height_code` | `int` | the code of the height as received |
-| `arrival_time` | `datetime \| None` | the expected arrival time. `None` when the tsunami is presumed to have arrived, when there is no information, or for a value that is not in the table. |
+| `arrival_time` | `datetime \| None` | the expected arrival time, or `None` when no time is given |
 | `arrival_time_raw` | `DayHourMinute` | the day, hour and minute as received |
-| `arrival_time_type` | `str` | the kind of arrival time: 「津波の到達予想時刻」 (expected arrival time), 「津波到達中と推測」 (Tsunami arrival expected), 「該当情報なし」 (No data), or the name of a value that is not in the table |
+| `arrival_time_type` | `str` | the kind of arrival time: 「津波の到達予想時刻」 (expected arrival time), 「津波到達中と推測」 (Tsunami arrival expected), 「該当情報なし」 (No data) and so on |
 
-The records of `forecasts` are copies of the values in the lists of the report. Changing a record does not change the report.
-If you change the lists of regions, heights and arrival times so that their lengths differ, `forecasts` raises `ValueError`.
-`forecasts` is not in the dictionary of `get_params()`.
+The records are copies made from the lists of the report. Changing a record does not change the report. If you change the lists of the report so that their lengths differ, `forecasts` raises `ValueError`. `forecasts` is not in the dictionary of `get_params()`.

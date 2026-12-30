@@ -3,13 +3,15 @@
 English | [日本語](network.ja.md)
 
 # Network
-azarashi has two scripts, a transmitter and a receiver, that send received data to another machine in UDP packets. Use them when the antenna and the machine that processes the data are apart. Both work with IPv4 and IPv6.
+azarashi has a transmitter, which sends received messages to another machine over UDP, and a receiver, which shows them there. Use them when the antenna and the machine that uses the messages are apart. Both work with IPv4 and IPv6.
 ## Transmitter
-The transmitter is `azarashi.network.transmitter`. It sends both DCR and DCX messages. With `--ewss` it sends Galileo EWSS messages too. The default destination is an IPv6 link-local multicast address; give another with `-d`. `--msg-format` can also be written with its earlier name, `--msg-type`. `-f`, `-b` and `--record` work as in the [azarashi command](cli.md).
+Run it on the machine that the GNSS receiver is connected to.
 ```shell
 $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 ```
-These are its options.
+`-d` gives the destination. By default it is every machine on the same network (IPv6 link-local multicast).
+
+DCR and DCX are sent. Give `--ewss` to send EWSS too. `-f`, `-b` and `--record` work as in the [azarashi command](cli.md).
 ```
 usage: transmitter.py [-h] [-d DST_HOST] [-p DST_PORT] [-t {hex,nmea,ublox}]
                       [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u] [--ewss]
@@ -34,11 +36,13 @@ options:
                         experimental) (default: False)
 ```
 ## Receiver
-The receiver is `azarashi.network.receiver`. It shows both DCR and DCX. Give `-r` to leave out DCR, or `-x` to leave out DCX. Give `--ewss` to show EWSS too. `-i` chooses the interface to receive on. It uses `SO_BINDTODEVICE` of Linux, so it works on Linux only.
+Run it on the machine that uses the messages.
 ```shell
 $ python3 -m azarashi.network.receiver
 ```
-These are its options.
+DCR and DCX are shown. Give `-r` to leave out DCR, or `-x` to leave out DCX. Give `--ewss` to show EWSS too.
+
+`-i` gives the network interface to receive on. It works on Linux only.
 ```
 usage: receiver.py [-h] [-b BIND_ADDR] [-p BIND_PORT] [-i BIND_IFACE] [-r]
                    [-x] [--ewss] [-v]
@@ -59,6 +63,14 @@ options:
                         (default: False)
   -v, --verbose         verbose mode (default: False)
 ```
-`Receiver.start()`, for use from a program, ignores DCX by default, as [`decode_stream()`](api.md#decode_stream) does. Give `ignore_dcx=False` to receive DCX too, and `ignore_ewss=False` for EWSS.
+When a packet comes that cannot be decoded, the receiver logs a warning and goes on receiving.
+## Using from a Program
+In a program, give `Receiver.start()` a function that takes the reports.
+```python
+from azarashi.network.receiver import Receiver
 
-When a received packet cannot be decoded, the receiver and `Receiver.start()` log a warning, pass over the packet and go on receiving.
+Receiver().start(callback=print, ignore_dcx=False)
+```
+As with [`decode_stream()`](api.md#decode_stream), only DCR is received by default. Give `ignore_dcx=False` to receive DCX too, and `ignore_ewss=False` to receive EWSS.
+
+To receive the UDP packets yourself, without the receiver, give the content of each packet to `azarashi.decode(data, 'net')`.

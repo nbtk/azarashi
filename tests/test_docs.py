@@ -22,7 +22,8 @@ import types
 import pytest
 
 import azarashi
-from samples import EEW
+from azarashi.__main__ import main
+from samples import EEW, L_ALERT
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCUMENTS = ['README.md', 'README.ja.md', 'docs/api.md', 'docs/dcr.md', 'docs/dcx.md']
@@ -79,7 +80,7 @@ def test_every_example_is_covered_or_known_not_to_be():
     skipped = [(document, i) for document in DOCUMENTS
                for i, (language, body) in enumerate(_blocks(document))
                if language == 'python' and '>>>' in body and NEEDS_A_DEVICE in body]
-    assert skipped == [('docs/api.md', 4)]  # the pySerial example, which needs a device to open
+    assert skipped == [('docs/api.md', 3)]  # the pySerial example, which needs a device to open
 
 
 def test_the_two_readmes_name_the_same_documents():
@@ -87,6 +88,24 @@ def test_the_two_readmes_name_the_same_documents():
     listed = [re.findall(r'^ *- \[([^]]+)\]\((\S+)\)', _in_english_names((ROOT / name).read_text(encoding='utf-8')), re.M)
               for name in ('README.md', 'README.ja.md')]
     assert listed[0] and listed[0] == listed[1]
+
+
+def test_the_two_readmes_have_the_same_outline():
+    # their examples show each language's own text, so the documents' test, which compares the lines, is not for them
+    assert _outline('README.md') == _outline('README.ja.md')
+
+
+@pytest.mark.parametrize('document', ['README.md', 'README.ja.md'])
+def test_the_commands_of_the_readmes_print_what_they_say(document, monkeypatch, capsys):
+    blocks = [body for _, body in _blocks(document)]
+    shown = [(body, blocks[i + 1]) for i, body in enumerate(blocks) if body.startswith("$ echo '")]
+    for command, output in shown:
+        sentence, options = re.fullmatch(r"\$ echo '(\S+)' \| azarashi (.*)\n", command).groups()
+        monkeypatch.setattr(sys, 'argv', ['azarashi', *options.split(), '--time', output.split(' ', 1)[0]])
+        monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(sentence.encode() + b'\n')))
+        assert main() == 0
+        assert capsys.readouterr().out == f'{output}\n'
+    assert [azarashi.decode(re.search(r"'(\S+)'", command)[1]).message_type for command, _ in shown] == ['DCR', 'DCX', 'EWSS']
 
 
 #: the documents in English that have a Japanese one beside them
@@ -100,13 +119,34 @@ def _in_english_names(text):
 
 
 def _outline(name):
-    """What the two languages have in common outside the examples."""
-    text = re.sub(r'^( *)```.*?^\1```$', '', _in_english_names((ROOT / name).read_text(encoding='utf-8')), flags=re.S | re.M)
-    return {'headings': re.findall(r'^#+ .*$', text, re.M),
-            'rows': [line.count('|') - line.count('\\|') for line in text.splitlines() if line.startswith('|')],
-            'items': len(re.findall(r'^ *- ', text, re.M)),
-            'steps': re.findall(r'^\d+\. ', text, re.M),
-            'links': sorted(set(re.findall(r'\]\(([^)\s]+)\)', text.split('\n# ', 1)[1])))}
+    """What the two languages have in common outside the examples: the kind of each line, and the links."""
+    text = re.sub(r'^( *)```.*?^\1```$', '```', _in_english_names((ROOT / name).read_text(encoding='utf-8')), flags=re.S | re.M)
+    kinds = [('heading', r'#+ .*'), ('row', r'\|.*'), ('item', r' *- '), ('step', r'\d+\. '), ('example', '```')]
+    lines = []
+    for line in filter(str.strip, text.splitlines()):
+        kind, begins = next(((kind, found[0]) for kind, start in kinds if (found := re.match(start, line))), ('paragraph', ''))
+        lines.append((kind, line.count('|') - line.count('\\|') if kind == 'row' else begins))
+    return {'lines': lines, 'links': sorted(set(re.findall(r'\]\(([^)\s]+)\)', text.split('\n# ', 1)[1])))}
+
+
+def _anchors(path):
+    headings = re.findall(r'^#+ (.*)$', re.sub(r'```.*?```', '', path.read_text(encoding='utf-8'), flags=re.S), re.M)
+    return {re.sub(r'[^\w -]', '', heading.lower()).replace(' ', '-') for heading in headings}  # as GitHub makes them
+
+
+@pytest.mark.parametrize('document', [*sorted(ROOT.glob('README*.md')), *sorted((ROOT / 'docs').glob('*.md'))],
+                         ids=lambda path: path.name)
+def test_the_links_between_the_documents_lead_somewhere(document):
+    here = 'https://github.com/nbtk/azarashi/blob/main/'  # the READMEs give whole addresses, for PyPI
+    links = re.findall(r'\]\(([^)\s]+)\)', document.read_text(encoding='utf-8'))
+    broken = []
+    for link in links:
+        base, target = (ROOT, link[len(here):]) if link.startswith(here) else (document.parent, link)
+        name, _, anchor = target.partition('#')
+        path = base / name if name else document
+        if not target.startswith('http') and not (path.exists() and (not anchor or anchor in _anchors(path))):
+            broken.append(link)
+    assert links and broken == []
 
 
 def test_only_the_documents_for_users_are_in_two_languages():
@@ -142,8 +182,6 @@ EVERY_DOCUMENT = ['README.md', 'README.ja.md', *sorted(str(path.relative_to(ROOT
 SIGNATURES = {('docs/api.md', 'azarashi.decode(msg,'): azarashi.decode,
               ('docs/api.md', 'azarashi.decode_stream(stream,'): azarashi.decode_stream,
               ('docs/api.md', 'azarashi.reset_reading_state(stream,'): azarashi.reset_reading_state}
-#: how decode_stream() calls the callback, which is a description rather than something to run
-CALLBACK = ('docs/api.md', 'callback(report, *callback_args, **callback_kwargs)')
 #: the examples without output, each run by a test below
 RUN = [('docs/api.md', 'def handler(report: azarashi.Report)'),
        ('docs/api.md', "open('qzss.ubx', mode='rb')"),
@@ -152,6 +190,7 @@ RUN = [('docs/api.md', 'def handler(report: azarashi.Report)'),
        ('docs/json.md', 'report.to_json_dict()'),
        ('docs/dcr.md', 'for forecast in report.forecasts:'),
        ('docs/ewss.md', 'ignore_ewss=False)'),
+       ('docs/network.md', 'Receiver().start('),
        ('docs/development.md', 'from qzqsm import jma, sfrbx'),
        ('docs/development.md', 'from ewss import ITALY, warning')]
 
@@ -180,7 +219,7 @@ def test_every_python_example_is_run_or_known_not_to_be():
                 accounted |= {(document, i), (document, i + 1)}  # a doctest, and the output that follows it
             elif language == 'python' and 'serial.Serial' in body and 'while ' in body:
                 accounted.add((document, i))  # run by test_disconnect.py against a device that is pulled out
-    for document, marker in [*SIGNATURES, CALLBACK, *RUN]:
+    for document, marker in [*SIGNATURES, *RUN]:
         body = _block(document, marker)
         accounted.add((document, [b for _, b in _blocks(document)].index(body)))
     missing = [f'{document} block {i}: {body.splitlines()[0]}' for document in EVERY_DOCUMENT
@@ -255,6 +294,23 @@ def test_the_ewss_example_prints_a_warning(capsys):
     with pytest.raises(azarashi.AzarashiNoMoreData):
         _run('docs/ewss.md', 'ignore_ewss=False)', {'azarashi': azarashi, 'stream': stream})
     assert capsys.readouterr().out.startswith('### EWSS Message ###\n')
+
+
+def test_the_network_example_prints_what_it_receives(monkeypatch, capsys):
+    datagrams = [bytes([57]) + azarashi.decode(sentence).message for sentence in (EEW, L_ALERT)]
+
+    class Socket(io.BytesIO):
+        def bind(self, address):
+            pass
+
+        def recvfrom(self, size):
+            return datagrams.pop(0), ('::1', 2112)  # and nothing after them, which ends the example
+
+    monkeypatch.setattr('azarashi.network.receiver.socket.socket', lambda *args: Socket())
+    with pytest.raises(IndexError):
+        _run('docs/network.md', 'Receiver().start(')
+    printed = capsys.readouterr().out
+    assert '緊急地震速報\n' in printed and '### DCX Message - L-Alert ###\n' in printed
 
 
 def test_the_forecast_example_prints_a_line_a_region(capsys):

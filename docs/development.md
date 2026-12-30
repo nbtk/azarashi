@@ -57,7 +57,6 @@ The README and the documents in `docs/` are in English and in Japanese. The Engl
 When you change one, change the other in the same way. The tests make sure that both have the same headings, the same number of rows and items, and the same examples but for their comments. They cannot see whether the sentences say the same.
 In Japanese, every sentence is in です・ます and ends with 「。」, in lists, tables and comments of examples too. An item that is only a name or a label is a noun phrase without 「。」.
 This document and the [English Translation Policy](english-translation-policy.md) are in English only.
-Only `README.md` explains the English text (English Text) and shows how to ask for it.
 
 ## Source Layout
 

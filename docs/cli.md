@@ -39,68 +39,67 @@ options:
   --english             output the text in English where the report has it
                         (default: False)
 ```
-`-f` takes a serial device or a file. For a serial device, such as `/dev/ttyS0` or `COM3`, give the baud rate with `-b`.
+`-f` takes a serial device or a file. For a serial device, such as `/dev/ttyS0` or `COM3`, also give the baud rate with `-b`.
 
-The azarashi command shows both DCR and DCX. Give `-r` to leave out DCR, or `-x` to leave out DCX.
+By default the command shows DCR and DCX. Give `-r` to leave out DCR, or `-x` to leave out DCX. Give `--ewss` to show [EWSS](ewss.md).
+
+The format of the input is one of `ublox`, `nmea`, `hex` and `l1s`.
 ## u-blox
-To read a u-blox receiver, give `ublox` as the format.
+For a u-blox receiver, give `ublox` as the format. Set up the receiver first, as [Preparation](preparation.md) shows.
 ```shell
 $ azarashi ublox -f /dev/ttyS0 -b 9600
 ```
-Of the frames the receiver outputs, the azarashi command reads only the DCR and DCX messages of the QZSS L1S signal, and passes over the others.
-With `--ewss` it also shows the [EWSS](ewss.md) messages that Galileo satellites broadcast.
-
-If you may not read the device file, do not use sudo. Add the user to the `dialout` group, as [Preparation](preparation.md) shows.
+If you do not have permission to open the device file, add the user to the `dialout` group instead of using sudo.
 ## Sony Spresense
-To read a Sony Spresense, give `nmea` as the format. The baud rate is the one set in your sketch.
+For a Sony Spresense, give `nmea` as the format. The baud rate is the one set in your sketch. `nmea` is also for a text file of QZQSM sentences.
 ```shell
 $ azarashi nmea -f /dev/ttyUSB0 -b 115200
 ```
 ## Hexadecimal
-To read hexadecimal strings, give `hex` as the format. The input of `hex` is the 63 hexadecimal digits of the message: a QZQSM sentence without its header and checksum.
+For hexadecimal strings of only the message, give `hex` as the format. Such a string is the 63 digits of a QZQSM sentence without its header and checksum.
 ```shell
 $ echo C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC | azarashi hex
 ```
 ## L1S Archive
-To read an L1S archive, a file with the extension `.l1s`, give `l1s` as the format.
+For an L1S archive (a file with the extension `.l1s`), which is a record of the L1S signal of QZSS, give `l1s` as the format.
 ```shell
 $ azarashi l1s -f Q002_20260917.l1s
 ```
-The first byte of an archive is the PRN of the satellite. A record for each second follows: a GPS time of 4 bytes and an L1S message of 32 bytes.
+An archive has the PRN of the satellite, and a GPS time and a message for each second. The GPS time gives the reception time, so `--time` cannot be given.
 
-`satellite_prn` of a report is the PRN of the archive. The reception time of a report is the GPS time of its record, turned into UTC. As the record gives that time, `--time` cannot be used.
-
-An archive also holds messages that augment positioning. The azarashi command passes over the records that are not DCR or DCX.
-
-Bytes can be missing from a file, or be there twice, so that the records are out of step. The azarashi command then reports one error, looks for the place where the records are in step again, and reads on from there.
+Records that are not DCR or DCX are passed over. When a part of the file is damaged, the command prints one error and goes on from the next sound record.
 ## English
-With `--english` the azarashi command shows DCR reports in English. The text is the English that JMA publishes. Where JMA has none, azarashi has translated it. The [English Translation Policy](english-translation-policy.md) gives the sources and the rules.
+`--english` shows DCR in English.
 ```shell
 $ azarashi nmea -f messages.log --english
 ```
-DCX, EWSS and the Northwest Pacific Tsunami information are shown in English without `--english`. With it, the azarashi command leaves out the Japanese lines, marked "(ja)", of DCX and EWSS reports. The Nankai Trough earthquake information has no English text, so it is shown in Japanese even with `--english`.
-`--english` cannot be used with `--json` or `--verbose`. In JSON, `texts` holds the text in every language the report has.
+The English is the wording that JMA publishes. Where JMA has none, azarashi has translated it. The [English Translation Policy](english-translation-policy.md) lists what it translated.
 
+- The Nankai Trough earthquake information has no English, so it is shown in Japanese.
+- DCX, EWSS and the Northwest Pacific Tsunami information are in English even without `--english`. With it, the Japanese lines marked "(ja)" are left out.
+- It cannot be used with `--json` or `--verbose`. In JSON, `texts` always has the text in every language.
 ## Record and Replay
-With `--record` the azarashi command appends the received data to a file as it comes, while it decodes it. Give the recorded file with `-f`, or send it to the standard input, to go through the same reception again.
+`--record` appends the received data to a file as it is. Give the recorded file to `-f` to replay it.
 ```shell
 $ azarashi ublox -f /dev/ttyS0 --record qzss.ubx
 $ azarashi ublox -f qzss.ubx
 ```
-The dates and times in messages are not complete. Those of DCR have no year, and those of DCX and EWSS have only a day of the week and a time. The azarashi command completes them from the reception time. That is [the date and time in the data that the receiver outputs](api.md#decode_stream), or the current time when the data has none. For a file without a date and time that was recorded in an earlier week or year, give the time of the recording with `--time`. The reception time in the output is then that time too.
+The dates and times in messages are not complete. Those of DCR have no year, and those of DCX and EWSS have only a day of the week and a time. The rest comes from the reception time.
+
+The reception time is [the date and time that the receiver outputs](api.md#reception-time). When the data has them, dates are right whenever you replay it. When it does not, the current time is used. To replay a file recorded in an earlier week or year, give the time of the recording with `--time`.
 ```shell
 $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 ```
 
 ## JSON Output
 
-With `--json` the standard output has one JSON record per line (NDJSON). The azarashi command flushes the output after each record. Errors and Encountered EOF go to the standard error.
-If a report cannot be turned into JSON, the azarashi command writes the error to the standard error, passes over the report and reads on.
-When a reader such as `head` stops reading and the pipe is closed, the azarashi command ends without writing anything. The exit status is 1.
-The JSON is always UTF-8.
+`--json` writes each report to the standard output as one line of JSON (NDJSON), in UTF-8. Errors go to the standard error. [JSON Output](json.md) describes the format.
 
-`--json` cannot be used with `--verbose` or `--source`. [JSON Output](json.md) defines the output.
+- The output is flushed after each report.
+- When a report cannot be turned into JSON, the command prints an error and goes on to the next message.
+- When the program that takes the output, such as `head`, ends first, the command ends without printing anything, with the exit status 1.
+- It cannot be used with `--verbose` or `--source`.
 
 ```shell
-azarashi nmea --input messages.log --json > reports.ndjson
+$ azarashi nmea --input messages.log --json > reports.ndjson
 ```
