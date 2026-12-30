@@ -3,9 +3,12 @@ import io
 import os
 import socket
 import sys
+import threading
+import types
 
 import pytest
 import serial
+from serial.rfc2217 import PortManager
 
 import azarashi
 from azarashi.input_stream import RecordingStream
@@ -64,6 +67,27 @@ def test_a_receiver_behind_a_socket():
         connection, _ = server.accept()
         with connection:
             connection.sendall(FRAME)
+            assert azarashi.decode_stream(port, 'ublox') == azarashi.decode(EEW, 'nmea')
+
+
+def test_a_receiver_behind_an_rfc_2217_server():
+    every_byte = bytes(range(256)) + b'\xff\xff\xfa\xff\xf0'  # 0xFF begins a command of telnet, and is sent twice as data
+
+    def serve():
+        connection, _ = server.accept()
+        with connection:
+            manager = PortManager(device, types.SimpleNamespace(write=connection.sendall))
+            while received := connection.recv(1024):
+                asked = b''.join(manager.filter(received))
+                if asked == b'send':
+                    connection.sendall(b''.join(manager.escape(every_byte + FRAME)))
+
+    with socket.create_server(('127.0.0.1', 0)) as server, serial.serial_for_url('loop://', timeout=0) as device:
+        threading.Thread(target=serve, daemon=True).start()
+        with open_input(f'rfc2217://127.0.0.1:{server.getsockname()[1]}', 38400) as port:
+            assert device.baudrate == 38400
+            port.write(b'send')
+            assert port.read(len(every_byte)) == every_byte
             assert azarashi.decode_stream(port, 'ublox') == azarashi.decode(EEW, 'nmea')
 
 

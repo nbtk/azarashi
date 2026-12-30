@@ -451,14 +451,13 @@ def test_no_loss_from_two_copies_puts_the_parts_in_another_order():
 
 # ---- reading a stream
 
-def test_galileo_is_read_only_when_it_is_asked_for():
+def test_galileo_is_read_unless_it_is_left_out():
     frames = _interleave(warning(**ITALY), [FRAME] * 8)
     assert [r.message_type for r in _read(frames, messages='DCR')[0]] == ['DCR'] * 8
     assert [r.message_type for r in _read(frames)[0]] == ['DCR'] * 7 + ['EWSS', 'DCR']
     assert [r.message_type for r in _read(frames, messages='EWSS')[0]] == ['EWSS']
-    default = io.BytesIO(b''.join(warning(**ITALY)))
-    with pytest.raises(azarashi.AzarashiNoMoreData):
-        azarashi.decode_stream(default, 'ublox')
+    default = io.BytesIO(timed(warning(**ITALY)))
+    assert azarashi.decode_stream(default, 'ublox').message_type == 'EWSS'
 
 
 def test_a_format_without_ewss_messages_is_refused():

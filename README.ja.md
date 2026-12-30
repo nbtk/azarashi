@@ -117,9 +117,9 @@ C4 - Refined length of semi minor axis: 1.322
 
 ### Receiver
 
-受信機から入力する場合は、デバイスのパスとボーレートを指定します。ボーレートは受信機の設定に合わせてください。u-blox の受信機は事前に設定が必要です。設定方法は [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md) を参照してください。
+受信機から入力する場合は、デバイスのパスとボーレートを指定します。ボーレートは受信機の設定に合わせてください。u-blox の受信機は事前に設定が必要です。設定方法は [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md) を参照してください。同じメッセージは繰り返し放送されますが、`-u` オプションを指定すると1回だけ表示されます。
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400
+$ azarashi ublox -f /dev/ttyS0 -b 38400 -u
 ```
 
 ### Python
@@ -137,7 +137,7 @@ $ azarashi ublox -f /dev/ttyS0 -b 38400
 >>> report.message_type, report.a2_country_region_name, report.a4_hazard_type
 ('EWSS', 'Italy', 'Heat wave')
 ```
-連続して受信する場合は `decode_stream()` を使います。シリアルポートは pySerial で開いて渡してください。メッセージをデコードするたびに `callback` が呼び出されます。受信するメッセージの種類は `messages` で指定します。デフォルトでは DCR のみを受信します。
+連続して受信する場合は `decode_stream()` を使います。シリアルポートは pySerial で開いて渡してください。メッセージをデコードするたびに `callback` が呼び出されます。一部の種類だけを受信する場合は、`messages='DCR'` や `messages=('DCR', 'DCX')` のように指定してください。
 ```python
 import azarashi
 import serial
@@ -145,7 +145,7 @@ import serial
 with serial.Serial('/dev/ttyS0', 38400) as ser:
     while True:
         try:
-            azarashi.decode_stream(ser, msg_format='ublox', callback=print, messages=('DCR', 'DCX', 'EWSS'))
+            azarashi.decode_stream(ser, msg_format='ublox', callback=print)
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}')
         except azarashi.AzarashiReopenStream as e:

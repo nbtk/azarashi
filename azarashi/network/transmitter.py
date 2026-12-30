@@ -12,7 +12,6 @@ from ..input_stream import open_streams
 from ..exceptions import AzarashiReadOn
 from ..exceptions import AzarashiReopenStream
 from ..api import Messages
-from ..api import carried_messages
 from ..api import StreamFormat
 from ..api import QzssDcrStream
 from ..api import decode_stream
@@ -47,9 +46,7 @@ class Transmitter:
               messages: Messages | None = None) -> None:
         # sys.stdin as it is now, not as it was when this module was read
         source: QzssDcrStream = getattr(sys.stdin, 'buffer', sys.stdin) if stream is None else stream
-        # relay every message by default; receivers choose what to use
-        decode_stream(source, msg_format=msg_format, callback=self.handler, unique=unique,
-                      messages=carried_messages(msg_format) if messages is None else messages)
+        decode_stream(source, msg_format=msg_format, callback=self.handler, unique=unique, messages=messages)
 
 
 @quiet_on_interrupt

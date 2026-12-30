@@ -46,7 +46,7 @@ class Receiver:
               ignore_dcr: bool | None = None,
               ignore_dcx: bool | None = None,
               messages: Messages | None = None) -> None:
-        chosen = select_messages(messages, ignore_dcr, ignore_dcx, stacklevel=2)
+        chosen = select_messages(messages, 'net', ignore_dcr, ignore_dcx, stacklevel=2)
         if callback_kwargs is None:
             callback_kwargs = {}
         callback = callback or self.default_handler

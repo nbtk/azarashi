@@ -102,7 +102,7 @@ def test_transmitter_relays_every_message(udp_sink):
 
 
 @pytest.mark.parametrize('start_kwargs, expected_types', [
-    ({}, {'DCR'}),  # like decode_stream(), DCX is ignored by default
+    ({}, {'DCR', 'DCX', 'EWSS'}),  # as with decode_stream()
     ({'messages': ('DCR', 'DCX')}, {'DCR', 'DCX'}),
     ({'messages': 'DCX'}, {'DCX'}),
     ({'messages': 'EWSS'}, {'EWSS'}),

@@ -117,9 +117,9 @@ C4 - Refined length of semi minor axis: 1.322
 
 ### Receiver
 
-To use a receiver, give the path of the device and the baud rate that the receiver is set to. A u-blox receiver must be set up first. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows how.
+To use a receiver, give the path of the device and the baud rate that the receiver is set to. A u-blox receiver must be set up first. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows how. Satellites send the same message many times. With `-u` it is shown only once.
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400
+$ azarashi ublox -f /dev/ttyS0 -b 38400 -u
 ```
 
 ### Python
@@ -137,7 +137,7 @@ In a program, pass a message to `decode()`, which returns a report. `print()` sh
 >>> report.message_type, report.a2_country_region_name, report.a4_hazard_type
 ('EWSS', 'Italy', 'Heat wave')
 ```
-To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. Choose the messages to receive with `messages`. By default only DCR is received.
+To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. To receive only some kinds of messages, name them, such as `messages='DCR'` or `messages=('DCR', 'DCX')`.
 ```python
 import azarashi
 import serial
@@ -148,7 +148,7 @@ def show(report):
 with serial.Serial('/dev/ttyS0', 38400) as ser:
     while True:
         try:
-            azarashi.decode_stream(ser, msg_format='ublox', callback=show, messages=('DCR', 'DCX', 'EWSS'))
+            azarashi.decode_stream(ser, msg_format='ublox', callback=show)
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}')
         except azarashi.AzarashiReopenStream as e:
