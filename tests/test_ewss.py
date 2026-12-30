@@ -3,6 +3,7 @@ import datetime
 import io
 import itertools
 import math
+import queue
 import random
 
 import pytest
@@ -84,9 +85,10 @@ def test_the_place_of_a_page_is_read_from_its_word():
 
 def test_the_place_of_an_unknown_word_is_read_from_the_pattern():
     # 23 is no kind of word yet, 63 is a dummy word, and the time of the spare word is not valid
-    for word in (f'{23:06b}', f'{63:06b}', '00000001' + '1' * 120):
+    for word in (f'{23:06b}', f'{63:06b}', *(f'{time:08b}' + '1' * 120 for time in (0, 1, 3))):
         places = [part_of(page(SPARE, word=word.ljust(128, '0'), sync=sync)).pages_of_subframe
                   for sync in (*SYNC_PATTERNS, '11111101')]
+        assert part_of(page(SPARE, word=word.ljust(128, '0'), sync='10000100')).pages_of_subframe == ()
         assert places == [(0, 3, 6, 9, 12), (1, 4, 7, 10, 13), (2, 5, 8, 11, 14), ()]
 
 
@@ -350,8 +352,7 @@ def test_no_loss_from_two_copies_puts_the_parts_in_another_order():
     for first in range(15):
         parts = [part_of(frame) for frame in warning(copies=2, first=first, **ITALY)]
         taken = [[i % 8 for i in pages] for pages in received if are_in_a_row([parts[i] for i in pages])]
-        # word 16 comes twice in a sub-frame, so the one 7 pages later can pass; a part is there twice then, which the LRC shows
-        assert list(range(8)) in taken and all(order == list(range(8)) or len(set(order)) < 8 for order in taken)
+        assert taken == [list(range(8))]
 
 
 # ---- reading a stream
@@ -506,6 +507,72 @@ def test_a_device_that_is_read_now_and_then(monkeypatch, received, whole, timeou
         except azarashi.AzarashiTimeoutError:
             clock.now += pause
     assert len(received_reports) == whole
+
+
+@pytest.mark.parametrize('takes, every', [(0, 1), (0.45, 1), (0.6, 1), (0.9, 1), (2.2, 4), (5, 10)])
+def test_short_callbacks_do_not_hide_a_late_page(monkeypatch, takes, every):
+    # the time spent reading while the pages are missing is less than the longest wait, but the device had nothing to give
+    clock = _Clock()
+    monkeypatch.setattr(ewss_stream, 'time', clock)
+    old, new = warning(first=0, **ITALY)[:7], warning(first=15, **ITALY)[7:]  # the words have the same places again
+    sent = [(clock.now + i * 2, frame) for i, frame in enumerate(old)] + [(clock.now + 44, new[0])]
+    sent += [(clock.now + 0.3 + i * every, FRAME) for i in range(60 // every)]
+    device, received = _PolledDevice(clock, sorted(sent), timeout=60), []
+
+    def callback(report):
+        received.append(report.message_type)
+        clock.now += takes
+
+    with pytest.raises(azarashi.AzarashiTimeoutError):
+        while True:
+            azarashi.decode_stream(device, 'ublox', callback=callback, ignore_ewss=False)
+    assert received == ['DCR'] * (60 // every)
+
+
+@pytest.mark.parametrize('microseconds', [0, 100, 1000])
+def test_a_slow_computer_reads_what_waited_during_a_callback(monkeypatch, microseconds):
+    # reading what waited takes seconds then, and is no wait: the pages came in time
+    clock = _Clock()
+    monkeypatch.setattr(ewss_stream, 'time', clock)
+    sent = [(clock.now + (start + i) * 2, frame)
+            for start in (0, 3, 6) for i, frame in enumerate(warning(svid=start + 1, copies=4, first=start, **ITALY))]
+    sent += [(clock.now + i / 2, FRAME + bytes(200)) for i in range(160)]
+    received = []
+
+    class SlowDevice(_PolledDevice):
+        def read(self, size=1):
+            clock.now += microseconds / 1e6
+            return super().read(size)
+
+    def callback(report):
+        if report.message_type == 'EWSS':
+            received.append(report.satellite_svid)
+            clock.now += 20
+
+    device = SlowDevice(clock, sorted(sent), timeout=5)
+    with pytest.raises(azarashi.AzarashiTimeoutError):
+        while True:
+            azarashi.decode_stream(device, 'ublox', callback=callback, ignore_ewss=False)
+    assert sorted(received) == [1] * 4 + [4] * 4 + [7] * 4
+
+
+def test_a_stream_that_raises_when_it_has_nothing_is_read_as_a_device_is(monkeypatch):
+    clock = _Clock()
+    monkeypatch.setattr(ewss_stream, 'time', clock)
+    waiting = queue.Queue()
+
+    class Stream:
+        def read1(self):
+            return waiting.get_nowait()
+
+    stream = Stream()
+    for frames, seconds in ((warning(first=0, **ITALY)[:7], 32), (warning(first=15, **ITALY)[7:], 1)):
+        for frame in frames:
+            waiting.put(frame)
+        for _ in range(seconds * 10):
+            with pytest.raises(queue.Empty):
+                azarashi.decode_stream(stream, 'ublox', ignore_ewss=False)
+            clock.now += 0.1
 
 
 def test_a_file_that_grows_is_read_as_a_device_is(monkeypatch, tmp_path):

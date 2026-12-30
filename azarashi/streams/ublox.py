@@ -4,6 +4,7 @@ from typing import Any
 
 from .state import ReaderStore
 from .state import pop_bytes
+from .state import read_stream
 from .ewss import Pending
 from .ewss import add_frame
 from .ewss import pending_frames
@@ -38,10 +39,11 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
 def _next_message(reader: Callable[..., bytes | None], reader_args: tuple[Any, ...], pending: Pending | None) -> bytes:
     header = RXM_SFRBX_HEADER
     buf = buffers.get(reader)
+    read = read_stream if pending is None else pending.read
     match_count = 0
     while True:
         try:
-            byte = pop_bytes(1, buf, reader, reader_args, 'ublox')[0]
+            byte = pop_bytes(1, buf, reader, reader_args, 'ublox', read)[0]
         except INCOMPLETE:
             buf[:0] = header[:match_count]  # a later call resumes from the partial header
             raise
@@ -55,7 +57,7 @@ def _next_message(reader: Callable[..., bytes | None], reader_args: tuple[Any, .
         if match_count == len(header): # SFRBX message
             match_count = 0
             try:
-                message_length_bytes = pop_bytes(2, buf, reader, reader_args, 'ublox')
+                message_length_bytes = pop_bytes(2, buf, reader, reader_args, 'ublox', read)
             except INCOMPLETE:
                 buf[:0] = header
                 raise
@@ -66,7 +68,7 @@ def _next_message(reader: Callable[..., bytes | None], reader_args: tuple[Any, .
 
             try:
                 payload = pop_bytes(message_length + 2,  # payload + CK_A + CK_B
-                                    buf, reader, reader_args, 'ublox')
+                                    buf, reader, reader_args, 'ublox', read)
             except INCOMPLETE:
                 if header in message_length_bytes + buf:  # another header follows: this one was a false header
                     buf[:0] = message_length_bytes
