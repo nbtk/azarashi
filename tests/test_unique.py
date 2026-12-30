@@ -19,7 +19,7 @@ def _run(stream, unique):
     calls = []
     try:
         azarashi.decode_stream(stream, 'nmea', callback=calls.append,
-                               unique=unique, ignore_dcr=False)
+                               unique=unique)
     except EOFError:
         pass
     return len(calls)

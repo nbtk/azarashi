@@ -85,9 +85,9 @@ EX8 - Target area list type: Prefecture code
 EX9 - Target area list: ['Fukuoka Prefecture', 'Saga Prefecture', 'Nagasaki Prefecture', 'Kumamoto Prefecture', 'Oita Prefecture', 'Miyazaki Prefecture', 'Kagoshima Prefecture']
 EX9 - Target area list (ja): ['福岡県', '佐賀県', '長崎県', '熊本県', '大分県', '宮崎県', '鹿児島県']
 ```
-This is an EWSS message, a test of a heat wave warning. To read EWSS, give `--ewss`.
+This is an EWSS message, a test of a heat wave warning. To read EWSS, give `--messages ewss`.
 ```shell
-$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --ewss
+$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --messages ewss
 ```
 ```
 2026-12-01T11:10:15Z --------------------------------
@@ -119,7 +119,7 @@ C4 - Refined length of semi minor axis: 1.322
 
 To use a receiver, give the path of the device and its baud rate. A u-blox receiver must be set up first. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows how.
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --messages dcr,dcx,ewss
 ```
 
 ### Python
@@ -137,7 +137,7 @@ In a program, pass a message to `decode()`, which returns a report. `print()` sh
 >>> report.message_type, report.a2_country_region_name, report.a4_hazard_type
 ('EWSS', 'Italy', 'Heat wave')
 ```
-To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. By default `decode_stream()` receives only DCR. Pass `ignore_dcx=False` to receive DCX, and `ignore_ewss=False` to receive EWSS. If you do not need DCR, pass `ignore_dcr=True`.
+To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. Choose the messages to receive with `messages`. By default only DCR is received.
 ```python
 import azarashi
 import serial
@@ -148,7 +148,7 @@ def show(report):
 with serial.Serial('/dev/ttyS0', 38400) as ser:
     while True:
         try:
-            azarashi.decode_stream(ser, msg_format='ublox', callback=show, ignore_dcx=False, ignore_ewss=False)
+            azarashi.decode_stream(ser, msg_format='ublox', callback=show, messages=('DCR', 'DCX', 'EWSS'))
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}')
         except azarashi.AzarashiReopenStream as e:

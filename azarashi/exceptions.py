@@ -135,7 +135,8 @@ class AzarashiUnsupportedFormatError(AzarashiFixTheCall, ValueError):
 
     A msg_format outside nmea, spresense, hex, ublox, l1s and net; net given to a call that
     reads a stream, or l1s to decode(), which takes one message; or a timestamp given
-    with l1s, which gives the time of every message. It is a ValueError: the argument
+    with l1s, which gives the time of every message. Also messages that name no kind of
+    message, or EWSS in a format that carries none. It is a ValueError: the argument
     is one azarashi does not take.
     """
 
@@ -145,7 +146,8 @@ class AzarashiArgumentTypeError(AzarashiFixTheCall, TypeError):
 
     A message that is neither text nor bytes, a timestamp that is not a datetime, a stream without
     the method its format reads with or one that gives text where bytes are read, a callback that
-    cannot be called, callback arguments that are not a sequence or a mapping of names, or a unique=
-    that is neither a truth value nor a number. It is a TypeError, as Python's own calls report an
+    cannot be called, callback arguments that are not a sequence or a mapping of names, a unique=
+    that is neither a truth value nor a number, or messages that are neither a name nor a collection
+    of names. It is a TypeError, as Python's own calls report an
     argument of the wrong kind.
     """

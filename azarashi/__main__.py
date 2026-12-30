@@ -6,6 +6,9 @@ from pprint import pformat
 
 from azarashi import AzarashiReadOn
 from azarashi import decode_stream
+from azarashi._options import add_ignore_flags
+from azarashi._options import add_messages
+from azarashi._options import chosen_messages
 from azarashi.api import data_time
 from azarashi.input_stream import RecordingStream
 from azarashi.input_stream import open_input
@@ -25,9 +28,8 @@ def main() -> int:
                         type=datetime.datetime.fromisoformat, default=None)
     parser.add_argument('-s', '--source', help='output the source messages', action='store_true')
     parser.add_argument('-u', '--unique', help='suppress duplicate messages', action='store_true')
-    parser.add_argument('-r', '--ignore-dcr', help='ignore dcr messages', action='store_true')
-    parser.add_argument('-x', '--ignore-dcx', help='ignore dcx messages', action='store_true')
-    parser.add_argument('--ewss', help='output Galileo EWSS messages too (nmea and ublox, experimental)', action='store_true')
+    add_messages(parser, 'output')
+    add_ignore_flags(parser)
     parser.add_argument('-v', '--verbose', help="verbose mode", action='store_true')
     parser.add_argument('--json', help='output one JSON record per line (NDJSON)', action='store_true')
     parser.add_argument('--english', help='output the text in English where the report has it', action='store_true')
@@ -36,8 +38,9 @@ def main() -> int:
         parser.error('--json cannot be combined with --verbose or --source')
     if args.english and (args.json or args.verbose):
         parser.error('--english cannot be combined with --json, which gives the texts in every language, or --verbose')
-    if args.ewss and args.msg_format not in ('nmea', 'ublox'):
-        parser.error('--ewss needs the nmea or the ublox format, the only ones that carry EWSS messages')
+    messages = chosen_messages(parser, args)
+    if 'EWSS' in messages and args.msg_format not in ('nmea', 'ublox'):
+        parser.error('ewss needs the nmea or the ublox format, the only ones that carry EWSS messages')
     if args.msg_format == 'l1s' and args.time is not None:
         parser.error('--time cannot be used with l1s, which gives the time of every message')
     # on Windows a file or a pipe gets the code page of the system, which lacks some characters of the reports
@@ -57,10 +60,8 @@ def main() -> int:
         try:
             report = decode_stream(stream, args.msg_format,
                                    unique=args.unique,
-                                   ignore_dcr=args.ignore_dcr,
-                                   ignore_dcx=args.ignore_dcx,
                                    timestamp=args.time,
-                                   ignore_ewss=not args.ewss)
+                                   messages=messages)
             if args.json:
                 try:
                     record = report.to_ndjson()  # built before it is written: stdout gets whole records only

@@ -78,10 +78,12 @@ with open('frames.ubx', 'rb') as frames:  # the same code written with the earli
         earlier_reason: str = old.message
 
 lines = io.StringIO()
-next_report: azarashi.Report = azarashi.decode_stream(lines, ignore_dcx=False)
+next_report: azarashi.Report = azarashi.decode_stream(lines, messages=('DCR', 'DCX'))
+next_report = azarashi.decode_stream(lines, messages='EWSS')
+next_report = azarashi.decode_stream(lines, ignore_dcx=False)  # deprecated
 
-Transmitter('ff02::1', 2112).start(lines, 'nmea', unique=True)
-Receiver(bind_iface='eth0').start(callback=handler, ignore_dcx=False)
+Transmitter('ff02::1', 2112).start(lines, 'nmea', unique=True, messages={'DCX', 'EWSS'})
+Receiver(bind_iface='eth0').start(callback=handler, messages=['DCR', 'DCX', 'EWSS'])
 
 
 class AnnotatedWarning(reports.dcr.EarthquakeEarlyWarning):

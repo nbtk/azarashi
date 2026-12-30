@@ -1,4 +1,4 @@
-"""msg_type, the earlier name of msg_format, which code written for earlier versions passes."""
+"""Arguments and options that code written for earlier versions passes: msg_type, ignore_dcr and ignore_dcx."""
 import inspect
 import io
 import sys
@@ -6,9 +6,12 @@ import sys
 import pytest
 
 import azarashi
+from azarashi.__main__ import main
+from azarashi.network import receiver
 from azarashi.network import transmitter
 from samples import EEW
 from samples import EEW_HEX
+from samples import L_ALERT
 
 TAKERS = [azarashi.decode, azarashi.decode_stream, azarashi.reset_reading_state, transmitter.Transmitter.start]
 
@@ -62,7 +65,7 @@ def test_both_names_at_once_are_refused_before_anything_is_read(call, name):
 def test_the_transmitter_command_takes_msg_type(options, msg_format, monkeypatch):
     given = []
 
-    def start(self, stream, msg_format, unique, ignore_ewss):
+    def start(self, stream, msg_format, unique, messages):
         given.append(msg_format)
         raise EOFError('Encountered EOF')
 
@@ -71,3 +74,79 @@ def test_the_transmitter_command_takes_msg_type(options, msg_format, monkeypatch
     monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO()))
     assert transmitter.main() == 0
     assert given == [msg_format]
+
+
+# ignore_dcr and ignore_dcx
+
+@pytest.mark.parametrize('ignore, kept', [
+    ({'ignore_dcr': False}, ['DCR']),   # DCX was ignored by default
+    ({'ignore_dcr': True}, []),
+    ({'ignore_dcx': False}, ['DCR', 'DCX']),
+    ({'ignore_dcx': True}, ['DCR']),
+    ({'ignore_dcr': True, 'ignore_dcx': False}, ['DCX']),
+    ({'ignore_dcr': 1, 'ignore_dcx': 0}, ['DCX']),  # any truth value
+])
+def test_the_ignore_arguments_still_work_with_a_warning(ignore, kept):
+    reports = []
+    with pytest.warns(DeprecationWarning) as warned, pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(io.StringIO(EEW + '\n' + L_ALERT + '\n'), callback=reports.append, **ignore)
+    assert [report.message_type for report in reports] == kept
+    assert [str(w.message) for w in warned] == [
+        'ignore_dcr and ignore_dcx are deprecated and will be removed in 2.0.0; use messages']
+    assert warned[0].filename == __file__  # it points to the call
+
+
+def test_the_ignore_arguments_keep_their_places():
+    with pytest.warns(DeprecationWarning):  # as 0.17.1 took them, without their names
+        report = azarashi.decode_stream(io.StringIO(EEW + '\n' + L_ALERT + '\n'), 'nmea', None, (), None, False, True, False)
+    assert report.message_type == 'DCX'
+
+
+def test_the_receiver_warns_about_the_ignore_arguments(monkeypatch):
+    def decode(*args):
+        raise EOFError
+
+    class Socket:
+        __enter__ = __exit__ = lambda self, *args: self if not args else None
+        bind = recvfrom = lambda self, *args: (b'', None)
+
+    monkeypatch.setattr(receiver, 'decode', decode)
+    monkeypatch.setattr(receiver.socket, 'socket', lambda *args: Socket())
+    with pytest.warns(DeprecationWarning, match='use messages') as warned, pytest.raises(EOFError):
+        receiver.Receiver('127.0.0.1').start(ignore_dcx=False)
+    assert warned[0].filename == __file__
+
+
+@pytest.mark.parametrize('call', [
+    lambda stream: azarashi.decode_stream(stream, messages='DCR', ignore_dcx=True),
+    lambda stream: receiver.Receiver('127.0.0.1').start(messages='DCR', ignore_dcr=False),
+])
+def test_the_ignore_arguments_are_refused_beside_messages(call):
+    stream = io.StringIO(EEW + '\n')
+    with pytest.raises(azarashi.AzarashiArgumentTypeError) as error:
+        call(stream)
+    assert str(error.value) == 'messages cannot be combined with ignore_dcr or ignore_dcx, which are deprecated'
+    assert stream.tell() == 0
+
+
+@pytest.mark.parametrize('option, kept', [('-r', 'DCX'), ('--ignore-dcr', 'DCX'), ('-x', 'DCR'), ('--ignore-dcx', 'DCR')])
+def test_the_ignore_options_still_work_with_a_warning(monkeypatch, capsys, option, kept):
+    monkeypatch.setattr(sys, 'argv', ['azarashi', 'nmea', option])
+    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(f'{EEW}\r\n{L_ALERT}\r\n'.encode())))
+    assert main() == 0
+    out, err = capsys.readouterr()
+    assert ('緊急地震速報' in out, '### DCX Message' in out) == (kept == 'DCR', kept == 'DCX')
+    assert err.startswith('azarashi: warning: --ignore-dcr and --ignore-dcx are deprecated and will be removed in 2.0.0; '
+                          'use --messages\n')
+
+
+@pytest.mark.parametrize('options, reason', [
+    (['-r', '-m', 'dcx'], '--messages cannot be combined with --ignore-dcr or --ignore-dcx'),
+    (['-r', '-x'], '--ignore-dcr and --ignore-dcx together leave no message'),
+])
+@pytest.mark.parametrize('command, arguments', [(main, ['azarashi', 'nmea']), (receiver.main, ['receiver'])])
+def test_ignore_options_that_cannot_be_followed(monkeypatch, capsys, command, arguments, options, reason):
+    monkeypatch.setattr(sys, 'argv', [*arguments, *options])
+    with pytest.raises(SystemExit) as error:
+        command()
+    assert error.value.code == 2 and reason in capsys.readouterr().err

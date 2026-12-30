@@ -38,17 +38,16 @@ A message that is not DCR, DCX or EWSS raises [AzarashiInvalidMessageError](#aza
 ## decode_stream()
 
 ```python
-azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=False, ignore_dcx=True, timestamp=None, ignore_ewss=True)
+azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, messages=None)
 ```
 - `stream`: the stream to decode. Open a serial device with pySerial, and a file with `open(path, 'rb')`.
 - `msg_format`: the format of the stream, one of those in the table below. The default is `nmea`.
 - `callback`: a function that takes a report. With it, `decode_stream()` calls `callback(report, *callback_args, **callback_kwargs)` for each report, until an exception is raised. Without it, `decode_stream()` returns the first report and ends.
 - `callback_args`, `callback_kwargs`: the arguments to give to `callback`.
 - `unique`: whether to ignore [duplicate messages](#duplicates). The default is `False`: they are not ignored.
-- `ignore_dcr`: whether to ignore DCR. The default is `False`: DCR is received.
-- `ignore_dcx`: whether to ignore DCX. The default is `True`: DCX is ignored. Give `False` to receive DCX too.
+- `messages`: the kinds of messages to receive. Give `'DCR'`, `'DCX'` or `'EWSS'`, or a tuple or a list of them, such as `('DCR', 'DCX')`. By default only DCR is received. [EWSS](ewss.md) can be received with the formats `ublox` and `nmea`.
 - `timestamp`: the [reception time](#reception-time). By default it is the date and time that the receiver outputs.
-- `ignore_ewss`: whether to ignore [EWSS](ewss.md). The default is `True`: EWSS is ignored. Give `False` to receive EWSS too. It can be received with the formats `ublox` and `nmea`.
+- `ignore_dcr`, `ignore_dcx`: deprecated, and will be removed in v2.0.0. Use `messages`.
 
 | `msg_format` | Content of the stream | What is passed over |
 |---|---|---|
@@ -238,7 +237,7 @@ AzarashiFixTheCall says that a function was called in a wrong way. Neither calli
 
 ### AzarashiUnsupportedFormatError
 
-AzarashiUnsupportedFormatError is raised when `msg_format` is a format that the function does not support. It is also raised when `timestamp` is given with `l1s`. It also inherits from `ValueError`.
+AzarashiUnsupportedFormatError is raised when `msg_format` is a format that the function does not support. It is also raised when `messages` has a name other than the three or is empty, when EWSS is asked for in a format that does not carry it, and when `timestamp` is given with `l1s`. It also inherits from `ValueError`.
 
 ### AzarashiArgumentTypeError
 
@@ -250,7 +249,8 @@ AzarashiArgumentTypeError is raised when an argument has the wrong type. It also
 - `stream` gives strings and not bytes with `ublox` or `l1s`. Open files in binary mode.
 - `callback` is not a function, `callback_args` is not a sequence such as a tuple or a list, or `callback_kwargs` is not a dictionary
 - `unique` is neither a truth value nor a number
-- both `msg_format` and its earlier name `msg_type` are given
+- `messages` is neither a string nor a sequence of strings such as a tuple or a list
+- both `msg_format` and its earlier name `msg_type` are given, or `messages` together with `ignore_dcr` or `ignore_dcx`
 
 ## Earlier Names
 
@@ -488,7 +488,7 @@ def receive(path):
     with serial.Serial(path, 9600) as ser:
         while True:
             try:
-                azarashi.decode_stream(ser, 'ublox', handler, ignore_dcx=False)
+                azarashi.decode_stream(ser, 'ublox', handler, messages=('DCR', 'DCX'))
             except azarashi.AzarashiReadOn as e:
                 print(f'# {path} [{type(e).__name__}] {e}', file=sys.stderr)
             except (azarashi.AzarashiReopenStream, azarashi.AzarashiStopReading) as e:
@@ -535,7 +535,7 @@ def read(port):
     """Receive until the data ends; return the exit status, or None to have the port opened again."""
     while True:
         try:
-            azarashi.decode_stream(port, 'ublox', deliver, unique=3600 * 24, ignore_dcx=False)
+            azarashi.decode_stream(port, 'ublox', deliver, unique=3600 * 24, messages=('DCR', 'DCX'))
         except azarashi.AzarashiReadOn as e:
             logger.warning('[%s] %s', type(e).__name__, e)  # only one message is lost, so go on
         except azarashi.AzarashiStopReading as e:

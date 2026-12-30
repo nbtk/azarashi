@@ -18,15 +18,15 @@ Receive EWSS with a u-blox receiver. Set it up to do these three things. [Prepar
 - Output UBX-RXM-SFRBX frames.
 - Output the date and time, with the NMEA sentence RMC or the UBX-NAV-PVT frame, on the same port.
 
-For the azarashi command, give `--ewss`.
+For the azarashi command, give `--messages ewss`.
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --messages ewss
 ```
-In a program, give `ignore_ewss=False` to `decode_stream()`.
+In a program, give `messages='EWSS'` to `decode_stream()`.
 ```python
-azarashi.decode_stream(stream, 'ublox', callback=print, ignore_ewss=False)
+azarashi.decode_stream(stream, 'ublox', callback=print, messages='EWSS')
 ```
-The command also shows DCR and DCX, and a program also receives DCR. To receive only EWSS, add `-r -x` to the command, or `ignore_dcr=True` in a program.
+To receive DCR and DCX too, give the command `--messages dcr,dcx,ewss`, or `messages=('DCR', 'DCX', 'EWSS')` in a program.
 
 ## Pages
 
@@ -41,7 +41,7 @@ It makes sure that no page is missing by the navigation data in the pages and by
 
 `nmea` of a report has the message as an NMEA `$GARLM` sentence. If you save it, you can decode it later.
 ```shell
-$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --ewss
+$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --messages ewss
 ```
 `$GARLM` is originally the sentence for return link messages of search and rescue. The command and `decode_stream()` pass over those messages, and `decode()` raises AzarashiInvalidMessageError for them.
 

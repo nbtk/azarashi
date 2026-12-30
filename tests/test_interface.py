@@ -6,6 +6,8 @@ import weakref
 import pytest
 
 import azarashi
+from azarashi.network.receiver import Receiver
+from azarashi.network.transmitter import Transmitter
 from azarashi.streams import hex_qzss_dcr_message_extractor
 from azarashi.streams import nmea_qzss_dcr_message_extractor
 from azarashi.streams import ublox_qzss_dcr_message_extractor
@@ -104,9 +106,11 @@ def test_every_message_type_from_a_stream(msg_format, data):
 
 @pytest.mark.parametrize('kwargs, expected', [
     ({}, ['DCR', 'DCR']),  # DCX is ignored by default
-    ({'ignore_dcx': False}, ['DCR', 'DCX', 'DCR']),
-    ({'ignore_dcr': True, 'ignore_dcx': False}, ['DCX']),
-    ({'ignore_dcr': True}, []),
+    ({'messages': 'DCR'}, ['DCR', 'DCR']),
+    ({'messages': 'DCX'}, ['DCX']),
+    ({'messages': ['DCX', 'DCR']}, ['DCR', 'DCX', 'DCR']),
+    ({'messages': {'DCX', 'EWSS'}}, ['DCX']),
+    ({'messages': 'EWSS'}, []),
 ])
 def test_message_type_filters(kwargs, expected):
     stream = io.StringIO(f'{EEW}\n{L_ALERT}\n{with_fields(EEW, [(0, 8, 0x9A)])}\n')
@@ -305,13 +309,19 @@ def test_closed_inspection_does_not_swallow_process_interrupts():
         store.get(source)
 
 
-@pytest.mark.parametrize('ignore, kept', [
-    ({'ignore_dcx': 1}, ['DCR']),       # 1 is as true as True
-    ({'ignore_dcx': 0}, ['DCR', 'DCX']),
-    ({'ignore_dcr': 1, 'ignore_dcx': False}, ['DCX']),
+@pytest.mark.parametrize('messages, error, reason', [
+    (1, azarashi.AzarashiArgumentTypeError, 'messages must be a name or a collection of names, not int'),
+    (b'DCR', azarashi.AzarashiArgumentTypeError, 'messages must be a name or a collection of names, not bytes'),
+    (iter(['DCR']), azarashi.AzarashiArgumentTypeError, 'messages must be a name or a collection of names, not list_iterator'),
+    (['DCR', None], azarashi.AzarashiArgumentTypeError, 'messages must be a name or a collection of names, not list'),
+    ('dcr', azarashi.AzarashiUnsupportedFormatError, 'Unknown Message: dcr; give DCR, DCX or EWSS'),
+    (['DCR', 'SAR'], azarashi.AzarashiUnsupportedFormatError, 'Unknown Message: SAR; give DCR, DCX or EWSS'),
+    ((), azarashi.AzarashiUnsupportedFormatError, 'messages is empty; give at least one of DCR, DCX and EWSS'),
 ])
-def test_ignore_flags_take_any_truth_value(ignore, kept):
-    reports = []
-    with pytest.raises(azarashi.AzarashiNoMoreData):
-        azarashi.decode_stream(io.StringIO(EEW + '\n' + L_ALERT + '\n'), callback=reports.append, **ignore)
-    assert [report.message_type for report in reports] == kept
+def test_wrong_messages_are_refused_before_anything_is_read(messages, error, reason):
+    stream = io.StringIO(EEW + '\n')
+    for call in (azarashi.decode_stream, Transmitter('127.0.0.1').start, lambda _, messages: Receiver('127.0.0.1').start(messages=messages)):
+        with pytest.raises(error) as excinfo:
+            call(stream, messages=messages)
+        assert str(excinfo.value) == reason
+    assert stream.tell() == 0
