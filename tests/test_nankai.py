@@ -179,6 +179,17 @@ def test_the_documented_example_reads_several_receivers(monkeypatch, capsys):
     assert sorted(noted.split()[1] for noted in noted.splitlines()) == ['/dev/ttyUSB0', '/dev/ttyUSB1']
 
 
+def test_the_callback_of_the_stream_that_gave_the_last_page_is_called():
+    a = _announcement_a()
+    calls = {'first': [], 'last': []}
+    for name, pages in (('first', range(1, 27)), ('last', [27]), ('first', range(1, 27))):
+        stream = io.StringIO(''.join(f'{a[page]}\n' for page in pages))
+        with pytest.raises(azarashi.AzarashiNoMoreData):
+            azarashi.decode_stream(stream, callback=lambda report, name=name: calls[name].append(report.completed))
+    # the other stream finds it whole when its pages are sent again
+    assert calls == {'first': [False] * 26 + [True] * 26, 'last': [True]}
+
+
 def test_the_pages_of_the_latest_announcements_are_kept():
     a = _announcement_a()
     minutes = range(dcr.ANNOUNCEMENTS_KEPT + 1)
