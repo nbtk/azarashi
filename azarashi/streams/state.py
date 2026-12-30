@@ -140,10 +140,9 @@ def _has_read_timeout(reader: Callable[..., Any]) -> bool:
     return getattr(getattr(reader, '__self__', None), 'timeout', None) is not None
 
 
-def _is_closed(stream: object) -> bool:
-    if getattr(stream, 'closed', False):
-        return True
-    # a pySerial port, whose close() wakes the read before it says that the port is not open, but after dropping the fd
+def _is_closed_port(stream: object) -> bool:
+    """Whether this is a pySerial port that the program closed, e.g. while another thread was reading it."""
+    # close() wakes the read before it says that the port is not open, but after dropping the fd
     is_open: object = getattr(stream, 'is_open', None)
     return is_open is not None and (not is_open or getattr(stream, 'fd', 0) is None)
 
@@ -151,7 +150,7 @@ def _is_closed(stream: object) -> bool:
 def _empty_read_error(reader: Callable[..., Any]) -> AzarashiTimeoutError | AzarashiReopenStream | AzarashiNoMoreData:
     """The error for a read that delivered nothing."""
     owner = getattr(reader, '__self__', None)
-    if _is_closed(owner):  # while it was being read
+    if _is_closed_port(owner):  # not by closed, which an HTTP response sets itself at the end of its body
         return AzarashiStreamClosedError('the stream was closed')
     if _has_read_timeout(reader):
         return AzarashiTimeoutError('Timed Out')
@@ -174,9 +173,10 @@ def _read_stream(reader: Callable[..., _T], reader_args: tuple[Any, ...] = ()) -
     # left unusable, so the way on is a new stream, not another read. pySerial hands over what it
     # read instead of raising, and that is the read timeout AzarashiTimeoutError is for.
     except Exception as e:
-        # closed by the program, e.g. while another thread was reopening the device. An io object raises ValueError
-        # then, and a pySerial port PortNotOpenError, or TypeError or AttributeError when it was closed amid the read
-        if _is_closed(getattr(reader, '__self__', None)):
+        owner = getattr(reader, '__self__', None)
+        # an io object raises ValueError once it is closed, and a pySerial port PortNotOpenError, or TypeError or
+        # AttributeError when it is closed amid the read
+        if _is_closed_port(owner) or isinstance(e, ValueError) and getattr(owner, 'closed', False):
             raise AzarashiStreamClosedError(f'{type(e).__name__}: {e}') from e
         if isinstance(e, OSError):  # e.g. serial.SerialException once the device is unplugged
             raise AzarashiDisconnectedError(f'{type(e).__name__}: {e}') from e

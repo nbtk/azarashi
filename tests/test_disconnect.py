@@ -569,6 +569,29 @@ def test_a_port_that_is_closed_amid_a_message_and_opened_again(msg_format, data)
     assert azarashi.decode_stream(port, msg_format) == azarashi.decode(EEW)
 
 
+@pytest.mark.parametrize('msg_format, data', [('nmea', f'{EEW}\r\n'.encode()), ('ublox', FRAME + b'\xb5\x62\x02\x13' + FRAME)])
+def test_the_end_of_a_stream_that_closes_itself_there(msg_format, data):
+    class Response(io.BytesIO):  # of requests or urllib3, over HTTP
+        closed = False
+
+        def read(self, size=-1):
+            taken = super().read(size)
+            self.closed = not taken
+            return taken
+
+        def readline(self, size=-1):
+            taken = super().readline(size)
+            self.closed = not taken
+            return taken
+
+        read1 = read
+
+    reports = []
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(Response(data), msg_format, callback=reports.append)
+    assert reports == [azarashi.decode(EEW)] * data.count(data[:20])
+
+
 @pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
 def test_the_end_of_a_stream_that_only_looks_like_a_port(msg_format):
     class Port(io.BytesIO):
