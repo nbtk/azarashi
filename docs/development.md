@@ -106,7 +106,7 @@ is the one before. The wording for display and the treatment of undefined values
 Transmission and bit positions are dealt with in each system.
 
 An EWSS message is spread over eight I/NAV pages that one satellite sends one after another. `streams/ewss.py` gathers the frames of the receiver
-by satellite, and returns them joined when there are eight. A message whose next page comes too late is dropped here. The class `Pending` tells how that is seen.
+by satellite, and returns them joined when there are eight. A message that took too long, by the time that the receiver reports, has a page missing and is dropped here. `streams/data_time.py` reads that time. The reception time of a report comes from there too.
 `decoders/galileo/inav.py` takes the field of 22 bits out of a page.
 The pages have no number, and the LRC is right in any order of the eight parts. With nothing more, a page that was missed could
 lead to a warning with another content. So the decoder works out which page of the 30 seconds each one is (Table 40 of the ICD) by the kind and time of the word in it,

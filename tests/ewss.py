@@ -3,6 +3,11 @@
 Written from Galileo OS SIS ICD Issue 2.3 (Tables 38, 40, 46, 47, 54, 62, 66, 67, 68 and 88) and EWSS CAMF Issue 1.2,
 apart from the decoder, as no message received so far has the layout of the ICD.
 """
+import datetime
+import functools
+import operator
+from collections.abc import Iterable
+
 from qzqsm import ubx
 
 A_SIZES = {'a1': 2, 'a2': 9, 'a3': 5, 'a4': 7, 'a5': 2, 'a6': 1, 'a7': 14, 'a8': 2, 'a9': 1, 'a10': 3, 'a11': 10,
@@ -13,6 +18,44 @@ ITALY = {'a1': 1, 'a2': 108, 'a3': 4, 'a4': 71, 'a5': 1, 'a6': 0, 'a7': 2101, 'a
          'a12': 48935, 'a13': 68792, 'a14': 7, 'a15': 6, 'a16': 30, 'a17': 0, 'a18': 2432}
 #: the 160 bits of that broadcast as they were sent
 BROADCAST_2026_12_01 = '4d848e8835808c05bf27865c1ccf026000000000'
+
+
+#: the Sunday that the seconds of the week are counted from here
+WEEK_BEGAN = datetime.datetime(2026, 11, 29, tzinfo=datetime.UTC) - datetime.timedelta(seconds=18)  # leap seconds
+
+
+def pvt(second: int, *, valid: int = 0b111) -> bytes:
+    """A UBX-NAV-PVT frame with the date and time at a second of the week, and what tells whether they are valid."""
+    utc = WEEK_BEGAN + datetime.timedelta(seconds=second)
+    date = utc.year.to_bytes(2, 'little') + bytes((utc.month, utc.day, utc.hour, utc.minute, utc.second, valid))
+    return ubx(b'\x01\x07', bytes(4) + date + bytes(80))
+
+
+def rmc(second: int) -> bytes:
+    """An NMEA sentence with the date and time at a second of the week."""
+    utc = WEEK_BEGAN + datetime.timedelta(seconds=second)
+    body = f'GNRMC,{utc:%H%M%S}.00,A,3539.51,N,13944.72,E,0.01,,{utc:%d%m%y},,,A'
+    return f'${body}*{functools.reduce(operator.xor, body.encode()):02X}\r\n'.encode()
+
+
+class Page(bytes):
+    """The frame of a page, and the second of the week at which the page ends."""
+
+    second: int
+
+
+def timed(frames: Iterable[bytes]) -> bytes:
+    """The frames as they come from a receiver that reports the time every second. Others than a Page come 2 s apart."""
+    data, now, seen = b'', 0, set()
+    for frame in frames:
+        satellite = frame[6:8]
+        if isinstance(frame, Page):
+            now, seen = frame.second, seen if now == frame.second else set()
+        elif satellite in seen:
+            now, seen = now + 2, set()
+        seen.add(satellite)
+        data += rmc(now) + frame
+    return data
 
 
 def camf(**fields: int) -> str:
@@ -72,8 +115,11 @@ def word_of(number: int) -> str:
 def pages(*messages: str, first: int = 3 * 15 * 1000, **options: int) -> list[bytes]:
     """The frames that carry messages sent one after another, eight for each, from a page of the week on."""
     fields = [('1' if i == 0 else '0') + '1' + bits[i * 20:i * 20 + 20] for bits in messages for i in range(8)]
-    return [page(field, word=word_of(first + i), sync=SYNC_PATTERNS[(first + i) % 3], **options)
-            for i, field in enumerate(fields)]
+    frames = [Page(page(field, word=word_of(first + i), sync=SYNC_PATTERNS[(first + i) % 3], **options))
+              for i, field in enumerate(fields)]
+    for i, frame in enumerate(frames):
+        frame.second = (first + i) * 2 + 3
+    return frames
 
 
 def warning(*, copies: int = 1, svid: int = 5, first: int = 3 * 15 * 1000, **fields: int) -> list[bytes]:

@@ -1,83 +1,21 @@
 """Gathers the eight pages of a Galileo EWSS message from the frames of a receiver."""
-import time
-from collections.abc import Generator
-from contextlib import contextmanager
+from datetime import datetime
 
 from .state import ReaderStore
 from ..decoders.galileo.inav import is_e1b, part_of
 from ..definitions.galileo.ewss import MESSAGE_CODE, MESSAGE_CODE_PART, PART_BITS, PARTS
-from ..definitions.galileo.ubx import PAGE_SECONDS
-from ..exceptions import AzarashiReopenStream
+from ..exceptions import AzarashiInvalidMessageError
 
-#: seconds to wait for the next page of a message. It is sent 2 s after the last, but a damaged frame before it can
-#: hold it back for some seconds more. The shortest loss that the decoder cannot see makes the wait 32 s, or 18 s
-#: from a satellite that sends no synchronisation pattern
-LONGEST_WAIT = 16
-#: seconds of another satellite's signal that can come before the next page. A damaged frame holds back that signal as
-#: well, so there is no need to allow for it: in recordings of Galileo pages it is never more than 4 s
-MOST_SENT = 8
+#: seconds from the first page of a message to the last, by the time that the receiver reports. They are 14, and with a
+#: loss that the decoder cannot see 28 or more. A receiver need not report the time every second, and so the limits are
+#: halfway to 28 and to 0, which a clock that stands still gives
+SHORTEST_MESSAGE, LONGEST_MESSAGE = 7, 21
 
-
-class Pending:
-    """The messages of a stream that are not yet complete, and what tells that the next page of one is late.
-
-    A page that comes while nobody reads, as while a callback runs, waits in a buffer. So the time it is read
-    does not tell that it was late. Three things do:
-
-    - the time spent reading since the page before
-    - a read since then that found nothing: whatever is read after it had not come yet
-    - what other satellites sent since then, for a satellite takes its time to send a page. It tells of a late
-      page in a recording too, and between callbacks that leave little time to read: they come from reports, and
-      the reports from what a satellite sent
-    """
-
-    def __init__(self) -> None:
-        #: by the svId of the satellite: when the last page was read, by the clock and by the time spent reading, what
-        #: the satellites had sent by then, and the frames
-        self._messages: dict[int, tuple[float, float, dict[tuple[int, int], int], list[bytes]]] = {}
-        self._sent: dict[tuple[int, int], int] = {}  # seconds of signal received, by the gnssId and svId of the satellite
-        self._away = 0.0  # seconds in which nobody read
-        self._left: float | None = None
-
-    @contextmanager
-    def reading(self) -> Generator[None, None, None]:
-        # not time.monotonic(), which stands still while the computer sleeps
-        if self._left is not None:
-            self._away += time.time() - self._left
-        try:
-            yield
-        except AzarashiReopenStream:
-            self._messages.clear()  # what comes until the stream is opened again waits in no buffer
-            raise
-        except BaseException:  # the stream had nothing, however it says so
-            now = time.time()
-            self._messages = {svid: message for svid, message in self._messages.items()
-                              if now - message[0] <= LONGEST_WAIT}
-            raise
-        finally:
-            self._left = time.time()
-
-    def count(self, frame: bytes, seconds: int) -> None:
-        """Count a frame that its satellite took so many seconds to send."""
-        satellite = frame[6], frame[7]
-        self._sent[satellite] = self._sent.get(satellite, 0) + seconds
-
-    def take(self, svid: int) -> list[bytes]:
-        """The frames of the satellite so far; none when the page just read is too late to be the next one."""
-        _, spent, sent, frames = self._messages.pop(svid, (0.0, 0.0, {}, []))
-        late = (time.time() - self._away - spent > LONGEST_WAIT
-                or any(seconds - sent.get(satellite, 0) > MOST_SENT for satellite, seconds in self._sent.items()))
-        return [] if late else frames
-
-    def keep(self, svid: int, frames: list[bytes]) -> None:
-        now = time.time()
-        self._messages[svid] = now, now - self._away, dict(self._sent), frames
+#: by the svId of the satellite, the time of the first page of its message and the frames so far
+pending_frames: ReaderStore[dict[int, tuple[datetime | None, list[bytes]]]] = ReaderStore(dict)
 
 
-pending_frames: ReaderStore[Pending] = ReaderStore(Pending)
-
-
-def add_frame(pending: Pending, frame: bytes) -> bytes | None:
+def add_frame(pending: dict[int, tuple[datetime | None, list[bytes]]], now: datetime | None, frame: bytes) -> bytes | None:
     """Keep an E1-B frame, and return the frames of its message joined once there are eight.
 
     A part has no number: only the first has the start bit, and the rest follow it page by page from
@@ -87,27 +25,30 @@ def add_frame(pending: Pending, frame: bytes) -> bytes | None:
     because their pages are not in a row.
 
     The decoder cannot see a loss of just 15 pages, or a multiple of it, that falls where no word
-    gives the time. So a message is dropped here when a page comes too late to be the next one, which
-    Pending tells. A loss that is common to all satellites does not show in a recording.
+    gives the time. The time that the receiver reports shows it, so there has to be one.
 
     A SAR message of eight parts has another message code and is dropped here.
     """
     if not is_e1b(frame):
         return None
     svid = frame[7]
-    pending.count(frame, PAGE_SECONDS)
     part = part_of(frame)
-    frames = pending.take(svid)
+    began, frames = pending.pop(svid, (None, []))
     if part is None or not part.is_long:
         return None
     if part.starts:
-        frames = []  # a spare part looks like a start too, until the next part starts again
+        began, frames = now, []  # a spare part looks like a start too, until the next part starts again
     elif not frames:
         return None
     frames.append(frame)
     if len(frames) == MESSAGE_CODE_PART + 1 and part.data >> (PART_BITS - 4) != MESSAGE_CODE:
         return None
     if len(frames) < PARTS:
-        pending.keep(svid, frames)
+        pending[svid] = began, frames
         return None
-    return b''.join(frames)
+    if began is None and now is not None:
+        return None  # the message began before the first time came, as where a stream begins
+    took = 0.0 if began is None or now is None else abs((now - began).total_seconds())
+    if took < SHORTEST_MESSAGE:
+        raise AzarashiInvalidMessageError('No Time from the Receiver: EWSS needs the NMEA sentence RMC or UBX-NAV-PVT')
+    return b''.join(frames) if took <= LONGEST_MESSAGE else None

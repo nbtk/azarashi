@@ -4,14 +4,13 @@ from typing import Any
 
 from .state import ReaderStore
 from .state import pop_bytes
-from .ewss import Pending
+from .data_time import data_clocks
 from .ewss import add_frame
 from .ewss import pending_frames
 from ..exceptions import AzarashiStopReading
 from ..exceptions import AzarashiTimeoutError
 from ..definitions.qzss.l1s import message_types
 from ..definitions.qzss.ubx import GNSS_ID
-from ..definitions.qzss.ubx import L1S_MESSAGE_SECONDS
 from ..definitions.qzss.ubx import L1S_SIGNAL_ID
 from ..definitions.ubx import RXM_SFRBX_HEADER
 from ..definitions.ubx import is_checksum_valid
@@ -20,6 +19,8 @@ buffers: ReaderStore[bytearray] = ReaderStore(bytearray)  # unread bytes per rea
 #: a read that did not deliver: what was read is kept, so a later call resumes from it. A stream
 #: that failed is not here, because the bytes it gave are half of a frame that can never arrive.
 INCOMPLETE = (AzarashiTimeoutError, AzarashiStopReading)
+#: bytes between two frames that are kept to look for the time in them
+LONGEST_PASSED_OVER = 65536
 
 
 
@@ -31,12 +32,9 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
                                      reader_args: tuple[Any, ...] | None = None,
                                      ewss: bool = False) -> bytes:
     """The next frame that carries a DCR or DCX message, or with ewss the frames of a Galileo EWSS message, joined."""
-    pending = pending_frames.get(reader)
-    with pending.reading():  # without ewss too: the pages passed over then are missed
-        return _next_message(reader, reader_args or (), pending if ewss else None)
-
-
-def _next_message(reader: Callable[..., bytes | None], reader_args: tuple[Any, ...], pending: Pending | None) -> bytes:
+    reader_args = reader_args or ()
+    clock = data_clocks.get(reader)
+    passed_over = clock.passed_over
     header = RXM_SFRBX_HEADER
     buf = buffers.get(reader)
     match_count = 0
@@ -46,6 +44,10 @@ def _next_message(reader: Callable[..., bytes | None], reader_args: tuple[Any, .
         except INCOMPLETE:
             buf[:0] = header[:match_count]  # a later call resumes from the partial header
             raise
+        passed_over.append(byte)
+        if len(passed_over) == LONGEST_PASSED_OVER:
+            clock.read(passed_over)
+            passed_over.clear()
         if header[match_count] == byte:
             match_count += 1
         elif header[0] == byte:  # the mismatched byte may start a new header
@@ -76,6 +78,8 @@ def _next_message(reader: Callable[..., bytes | None], reader_args: tuple[Any, .
                 raise
             message = header + message_length_bytes + payload
 
+            clock.read(passed_over)
+            passed_over.clear()
             intact = is_checksum_valid(message)
             if not intact:
                 # the length itself may be corrupted: rescan these bytes rather than dropping what follows.
@@ -86,15 +90,12 @@ def _next_message(reader: Callable[..., bytes | None], reader_args: tuple[Any, .
                 continue
 
             if message[6] != GNSS_ID:  # not sent by QZSS
-                if pending is not None and intact and (frames := add_frame(pending, message)) is not None:
+                if ewss and intact and (frames := add_frame(pending_frames.get(reader), clock.utc, message)) is not None:
                     return frames
                 continue
 
             if message[8] != L1S_SIGNAL_ID:  # not a L1S signal
                 continue
-
-            if pending is not None:  # a damaged one too, which decode_stream() raises an error for
-                pending.count(message, L1S_MESSAGE_SECONDS)
 
             if message[16] >> 2 not in message_types.keys():
                 continue
