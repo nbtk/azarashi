@@ -10,8 +10,7 @@ from azarashi._options import add_ignore_flags
 from azarashi._options import add_messages
 from azarashi._options import chosen_messages
 from azarashi.api import data_time
-from azarashi.input_stream import RecordingStream
-from azarashi.input_stream import open_input
+from azarashi.input_stream import open_streams
 
 
 def _utc(time: datetime.datetime) -> str:
@@ -48,8 +47,7 @@ def main() -> int:
         elif sys.stdout.errors == 'strict':  # otherwise PYTHONIOENCODING says what to do
             reconfigure(errors='backslashreplace')
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
-    source = open_input(args.input, args.baudrate)
-    stream = source if args.record is None else RecordingStream(source, open(args.record, mode='ab'))
+    stream = open_streams(args.input, args.baudrate, args.record)
 
     def now() -> str:
         return _utc(args.time or data_time(stream, args.msg_format) or datetime.datetime.now(datetime.UTC))

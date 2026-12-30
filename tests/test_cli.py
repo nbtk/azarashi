@@ -50,7 +50,7 @@ def test_passes_the_baud_rate(monkeypatch, capsys):
         opened.append((path, baudrate))
         return io.BytesIO(FRAME)
 
-    monkeypatch.setattr(cli, 'open_input', fake_open_input)
+    monkeypatch.setattr('azarashi.input_stream.open_input', fake_open_input)
     code, out, err = _run(monkeypatch, capsys, ['ublox', '-f', '/dev/ttyUSB0', '-b', '115200'])
     assert code == 0 and opened == [('/dev/ttyUSB0', 115200)]
     _run(monkeypatch, capsys, ['ublox', '-f', '/dev/ttyS0'])
@@ -162,7 +162,7 @@ def test_unexpected_errors_stop_with_status_1(monkeypatch, capsys):
             raise OSError('device disconnected')
 
     stream = Stream()
-    monkeypatch.setattr(cli, 'open_input', lambda path, baudrate=9600: stream)
+    monkeypatch.setattr('azarashi.input_stream.open_input', lambda path, baudrate=9600: stream)
     code, out, err = _run(monkeypatch, capsys, ['ublox', '-f', '/dev/ttyACM0'])
     assert code == 1
     assert '# [AzarashiDisconnectedError] OSError: device disconnected\n' in err
@@ -294,11 +294,31 @@ def test_ewss_is_read_from_its_sentence_too(monkeypatch, capsys):
     assert code == 0 and '\n### EWSS Message ###\nA1 - Message type: Alert\n' in out and f'\n# src: {sentence}\n' in out
 
 
-@pytest.mark.parametrize('msg_format', ['hex', 'l1s'])
-def test_ewss_needs_a_format_that_carries_it(monkeypatch, capsys, msg_format):
+def test_ewss_needs_a_format_that_carries_it(monkeypatch, capsys):
     with pytest.raises(SystemExit) as excinfo:
-        _run(monkeypatch, capsys, [msg_format, '-m', 'dcr,ewss'])
-    assert excinfo.value.code == 2 and 'ewss needs the nmea or the ublox format' in capsys.readouterr().err
+        _run(monkeypatch, capsys, ['l1s', '-m', 'dcr,ewss'])
+    assert excinfo.value.code == 2 and 'l1s carries no EWSS message' in capsys.readouterr().err
+
+
+def test_the_hex_that_source_shows_can_be_read(monkeypatch, capsys):
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '-s'], timed(warning(**ITALY)) + FRAME)
+    shown = re.findall(r'^# hex: (.*)$', out, re.M)
+    code, again, err = _run(monkeypatch, capsys, ['hex', '-s'], ''.join(f'{digits}\r\n' for digits in shown).encode())
+    assert code == 0 and re.findall(r'^# hex: (.*)$', again, re.M) == shown and len(shown) == 2
+    assert '\n### EWSS Message ###\n' in again and '\n緊急地震速報\n' in again
+
+
+@pytest.mark.parametrize('module', ['azarashi', 'azarashi.network.transmitter'])
+@pytest.mark.parametrize('options, reason', [
+    (['-f', '/nonexistent/ttyS0'], 'No such file or directory'),
+    (['-f', '/dev/ttyS0', '-b', '-1'], ''),
+    (['--record', '/nonexistent/record'], 'No such file or directory'),
+])
+def test_what_cannot_be_opened_is_told_in_a_line(module, options, reason):
+    arguments = ['nmea', *options] if module == 'azarashi' else options
+    result = subprocess.run([sys.executable, '-m', module, *arguments], input='', capture_output=True, encoding='utf-8', timeout=60)
+    assert result.returncode == 1 and reason in result.stderr
+    assert re.fullmatch(r'# \[\w+\] .*\n', result.stderr)
 
 
 @pytest.mark.parametrize('messages, unknown', [('dcr,sar', 'sar'), ('', ''), ('dcr,', '')])

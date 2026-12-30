@@ -33,7 +33,7 @@ def chosen_messages(parser: argparse.ArgumentParser, args: argparse.Namespace, m
         if ignored:
             parser.error('--messages cannot be combined with --ignore-dcr or --ignore-dcx')
         if not set(given) <= set(carried):
-            parser.error('ewss needs the nmea or the ublox format, the only ones that carry EWSS messages')
+            parser.error(f'{msg_format} carries no EWSS message')
         return given
     if not ignored:
         return carried

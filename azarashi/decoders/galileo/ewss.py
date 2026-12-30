@@ -15,12 +15,17 @@ from .inav import Part, are_in_a_row, is_e1b, part_of
 _ENVELOPE = len(RXM_SFRBX_HEADER) + 2 + 2  # the header, the length and the checksum around a payload
 #: the 160 bits of a message in a sentence: 60 in the field of the beacon, 4 in that of the code, and 96 in the body
 _BEACON_DIGITS, _BODY_DIGITS = 15, 24
+HEX_DIGITS = layout.MESSAGE_BITS // 4
 _GARLM = re.compile(r'\$GARLM,([0-9A-Fa-f]*),(\d{6}(?:\.\d+)?|),([0-9A-Fa-f]),([0-9A-Fa-f]*)\*([0-9A-Fa-f]{2})')
 
 
 def _checksum(sentence: str) -> int:
     """The checksum of an NMEA sentence, given without its $ and what follows the *."""
     return reduce(lambda summed, byte: summed ^ byte, sentence.encode(), 0)
+
+
+def _time_of_day(time: datetime) -> str:
+    return f'{time:%H%M%S}.{time.microsecond // 10000:02}'
 
 
 def _garlm(message: bytes, time: str) -> str:
@@ -87,6 +92,17 @@ class SentenceDecoder(_MessageDecoder):
         return self._report(int(beacon + code + body, 16), time, message_header=GARLM_HEADER)
 
 
+class HexDecoder(_MessageDecoder):
+    """Decodes the 40 hexadecimal digits of a message, which do not tell the satellite either."""
+
+    sentence: str
+
+    def decode(self) -> EmergencyWarning:
+        if re.fullmatch(f'[0-9A-Fa-f]{{{HEX_DIGITS}}}', self.sentence) is None:
+            raise AzarashiInvalidMessageError('Invalid Message', self)
+        return self._report(int(self.sentence, 16), _time_of_day(self.timestamp))
+
+
 class Decoder(_MessageDecoder):
     """Decodes the eight UBX-RXM-SFRBX frames of one EWSS message, joined in the order they were received."""
 
@@ -95,9 +111,8 @@ class Decoder(_MessageDecoder):
     def decode(self) -> EmergencyWarning:
         frames = self._frames()
         message = reduce(lambda bits, part: bits << layout.PART_BITS | part.data, self._parts(frames), 0)
-        time = f'{self.timestamp:%H%M%S}.{self.timestamp.microsecond // 10000:02}'
         svid = frames[0][7]
-        return self._report(message, time, message_header=RXM_SFRBX_HEADER, satellite_prn=svid, satellite_svid=svid)
+        return self._report(message, _time_of_day(self.timestamp), message_header=RXM_SFRBX_HEADER, satellite_prn=svid, satellite_svid=svid)
 
     def _frames(self) -> list[bytes]:
         frames: list[bytes] = []
