@@ -341,7 +341,7 @@ if isinstance(report, azarashi.reports.dcr.Tsunami):
 |---|---|---|
 | `region` | `str` | 津波予報区の名前 |
 | `region_code` | `int` | 受信した津波予報区のコード |
-| `height` | `str` | 津波の高さの名前。「不明」や「該当情報なし」も入ります |
+| `height` | `str` | 津波の高さの名前。「不明」や「該当情報なし」も入ります。 |
 | `height_code` | `int` | 受信した津波の高さのコード |
 | `arrival_time` | `datetime \| None` | 到達予想時刻。津波到達中と推測、該当情報なし、表にない値のときは `None` |
 | `arrival_time_raw` | `DayHourMinute` | 受信した日・時・分 |

@@ -106,12 +106,12 @@ azarashi が送出する例外は、すべてこのクラスを継承してい�
 
 このクラス自身は、次に何をすべきかを表しません。それを表すのは次の4つです。読み取りのループで捕捉するのは、はじめの3つです。4つ目は読み取りでは直らないので、捕捉せずに外へ出します。
 
-| 捕捉するクラス | 何をすべきか |
+| 捕捉するクラス | すべきこと |
 | --- | --- |
-| [AzarashiReadOn](#azarashireadon) | 次のメッセージを読む |
-| [AzarashiReopenStream](#azarashireopenstream) | ストリームを開き直す |
-| [AzarashiStopReading](#azarashistopreading) | 読み取りをやめる |
-| [AzarashiFixTheCall](#azarashifixthecall) | 呼び出しを直す。ループでは捕捉しない |
+| [AzarashiReadOn](#azarashireadon) | 次のメッセージを読みます。 |
+| [AzarashiReopenStream](#azarashireopenstream) | ストリームを開き直します。 |
+| [AzarashiStopReading](#azarashistopreading) | 読み取りをやめます。 |
+| [AzarashiFixTheCall](#azarashifixthecall) | 呼び出しを直します。ループでは捕捉しません。 |
 
 この4つ自体は送出されません。送出されるのは、4つをそれぞれ継承した、何が起きたかを表すクラスです。ログに出るのは継承した側の名前です。
 
@@ -148,7 +148,7 @@ AzarashiDecodeError は、メッセージをレポートにできなかったこ
 ## AzarashiInvalidMessageError
 AzarashiInvalidMessageError は、メッセージそのものを読めないときに送出されます。チェックサムや CRC が合わない、長さが違う、中身が空、災危通報のメッセージでない、DCR の版や災害種別が azarashi の対応していない値で、どのレポートにするか決められない、といった場合です。空のメッセージを渡したときも、ストリームが終わったわけではないのでこのクラスになります。azarashi は、仕様にないコード値を受け取っただけでは、この例外を送出しません。そのコード値を、`火山(コード番号：999)` のような名前にしてレポートに入れます。
 ## AzarashiNotImplementedError
-AzarashiNotImplementedError は、実験的な配信など、azarashi が対応していないメッセージを受け取ったときに送出されます。そうした配信が始まると頻繁に送出されるので、デバッグのとき以外は捕捉して無視してもよいでしょう。
+AzarashiNotImplementedError は、実験的な配信など、azarashi が対応していないメッセージを受け取ったときに送出されます。そうした配信が始まると頻繁に送出されるので、デバッグのとき以外は捕捉して無視してかまいません。
 
 **`NotImplementedError` は継承していません。** `except NotImplementedError` や `except RuntimeError` では捕まりません。
 ## AzarashiTimeoutError
@@ -194,7 +194,7 @@ AzarashiNoMoreData は、ファイルが末尾に達したときや、TCP の接
 
 デバイスを引き抜いたときに送出されるのは、AzarashiNoMoreData ではなく [AzarashiDisconnectedError](#azarashidisconnectederror) です。
 
-**データが尽きたことが重大かどうかは、azarashi からは分かりません。** 記録ファイルを最後まで読んだのなら正常終了で、`azarashi` コマンドは終了コード 0 を返します。受信中の TCP 接続を相手側が閉じたのなら、その配信は戻りません。
+**データが尽きたことが重大かどうかは、azarashi からはわかりません。** 記録ファイルを最後まで読んだのなら正常終了で、`azarashi` コマンドは終了コード 0 を返します。受信中の TCP 接続を相手側が閉じたのなら、その配信は戻りません。
 ## AzarashiFixTheCall
 AzarashiFixTheCall は、呼び出し方が間違っていることを表すクラスです。読み直しても、開き直しても直りません。呼び出しているコードを直してください。
 
@@ -214,13 +214,13 @@ AzarashiUnsupportedFormatError は `ValueError` を継承しています。
 ### AzarashiArgumentTypeError
 AzarashiArgumentTypeError は、引数が、その呼び出しに必要な種類のものでないときに送出されます。
 
-- `decode()` の `msg` が、文字列でもバイト列でもない
-- `timestamp` が `datetime` でない
-- `stream` に、その形式を読むメソッドがない。nmea・spresense・hex は `readline()`、ublox と l1s は `read1()` か `read()` を使います
-- `stream` が、その形式では読めないものを返す。ublox と l1s は文字列を読めないので、ファイルはバイナリモードで開いてください
-- `callback` が呼び出せない。`callback_args` が並びでない。`callback_kwargs` が名前と値の対応でない
-- `unique` が、真偽値でも数値でもない
-- `msg_format` と、以前の名前の `msg_type` を両方渡した
+- `decode()` の `msg` が、文字列でもバイト列でもないとき
+- `timestamp` が `datetime` でないとき
+- `stream` に、その形式を読むメソッドがないとき。nmea・spresense・hex は `readline()`、ublox と l1s は `read1()` か `read()` を使います。
+- `stream` が、その形式では読めないものを返すとき。ublox と l1s は文字列を読めないので、ファイルはバイナリモードで開いてください。
+- `callback` が呼び出せないとき、`callback_args` が並びでないとき、`callback_kwargs` が名前と値の対応でないとき
+- `unique` が、真偽値でも数値でもないとき
+- `msg_format` と、以前の名前の `msg_type` を両方渡したとき
 
 AzarashiArgumentTypeError は `TypeError` を継承しています。
 
@@ -370,9 +370,9 @@ def example():
         except azarashi.AzarashiReopenStream as e:
             print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
             ser.close()
-            time.sleep(1)  # デバイスが戻るのを待つ
+            time.sleep(1)  # デバイスが戻るのを待ちます
             try:
-                ser.open()  # 同じオブジェクトなので重複の記憶が残る
+                ser.open()  # 同じオブジェクトなので、重複の記憶が残ります
             except OSError as not_back_yet:
                 print(f'# [{type(not_back_yet).__name__}] {not_back_yet}', file=sys.stderr)
         except azarashi.AzarashiReadOn as e:
@@ -412,7 +412,7 @@ def example():
             except azarashi.AzarashiTimeoutError:
                 if stopping:
                     return 0
-                continue  # 読み取りがタイムアウトした。読みかけの続きを待つ
+                continue  # 読み取りがタイムアウトしました。読みかけの続きを待ちます
             except azarashi.AzarashiDecodeError as e:
                 print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
             except azarashi.AzarashiStopReading as e:
@@ -445,7 +445,7 @@ shown = {}  # レポート -> 最後に届いた時刻
 def handler(report):
     with lock:
         for old in [r for r, at in shown.items() if (report.timestamp - at).total_seconds() > 3600]:
-            del shown[old]  # 1時間届かなかったものは、もう一度届いたら表示する
+            del shown[old]  # 1時間届かなかったものは、もう一度届いたら表示します
         if report not in shown:
             print(report, flush=True)
         shown[report] = report.timestamp
@@ -476,7 +476,7 @@ import time
 import azarashi
 import serial
 
-#: 抜き差ししても変わらないパス。/dev/ttyUSB0 は差し直すと ttyUSB1 になることがある
+#: 抜き差ししても変わらないパス。/dev/ttyUSB0 は、差し直すと ttyUSB1 になることがあります
 PORT = '/dev/serial/by-id/usb-u-blox_AG_u-blox_GNSS_receiver-if00'
 #: 開き直すまでに待つ秒数
 BACKOFF = (1, 2, 5, 10, 30)
@@ -484,40 +484,40 @@ BACKOFF = (1, 2, 5, 10, 30)
 logger = logging.getLogger('receiver')
 
 def stop(signum, frame):
-    """読み取りや待ち時間の途中でも抜ける。ポートは main() の finally が閉じる"""
+    """読み取りや待ち時間の途中でも抜けます。ポートは main() の finally が閉じます"""
     sys.exit(0)
 
 def deliver(report):
-    """警報を渡す。ここでの失敗はこのプログラムのものなので、ここで始末する"""
+    """警報を渡します。ここでの失敗はこのプログラムのものなので、ここで処理します"""
     try:
         print(report, flush=True)
     except Exception:
-        # 配信の失敗をログに残し、受信を続ける
+        # 配信の失敗をログに残し、受信を続けます
         logger.exception('could not hand on the %s alert', report.message_type)
 
 def read(port):
-    """読めるものがなくなるまで読む。終了コードか、開き直しを求める None を返す"""
+    """読めるものがなくなるまで読みます。終了コードか、開き直しを求める None を返します"""
     while True:
         try:
             azarashi.decode_stream(port, 'ublox', deliver, unique=3600 * 24, ignore_dcx=False)
         except azarashi.AzarashiReadOn as e:
-            logger.warning('[%s] %s', type(e).__name__, e)  # メッセージを1つ落としただけ。ストリームは無事
+            logger.warning('[%s] %s', type(e).__name__, e)  # メッセージを1つ落としただけです。ストリームは無事です
         except azarashi.AzarashiStopReading as e:
             logger.info('%s', e)
-            return 0  # データが尽きた。開き直す先はない
+            return 0  # データが尽きました。開き直す先はありません
         except azarashi.AzarashiStreamClosedError as e:
-            logger.error('[%s] %s: このプログラムがポートを閉じた', type(e).__name__, e)
-            return 1  # 自分の不具合。開き直すループはそれを隠す
+            logger.error('[%s] %s: このプログラムがポートを閉じました', type(e).__name__, e)
+            return 1  # 自分の不具合です。開き直すループはそれを隠します
         except azarashi.AzarashiReopenStream as e:
             logger.warning('[%s] %s', type(e).__name__, e)
-            return None  # デバイスが消えた。呼び出し側が開き直す
+            return None  # デバイスが消えました。呼び出し側が開き直します
 
 def main():
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
 
-    # ポートを指定せずに作る。1つのオブジェクトを開いて閉じて開き直すため
+    # ポートを指定せずに作ります。1つのオブジェクトを開いて閉じて開き直すためです
     port = serial.Serial(baudrate=9600)
     port.port = PORT
 
@@ -527,7 +527,7 @@ def main():
             port.open()
         except OSError as e:
             seconds = BACKOFF[min(attempt, len(BACKOFF) - 1)]
-            logger.warning('[%s] %s: %d秒後に開き直す', type(e).__name__, e, seconds)
+            logger.warning('[%s] %s: %d秒後に開き直します', type(e).__name__, e, seconds)
             attempt += 1
             time.sleep(seconds)
             continue

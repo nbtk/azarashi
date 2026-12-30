@@ -343,7 +343,7 @@ if isinstance(report, azarashi.reports.dcr.Tsunami):
 | `region_code` | `int` | the code of the region as received |
 | `height` | `str` | the name of the tsunami height, which can also be 「不明」 (Unknown) or 「該当情報なし」 (No data) |
 | `height_code` | `int` | the code of the height as received |
-| `arrival_time` | `datetime \| None` | the expected arrival time. `None` when the tsunami is presumed to have arrived, when there is no information, or for a value that is not in the table |
+| `arrival_time` | `datetime \| None` | the expected arrival time. `None` when the tsunami is presumed to have arrived, when there is no information, or for a value that is not in the table. |
 | `arrival_time_raw` | `DayHourMinute` | the day, hour and minute as received |
 | `arrival_time_type` | `str` | the kind of arrival time: 「津波の到達予想時刻」 (expected arrival time), 「津波到達中と推測」 (Tsunami arrival expected), 「該当情報なし」 (No data), or the name of a value that is not in the table |
 

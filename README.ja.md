@@ -99,7 +99,7 @@ azarashi は、仕様にないコード値を受け取っただけでは例外�
   - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.ja.md): MT43 のクラスとフィールド、デコード例
   - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.ja.md): MT44 のクラスとフィールド、デコード例
   - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.ja.md): Galileo EWSS のクラスとフィールド、受信のしかたと注意
-- [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.ja.md): 受信したデータを UDP で別の装置に送る
+- [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.ja.md): 受信したデータの UDP での転送
 - [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.ja.md): 何も表示されないとき、Encountered EOF、衛星指定マスクの監視
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): テストと静的解析の実行方法、リリースの手順（英語）
 - [Releases](https://github.com/nbtk/azarashi/releases): 版ごとの変更

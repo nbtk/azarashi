@@ -20,7 +20,7 @@ enable_uart=1
 ```shell
 $ sudo reboot
 ```
-`/dev/ttyS0` の状態を確認しましょう。
+`/dev/ttyS0` の状態を確認してください。
 ```shell
 $ stat /dev/ttyS0
 ```
@@ -31,7 +31,7 @@ Device: 5h/5d	Inode: 602         Links: 1     Device type: 4,40
 Access: (0660/crw-rw----)  Uid: (    0/    root)   Gid: (   20/ dialout)
 ...
 ```
-`/dev/ttyS0` が存在しないときは、dmesg コマンドでシリアルデバイスがどう認識されているかを確認しましょう。デバイスのファイル名が違う、UART を有効にする設定が間違っている、有効化に失敗している、といった原因が考えられます。
+`/dev/ttyS0` が存在しないときは、dmesg コマンドでシリアルデバイスがどう認識されているかを確認してください。デバイスのファイル名が違う、UART を有効にする設定が間違っている、有効化に失敗している、といった原因が考えられます。
 ```shell
 $ sudo dmesg | grep serial
 ```
@@ -39,7 +39,7 @@ $ sudo dmesg | grep serial
 [    0.525432] bcm2835-aux-uart fe215040.serial: there is not valid maps for state default
 [    0.527303] fe215040.serial: ttyS0 at MMIO 0xfe215040 (irq = 21, base_baud = 62500000) is a 16550
 ```
-シリアルデバイスに `sudo` コマンドを使わずに読み書きしたいときは、ユーザを `dialout` グループに追加します。
+シリアルデバイスに `sudo` コマンドを使わずに読み書きしたいときは、ユーザーを `dialout` グループに追加します。
 ```shell
 $ sudo usermod -a -G dialout $USER
 $ logout # then re-login to the machine

@@ -42,7 +42,7 @@ The class of an EWSS report is `ewss.EmergencyWarning`. The [fields that every r
 |---|---|
 | `sentence` | the UBX-RXM-SFRBX frames of the eight pages, joined |
 | `message` | 20 bytes that hold the 160 bits taken from the eight pages |
-| `raw` | 16 bytes that hold the 122 bits of the CAMF. They are the same whichever satellite sent them, so `==` and `unique` take equal warnings for one |
+| `raw` | 16 bytes that hold the 122 bits of the CAMF. They are the same whichever satellite sent them, so `==` and `unique` take equal warnings for one. |
 | `satellite_prn`, `satellite_svid` | the number of the Galileo satellite, from 1 to 36 |
 | `satellite_id` | `None` |
 | `nmea`, `preamble` | an empty string |

@@ -14,7 +14,7 @@ There is a class for each kind of sender.
 | Information from local governments | `dcx.MTInfo` | issued by local governments |
 | Information from organizations outside Japan | `dcx.OutsideJapan` | issued by organizations outside Japan |
 | Null message | `dcx.NullMsg` | has no warning, and carries only the satellite designation mask |
-| None of the above | `dcx.Unknown` | issued in Japan, by none of the senders above. It is likely not to be decoded correctly, so ignore it except for debugging |
+| None of the above | `dcx.Unknown` | issued in Japan, by none of the senders above. It is likely not to be decoded correctly, so ignore it except for debugging. |
 
 The five classes other than `dcx.NullMsg` are subclasses of `dcx.AlertBase`. Their reports have the fields of the warning, given from A Fields on.
 

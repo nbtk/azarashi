@@ -25,10 +25,10 @@ DCX と EWSS の文章には、「(ja)」の付いた日本語の行も入りま
 `report.get_text()` は、言語を指定して文章を返します。言語は `'ja'` や `'en'` のコードで指定します。
 
 ```python
-report.get_text()            # そのレポートが書かれている言語の文章。None になりません
-report.get_text('en')        # 英語の文章。なければ None
-report.get_text('en', 'ja')  # 英語の文章。なければ日本語の文章。どちらもなければ None
-report.get_texts()           # そのレポートが持つすべての言語の文章。{'ja': '…', 'en': '…'}
+report.get_text()            # そのレポートが書かれている言語の文章です。None になりません
+report.get_text('en')        # 英語の文章です。なければ None です
+report.get_text('en', 'ja')  # 英語の文章です。なければ日本語の文章、どちらもなければ None です
+report.get_texts()           # そのレポートが持つすべての言語の文章です。{'ja': '…', 'en': '…'}
 ```
 
 `report.get_texts()` の辞書は、そのレポートが書かれている言語が先頭です。`get_texts()` は、呼び出すたびに新しい辞書を返します。
@@ -97,7 +97,7 @@ azarashi は、この文書と [DCR](dcr.ja.md)、[DCX](dcx.ja.md) の文書に�
 | `sentence` | `str \| bytes` | 受け取った入力。NMEA センテンス、UBX フレーム、16進数の文字列など |
 | `message` | `bytes` | 250ビットの L1S メッセージを入れた32バイト |
 | `nmea` | `str` | azarashi が `message` から作った QZQSM センテンス |
-| `raw` | `bytes` | `message` から、プリアンブルや CRC など、衛星ごと・送信ごとに変わる部分を除いたもの。`==` は、これで比べます。どのビットかは [Duplicates](json.ja.md#duplicates) にあります |
+| `raw` | `bytes` | `message` から、プリアンブルや CRC など、衛星ごと・送信ごとに変わる部分を除いたもの。`==` は、これで比べます。どのビットかは [Duplicates](json.ja.md#duplicates) にあります。 |
 | `timestamp` | `datetime` | 受信時刻 |
 | `message_header` | `str \| bytes \| None` | 入力のヘッダ。NMEA では `'$QZQSM'`、u-blox では UBX-RXM-SFRBX のヘッダのバイト列 |
 | `satellite_id` | `int \| None` | 衛星 ID。PRN の下位6ビット |

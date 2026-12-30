@@ -6,8 +6,8 @@
 
 この文書は、レポートの `to_json_dict()` と `to_ndjson()`、CLI の `--json` が出力する JSON の形式と、各項目の意味を説明します。
 
-- [JSON Schema](../azarashi/json/schemas/report-v2.schema.json)：Draft 2020-12。レポートの19種類すべてを定めます
-- [コード表](json/code-tables-v2.json)：レコードの `table` と `code` で引ける表
+- [JSON Schema](../azarashi/json/schemas/report-v2.schema.json): Draft 2020-12。レポートの19種類すべてを定めます。
+- [コード表](json/code-tables-v2.json): レコードの `table` と `code` で引ける表
 - [整形した完全な出力例](json/report-v2.examples.pretty.json)
 - [同じ内容の NDJSON](json/report-v2.examples.ndjson)
 
@@ -61,19 +61,19 @@ azarashi ublox --input /dev/ttyUSB0 --json --unique
 レコードの中のどのオブジェクトでも、キーを出さないことと、値を `null` にすることは、意味が違います。
 この文書では、キーを出さないことを「省く」と書きます。
 
-- キーを省く：その項目が、このレコードに当てはまらないことを表します。たとえば、南海トラフ地震に関連する情報でない DCR のレポートには、`series.key` がありません。
-- 値を `null` にする：その項目は当てはまるが、値がないことを表します。たとえば、衛星のわからない入力では、`reception.satellite` が `null` です。
+- キーを省いたとき: その項目が、このレコードに当てはまらないことを表します。たとえば、南海トラフ地震に関連する情報でない DCR のレポートには、`series.key` がありません。
+- 値が `null` のとき: その項目は当てはまるが、値がないことを表します。たとえば、衛星のわからない入力では、`reception.satellite` が `null` です。
 
-| キー | 何がわかるか | 内容 |
+| キー | わかること | 内容 |
 |---|---|---|
-| `schema_version` | どの版の形式か | 整数 `2` |
-| `type` | 何のレポートか | `qzss.dcr.tsunami` などの固定識別子 |
-| `is_test` | 訓練/試験か | 真偽値 |
-| `message_id` | どのメッセージか | `==` で等しいレポートなら同じ値。[Duplicates](#duplicates) を参照 |
-| `series` | ほかのメッセージとどうつながるか | [Series](#series) を参照。つながりのないレポートでは省きます |
-| `reception` | いつ、どの衛星で受けたか | 受信ごとに変わる値 |
-| `texts` | 何と言っているか | 言語ごとの文章 |
-| `data` | その中身を項目ごとに | 種類ごとに定めた内容 |
+| `schema_version` | 形式の版 | 整数 `2` |
+| `type` | レポートの種類 | `qzss.dcr.tsunami` などの固定識別子 |
+| `is_test` | 訓練/試験かどうか | 真偽値 |
+| `message_id` | メッセージの識別子 | `==` で等しいレポートなら同じ値。[Duplicates](#duplicates) を参照してください。 |
+| `series` | ほかのメッセージとのつながり | [Series](#series) を参照してください。つながりのないレポートでは省きます。 |
+| `reception` | 受信した時刻と衛星 | 受信ごとに変わる値 |
+| `texts` | 文章 | 言語ごとの文章 |
+| `data` | 項目ごとの値 | 種類ごとに定めた内容 |
 
 `is_test` は、DCR では通報区分のコードが 7（訓練/試験）のとき、DCX と EWSS では A1 のコードが 0（Test）のときに `true` です。
 DCX の空メッセージ（`qzss.dcx.null`）は警報を持たないので、`is_test` は常に `false` です。
@@ -84,8 +84,8 @@ DCX の空メッセージ（`qzss.dcx.null`）は警報を持たないので、`
 | キー | 内容 |
 |---|---|
 | `at` | UTC の受信時刻。ミリ秒まで書き、末尾は `Z` |
-| `satellite` | `{"system": "qzss", "prn": 186}`。不明なら `null`。EWSS では `system` が `galileo` で、`prn` は Galileo の衛星の番号です |
-| `nmea` | azarashi が生成した QZQSM センテンス。DCR と DCX のレコードには必ずあります。EWSS のレコードにはありません。行末の改行は含みません |
+| `satellite` | `{"system": "qzss", "prn": 186}`。不明なら `null`。EWSS では `system` が `galileo` で、`prn` は Galileo の衛星の番号です。 |
+| `nmea` | azarashi が生成した QZQSM センテンス。DCR と DCX のレコードには必ずあります。EWSS のレコードにはありません。行末の改行は含みません。 |
 
 QZQSM センテンスは `$QZQSM,<衛星 ID>,<メッセージの16進63桁>*<チェックサム>` の形です。
 衛星 ID は、L1S の PRN の下位6ビットを十進で書いたもので、PRN183 なら 55 です。
@@ -114,7 +114,7 @@ DCX と EWSS の `en` には、`str(report)` にある日本語の行、「A11 -
 
 `message_id` の形は「システムとメッセージの種類」「:」「レポートの `raw` の16進」です。
 
-- システムとメッセージの種類は、`type` の先頭の2つです。例：`qzss.dcr`、`qzss.dcx`、`galileo.ewss`。
+- システムとメッセージの種類は、`type` の先頭の2つです。たとえば `qzss.dcr`、`qzss.dcx`、`galileo.ewss` です。
 - `raw` は、メッセージから衛星ごと・送信ごとに変わる部分を除いたビット列です。`message_id` には、小文字の16進で書きます。
   DCR の `raw` は、メッセージの Message Type から Vn（Version Number）までです。DCX の `raw` は、CAMF の A1 から Vn までです。
   どちらの `raw` も、プリアンブル、Vn のあとの予約ビット、CRC を含みません。DCX の `raw` は、Message Type と衛星指定マスクも含みません。
@@ -181,17 +181,17 @@ EWSS の `key` は、CAMF Issue 1.2 の 3.4 が定める Alert Identifier の5�
 |---|---|
 | `valid` | そのまま使ってよい値 |
 | `assumed` | 仮の値。緊急地震速報の仮定震源（仕様書の assumptive hypocenter）の深さとマグニチュード |
-| `special` | 仕様が定めた特殊な値。そのまま使える値ではありません。意味は `labels` にあり、`labels` は空になりません |
+| `special` | 仕様が定めた特殊な値。そのまま使える値ではありません。意味は `labels` にあり、`labels` は空になりません。 |
 | `undefined` | 表にないコード |
 
 `special` のコードには、次のようなものがあります。
 
-- 値がわからない：「不明 / Unknown」
-- 値がない：「なし / None」「該当情報なし / No data」「指示なし / No instruction」
-- 仕様が値のない印として割り当てた値：「Not used」
-- 気象庁が表にない値を送るときのコード：「その他の警報」「北海道のその他の市町村」など。IS-QZSS-DCR-017 は、このコードを、気象庁のシステムの改修で
-  表にない値を送るときに使う、と注で説明しています。地域ごとの「その他」は、`labels` でどの都道府県や地方かがわかります
-- 月や年までしかわからない時刻：火山の日時で Du が 6（Approximate time (month)）・7（Approximate time (year)）のとき。メッセージの時刻の部分は日・時・分なので、月や年の精度の時刻を表せません
+- 値がわからないとき: 「不明 / Unknown」
+- 値がないとき: 「なし / None」「該当情報なし / No data」「指示なし / No instruction」
+- 仕様が値のない印として割り当てた値: 「Not used」
+- 気象庁が表にない値を送るときのコード: 「その他の警報」「北海道のその他の市町村」など。IS-QZSS-DCR-017 は、このコードを、気象庁のシステムの改修で
+  表にない値を送るときに使う、と注で説明しています。地域ごとの「その他」は、`labels` でどの都道府県や地方かがわかります。
+- 月や年までしかわからない時刻: 火山の日時で Du が 6（Approximate time (month)）・7（Approximate time (year)）のとき。メッセージの時刻の部分は日・時・分なので、月や年の精度の時刻を表せません。
 
 仕様が割り当てていない値は `undefined` です。
 
@@ -214,15 +214,15 @@ EWSS の `key` は、CAMF Issue 1.2 の 3.4 が定める Alert Identifier の5�
 
 | `table` | 表 |
 |---|---|
-| `qzss.dcr.<表の名前>` | DCR の表。例：`qzss.dcr.tsunami_height` |
+| `qzss.dcr.<表の名前>` | DCR の表。たとえば `qzss.dcr.tsunami_height` です。 |
 | `camf.a1_message_type` など | CAMF の A1〜A10、A17、C7〜C10、D1〜D36 |
 | `camf.a3_provider_identifier.country_N` | A2 の国 N が割り当てる提供者 |
 | `camf.a11_instruction_library.international.version_V.list_a`、`camf.a11_instruction_library.international.version_V.list_b` | CAMF の国際ライブラリ（A9=0）の版 V の List A と List B |
 | `camf.a11_instruction_library.country_N.version_V` | 国 N のライブラリ（A9=1）の版 V |
-| `camf.c10_instruction_library_for_second_ellipse.version_V` | C10 の指示の、版 V の表。V が0の表は、`.version_0` を付けない `camf.c10_instruction_library_for_second_ellipse` です |
-| `qzss.dcx.ex1_target_area_code` | DCX の EX1 の地域コード。EX8=1 のときの EX9 の地域コードも同じ表です |
+| `camf.c10_instruction_library_for_second_ellipse.version_V` | C10 の指示の、版 V の表。V が0の表は、`.version_0` を付けない `camf.c10_instruction_library_for_second_ellipse` です。 |
+| `qzss.dcx.ex1_target_area_code` | DCX の EX1 の地域コード。EX8=1 のときの EX9 の地域コードも同じ表です。 |
 | `qzss.dcx.ex2_evacuate_direction_type` | DCX の EX2 |
-| `qzss.dcx.ex9_target_area_code_list` | DCX の EX9 の都道府県。`code` は都道府県の番号（北海道1〜沖縄47）で、DCR の都道府県のコードと同じです |
+| `qzss.dcx.ex9_target_area_code_list` | DCX の EX9 の都道府県。`code` は都道府県の番号（北海道1〜沖縄47）で、DCR の都道府県のコードと同じです。 |
 
 N と V は、伝送されたコード値です。
 
@@ -281,7 +281,7 @@ azarashi が対応していない A10 の版では、両方のオブジェクト
 | キー | 内容 |
 |---|---|
 | `source` | コードを定める仕様書の表 |
-| `codes` | 表にあるコードごとの `status` と `labels`。`status` は `valid` か `special` です |
+| `codes` | 表にあるコードごとの `status` と `labels`。`status` は `valid` か `special` です。 |
 
 コードの数の大小は、値の大小を表しません。たとえば、国内津波の高さのコード15「その他の津波の高さ」は、コード6「10m超」より高いという意味ではありません。値を比べるときは、数量の `value` や `range` を使ってください。
 国や版で中身が変わる表は、azarashi が持っている国と版の分だけ、コード表に入っています。
@@ -311,7 +311,7 @@ azarashi が対応していない A10 の版では、両方のオブジェクト
 | `value` | コードが表す1つの数 |
 | `range` | コードが表す範囲。`{"lower": 数, "upper": 数}`。片側がなければその側が `null` |
 | `unit` | UCUM の単位。`Cel` は ℃、`"1"` は単位のない数（マグニチュードや倍率など） |
-| `relative_to` | 値が倍率や相対的な角度のとき、何に対する値か。同じレコードの項目を指します。CAMF の D4 と C7〜C9 だけです |
+| `relative_to` | 値が倍率や相対的な角度のとき、何に対する値か。同じレコードの項目を指します。CAMF の D4 と C7〜C9 だけです。 |
 
 1つのオブジェクトに、`value` と `range` が両方あることはありません。
 `special` のコードで数がないものは、`value` が `null` です。「不明」や「その他の津波の高さ」がこれに当たります。
@@ -382,7 +382,7 @@ D2 の地震係数は日本の震度の段階（5弱・5強など）なので、
 | `value` | UTC の日時。末尾は `Z`。`status` が `valid` でなければ `null` |
 | `precision` | どこまでわかっている時刻か。`minute`、`hour`、`day` |
 | `labels` | `special` の時刻が何を意味するか |
-| `source` | メッセージにある時刻の部分。`status` によらず省きません |
+| `source` | メッセージにある時刻の部分。`status` によらず省きません。 |
 
 `precision` は、`status` が `valid` のときだけあります。
 
@@ -482,9 +482,9 @@ DCX と EWSS の楕円は、次の形です。
 
 | キー | CAMF | 形 | 単位 | `relative_to` | 意味 |
 |---|---|---|---|---|---|
-| `shift` | C7 | 数量 | `1` | `main_ellipse.semi_major_axis` | 主楕円の中心から第二楕円の中心までの距離。km は `value` × `main_ellipse.value.semi_major_axis_km`。向きは `bearing` で決まります |
+| `shift` | C7 | 数量 | `1` | `main_ellipse.semi_major_axis` | 主楕円の中心から第二楕円の中心までの距離。km は `value` × `main_ellipse.value.semi_major_axis_km`。向きは `bearing` で決まります。 |
 | `scale_factor` | C8 | 数量 | `1` | `main_ellipse` | 軸の長さの倍率。第二楕円の半長軸は `value` × `semi_major_axis_km`、半短軸は `value` × `semi_minor_axis_km` |
-| `bearing` | C9 | 数量 | `deg` | `main_ellipse.azimuth` | 主楕円の方位からの回転角。`main_ellipse.value.azimuth_deg` + `value`（東から北へ）が、第二楕円の方位と、主楕円の中心から見た第二楕円の中心の向きになります |
+| `bearing` | C9 | 数量 | `deg` | `main_ellipse.azimuth` | 主楕円の方位からの回転角。`main_ellipse.value.azimuth_deg` + `value`（東から北へ）が、第二楕円の方位と、主楕円の中心から見た第二楕円の中心の向きになります。 |
 | `instruction` | C10 | コード | | | 第二楕円の中にいる人への指示 |
 
 JSON には、第二楕円の中心の緯度経度と、軸の長さは入りません。上の表の式で求めてください。
@@ -570,7 +570,7 @@ DCX の `version` も同じ形です。L-Alert、J-Alert、地方公共団体か
 
 | クラス | `type` | 警報共通のキーのほかのキー |
 |---|---|---|
-| `dcx.NullMsg` | `qzss.dcx.null` | なし。`data` は `{}` で、警報共通のキーもありません |
+| `dcx.NullMsg` | `qzss.dcx.null` | なし。`data` は `{}` で、警報共通のキーもありません。 |
 | `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`、`specific_settings` |
 | `dcx.LAlert` | `qzss.dcx.l_alert` | `main_ellipse` か `target_regions` のどちらか一方、`specific_settings` |
 | `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
@@ -591,12 +591,12 @@ CAMF と DCX の項目は、次のキーに入ります。
 | A17、C1〜C4 | `specific_settings.refined_ellipse` |
 | A17、C5〜C6 | `specific_settings.hazard_centre` |
 | A17、C7〜C10 | `specific_settings.second_ellipse` |
-| A17、D1〜D36 | `specific_settings.hazard_details`。キーは、レポートのフィールド名から `d1_` などを除いた名前です。たとえば `d1_magnitude_on_richter_scale` は `magnitude_on_richter_scale` です。数値を表す12項目は数量、ほかはコードです |
+| A17、D1〜D36 | `specific_settings.hazard_details`。キーは、レポートのフィールド名から `d1_` などを除いた名前です。たとえば `d1_magnitude_on_richter_scale` は `magnitude_on_richter_scale` です。数値を表す12項目は数量、ほかはコードです。 |
 | EX1 | `target_regions` |
 | EX2〜EX7 | `evacuation` |
 | EX8〜EX9 | `target_regions` |
-| SDMT・SDM（衛星指定マスク）、EX10（予備）、種類ごとに使われない拡張領域 | 出力しません。元のビット列は `reception.nmea` にあります |
-| EWSS の160ビットのうち、CAMF でないビット（メッセージコード、LRC、予備） | 出力しません。レポートの `message` にはあります |
+| SDMT・SDM（衛星指定マスク）、EX10（予備）、種類ごとに使われない拡張領域 | 出力しません。元のビット列は `reception.nmea` にあります。 |
+| EWSS の160ビットのうち、CAMF でないビット（メッセージコード、LRC、予備） | 出力しません。レポートの `message` にはあります。 |
 
 ## Corrections, Cancellations and All Clears
 

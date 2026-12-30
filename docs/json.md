@@ -69,8 +69,8 @@ This document says "left out" for a key that is not there.
 | `schema_version` | which version of the format | the integer `2` |
 | `type` | what the report is | a fixed identifier such as `qzss.dcr.tsunami` |
 | `is_test` | whether it is a training or a test | a truth value |
-| `message_id` | which message it is | the same for reports equal by `==`. See [Duplicates](#duplicates) |
-| `series` | how it relates to other messages | see [Series](#series). Left out for a report that relates to none |
+| `message_id` | which message it is | the same for reports equal by `==`. See [Duplicates](#duplicates). |
+| `series` | how it relates to other messages | see [Series](#series). Left out for a report that relates to none. |
 | `reception` | when and from which satellite it was received | values that change with each reception |
 | `texts` | what it says | the text in each language |
 | `data` | its content, item by item | defined for each type |
@@ -84,8 +84,8 @@ The code behind `is_test` is in `data.report_classification` for DCR, and in `da
 | Key | Content |
 |---|---|
 | `at` | the reception time in UTC, to the millisecond, ending in `Z` |
-| `satellite` | `{"system": "qzss", "prn": 186}`, or `null` when not known. For EWSS, `system` is `galileo` and `prn` is the number of the Galileo satellite |
-| `nmea` | the QZQSM sentence that azarashi made. DCR and DCX records always have it, EWSS records do not. It has no newline at the end |
+| `satellite` | `{"system": "qzss", "prn": 186}`, or `null` when not known. For EWSS, `system` is `galileo` and `prn` is the number of the Galileo satellite. |
+| `nmea` | the QZQSM sentence that azarashi made. DCR and DCX records always have it, EWSS records do not. It has no newline at the end. |
 
 A QZQSM sentence has the form `$QZQSM,<satellite ID>,<63 hexadecimal digits of the message>*<checksum>`.
 The satellite ID is the lower six bits of the L1S PRN, written in decimal: 55 for PRN183.
@@ -181,7 +181,7 @@ Objects that hold other objects, such as `hazard`, `instruction` and the element
 |---|---|
 | `valid` | a value to use as it is |
 | `assumed` | a provisional value: the depth and magnitude of the assumptive hypocenter in an Earthquake Early Warning |
-| `special` | a special value that the specification defines, not one to use as it is. `labels` has its meaning and is never empty |
+| `special` | a special value that the specification defines, not one to use as it is. `labels` has its meaning and is never empty. |
 | `undefined` | a code that is not in the table |
 
 `special` codes are, for example:
@@ -219,10 +219,10 @@ The keys in the file of the code tables are strings too, so `code` looks up the 
 | `camf.a3_provider_identifier.country_N` | the providers that country N in A2 assigns |
 | `camf.a11_instruction_library.international.version_V.list_a`, `camf.a11_instruction_library.international.version_V.list_b` | List A and List B of version V of the international library (A9=0) of the CAMF |
 | `camf.a11_instruction_library.country_N.version_V` | version V of the library of country N (A9=1) |
-| `camf.c10_instruction_library_for_second_ellipse.version_V` | the instructions of C10 in version V. The table for V=0 is `camf.c10_instruction_library_for_second_ellipse`, without `.version_0` |
-| `qzss.dcx.ex1_target_area_code` | the area codes of EX1 of DCX. The area codes of EX9 when EX8=1 are in the same table |
+| `camf.c10_instruction_library_for_second_ellipse.version_V` | the instructions of C10 in version V. The table for V=0 is `camf.c10_instruction_library_for_second_ellipse`, without `.version_0`. |
+| `qzss.dcx.ex1_target_area_code` | the area codes of EX1 of DCX. The area codes of EX9 when EX8=1 are in the same table. |
 | `qzss.dcx.ex2_evacuate_direction_type` | EX2 of DCX |
-| `qzss.dcx.ex9_target_area_code_list` | the prefectures of EX9 of DCX. `code` is the number of the prefecture, from 1 for Hokkaido to 47 for Okinawa, the same as the prefecture code of DCR |
+| `qzss.dcx.ex9_target_area_code_list` | the prefectures of EX9 of DCX. `code` is the number of the prefecture, from 1 for Hokkaido to 47 for Okinawa, the same as the prefecture code of DCR. |
 
 N and V are the code values as transmitted.
 
@@ -281,7 +281,7 @@ So is `status`, except for the depth and magnitude of the assumptive hypocenter 
 | Key | Content |
 |---|---|
 | `source` | the table of the specification that defines the codes |
-| `codes` | `status` and `labels` of each code in the table. `status` is `valid` or `special` |
+| `codes` | `status` and `labels` of each code in the table. `status` is `valid` or `special`. |
 
 A larger code does not mean a larger value. For example, code 15 of the domestic tsunami height, 「その他の津波の高さ / Other Tsunami Height」, is not higher than code 6, 「10m超 / Over 10 m」. To compare values, use `value` and `range` of the quantity.
 Of the tables whose content depends on a country or a version, the code tables have those that azarashi has.
@@ -309,9 +309,9 @@ A value whose code stands for a number, such as a depth or a height, is a code o
 | Key | Content |
 |---|---|
 | `value` | the one number that the code stands for |
-| `range` | the range that the code stands for: `{"lower": number, "upper": number}`. A side that is open is `null` |
-| `unit` | the unit in UCUM. `Cel` is ℃, and `"1"` is a number without a unit, such as a magnitude or a factor |
-| `relative_to` | for a factor or a relative angle, what the value is relative to: an item of the same record. Only D4 and C7 to C9 of the CAMF have it |
+| `range` | the range that the code stands for: `{"lower": number, "upper": number}`. A side that is open is `null`. |
+| `unit` | the unit in UCUM. `Cel` is ℃, and `"1"` is a number without a unit, such as a magnitude or a factor. |
+| `relative_to` | for a factor or a relative angle, what the value is relative to: an item of the same record. Only D4 and C7 to C9 of the CAMF have it. |
 
 An object never has both `value` and `range`.
 For a `special` code without a number, such as 「不明 / Unknown」 and 「その他の津波の高さ / Other Tsunami Height」, `value` is `null`.
@@ -347,7 +347,7 @@ Of the details by hazard in the CAMF, D1 to D36, the twelve items that stand for
 |---|---|---|
 | D1 magnitude | `range` | `1` |
 | D3 direction from the centre of the main ellipse to the epicentre | `value` | `deg` |
-| D4 distance from the centre of the main ellipse to the epicentre | `value` | `1`, in lengths of the semi-major axis of the main ellipse. In km it is `value` × `main_ellipse.value.semi_major_axis_km` |
+| D4 distance from the centre of the main ellipse to the epicentre | `value` | `1`, in lengths of the semi-major axis of the main ellipse. In km it is `value` × `main_ellipse.value.semi_major_axis_km`. |
 | D5 wave height | `range` | `m` |
 | D6 temperature | `range` | `Cel` (℃) |
 | D8 wind speed | `range` | `km/h` |
@@ -379,10 +379,10 @@ The other items that are not in the table above are classes and not numbers, and
 
 | Key | Content |
 |---|---|
-| `value` | the date and time in UTC, ending in `Z`. `null` unless `status` is `valid` |
+| `value` | the date and time in UTC, ending in `Z`. `null` unless `status` is `valid`. |
 | `precision` | how precisely the time is known: `minute`, `hour` or `day` |
 | `labels` | what a `special` time means |
-| `source` | the part of the message that has the time. It is there whatever the `status` |
+| `source` | the part of the message that has the time. It is there whatever the `status`. |
 
 `precision` is there only when `status` is `valid`.
 
@@ -474,7 +474,7 @@ C1 to C4 and A16 for `specific_settings.refined_ellipse`, and EX3 to EX7 for `ev
 | A17 | Group | Content |
 |---|---|---|
 | 0 | `refined_ellipse` | the refined ellipse |
-| 1 | `hazard_centre` | the centre of the hazard. `source` has the codes relative to the centre of the main ellipse (C5 and C6) |
+| 1 | `hazard_centre` | the centre of the hazard. `source` has the codes relative to the centre of the main ellipse (C5 and C6). |
 | 2 | `second_ellipse` | a second ellipse made from the main one, as in the table below |
 | 3 | `hazard_details` | details by hazard |
 
@@ -482,9 +482,9 @@ The second ellipse is made by moving the main ellipse, scaling it, and turning i
 
 | Key | CAMF | Form | Unit | `relative_to` | Meaning |
 |---|---|---|---|---|---|
-| `shift` | C7 | quantity | `1` | `main_ellipse.semi_major_axis` | the distance from the centre of the main ellipse to that of the second. In km it is `value` × `main_ellipse.value.semi_major_axis_km`. `bearing` gives the direction |
-| `scale_factor` | C8 | quantity | `1` | `main_ellipse` | the factor for the axes. The semi-major axis of the second ellipse is `value` × `semi_major_axis_km`, and the semi-minor axis `value` × `semi_minor_axis_km` |
-| `bearing` | C9 | quantity | `deg` | `main_ellipse.azimuth` | the angle by which it is turned from the azimuth of the main ellipse. `main_ellipse.value.azimuth_deg` + `value` (from east to north) is both the azimuth of the second ellipse and the direction of its centre from the centre of the main ellipse |
+| `shift` | C7 | quantity | `1` | `main_ellipse.semi_major_axis` | the distance from the centre of the main ellipse to that of the second. In km it is `value` × `main_ellipse.value.semi_major_axis_km`. `bearing` gives the direction. |
+| `scale_factor` | C8 | quantity | `1` | `main_ellipse` | the factor for the axes. The semi-major axis of the second ellipse is `value` × `semi_major_axis_km`, and the semi-minor axis `value` × `semi_minor_axis_km`. |
+| `bearing` | C9 | quantity | `deg` | `main_ellipse.azimuth` | the angle by which it is turned from the azimuth of the main ellipse. `main_ellipse.value.azimuth_deg` + `value` (from east to north) is both the azimuth of the second ellipse and the direction of its centre from the centre of the main ellipse. |
 | `instruction` | C10 | code | | | the instruction for people in the second ellipse |
 
 The JSON does not have the latitude and longitude of the centre of the second ellipse, or the lengths of its axes. Work them out as the table says.
@@ -570,7 +570,7 @@ Depending on the class, `data` also has these keys.
 
 | Class | `type` | Keys besides the common ones |
 |---|---|---|
-| `dcx.NullMsg` | `qzss.dcx.null` | none. `data` is `{}`, without the common keys either |
+| `dcx.NullMsg` | `qzss.dcx.null` | none. `data` is `{}`, without the common keys either. |
 | `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`, `specific_settings` |
 | `dcx.LAlert` | `qzss.dcx.l_alert` | either `main_ellipse` or `target_regions`, and `specific_settings` |
 | `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
@@ -591,12 +591,12 @@ The items of the CAMF and DCX go to these keys.
 | A17, C1 to C4 | `specific_settings.refined_ellipse` |
 | A17, C5, C6 | `specific_settings.hazard_centre` |
 | A17, C7 to C10 | `specific_settings.second_ellipse` |
-| A17, D1 to D36 | `specific_settings.hazard_details`. A key is the name of the field of the report without `d1_` and the like: `d1_magnitude_on_richter_scale` is `magnitude_on_richter_scale`. The twelve items that stand for numbers are quantities, the others codes |
+| A17, D1 to D36 | `specific_settings.hazard_details`. A key is the name of the field of the report without `d1_` and the like: `d1_magnitude_on_richter_scale` is `magnitude_on_richter_scale`. The twelve items that stand for numbers are quantities, the others codes. |
 | EX1 | `target_regions` |
 | EX2 to EX7 | `evacuation` |
 | EX8, EX9 | `target_regions` |
-| SDMT and SDM (the satellite designation mask), EX10 (spare), and extended fields that a kind of message does not use | not in the output. The bits are in `reception.nmea` |
-| the bits of the 160 of EWSS that are not CAMF: the message code, the LRC and spare bits | not in the output. `message` of the report has them |
+| SDMT and SDM (the satellite designation mask), EX10 (spare), and extended fields that a kind of message does not use | not in the output. The bits are in `reception.nmea`. |
+| the bits of the 160 of EWSS that are not CAMF: the message code, the LRC and spare bits | not in the output. `message` of the report has them. |
 
 ## Corrections, Cancellations and All Clears
 

@@ -50,7 +50,7 @@ $ azarashi ublox -f /dev/ttyS0 -b 9600
 azarashi コマンドは、受信機が出すフレームのうち、QZSS の L1S 信号の災危通報だけを読み、ほかのフレームを読み飛ばします。
 `--ewss` を指定すると、Galileo の衛星が送信する [EWSS](ewss.ja.md) のメッセージも表示します。
 
-デバイスファイルの読み込み権限が足りないときは、sudo を使わずに、[Preparation](preparation.ja.md) のとおりユーザを `dialout` グループに追加してください。
+デバイスファイルの読み込み権限が足りないときは、sudo を使わずに、[Preparation](preparation.ja.md) のとおりユーザーを `dialout` グループに追加してください。
 ## Sony Spresense
 Sony Spresense から読むときは、azarashi コマンドの形式に `nmea` を指定します。ボーレートは、スケッチで設定した値に合わせてください。
 ```shell

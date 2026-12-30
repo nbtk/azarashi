@@ -42,8 +42,8 @@ EWSS のレポートのクラスは `ewss.EmergencyWarning` です。[どのレ�
 |---|---|
 | `sentence` | 8つのページの UBX-RXM-SFRBX フレームをつないだもの |
 | `message` | 8つのページから取り出した160ビットを入れた20バイト |
-| `raw` | CAMF の122ビットを入れた16バイト。どの衛星から届いても同じなので、`==` と `unique` は、同じ警報を1つとみなします |
-| `satellite_prn`, `satellite_svid` | Galileo の衛星の番号。1から36です |
+| `raw` | CAMF の122ビットを入れた16バイト。どの衛星から届いても同じなので、`==` と `unique` は、同じ警報を1つとみなします。 |
+| `satellite_prn`, `satellite_svid` | Galileo の衛星の番号。1から36です。 |
 | `satellite_id` | `None` |
 | `nmea`, `preamble` | 空の文字列 |
 | `message_type` | `'EWSS'` |
