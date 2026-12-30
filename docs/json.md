@@ -1,4 +1,4 @@
-[azarashi](../README.md) / JSON
+[azarashi](../README.ja.md) / JSON
 
 # JSON Output v2
 
@@ -217,6 +217,7 @@ EWSS の `key` は、CAMF Issue 1.2 の 3.4 が定める Alert Identifier の5�
 | `camf.a3_provider_identifier.country_N` | A2 の国 N が割り当てる提供者 |
 | `camf.a11_instruction_library.international.version_V.list_a`、`camf.a11_instruction_library.international.version_V.list_b` | CAMF の国際ライブラリ（A9=0）の版 V の List A と List B |
 | `camf.a11_instruction_library.country_N.version_V` | 国 N のライブラリ（A9=1）の版 V |
+| `camf.c10_instruction_library_for_second_ellipse.version_V` | C10 の指示の、版 V の表。V が0の表は、`.version_0` を付けない `camf.c10_instruction_library_for_second_ellipse` です |
 | `qzss.dcx.ex1_target_area_code` | DCX の EX1 の地域コード。EX8=1 のときの EX9 の地域コードも同じ表です |
 | `qzss.dcx.ex2_evacuate_direction_type` | DCX の EX2 |
 | `qzss.dcx.ex9_target_area_code_list` | DCX の EX9 の都道府県。`code` は都道府県の番号（北海道1〜沖縄47）で、DCR の都道府県のコードと同じです |
@@ -238,6 +239,7 @@ azarashi が訳した防災事項の文には、末尾に `(Translated by azaras
 国際ライブラリの List A と List B のコード0も、CAMF の注記が指示なしと定めているので、`status` は `special`、`labels.en` は `No instruction` です。
 List B のコード29と30は、表で reserved なので `undefined` です。
 C10 のコード0は、CAMF の注記が指示なしと定めているので、`status` は `special`、`labels.en` は `No instruction` です。
+azarashi が対応していない A10 の版では、C10 はコード0も `undefined` です。
 A4 のコード0と、4か国（日本、オーストラリア、フィジー、タイ）の A3 のコード0は、仕様が not used と定めているので、
 `status` は `special`、`labels.en` は `Not used` です。azarashi はほかの国の A3 の表を持たないので、ほかの国の A3 は、コード0も `undefined` です。
 
@@ -474,13 +476,13 @@ DCX と EWSS の楕円は、次の形です。
 | 2 | `second_ellipse` | 主楕円から作る第二楕円。下の表のとおり |
 | 3 | `hazard_details` | 災害別詳細 |
 
-第二楕円は、主楕円を動かし、拡げ、回して作ります。
+第二楕円は、主楕円を動かし、拡げ、主楕円の中心を軸に回して作ります。中心も一緒に回ります（CAMF Issue 1.2 の 3.7.3、Figure 8 から Figure 11）。
 
 | キー | CAMF | 形 | 単位 | `relative_to` | 意味 |
 |---|---|---|---|---|---|
-| `shift` | C7 | 数量 | `1` | `main_ellipse.semi_major_axis` | 第二楕円の中心を、主楕円の中心から半長軸に沿ってずらす距離。km は `value` × `main_ellipse.value.semi_major_axis_km` |
+| `shift` | C7 | 数量 | `1` | `main_ellipse.semi_major_axis` | 主楕円の中心から第二楕円の中心までの距離。km は `value` × `main_ellipse.value.semi_major_axis_km`。向きは `bearing` で決まります |
 | `scale_factor` | C8 | 数量 | `1` | `main_ellipse` | 軸の長さの倍率。第二楕円の半長軸は `value` × `semi_major_axis_km`、半短軸は `value` × `semi_minor_axis_km` |
-| `bearing` | C9 | 数量 | `deg` | `main_ellipse.azimuth` | 主楕円の方位からの回転角。第二楕円の方位は `main_ellipse.value.azimuth_deg` + `value`（東から北へ） |
+| `bearing` | C9 | 数量 | `deg` | `main_ellipse.azimuth` | 主楕円の方位からの回転角。`main_ellipse.value.azimuth_deg` + `value`（東から北へ）が、第二楕円の方位と、主楕円の中心から見た第二楕円の中心の向きになります |
 | `instruction` | C10 | コード | | | 第二楕円の中にいる人への指示 |
 
 JSON には、第二楕円の中心の緯度経度と、軸の長さは入りません。上の表の式で求めてください。

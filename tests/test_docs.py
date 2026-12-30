@@ -25,7 +25,7 @@ import azarashi
 from samples import EEW
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DOCUMENTS = ['README.md', 'docs/api.md', 'docs/dcr.md', 'docs/dcx.md']
+DOCUMENTS = ['README.md', 'README.ja.md', 'docs/api.md', 'docs/dcr.md', 'docs/dcx.md']
 UNREPEATABLE = [(re.compile(r'datetime\.datetime\([^)]*\)'), 'a decoded time'),  # and the times taken from it
                 (re.compile(r'object at 0x[0-9a-f]+'), 'an object address'),
                 (re.compile(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z'), 'a decoded time')]  # written out by a report
@@ -75,11 +75,18 @@ def test_the_examples_print_what_they_say(document):
 
 def test_every_example_is_covered_or_known_not_to_be():
     counted = {document: len(list(_examples(document))) for document in DOCUMENTS}
-    assert counted == {'README.md': 1, 'docs/api.md': 1, 'docs/dcr.md': 3, 'docs/dcx.md': 3}
+    assert counted == {'README.md': 1, 'README.ja.md': 1, 'docs/api.md': 1, 'docs/dcr.md': 3, 'docs/dcx.md': 3}
     skipped = [(document, i) for document in DOCUMENTS
                for i, (language, body) in enumerate(_blocks(document))
                if language == 'python' and '>>>' in body and NEEDS_A_DEVICE in body]
     assert skipped == [('docs/api.md', 4)]  # the pySerial example, which needs a device to open
+
+
+def test_the_two_readmes_name_the_same_documents():
+    # the English and the Japanese README are changed together; a document added to one is noticed here
+    listed = [re.findall(r'^ *- \[([^]]+)\]\((\S+)\)', (ROOT / name).read_text(encoding='utf-8'), re.M)
+              for name in ('README.md', 'README.ja.md')]
+    assert listed[0] and listed[0] == listed[1]
 
 
 def test_a_changed_example_is_noticed(tmp_path, monkeypatch):
@@ -91,7 +98,7 @@ def test_a_changed_example_is_noticed(tmp_path, monkeypatch):
         test_the_examples_print_what_they_say('drifted.md')
 
 
-EVERY_DOCUMENT = ['README.md', *sorted(str(path.relative_to(ROOT)) for path in (ROOT / 'docs').glob('*.md'))]
+EVERY_DOCUMENT = ['README.md', 'README.ja.md', *sorted(str(path.relative_to(ROOT)) for path in (ROOT / 'docs').glob('*.md'))]
 #: the blocks that show how a function is called; test_the_signatures_shown_are_the_functions_own holds them
 SIGNATURES = {('docs/api.md', 'azarashi.decode(msg,'): azarashi.decode,
               ('docs/api.md', 'azarashi.decode_stream(stream,'): azarashi.decode_stream,

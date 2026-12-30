@@ -147,12 +147,13 @@ def test_japanese_library():
     {'a9': 0, 'a10': 1, 'a11': 3},   # an international code from a library version azarashi has not got
     {'a9': 1, 'a10': 1, 'a11': 126},  # the same for a country library
 ], ids=['international', 'country'])
-def test_a_library_version_azarashi_has_not_got_names_no_instruction(camf):
-    # the version is reported, and the instruction it could not look up is left out rather than
-    # printed as None
+def test_a_library_version_azarashi_has_not_got_is_told_instead_of_an_instruction(camf):
+    # CAMF 3.5.2: the user is told that the library is another one. A11 is given as it came
     report = _decode(dcx(**JAPAN, a3=2, **camf))
     assert report.a10_library_version == 'Unsupported Library Version (Code: 1)'
-    assert 'A11' not in str(report)
+    line = f"A11 - Instruction: Unsupported library (A9: {camf['a9']}, A10: 1, A11: {camf['a11']})"
+    for text in str(report), report.to_json_dict()['texts']['en']:
+        assert [found for found in text.splitlines() if 'A11' in found] == [line]
 
 
 def test_a_country_library_that_is_not_the_japanese_one():
@@ -163,7 +164,8 @@ def test_a_country_library_that_is_not_the_japanese_one():
     assert report.a11_japanese_library is None and report.a11_japanese_library_ja is None
     assert report.a11_international_library is None  # the international one was not selected
     assert report.a2_country_region_name == 'Australia'  # everything else is decoded as usual
-    assert 'A11 - Instruction' not in str(report)
+    # CAMF 3.5.1: no instruction, and the user is told why
+    assert 'A11 - Instruction: Unsupported library (A9: 1, A10: 0, A11: 126)\n' in str(report)
 
 
 def test_japanese_library_without_instruction():
@@ -251,6 +253,20 @@ def test_b3_secondary_ellipse():
         'C9 - Bearing angle of second ellipse: 90.0',
         'C10 - Instruction library for second ellipse code: IC-C-32',
     ]
+
+
+def test_the_instruction_of_the_second_ellipse_is_not_read_from_another_version():
+    # CAMF 3.5.2: the version A10 gives applies to every library, so list C of #1 may not say what was meant
+    report = _decode(dcx([(131, 2, 3), (133, 3, 7), (136, 5, 8), (141, 5, 7)], **{**ELLIPSE, 'a10': 1}, a17=2))
+    assert report.camf.c10 == 7
+    assert report.c10_instruction_library_for_second_ellipse_code is None
+    assert report.c10_instruction_library_for_second_ellipse is None
+    for text in str(report), report.to_json_dict()['texts']['en']:
+        assert [line for line in text.splitlines() if line.startswith('C')] == [
+            'C7 - Shift of second ellipse centre: 3',
+            'C8 - Homothetic factor of second ellipse: 2.0',
+            'C9 - Bearing angle of second ellipse: 90.0',
+            'C10 - Instruction library for second ellipse: Unsupported library (A10: 1, C10: 7)']
 
 
 def test_b3_is_decoded_without_the_main_ellipse():
@@ -355,6 +371,16 @@ def test_b4_lower_level_fields_follow_each_other(hazards, fields):
 ])
 def test_b4_tables_fit_their_fields(table, codes):
     assert sorted(table) == list(range(codes))
+
+
+def test_an_outage_of_unknown_duration():
+    # EWSS CAMF Issue 1.2, 18.4.35.29: 01101 is Unknown, and the codes after it are reserved
+    unknown, reserved = (_decode(dcx([(131, 5, code)], **ELLIPSE, a4=55, a17=3)) for code in (13, 14))
+    assert unknown.d29_outage_estimated_duration == 'Unknown'
+    assert reserved.d29_outage_estimated_duration == 'Undefined outage estimated duration (Code: 14)'
+    details = unknown.to_json_dict()['data']['specific_settings']['hazard_details']['outage_estimated_duration']
+    assert details == {'status': 'special', 'value': None, 'code': '13',
+                       'table': 'camf.d29_outage_estimated_duration', 'labels': {'en': 'Unknown'}}
 
 
 def test_b4_every_hazard_type_is_listed():

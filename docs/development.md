@@ -1,4 +1,4 @@
-[azarashi](../README.md) / Development
+[azarashi](../README.ja.md) / Development
 
 # Development
 リポジトリを取得して開発用のツールをインストールすると、テストと静的解析を実行できます。GitHub Actions も、push と pull request のたびに同じチェックを実行します。
@@ -51,6 +51,11 @@ Galileo EWSS のメッセージは、`tests/ewss.py` を使って、Galileo OS S
 from ewss import ITALY, warning
 frames = warning(svid=5, **{**ITALY, 'a4': 68})  # 洪水の警報を運ぶ、衛星 E05 の8つのページ
 ```
+
+## README
+README は、英語の `README.md` と日本語の `README.ja.md` の2つがあります。GitHub と PyPI が最初に表示するのは `README.md` です。
+どちらかの内容を変えたら、もう一方も同じように変えてください。
+英語の文章についての説明（English Text）と、英語で表示するための指定は、`README.md` にだけあります。
 
 ## Source Layout
 

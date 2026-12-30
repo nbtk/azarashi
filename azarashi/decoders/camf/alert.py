@@ -7,7 +7,7 @@ import datetime
 
 from ...reports.camf import CAMF
 from .geometry import semi_axis, centre_latitude, centre_longitude
-from ...definitions.camf.a10_library_version import a10_library_version
+from ...definitions.camf.a10_library_version import READABLE_VERSION, a10_library_version
 from ...definitions.camf.a11_library import a11_library
 from ...definitions.camf.a17_type_of_specific_settings import a17_type_of_specific_settings
 from ...definitions.camf.a1_message_type import a1_message_type
@@ -190,10 +190,11 @@ class AlertDecoder:
             self.c7_shift_of_second_ellipse_centre = c7_shift_of_second_ellipse_centre_value[camf.c7]
             self.c8_homothetic_factor_of_second_ellipse = c8_homothetic_factor_of_second_ellipse_value[camf.c8]
             self.c9_bearing_angle_of_second_ellipse = c9_bearing_angle_of_second_ellipse_value[camf.c9]
-            self.c10_instruction_library_for_second_ellipse_code = \
-                c10_instruction_library_for_second_ellipse_code[camf.c10]
-            self.c10_instruction_library_for_second_ellipse = \
-                c10_instruction_library_for_second_ellipse[camf.c10]
+            if camf.a10 == READABLE_VERSION:
+                self.c10_instruction_library_for_second_ellipse_code = \
+                    c10_instruction_library_for_second_ellipse_code[camf.c10]
+                self.c10_instruction_library_for_second_ellipse = \
+                    c10_instruction_library_for_second_ellipse[camf.c10]
         elif camf.a17 == 3:  # B4 – quantitative and detailed information related to hazard category and type
             self.a17_type_of_specific_settings = \
                 a17_type_of_specific_settings[camf.a17]

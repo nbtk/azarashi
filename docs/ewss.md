@@ -1,4 +1,4 @@
-[azarashi](../README.md) / [Reports](reports.md) / EWSS
+[azarashi](../README.ja.md) / [Reports](reports.md) / EWSS
 
 # Galileo EWSS
 この文書は、Galileo EWSS のレポートを説明します。EWSS（Emergency Warning Satellite Service）は、欧州の測位衛星 Galileo が警報を送信するサービスです。2026年12月の時点で、正式なサービスはまだ始まっていません。EWSS のメッセージは、DCX と同じ CAMF という共通の形式で書かれています。

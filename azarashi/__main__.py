@@ -39,6 +39,12 @@ def main() -> int:
         parser.error('--ewss needs the ublox format, the only one that carries Galileo pages')
     if args.msg_format == 'l1s' and args.time is not None:
         parser.error('--time cannot be used with l1s, which gives the time of every message')
+    # on Windows a file or a pipe gets the code page of the system, which lacks some characters of the reports
+    if reconfigure := getattr(sys.stdout, 'reconfigure', None):  # not every stream a caller puts there has it
+        if args.json:
+            reconfigure(encoding='utf-8')
+        elif sys.stdout.errors == 'strict':  # otherwise PYTHONIOENCODING says what to do
+            reconfigure(errors='backslashreplace')
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
     source = open_input(args.input, args.baudrate)
     stream = source if args.record is None else RecordingStream(source, open(args.record, mode='ab'))

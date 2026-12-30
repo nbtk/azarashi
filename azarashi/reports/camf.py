@@ -178,7 +178,7 @@ class AlertFields:
         onset = self.a6a7_hazard_onset_datetime
         return None if onset is None else onset.isoformat().replace('+00:00', 'Z')
 
-    def text_of_a1_to_a11(self, japanese: bool) -> str:
+    def text_of_a1_to_a11(self, camf: CAMF, japanese: bool) -> str:
         text = (f"A1 - Message type: {self.a1_message_type}\n"
                 f"A2 - Country/region name: {self.a2_country_region_name}\n"
                 f"A3 - Provider identifier: {self.a3_provider_identifier}\n"
@@ -188,7 +188,10 @@ class AlertFields:
                 f"A6A7 - Hazard onset: {self.get_hazard_onset_str()}\n"
                 f"A8 - Hazard duration: {self.a8_hazard_duration}\n")
         # which library was read is already in the fields: a code or an instruction is there when
-        # azarashi could name one, and A9 and A10 say which library and version it came from
+        # azarashi could name one. When it could not, CAMF 3.5.1 and 3.5.2 ask to tell the user so
+        if self.a11_international_library_code is None and self.a11_japanese_library is None:
+            text += ("A11 - Instruction: Unsupported library "
+                     f"(A9: {camf.a9}, A10: {camf.a10}, A11: {camf.a11})\n")
         if self.a11_international_library_code:
             text += f"A11 - Instruction code: {self.a11_international_library_code}\n"
         if self.a11_international_library:
@@ -206,7 +209,7 @@ class AlertFields:
                 f"A15 - Ellipse semi - minor axis: {self.a15_ellipse_semi_minor_axis}\n"
                 f"A16 - Ellipse azimuth: {self.a16_ellipse_azimuth}\n")
 
-    def text_of_a17_to_a18(self) -> str:
+    def text_of_a17_to_a18(self, camf: CAMF) -> str:
         """The specific settings, and the C and D fields they carry, in the order they were set."""
         if self.a17_type_of_specific_settings is None:
             return ''
@@ -216,4 +219,7 @@ class AlertFields:
             if name.startswith(prefix):
                 ident, title = name.split('_', 1)
                 text += f"{ident.upper()} - {title.replace('_', ' ').capitalize()}: {value}\n"
+        if camf.c10 is not None and self.c10_instruction_library_for_second_ellipse_code is None:
+            text += ("C10 - Instruction library for second ellipse: Unsupported library "
+                     f"(A10: {camf.a10}, C10: {camf.c10})\n")
         return text

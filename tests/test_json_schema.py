@@ -779,6 +779,18 @@ def test_the_second_ellipse_gives_each_transform_in_the_terms_of_the_main_one():
     VALIDATOR.validate(row)
 
 
+@pytest.mark.parametrize('version', range(1, 8))
+def test_the_instruction_of_the_second_ellipse_is_undefined_in_another_version(version):
+    from test_dcx_fields import ELLIPSE, _decode, dcx
+    for code in (0, 7):  # 0 is no instruction in #1 only
+        row = _decode(dcx([(141, 5, code)], **ELLIPSE, a10=version, a17=2)).to_json_dict()
+        table = f'camf.c10_instruction_library_for_second_ellipse.version_{version}'
+        assert row['data']['specific_settings']['second_ellipse']['instruction'] == {
+            'status': 'undefined', 'code': str(code), 'table': table, 'labels': {}}
+        assert table not in CODE_TABLES
+        VALIDATOR.validate(row)
+
+
 def test_a_value_dcx_004_calls_not_used_is_special_and_says_so():
     # IS-QZSS-DCX-004 2.4: a value assigned to say there is none
     from test_dcx_fields import _decode, dcx

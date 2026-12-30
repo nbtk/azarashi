@@ -90,11 +90,11 @@ class AlertBase(Base, AlertFields):
         if self.camf.a1 == 0:
                 header += "*** This is a test message ***\n"
 
-        report = header + self.text_of_a1_to_a11(japanese)
+        report = header + self.text_of_a1_to_a11(self.camf, japanese)
         if self.ignore_a12_to_a16 is False:
             report += self.text_of_a12_to_a16()
         if self.ignore_a17_to_a18 is False:
-            report += self.text_of_a17_to_a18()
+            report += self.text_of_a17_to_a18(self.camf)
 
         if self.ignore_ex1 is False:
             report += f"EX1 - Target area: {self.ex1_target_area}\n"

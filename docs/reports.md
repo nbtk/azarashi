@@ -1,4 +1,4 @@
-[azarashi](../README.md) / Reports
+[azarashi](../README.ja.md) / Reports
 
 # Reports
 この文書は、`decode()` と `decode_stream()` が返すレポートを説明します。メッセージの種類によって、返るクラスが変わります。どのクラスが返るかは `isinstance()` で確かめてください。使い方は [API](api.md) にあります。
