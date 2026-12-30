@@ -13,6 +13,8 @@ QZSS calls the service the Satellite Report for Disaster and Crisis Management, 
 
 - **DCR** (IS-QZSS-DCR-017): weather and disaster information from the Japan Meteorological Agency (JMA), such as Earthquake Early Warnings, tsunami warnings and volcanic warnings.
 - **DCX** (IS-QZSS-DCX-004): the extended messages. In Japan they carry J-Alert, such as missile warnings, and L-Alert, such as evacuation instructions. The format also has room for organizations outside Japan. DCX is built on the Common Alert Message Format (CAMF).
+
+azarashi can also read the warnings of the Emergency Warning Satellite Service (EWSS), which Europe's Galileo satellites broadcast. The Galileo signal can be received all over the world. This support is experimental, and azarashi reads EWSS only when you ask for it. [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.md) explains how to receive it and what to be careful about.
 ## Installation
 ```shell
 $ pip install azarashi
@@ -103,6 +105,7 @@ The documents are in Japanese, except for the English Translation Policy. Their 
 - [Reports](https://github.com/nbtk/azarashi/blob/main/docs/reports.md): the fields every report has, and the kinds of report
   - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.md): the classes and fields of MT43, with examples
   - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.md): the classes and fields of MT44, with examples
+  - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.md): the class and fields of Galileo EWSS, how to receive it, and what to be careful about
 - [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.md): sending received data to another machine over UDP
 - [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.md): when nothing is printed, Encountered EOF, and watching the satellite designation mask
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): running the tests and static checks, and making a release

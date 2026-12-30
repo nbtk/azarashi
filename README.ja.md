@@ -10,6 +10,8 @@ A QZSS DCR Decoder.
 azarashi は、準天頂衛星みちびきが送信する災危通報メッセージのデコーダーです。u-blox の UBX フレーム、Sony Spresense の NMEA センテンス、16進数の文字列、L1S アーカイブを読めます。災危通報は「災害・危機管理通報サービス」の略です。このサービスでは、防災機関が発表した地震や津波などの情報を、みちびきが送信します。衛星から直接受信するので、インターネットにつながっていなくても使えます。みちびきの信号は、日本のほか、東南アジアとオセアニアでも受信できます。
 
 azarashi は、IS-QZSS-DCR-017 と IS-QZSS-DCX-004 に対応しています。DCR は、気象庁が発表する防災気象情報のメッセージです。DCX は災危通報の拡張メッセージで、L-Alert や J-Alert などを伝えます。
+
+欧州の測位衛星 Galileo が送信する警報、EWSS（Emergency Warning Satellite Service）のメッセージも読めます。Galileo の信号は世界中で受信できます。EWSS への対応は実験的なもので、azarashi は、指定したときだけ EWSS を読みます。受信のしかたと注意は [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.md) を見てください。
 ## Installation
 ```shell
 $ pip install azarashi
@@ -87,6 +89,7 @@ azarashi は、仕様にないコード値を受け取っただけでは例外�
 - [Reports](https://github.com/nbtk/azarashi/blob/main/docs/reports.md): レポートの共通フィールドと、メッセージの種類ごとの一覧
   - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.md): MT43 のクラスとフィールド、デコード例
   - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.md): MT44 のクラスとフィールド、デコード例
+  - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.md): Galileo EWSS のクラスとフィールド、受信のしかたと注意
 - [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.md): 受信したデータを UDP で別の装置に送る
 - [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.md): 何も表示されないとき、Encountered EOF、衛星指定マスクの監視
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): テストと静的解析の実行方法、リリースの手順
