@@ -93,12 +93,12 @@ def test_transmitter_survives_a_failed_send(monkeypatch, udp_sink, options):
     assert sent == ['failed', 'DCR']
 
 
-def test_transmitter_relays_dcr_and_dcx(udp_sink):
+def test_transmitter_relays_every_message(udp_sink):
     xmitter = transmitter.Transmitter('127.0.0.1', udp_sink.getsockname()[1], socket.AF_INET)
     with pytest.raises(EOFError):
-        xmitter.start(io.BytesIO(f'{EEW}\r\n{L_ALERT}\r\n'.encode()), msg_format='nmea')
-    received = [azarashi.decode(udp_sink.recv(256), 'net') for _ in range(2)]
-    assert [r.message_type for r in received] == ['DCR', 'DCX']
+        xmitter.start(io.BytesIO(f'{EEW}\r\n{L_ALERT}\r\n{EWSS}\r\n'.encode()), msg_format='nmea')
+    received = [azarashi.decode(udp_sink.recv(256), 'net') for _ in range(3)]
+    assert [r.message_type for r in received] == ['DCR', 'DCX', 'EWSS']
 
 
 @pytest.mark.parametrize('start_kwargs, expected_types', [
@@ -151,10 +151,11 @@ def test_receiver_passes_bind_iface(monkeypatch, args, expected):
 
 
 @pytest.mark.parametrize('args, expected', [
-    ([], ('DCR', 'DCX')),  # the command shows both, like the azarashi CLI
+    ([], ('DCR', 'DCX', 'EWSS')),  # the command shows all, like the azarashi CLI
     (['-m', 'ewss'], ('EWSS',)),
     (['--messages', 'dcr,ewss', '-v'], ('DCR', 'EWSS')),
-    (['-r', '-v'], ('DCX',)),
+    (['-r', '-v'], ('DCX', 'EWSS')),
+    (['-r', '-x'], ('EWSS',)),
 ])
 def test_receiver_command_filter_options(monkeypatch, args, expected):
     started = []
@@ -241,8 +242,8 @@ def test_transmitter_command_warns_about_decoder_errors(monkeypatch, caplog, udp
     assert record.read_bytes() == data
 
 
-@pytest.mark.parametrize('options, expected', [([], ['DCR']), (['-m', 'dcr,ewss'], ['EWSS', 'DCR']), (['-m', 'ewss'], ['EWSS'])])
-def test_the_transmitter_command_sends_ewss_when_it_is_asked_to(monkeypatch, udp_sink, options, expected):
+@pytest.mark.parametrize('options, expected', [([], ['EWSS', 'DCR']), (['-m', 'dcr,dcx'], ['DCR']), (['-m', 'ewss'], ['EWSS']), (['-t', 'hex'], [])])
+def test_the_transmitter_command_sends_every_message_unless_told_otherwise(monkeypatch, udp_sink, options, expected):
     monkeypatch.setattr(sys, 'argv', ['transmitter', '-d', '127.0.0.1', '-p', str(udp_sink.getsockname()[1]), *options])
     monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(f'{EWSS}\r\n{EEW}\r\n'.encode())))
     assert transmitter.main() == 0

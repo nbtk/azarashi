@@ -14,7 +14,7 @@ $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 ```
 `-d` gives the destination. By default it is every machine on the same network (IPv6 link-local multicast).
 
-DCR and DCX are sent by default. Choose the messages to send with `--messages`. `--messages`, `-f`, `-b` and `--record` work as in the [azarashi command](cli.md).
+All messages are sent by default. Choose the messages to send with `--messages`. `--messages`, `-f`, `-b` and `--record` work as in the [azarashi command](cli.md).
 ```
 usage: transmitter.py [-h] [-d DST_HOST] [-p DST_PORT] [-t {hex,nmea,ublox}]
                       [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u]
@@ -38,7 +38,7 @@ options:
   -u, --unique          suppress duplicate messages (default: False)
   -m MESSAGES, --messages MESSAGES
                         messages to send, separated by commas: dcr, dcx, ewss
-                        (ewss is experimental) (default: dcr,dcx)
+                        (default: all)
 ```
 
 ## Receiver
@@ -47,7 +47,7 @@ Run it on the machine that uses the messages.
 ```shell
 $ python3 -m azarashi.network.receiver
 ```
-DCR and DCX are shown by default. Choose the messages to show with `--messages`, as in the [azarashi command](cli.md). `-r` and `-x` are deprecated, and will be removed in v2.0.0.
+All messages are shown by default. Choose the messages to show with `--messages`, as in the [azarashi command](cli.md). `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 
 `-i` gives the network interface to receive on. It works on Linux only.
 ```
@@ -66,7 +66,7 @@ options:
                         iface to bind (default: any)
   -m MESSAGES, --messages MESSAGES
                         messages to output, separated by commas: dcr, dcx,
-                        ewss (ewss is experimental) (default: dcr,dcx)
+                        ewss (default: all)
   -r, --ignore-dcr      deprecated, use --messages (default: False)
   -x, --ignore-dcx      deprecated, use --messages (default: False)
   -v, --verbose         verbose mode (default: False)

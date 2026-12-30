@@ -140,13 +140,13 @@ def test_the_ignore_options_still_work_with_a_warning(monkeypatch, capsys, optio
                           'use --messages\n')
 
 
-@pytest.mark.parametrize('options, reason', [
-    (['-r', '-m', 'dcx'], '--messages cannot be combined with --ignore-dcr or --ignore-dcx'),
-    (['-r', '-x'], '--ignore-dcr and --ignore-dcx together leave no message'),
+@pytest.mark.parametrize('command, arguments, reason', [
+    (main, ['azarashi', 'nmea', '-r', '-m', 'dcx'], '--messages cannot be combined with --ignore-dcr or --ignore-dcx'),
+    (receiver.main, ['receiver', '-x', '-m', 'dcr'], '--messages cannot be combined with --ignore-dcr or --ignore-dcx'),
+    (main, ['azarashi', 'l1s', '-r', '-x'], '--ignore-dcr and --ignore-dcx together leave no message'),
 ])
-@pytest.mark.parametrize('command, arguments', [(main, ['azarashi', 'nmea']), (receiver.main, ['receiver'])])
-def test_ignore_options_that_cannot_be_followed(monkeypatch, capsys, command, arguments, options, reason):
-    monkeypatch.setattr(sys, 'argv', [*arguments, *options])
+def test_ignore_options_that_cannot_be_followed(monkeypatch, capsys, command, arguments, reason):
+    monkeypatch.setattr(sys, 'argv', arguments)
     with pytest.raises(SystemExit) as error:
         command()
     assert error.value.code == 2 and reason in capsys.readouterr().err

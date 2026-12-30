@@ -14,6 +14,7 @@ from ..input_stream import open_input
 from ..exceptions import AzarashiReadOn
 from ..exceptions import AzarashiReopenStream
 from ..api import MessageName
+from ..api import carried_messages
 from ..api import StreamFormat
 from ..api import QzssDcrStream
 from ..api import decode_stream
@@ -44,10 +45,12 @@ class Transmitter:
     @takes_msg_type
     def start(self, stream: QzssDcrStream | None = None, msg_format: StreamFormat = 'ublox',
               unique: bool | float = False,
-              messages: MessageName | Collection[MessageName] = ('DCR', 'DCX')) -> None:
+              messages: MessageName | Collection[MessageName] | None = None) -> None:
         # sys.stdin as it is now, not as it was when this module was read
         source: QzssDcrStream = sys.stdin if stream is None else stream
-        decode_stream(source, msg_format=msg_format, callback=self.handler, unique=unique, messages=messages)
+        # relay every message by default; receivers choose what to use
+        decode_stream(source, msg_format=msg_format, callback=self.handler, unique=unique,
+                      messages=carried_messages(msg_format) if messages is None else messages)
 
 
 def main() -> int:
@@ -66,9 +69,7 @@ def main() -> int:
     parser.add_argument('-u', '--unique', help='suppress duplicate messages', action='store_true')
     add_messages(parser, 'send')
     args = parser.parse_args()
-    messages = chosen_messages(parser, args)
-    if 'EWSS' in messages and args.msg_format not in ('nmea', 'ublox'):
-        parser.error('ewss needs the nmea or the ublox format, the only ones that carry EWSS messages')
+    messages = chosen_messages(parser, args, args.msg_format)
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
     source = open_input(args.input, args.baudrate)
     stream = source if args.record is None else RecordingStream(source, open(args.record, mode='ab'))

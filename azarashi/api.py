@@ -112,6 +112,11 @@ def _check_unique(unique: object) -> None:
             f'unique must be a truth value or a number of seconds, not {type(unique).__name__}')
 
 
+def carried_messages(msg_format: str) -> tuple[MessageName, ...]:
+    """Give the kinds of messages that a format can carry."""
+    return ('DCR', 'DCX') if msg_format in ('hex', 'l1s') else MESSAGES
+
+
 def select_messages(messages: MessageName | Collection[MessageName] | None,
                     ignore_dcr: bool | None, ignore_dcx: bool | None, stacklevel: int) -> tuple[MessageName, ...]:
     """Give the kinds of messages to pass on, DCR unless the caller says otherwise."""
@@ -244,7 +249,7 @@ def decode_stream(stream: QzssDcrStream,
     if callback_kwargs is None:
         callback_kwargs = {}
     if 'EWSS' in chosen:
-        if msg_format not in ('nmea', 'ublox'):
+        if 'EWSS' not in carried_messages(msg_format):
             raise AzarashiUnsupportedFormatError(f'Message Format {msg_format} carries no EWSS message; use nmea or ublox')
         extractor = partial(extractor, ewss=True)
 

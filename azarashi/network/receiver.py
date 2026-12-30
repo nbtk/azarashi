@@ -84,7 +84,7 @@ def main() -> int:
     add_ignore_flags(parser)
     parser.add_argument('-v', '--verbose', help="verbose mode", action='store_true')
     args = parser.parse_args()
-    messages = chosen_messages(parser, args)
+    messages = chosen_messages(parser, args, 'net')
     recver = Receiver(args.bind_addr, args.bind_port, args.bind_iface)
     if args.verbose:
         recver.start(messages=messages)

@@ -14,7 +14,7 @@ azarashi は、測位衛星が放送する災害・緊急警報をデコード�
 
 - **DCR**: 気象庁が発表する防災気象情報です。緊急地震速報、津波警報、噴火警報などが含まれます。
 - **DCX**: DCR を拡張したメッセージです。ミサイル発射情報などの J-Alert や、避難指示などの L-Alert を配信します。日本国外の機関からの情報にも対応したフォーマットです。
-- **EWSS**: 欧州の Emergency Warning Satellite Service の警報です。実験的なサポートのため、インタフェースは安定していません。デフォルトでは無効です。使用する場合はオプションで有効にしてください。
+- **EWSS**: 欧州の Emergency Warning Satellite Service の警報です。実験的なサポートのため、インタフェースは安定していません。プログラムで受信する場合は、`messages` で指定してください。
 
 DCR と DCX は、準天頂衛星みちびきの「災害・危機管理通報サービス」（災危通報）で放送されています。日本のほか、東南アジアとオセアニアでも受信できます。EWSS は欧州の測位衛星 Galileo が放送するサービスで、世界中で受信できます。
 
@@ -85,9 +85,9 @@ EX8 - Target area list type: Prefecture code
 EX9 - Target area list: ['Fukuoka Prefecture', 'Saga Prefecture', 'Nagasaki Prefecture', 'Kumamoto Prefecture', 'Oita Prefecture', 'Miyazaki Prefecture', 'Kagoshima Prefecture']
 EX9 - Target area list (ja): ['福岡県', '佐賀県', '長崎県', '熊本県', '大分県', '宮崎県', '鹿児島県']
 ```
-以下は EWSS（熱波警報のテスト）の例です。EWSS を表示するには `--messages ewss` を指定します。
+以下は EWSS（熱波警報のテスト）の例です。
 ```shell
-$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --messages ewss
+$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea
 ```
 ```
 2026-12-01T11:10:15Z --------------------------------
@@ -119,7 +119,7 @@ C4 - Refined length of semi minor axis: 1.322
 
 受信機から入力する場合は、デバイスのパスとボーレートを指定します。u-blox の受信機は事前に設定が必要です。設定方法は [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md) を参照してください。
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --messages dcr,dcx,ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400
 ```
 
 ### Python

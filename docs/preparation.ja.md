@@ -47,7 +47,7 @@ $ ubxtool -f /dev/ttyS0 -s 9600 -z CFG-UART1-BAUDRATE,38400,1 # RAM
 ```
 RAM に書き込むと、即座にボーレートが切り替わります。以降は、ubxtool の `-s` と azarashi コマンドの `-b` に 38400 を指定してください。
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --messages dcr,dcx,ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400
 ```
 
 ### Checking the Settings

@@ -14,7 +14,7 @@ azarashi turns the alerts that satellites broadcast in disasters and other emerg
 
 - **DCR**: weather and disaster information from the Japan Meteorological Agency (JMA), such as Earthquake Early Warnings, tsunami warnings and volcanic warnings.
 - **DCX**: the extended messages of the same service. In Japan they carry J-Alert, such as missile warnings, and L-Alert, such as evacuation instructions. The format also has room for organizations outside Japan.
-- **EWSS**: warnings from Europe's Emergency Warning Satellite Service. The support is experimental, and its interface is not stable. EWSS is ignored by default, and an option turns it on.
+- **EWSS**: warnings from Europe's Emergency Warning Satellite Service. The support is experimental, and its interface is not stable. In a program, EWSS is received only when `messages` asks for it.
 
 Japan's QZSS (Michibiki) satellites broadcast DCR and DCX. QZSS calls the service the Satellite Report for Disaster and Crisis Management, or DC Report for short. The signal can be received in Japan, Southeast Asia and Oceania. Europe's Galileo satellites broadcast EWSS, and their signal can be received all over the world.
 
@@ -85,9 +85,9 @@ EX8 - Target area list type: Prefecture code
 EX9 - Target area list: ['Fukuoka Prefecture', 'Saga Prefecture', 'Nagasaki Prefecture', 'Kumamoto Prefecture', 'Oita Prefecture', 'Miyazaki Prefecture', 'Kagoshima Prefecture']
 EX9 - Target area list (ja): ['福岡県', '佐賀県', '長崎県', '熊本県', '大分県', '宮崎県', '鹿児島県']
 ```
-This is an EWSS message, a test of a heat wave warning. To read EWSS, give `--messages ewss`.
+This is an EWSS message, a test of a heat wave warning.
 ```shell
-$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea --messages ewss
+$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea
 ```
 ```
 2026-12-01T11:10:15Z --------------------------------
@@ -119,7 +119,7 @@ C4 - Refined length of semi minor axis: 1.322
 
 To use a receiver, give the path of the device and its baud rate. A u-blox receiver must be set up first. [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md) shows how.
 ```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --messages dcr,dcx,ewss
+$ azarashi ublox -f /dev/ttyS0 -b 38400
 ```
 
 ### Python

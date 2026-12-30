@@ -32,7 +32,7 @@ options:
   -u, --unique          suppress duplicate messages (default: False)
   -m MESSAGES, --messages MESSAGES
                         messages to output, separated by commas: dcr, dcx,
-                        ewss (ewss is experimental) (default: dcr,dcx)
+                        ewss (default: all)
   -r, --ignore-dcr      deprecated, use --messages (default: False)
   -x, --ignore-dcx      deprecated, use --messages (default: False)
   -v, --verbose         verbose mode (default: False)
@@ -43,7 +43,7 @@ options:
 ```
 `-f` takes a serial device or a file. For a serial device, such as `/dev/ttyS0` or `COM3`, also give the baud rate with `-b`.
 
-By default the command shows DCR and DCX. To choose the messages to show, give `--messages` one or more of `dcr`, `dcx` and `ewss`, separated by commas. `--messages ewss` shows only [EWSS](ewss.md), and `--messages dcr,dcx,ewss` shows all three. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
+By default the command shows DCR, DCX and [EWSS](ewss.md). To show only some of them, give `--messages` one or more of `dcr`, `dcx` and `ewss`, separated by commas, such as `--messages ewss` or `--messages dcr,dcx`. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 
 Satellites send the same message many times. Give `-u` to show it only once.
 
