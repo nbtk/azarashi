@@ -100,7 +100,7 @@ def test_decode_stream_refuses_a_wrong_call_before_it_reads(arguments, error):
     assert azarashi.decode_stream(stream) == azarashi.decode(EEW)  # the waiting message was not lost
 
 
-@pytest.mark.parametrize('msg_format', ['nmea', 'spresense', 'hex', 'ublox'])
+@pytest.mark.parametrize('msg_format', ['nmea', 'hex', 'ublox'])
 def test_decode_stream_refuses_a_stream_without_its_reader(msg_format):
     with pytest.raises(KIND):
         azarashi.decode_stream(_Nothing(), msg_format)

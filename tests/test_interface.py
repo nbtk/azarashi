@@ -76,7 +76,6 @@ def test_net_is_not_a_stream_format_and_consumes_no_input(operation):
 
 @pytest.mark.parametrize('msg_format, message', [
     ('nmea', "readline() does not exist: <class 'test_interface._Nothing'>"),
-    ('spresense', "readline() does not exist: <class 'test_interface._Nothing'>"),
     ('hex', "readline() does not exist: <class 'test_interface._Nothing'>"),
     ('ublox', "Neither read() nor read1() exists: <class 'test_interface._Nothing'>"),
 ])
@@ -94,7 +93,6 @@ def test_ublox_from_a_text_stream_reads_its_buffer():
 
 @pytest.mark.parametrize('msg_format, data', [
     ('nmea', f'{EEW}\r\n'.encode()),
-    ('spresense', f'{EEW}\r\n'.encode()),
     ('hex', f'{hex_message(EEW)}\n'.encode()),
     ('ublox', sfrbx(EEW)),
 ])

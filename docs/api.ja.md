@@ -18,7 +18,6 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
 | `msg_format` | `msg` | 型 |
 |---|---|---|
 | `nmea` | NMEA の QZQSM センテンス、または EWSS の [GARLM センテンス](ewss.ja.md#garlm-sentences) | `str` または `bytes` |
-| `spresense` | `nmea` と同じ | `str` または `bytes` |
 | `hex` | QZQSM センテンスからヘッダーとチェックサムを除いた63桁の16進数文字列 | `str` または `bytes` |
 | `ublox` | UBX-RXM-SFRBX フレーム。EWSS の場合は8ページ分のフレームを連結したもの | `bytes` |
 | `net` | [トランスミッター](network.ja.md#transmitter)が送信する UDP パケット | `bytes` |
@@ -52,7 +51,6 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 | `msg_format` | ストリームの内容 | スキップされるデータ |
 |---|---|---|
 | `nmea` | NMEA センテンス（1行に1メッセージ） | QZQSM と EWSS の GARLM 以外のセンテンス |
-| `spresense` | `nmea` と同じ | `nmea` と同じ |
 | `hex` | 63桁の16進数文字列（1行に1メッセージ） | なし |
 | `ublox` | u-blox の受信機の出力 | DCR、DCX、EWSS 以外のデータ |
 | `l1s` | L1S アーカイブ（拡張子 `.l1s`） | DCR、DCX 以外のレコード |
@@ -245,7 +243,7 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 
 - `decode()` の `msg` が文字列でもバイト列でもないとき
 - `timestamp` が `datetime` オブジェクトではないとき
-- `stream` に必要なメソッドがないとき。`nmea`、`spresense`、`hex` では `readline()`、`ublox` と `l1s` では `read1()` または `read()` が必要です。
+- `stream` に必要なメソッドがないとき。`nmea` と `hex` では `readline()`、`ublox` と `l1s` では `read1()` または `read()` が必要です。
 - `ublox` または `l1s` で、`stream` がバイト列ではなく文字列を返すとき。ファイルはバイナリモードで開いてください。
 - `callback` が呼び出し可能ではないとき、`callback_args` がタプルやリストなどのシーケンスではないとき、`callback_kwargs` が辞書ではないとき
 - `unique` が真偽値でも数値でもないとき

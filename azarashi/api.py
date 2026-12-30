@@ -31,18 +31,18 @@ from .exceptions import AzarashiUnsupportedFormatError
 from ._legacy.arguments import takes_msg_type
 from .reports import Report
 
-#: the forms a stream can carry; 'spresense' is another name for 'nmea'
-StreamFormat: TypeAlias = Literal['nmea', 'spresense', 'hex', 'ublox', 'l1s']
+#: the forms a stream can carry
+StreamFormat: TypeAlias = Literal['nmea', 'hex', 'ublox', 'l1s']
 #: the forms decode() takes one message in: 'net' carries one datagram, not a stream, and a record
 #: of 'l1s' means nothing without the archive's PRN, which only its stream gives
-MessageFormat: TypeAlias = Literal['nmea', 'spresense', 'hex', 'ublox', 'net']
+MessageFormat: TypeAlias = Literal['nmea', 'hex', 'ublox', 'net']
 #: the kinds of messages that a stream can be asked for, as in message_type of the reports
 MessageName: TypeAlias = Literal['DCR', 'DCX', 'EWSS']
 MESSAGES: tuple[MessageName, ...] = ('DCR', 'DCX', 'EWSS')
 
 
 class SupportsReadline(Protocol):
-    """A stream of lines, for 'nmea', 'spresense' and 'hex': a text or binary file, pySerial, ..."""
+    """A stream of lines, for 'nmea' and 'hex': a text or binary file, pySerial, ..."""
 
     def readline(self) -> str | bytes: ...
 
@@ -146,7 +146,7 @@ def decode(msg: str | bytes, msg_format: MessageFormat = 'nmea', timestamp: date
     if cast(str, msg_format) == 'l1s':  # the annotation leaves l1s out, and a caller may still pass it
         raise AzarashiUnsupportedFormatError(
             'Message Format l1s is read as a stream, which gives the PRN; use decode_stream()')
-    _check_format(msg_format, ('nmea', 'spresense', 'hex', 'ublox', 'net'))
+    _check_format(msg_format, ('nmea', 'hex', 'ublox', 'net'))
     _check_timestamp(timestamp)
     return _decode(msg, msg_format, timestamp)
 
@@ -159,7 +159,7 @@ def _decode(msg: str | bytes, msg_format: str, timestamp: datetime | None) -> Re
         return hex_decoder.Decoder(msg, timestamp=timestamp).decode()
     if msg_format == 'net':
         return net_decoder.Decoder(msg, timestamp=timestamp).decode()
-    if msg_format == 'nmea' or msg_format == 'spresense':
+    if msg_format == 'nmea':
         return nmea_decoder.Decoder(msg, timestamp=timestamp).decode()
     if msg_format == 'l1s':
         return l1s_decoder.Decoder(msg, timestamp=timestamp).decode()
@@ -174,8 +174,8 @@ def _select_reader(stream: QzssDcrStream, msg_format: str) -> tuple[
     if msg_format == 'net':
         raise AzarashiUnsupportedFormatError(
             "Message Format net is not a stream format; use decode(data, 'net') for each datagram")
-    _check_format(msg_format, ('nmea', 'spresense', 'hex', 'ublox', 'l1s'))
-    if msg_format in ('hex', 'nmea', 'spresense'):
+    _check_format(msg_format, ('nmea', 'hex', 'ublox', 'l1s'))
+    if msg_format in ('hex', 'nmea'):
         if not callable(readline := getattr(stream, 'readline', None)):
             raise AzarashiArgumentTypeError(f'readline() does not exist: {type(stream)}')
         extractor = hex_qzss_dcr_message_extractor if msg_format == 'hex' else nmea_qzss_dcr_message_extractor
@@ -244,7 +244,7 @@ def decode_stream(stream: QzssDcrStream,
     if callback_kwargs is None:
         callback_kwargs = {}
     if 'EWSS' in chosen:
-        if msg_format not in ('nmea', 'spresense', 'ublox'):
+        if msg_format not in ('nmea', 'ublox'):
             raise AzarashiUnsupportedFormatError(f'Message Format {msg_format} carries no EWSS message; use nmea or ublox')
         extractor = partial(extractor, ewss=True)
 

@@ -18,7 +18,7 @@ azarashi は、測位衛星が放送する災害・緊急警報をデコード�
 
 DCR と DCX は、準天頂衛星みちびきの「災害・危機管理通報サービス」（災危通報）で放送されています。日本のほか、東南アジアとオセアニアでも受信できます。EWSS は欧州の測位衛星 Galileo が放送するサービスで、世界中で受信できます。
 
-u-blox の受信機と Sony Spresense の出力、16進数文字列、L1S アーカイブを入力できます。
+u-blox の受信機の出力、NMEA センテンス、16進数文字列、L1S アーカイブを入力できます。
 
 対応している仕様書のバージョンは以下のとおりです。
 
@@ -184,7 +184,7 @@ DCR を英語で表示するには、コマンドでは `--english` オプショ
 
 ## Documentation
 
-- [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md): u-blox と Sony Spresense の設定方法
+- [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md): u-blox の受信機の設定方法
 - [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.ja.md): コマンドのオプション、受信データの記録と再生
 - [API](https://github.com/nbtk/azarashi/blob/main/docs/api.ja.md): `decode()`、`decode_stream()`、例外、型ヒント、サンプルコード
 - [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.ja.md): JSON 出力のフォーマット、JSON Schema、コード表

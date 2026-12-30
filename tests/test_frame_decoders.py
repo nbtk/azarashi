@@ -60,10 +60,6 @@ def test_nmea_satellite(satellite_id):
     assert report.nmea.startswith(f'$QZQSM,{satellite_id},')
 
 
-def test_spresense_is_nmea():
-    assert azarashi.decode(EEW, 'spresense') == azarashi.decode(EEW, 'nmea')
-
-
 @pytest.mark.parametrize('msg, msg_format', [(EEW.encode() + b'\r\n', 'nmea'), (EEW_HEX.encode() + b'\n', 'hex')])
 def test_text_formats_take_a_line_of_bytes(msg, msg_format):  # as pySerial's readline() gives it
     report = azarashi.decode(msg, msg_format)
