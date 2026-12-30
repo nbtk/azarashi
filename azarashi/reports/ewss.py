@@ -12,8 +12,6 @@ class EmergencyWarning(MessageBase, AlertFields):
     sentence is the frames of the eight pages joined, message the 160 bits they carry, and raw the
     122 bits of the CAMF, so that the reports of one warning from several satellites are equal.
     Galileo has no NMEA sentence and no preamble for it, so nmea and preamble are empty.
-
-    azarashi does not check the OSNMA authentication of the message.
     """
 
     def __init__(self,
