@@ -223,7 +223,7 @@ def decode_stream(stream: QzssDcrStream,
             elif report.message_type != 'EWSS':  # unknown message type; EWSS comes only when it is asked for
                 continue
 
-            keys = [(type(report), news) for news in report.news()]
+            keys = [(type(report), news) for news in report._news()]  # pyright: ignore[reportPrivateUsage]
             received = report.timestamp
             if unique:
                 cache = caches.get(stream) or {}

@@ -381,10 +381,10 @@ class SeismicIntensity(Base):
 #: The pages of an announcement are gathered in the class, for every stream and thread of the process, on purpose:
 #: receivers read side by side make up for the pages that one of them misses. A report renders its text outside
 #: the lock that decoding holds, so both ends take this one.
-_assembly_lock = threading.Lock()
+_assembly_lock = threading.RLock()  # a signal handler can render a report while its thread decodes
 #: announcements whose pages are kept, those that a page came for last. One is broadcast again and again for a
 #: while, and a receiver can lag behind another, so the one before the newest can still be incomplete.
-ANNOUNCEMENTS_KEPT = 8
+_ANNOUNCEMENTS_KEPT = 8
 
 #: what tells an announcement from the others: the report time, the classification, the information type,
 #: the serial code and the total page. Each page gives all of it.
@@ -422,7 +422,7 @@ class NankaiTroughEarthquake(Base):
                 pages = {}  # another text, whose pages must not be put with those of the first
             pages[page_number] = text_information
             self._pages = kept[self._get_announcement()] = pages
-            if len(kept) > ANNOUNCEMENTS_KEPT:
+            if len(kept) > _ANNOUNCEMENTS_KEPT:
                 del kept[next(iter(kept))]
 
     @property
@@ -430,9 +430,20 @@ class NankaiTroughEarthquake(Base):
         """Whether every page of this announcement has been received."""
         return self._has_page_position() and len(self._pages) == self.total_page
 
-    def news(self) -> tuple[Hashable, ...]:
-        # a page received before is news once more when another stream has completed the text since
-        return (self.raw, self._get_announcement()) if self.completed else (self.raw,)
+    def _news(self) -> tuple[Hashable, ...]:
+        # a page received before is news once more when another stream has completed the text since. Another text
+        # can come under the same announcement, and is news too
+        return (self.raw, (self._get_announcement(), self.extract_text_information())) if self.completed else (self.raw,)
+
+    def __getstate__(self) -> tuple[dict[str, Any], dict[int, bytes]]:
+        with _assembly_lock:  # another thread may add a page while they are copied
+            return self.__dict__, dict(self._pages)
+
+    def __setstate__(self, state: tuple[dict[str, Any], dict[int, bytes]] | dict[str, Any]) -> None:
+        # a report pickled by v0.17.1 or before has its fields alone, and so the text of its own page
+        fields, pages = state if isinstance(state, tuple) else (state, {})
+        self.__dict__.update(fields)
+        self._pages = pages or ({self.page_number: self.text_information} if self._has_page_position() else {})
 
     def _has_page_position(self) -> bool:
         """Whether the page number and the total page place this page in the text."""

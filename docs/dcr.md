@@ -112,7 +112,7 @@ Until all pages are there, they give a string such as `受信中 (3) [2/5]` in p
 `completed` is `True` once every page of the announcement of the report is there.
 
 `decode_stream()` passes on a report when a message comes on its stream. When a page received on another stream completes the text, it does so when the next page of the announcement comes on this one.
-With `unique` it does not pass on a page that has come before, but it passes on the completed text once.
+With `unique` it does not pass on a page that has come before. If the pages of another stream have completed the text, though, it passes it on once more.
 To learn of the completed text at once, whichever stream completed it, give every stream the same function. [Several Receivers](api.md#several-receivers) has an example.
 
 ## dcr.Tsunami

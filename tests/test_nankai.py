@@ -1,5 +1,6 @@
 """Page assembly of Nankai Trough earthquake information."""
 import copy
+import datetime
 import gzip
 import io
 import os
@@ -13,6 +14,7 @@ import types
 import pytest
 
 import azarashi
+from azarashi import api
 from azarashi.reports import dcr
 from azarashi.reports.dcr import NankaiTroughEarthquake as Nankai
 from qzqsm import sfrbx
@@ -205,9 +207,9 @@ def test_unique_passes_every_page_of_a_stream_whatever_another_has_received():
 
 def test_the_pages_of_the_latest_announcements_are_kept():
     a = _announcement_a()
-    minutes = range(dcr.ANNOUNCEMENTS_KEPT + 1)
+    minutes = range(dcr._ANNOUNCEMENTS_KEPT + 1)
     first = [azarashi.decode(with_fields(a[1], [(*REPORT_MINUTE, minute)])) for minute in minutes]
-    assert len(Nankai._announcements) == dcr.ANNOUNCEMENTS_KEPT
+    assert len(Nankai._announcements) == dcr._ANNOUNCEMENTS_KEPT
     second = [azarashi.decode(with_fields(a[2], [(*REPORT_MINUTE, minute)])) for minute in reversed(minutes)]
     # a page of the one that was dropped begins it again; the report from before keeps the page it has
     assert [report.extract_text_information() for report in second] == ['受信中 (2) [2/27]'] * 8 + ['受信中 (2) [1/27]']
@@ -270,7 +272,7 @@ class _WatchingTheLock(dict):
         self.held = []
 
     def _note(self):
-        self.held.append(dcr._assembly_lock.locked())
+        self.held.append(dcr._assembly_lock._is_owned())
 
     def __getitem__(self, key):
         self._note()
@@ -293,3 +295,164 @@ def test_the_pages_are_read_and_placed_under_the_lock():
     assert watched.held == [True]
     assert report.extract_text_information().startswith('南海トラフ沿いのプレート境界で')
     assert watched.held == [True] * 28
+
+
+# ---- small announcements, and what decode_stream() tells of them
+
+def _page(minute, page, total=3, text=None, changes=()):
+    """A page of an announcement of that minute; text fills the whole page."""
+    fields = [(*REPORT_MINUTE, minute), (*PAGE_NUMBER, page), (*TOTAL_PAGE, total), *changes]
+    if text is not None:
+        fields += [(pos, size, ord(text)) for pos, size in TEXT_BYTES]
+    return with_fields(_announcement_a()[page], fields)
+
+
+class _Stream(io.StringIO):
+    """A stream that more sentences can come on."""
+
+    def __init__(self, *sentences):
+        super().__init__()
+        self.come(*sentences)
+
+    def come(self, *sentences):
+        at = self.tell()
+        self.seek(0, io.SEEK_END)
+        self.write(''.join(f'{sentence}\n' for sentence in sentences))
+        self.seek(at)
+
+    def told(self, callback=lambda report: None, **options):
+        """What is told of all that came: the minute, the page, and whether the text is whole."""
+        told = []
+
+        def note(report):
+            told.append((report.report_time.minute, report.page_number, report.completed))
+            callback(report)
+
+        with pytest.raises(azarashi.AzarashiNoMoreData):
+            azarashi.decode_stream(self, callback=note, **options)
+        return told
+
+
+def test_the_announcement_that_a_page_came_for_last_is_kept_longest():
+    azarashi.decode(_page(59, 1))
+    for minute in range(dcr._ANNOUNCEMENTS_KEPT - 1):
+        azarashi.decode(_page(minute, 1))
+    azarashi.decode(_page(59, 2))
+    azarashi.decode(_page(30, 1))  # the oldest of the others goes
+    assert azarashi.decode(_page(59, 3)).completed
+
+
+def test_a_whole_text_in_hand_stays_whole():
+    report = [azarashi.decode(_page(1, page)) for page in (1, 2, 3)][0]
+    text = report.extract_text_information()
+    azarashi.decode(_page(1, 2, text='X'))  # another text under the same announcement
+    assert report.completed and report.extract_text_information() == text
+
+
+@pytest.mark.parametrize('change', [(14, 3, 1), (53, 4, 6), (*TOTAL_PAGE, 4)])  # classification, serial code, total page
+def test_the_pages_of_another_announcement_are_kept_apart(change):
+    azarashi.decode(_page(1, 1))
+    azarashi.decode(_page(1, 2))
+    assert not azarashi.decode(_page(1, 3, changes=[change])).completed
+    assert len(Nankai._announcements) == 2
+
+
+def test_each_text_that_another_stream_completed_is_told_once():
+    stream = _Stream(_page(1, 1), _page(1, 2), _page(2, 1), _page(2, 2))
+    stream.told(unique=True)
+    azarashi.decode(_page(1, 3))
+    azarashi.decode(_page(2, 3))
+    stream.come(_page(1, 1), _page(2, 1), _page(1, 2), _page(2, 2))
+    assert stream.told(unique=True) == [(1, 1, True), (2, 1, True)]
+
+
+def test_another_text_under_the_same_announcement_is_told():
+    stream, texts = _Stream(*(_page(1, page) for page in (1, 2, 3)), _page(1, 2, text='X'), _page(1, 1), _page(1, 3)), []
+    stream.told(lambda report: texts.append(report.extract_text_information()) if report.completed else None, unique=True)
+    assert len(texts) == 2 and 'X' * 18 not in texts[0] and 'X' * 18 in texts[1]
+
+
+def test_a_failed_callback_does_not_use_up_the_whole_text():
+    stream = _Stream(*(_page(1, page) for page in (1, 2, 3)))
+
+    def fail(report):
+        if report.completed:
+            raise ValueError
+
+    with pytest.raises(ValueError):
+        azarashi.decode_stream(stream, callback=fail, unique=True)
+    stream.come(_page(1, 1), _page(1, 2))
+    assert stream.told(unique=True) == [(1, 1, True)]
+
+
+def test_a_new_page_is_told_while_the_text_is_being_told():
+    for page in (1, 2, 3):
+        azarashi.decode(_page(1, page))
+    stream, told = _Stream(_page(1, 1), _page(1, 2)), []
+
+    def callback(report):
+        told.append(report.page_number)
+        if report.page_number == 1:
+            told.append(azarashi.decode_stream(stream, unique=True).page_number)
+
+    stream.told(callback, unique=True)
+    assert told == [1, 2]
+
+
+def test_a_page_that_is_not_told_keeps_the_text_from_being_told_again(monkeypatch):
+    start, decode = datetime.datetime(2026, 9, 24, tzinfo=datetime.UTC), api._decode
+    seconds = iter([0, 1, 2, 50, 51, 52, 100, 101])
+    monkeypatch.setattr(api, '_decode', lambda msg, msg_format, timestamp: decode(
+        msg, msg_format, start + datetime.timedelta(seconds=next(seconds))))
+    stream = _Stream(*(_page(1, page) for page in (1, 2, 3, 1, 2, 3, 1, 2)))
+    assert [page for _, page, _ in stream.told(unique=60)] == [1, 2, 3]
+
+
+@pytest.mark.parametrize('protocol', range(pickle.HIGHEST_PROTOCOL + 1))
+def test_a_copy_has_the_pages_received_by_then(protocol):
+    azarashi.decode(_page(1, 1))
+    report = azarashi.decode(_page(1, 2))
+    copies = [copy.copy(report), copy.deepcopy(report), pickle.loads(pickle.dumps(report, protocol))]
+    azarashi.decode(_page(1, 3))
+    assert report.completed
+    assert [each.extract_text_information() for each in copies] == ['受信中 (2) [2/3]'] * 3
+
+
+def test_a_report_that_v0_17_1_pickled_has_its_own_page():
+    report = azarashi.decode(_page(1, 2))
+    old = Nankai.__new__(Nankai)
+    old.__setstate__(dict(report.__dict__))  # its state was the fields alone
+    assert old == report and not old.completed and old.extract_text_information() == '受信中 (2) [1/3]'
+
+
+def test_reports_are_copied_while_pages_come():
+    reports, failures, stop = [azarashi.decode(_page(1, 1, total=27))], [], threading.Event()
+
+    def copy_them():
+        while not stop.is_set():
+            try:
+                copy.deepcopy(reports[-1])
+            except RuntimeError as e:  # a dict that another thread changes
+                failures.append(e)
+                return
+
+    thread = threading.Thread(target=copy_them)
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        thread.start()
+        for minute in range(40):
+            for page in range(1, 28):
+                reports.append(azarashi.decode(_page(minute, page, total=27)))
+    finally:
+        stop.set()
+        thread.join()
+        sys.setswitchinterval(interval)
+    assert failures == []
+
+
+def test_a_report_is_rendered_while_its_thread_decodes():
+    # as by a signal handler, which runs in the main thread wherever that is
+    report = azarashi.decode(_page(1, 1))
+    with dcr._assembly_lock:
+        assert report.extract_text_information() == '受信中 (1) [1/3]'

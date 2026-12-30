@@ -42,7 +42,7 @@ callback(report, *callback_args, **callback_kwargs)
 - `callback_kwargs`: keyword arguments for the function.
 - `unique`: whether to take reports that are equal by `==` as duplicates and ignore them. To pass a report on means here to call the callback, or to return the report when there is no callback.
   - `False`: duplicates are not ignored. This is the default.
-  - `True`: a report equal by `==` to one that is remembered is ignored from the second time on. It is not forgotten with time.
+  - `True`: a report equal by `==` to one that is remembered is ignored from the second time on. It is not forgotten with time. The exception is the [Nankai Trough information](dcr.md#dcrnankaitroughearthquake): when the pages of another stream complete its text, a page that has come before is passed on once more.
   - a number of seconds: a report is passed on again only when no equal one has come for longer than that. For example, with `unique=60`, a message that comes every 30 seconds is passed on only the first time. When it comes after a gap of more than 60 seconds, it is passed on again.
 
   With `True` and with a number of seconds, the latest 256 reports are remembered. A report equal to one that is no longer remembered is passed on again.

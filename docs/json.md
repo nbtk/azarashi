@@ -137,7 +137,7 @@ If the DCX warnings above are received at 13:01 on Monday of one week and at 13:
 `data.report_time.value` of DCR and `data.onset.value` of DCX and EWSS have the year or date completed from the reception time.
 A DCX or EWSS warning whose A7 is 0 has no onset, so not even the time between the receptions tells it from another announcement.
 
-`==` of reports, `--unique` of the CLI and `unique` of `decode_stream()` also take reports with the same `message_id` for the same.
+`==` of reports, `--unique` of the CLI and `unique` of `decode_stream()` also take reports with the same `message_id` for the same. The only exception is the Nankai Trough information with [`unique`](api.md#decode_stream).
 
 ## Series
 
