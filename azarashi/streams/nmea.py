@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from typing import Any
 
+from .data_time import data_clocks
 from .state import ReaderStore
 from .state import read_line
 from ..definitions.nmea import QZQSM_HEADER
@@ -14,8 +15,11 @@ def nmea_qzss_dcr_message_extractor(reader: Callable[..., str | bytes],
         reader_args = ()
     header = QZQSM_HEADER
     pending = _pending_sentences.get(reader)
+    clock = data_clocks.get(reader)
     while not pending:
         msg = read_line(reader, reader_args)
+        line = msg if isinstance(msg, (bytes, bytearray)) else msg.encode(errors='replace')
+        clock.read(line)
         if isinstance(msg, (bytes, bytearray)):
             msg = msg.decode(errors='replace')  # line noise must not stop the stream; the checksum rejects it
         start = msg.find(header)  # the sentence may follow noise on the same line

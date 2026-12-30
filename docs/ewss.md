@@ -5,12 +5,12 @@ English | [日本語](ewss.ja.md)
 # Galileo EWSS
 This document describes the reports of Galileo EWSS. With EWSS, the Emergency Warning Satellite Service, Galileo, the European navigation satellite system, broadcasts warnings. As of December 2026 the service has not officially started. An EWSS message is written in CAMF, the common format that DCX uses too.
 
-**The support for EWSS is experimental.** The names and values of the fields and the form of the JSON can change in a later version.
+**The support for EWSS is experimental, and its interface is not stable.** The arguments and options, the names and values of the fields, and the form of the JSON can change in any version.
 
 azarashi reads messages as Galileo OS SIS ICD Issue 2.3, published in December 2026, lays them out. The messages of the test broadcasts until 1 December 2026 had another layout and cannot be read. azarashi reports a `LRC Mismatch` error for them.
 
 ## Receiving
-EWSS messages come in the Galileo E1-B signal. azarashi can read them only from the UBX-RXM-SFRBX frames of a u-blox receiver. Enable the reception of Galileo and the output of UBX-RXM-SFRBX in the receiver. [Preparation](preparation.md) has examples of the settings.
+EWSS messages come in the Galileo E1-B signal. azarashi can read them only from the UBX-RXM-SFRBX frames of a u-blox receiver. Enable the reception of Galileo and the output of UBX-RXM-SFRBX in the receiver. The date and time are needed too, so have it output the NMEA sentence RMC or UBX-NAV-PVT on the same port. [Preparation](preparation.md) has examples of the settings.
 The Galileo signal can be received in Japan too.
 
 `decode_stream()` reads EWSS when you give `ignore_ewss=False`. It reads the DCR of QZSS as well. To receive only EWSS, give `ignore_dcr=True` too.
@@ -25,11 +25,7 @@ Pages are lost when the receiver outputs too much data for the baud rate. EWSS c
 
 A message comes in eight pages, which one satellite sends 2 seconds apart. Receiving it takes 16 seconds. `decode_stream()` gathers the pages of each satellite, and gives a report when there are eight. A message with a page that was not received is dropped. When the first page of the next message was not received either, there can be the error `The Frames are not Eight Pages in a Row`.
 
-The pages have no number. azarashi makes sure that eight pages follow one another by the kind and the time of the navigation data in the same pages. It takes the navigation data to come in the order of Table 40 of the Galileo OS SIS ICD. If a satellite sends it in another order, azarashi cannot read the EWSS of that satellite, and gives the same error.
-
-A message whose next page has not come after 16 seconds is dropped too, without an error. That time is measured by the time spent reading, and by how much of the signal of other Galileo satellites and of QZSS L1S was received in the meantime. A page that came while azarashi was not reading, as during a callback, is not taken to be late. If another program collects the data and hands it over 16 seconds or more apart, azarashi may be unable to read EWSS.
-
-Saved data does not tell when a page came. When the other Galileo satellites and the QZSS L1S signal were not received well enough at the same time either, azarashi cannot tell how long a gap was. A gap of a multiple of 30 seconds can then, rarely, give the report of an old warning that has since been updated or cleared. Several such gaps can, very rarely, make a warning with another content. The same goes for data read in one go after a long callback or a long time without reading. Do slow work in another thread.
+The pages have no number. azarashi makes sure that eight pages follow one another by the navigation data in the same pages and by the time that the receiver outputs. When the receiver outputs no time, there is the error `No Time from the Receiver` for each message.
 
 To decode a single message, join the frames of eight pages that came one after another from one satellite, in the order they came, and give them to `azarashi.decode(data, 'ublox')`. `sentence` of a report is such a byte string.
 

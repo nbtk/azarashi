@@ -87,7 +87,7 @@ With `--record` the azarashi command appends the received data to a file as it c
 $ azarashi ublox -f /dev/ttyS0 --record qzss.ubx
 $ azarashi ublox -f qzss.ubx
 ```
-The dates and times in messages are not complete. Those of DCR have no year, and those of DCX and EWSS have only a day of the week and a time. The azarashi command completes them from the reception time. If you replay a recording right away, the dates are right without `--time`. For a file recorded in an earlier week or year, give the time of the recording with `--time`. The reception time in the output is then that time too.
+The dates and times in messages are not complete. Those of DCR have no year, and those of DCX and EWSS have only a day of the week and a time. The azarashi command completes them from the reception time. That is [the date and time in the data that the receiver outputs](api.md#decode_stream), or the current time when the data has none. For a file without a date and time that was recorded in an earlier week or year, give the time of the recording with `--time`. The reception time in the output is then that time too.
 ```shell
 $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 ```

@@ -14,6 +14,7 @@ from .streams import reader_lock as _reader_lock
 from .streams.state import reset_partial_lines
 from .streams.nmea import reset_pending_sentences
 from .streams.ublox import buffers as _ublox_buffers
+from .streams.data_time import data_clocks
 from .streams.ewss import pending_frames as _ewss_frames
 from .streams.l1s import archives as _l1s_archives
 from .streams.l1s import buffers as _l1s_buffers
@@ -165,6 +166,11 @@ def _select_reader(stream: QzssDcrStream, msg_format: str) -> tuple[
     return extractor, reader, reader_args
 
 
+def data_time(stream: QzssDcrStream, msg_format: str) -> datetime | None:
+    """The last time that the data of a stream gave, or None."""
+    return data_clocks.get(_select_reader(stream, msg_format)[1]).now()
+
+
 @takes_msg_type
 def reset_reading_state(stream: QzssDcrStream, msg_format: StreamFormat = 'nmea') -> None:
     """Discard this reader owner's partial and pending data, keeping duplicate history.
@@ -178,6 +184,7 @@ def reset_reading_state(stream: QzssDcrStream, msg_format: StreamFormat = 'nmea'
         reset_pending_sentences(reader)
         _ublox_buffers.discard(reader)
         _ewss_frames.discard(reader)
+        data_clocks.discard(reader)
         _l1s_buffers.discard(reader)
         _l1s_archives.discard(reader)  # reading again starts from the archive's PRN
 
@@ -212,7 +219,7 @@ def decode_stream(stream: QzssDcrStream,
         with lock:  # the state of a stream belongs to one thread at a time, message by message
             with reading_lock:  # shared buffers must yield one complete frame at a time
                 msg = extractor(reader, reader_args=reader_args)
-            report = _decode(msg, msg_format, timestamp)
+            report = _decode(msg, msg_format, timestamp or data_clocks.get(reader).now())
 
             if report.message_type == 'DCR':
                 if ignore_dcr:

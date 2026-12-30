@@ -250,8 +250,8 @@ def test_the_json_example_gives_a_record_the_schema_and_the_tables(capsys):
 
 
 def test_the_ewss_example_prints_a_warning(capsys):
-    from ewss import ITALY, warning
-    stream = io.BytesIO(b''.join(warning(**ITALY)))
+    from ewss import ITALY, timed, warning
+    stream = io.BytesIO(timed(warning(**ITALY)))
     with pytest.raises(azarashi.AzarashiNoMoreData):
         _run('docs/ewss.md', 'ignore_ewss=False)', {'azarashi': azarashi, 'stream': stream})
     assert capsys.readouterr().out.startswith('### EWSS Message ###\n')

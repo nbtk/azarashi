@@ -6,6 +6,7 @@ from pprint import pformat
 
 from azarashi import AzarashiReadOn
 from azarashi import decode_stream
+from azarashi.api import data_time
 from azarashi.input_stream import RecordingStream
 from azarashi.input_stream import open_input
 
@@ -50,7 +51,7 @@ def main() -> int:
     stream = source if args.record is None else RecordingStream(source, open(args.record, mode='ab'))
 
     def now() -> str:
-        return _utc(args.time or datetime.datetime.now(datetime.UTC))
+        return _utc(args.time or data_time(stream, args.msg_format) or datetime.datetime.now(datetime.UTC))
 
     while True:
         try:

@@ -52,7 +52,8 @@ callback(report, *callback_args, **callback_kwargs)
   A report is remembered as passed on after the callback has returned normally. When the callback fails, `decode_stream()` lets the exception through to the caller, and passes on the next equal report. Without a callback, `decode_stream()` remembers the report before it returns it.
 - `ignore_dcr`: give `True` to ignore DCR messages. The default is `False`.
 - `ignore_dcx`: whether to ignore DCX messages. The default is `True`, so they are ignored. Give `False` to receive them too.
-- `timestamp`: the time the data of the stream was received. The default is now. When you read [data recorded earlier](cli.md#record-and-replay), give the time of the recording. It is used for every report, so do not give it for live reception.
+- `timestamp`: the time the data of the stream was received. When it is not given, `decode_stream()` uses the date and time in the data that the receiver outputs: in the NMEA sentence RMC and in UBX-NAV-PVT. Until a date and time have come, it uses the current time.
+  When you read [data recorded earlier](cli.md#record-and-replay) that has no date and time, give the time of the recording. The time given is used for every report, so do not give it for live reception.
 - `ignore_ewss`: whether to ignore [Galileo EWSS](ewss.md) messages. The default is `True`, so they are ignored. Give `False` to receive them. EWSS can be read only with the format `ublox`.
 
 When `unique` is a number of seconds, `decode_stream()` measures the time by the `timestamp` of the reports. If you give `timestamp` to `decode_stream()`, that time does not advance, so an equal report is not passed on again.

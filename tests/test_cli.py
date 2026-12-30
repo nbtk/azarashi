@@ -13,6 +13,7 @@ import pytest
 import azarashi
 from azarashi import __main__ as cli
 from ewss import ITALY
+from ewss import timed
 from ewss import warning
 from samples import EEW
 from samples import EEW_HEX
@@ -270,7 +271,7 @@ def test_a_closed_pipe_ends_quietly(args, tmp_path):
 
 
 def test_ewss_is_shown_only_when_it_is_asked_for(monkeypatch, capsys):
-    data = b''.join(warning(**ITALY)) + FRAME
+    data = timed(warning(**ITALY)) + FRAME
     code, out, err = _run(monkeypatch, capsys, ['ublox'], data)
     assert code == 0 and 'EWSS' not in out and '\n緊急地震速報\n' in out
     code, out, err = _run(monkeypatch, capsys, ['ublox', '--ewss', '-s'], data)
@@ -279,7 +280,7 @@ def test_ewss_is_shown_only_when_it_is_asked_for(monkeypatch, capsys):
 
 
 def test_ewss_as_json(monkeypatch, capsys):
-    code, out, err = _run(monkeypatch, capsys, ['ublox', '--ewss', '--json'], b''.join(warning(**ITALY)) + FRAME)
+    code, out, err = _run(monkeypatch, capsys, ['ublox', '--ewss', '--json'], timed(warning(**ITALY)) + FRAME)
     assert code == 0
     assert [json.loads(line)['type'] for line in out.splitlines()] == [
         'galileo.ewss.emergency_warning', 'qzss.dcr.earthquake_early_warning']
