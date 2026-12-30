@@ -89,6 +89,9 @@ azarashi が持つライブラリは、国際ライブラリの #1 と、日本�
 `c8_homothetic_factor_of_second_ellipse` は、第二楕円の軸の長さが、主楕円の軸の長さの何倍かを表します。
 `c9_bearing_angle_of_second_ellipse` は、主楕円の方位からの角度です。`a16_ellipse_azimuth` に足した角度（東から北へ）が、第二楕円の方位と、主楕円の中心から見た第二楕円の中心の向きになります。
 
+C10 の指示も、A11 と同じく A10 の版で変わります。azarashi が持つ #1 以外の版では、C10 の2つのフィールドは `None` です。
+そのとき `str(report)` は、`C10 - Instruction library for second ellipse: Unsupported library (A10: 1, C10: 7)` のような行を表示します。
+
 ## D Fields
 | フィールド | 型 | 単位 |
 |---|---|---|

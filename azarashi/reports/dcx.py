@@ -286,6 +286,9 @@ class AlertBase(Base):
                             headline = ident.upper() + ' - ' + title.replace('_', ' ').capitalize()
                             content = self.__dict__.get(k)
                             report += f"{headline}: {content}\n"
+                if self.camf.c10 is not None and self.c10_instruction_library_for_second_ellipse_code is None:
+                    report += "C10 - Instruction library for second ellipse: Unsupported library " + \
+                              f"(A10: {self.camf.a10}, C10: {self.camf.c10})\n"
 
         if self.ignore_ex1 is False:
             report += f"EX1 - Target area: {self.ex1_target_area}\n"

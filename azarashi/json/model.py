@@ -23,7 +23,7 @@ from ..definitions.qzss.dcr.latitude_and_longitude import is_position
 from ..definitions.qzss.dcx.ex9_target_area_code import EX9_PREFECTURE_BITS
 from ..exceptions import AzarashiArgumentTypeError
 from ..reports.base import Coordinates, DayHourMinute
-from .tables import B4_NAMES, TABLES, Table, instruction, prefecture_code, provider
+from .tables import B4_NAMES, TABLES, Table, instruction, prefecture_code, provider, second_ellipse_instruction
 
 JsonValue: TypeAlias = str | int | float | bool | None | list["JsonValue"] | dict[str, "JsonValue"]
 
@@ -530,7 +530,7 @@ def _specific_settings(report: Any) -> dict[str, Any]:
             "shift": _camf("c7_shift_of_second_ellipse_centre", c.c7),
             "scale_factor": _camf("c8_homothetic_factor_of_second_ellipse", c.c8),
             "bearing": _camf("c9_bearing_angle_of_second_ellipse", c.c9),
-            "instruction": _camf("c10_instruction_library_for_second_ellipse", c.c10),
+            "instruction": second_ellipse_instruction(c.a10).code(c.c10),
         }
     else:
         details: dict[str, Any] = {}

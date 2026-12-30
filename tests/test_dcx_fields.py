@@ -255,6 +255,20 @@ def test_b3_secondary_ellipse():
     ]
 
 
+def test_the_instruction_of_the_second_ellipse_is_not_read_from_another_version():
+    # CAMF 3.5.2: the version A10 gives applies to every library, so list C of #1 may not say what was meant
+    report = _decode(dcx([(131, 2, 3), (133, 3, 7), (136, 5, 8), (141, 5, 7)], **{**ELLIPSE, 'a10': 1}, a17=2))
+    assert report.camf.c10 == 7
+    assert report.c10_instruction_library_for_second_ellipse_code is None
+    assert report.c10_instruction_library_for_second_ellipse is None
+    for text in str(report), report.to_json_dict()['texts']['en']:
+        assert [line for line in text.splitlines() if line.startswith('C')] == [
+            'C7 - Shift of second ellipse centre: 3',
+            'C8 - Homothetic factor of second ellipse: 2.0',
+            'C9 - Bearing angle of second ellipse: 90.0',
+            'C10 - Instruction library for second ellipse: Unsupported library (A10: 1, C10: 7)']
+
+
 def test_b3_is_decoded_without_the_main_ellipse():
     report = _decode(dcx([(131, 2, 1)], **JAPAN, a3=1, ex1=1100, a17=2))
     assert report.ignore_a12_to_a16 is True

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from ..definitions.camf import d_fields
+from ..definitions.camf.a10_library_version import READABLE_VERSION
 from ..definitions.camf.a11_library import a11_library
 from ..definitions.camf.a3_provider_identifier import a3_provider_identifier_map
 from ..definitions.qzss.dcx.ex1_target_area_code import ex1_target_area_code_en, ex1_target_area_code_ja
@@ -208,6 +209,12 @@ def instruction(library: int, country: int, version: int, *, part: Literal['list
     special = (0,) if tables.en is not None else ()  # all bits 0: no instruction
     return Table(f"camf.a11_instruction_library.country_{country}.version_{version}", tables.ja, tables.en, source,
                  frozenset(special))
+
+
+def second_ellipse_instruction(version: int) -> Table:
+    """The C10 instructions in the version A10 gives. The table of version #1 is named without it."""
+    table = TABLES["camf.c10_instruction_library_for_second_ellipse"]
+    return table if version == READABLE_VERSION else Table(f"{table.name}.version_{version}", None, None, None)
 
 
 TABLES: dict[str, Table] = {t.name: t for t in DCR_TABLES + CAMF_TABLES + DCX_TABLES}
