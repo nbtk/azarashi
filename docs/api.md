@@ -32,7 +32,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 - `msg_format`: the format of the input: `nmea`, `hex`, `ublox` or `l1s`. The default is `nmea`. `spresense` is another name for `nmea`.
   With `ublox`, `decode_stream()` reads only the DCR and DCX messages of the QZSS L1S signal, and passes over other frames. With `ignore_ewss=False` it also reads the EWSS of Galileo.
   `l1s` is an L1S archive, a file with the extension `.l1s`. The GPS time of each record gives its reception time, so `timestamp` cannot be given. `decode_stream()` passes over records that are not DCR or DCX.
-  With `nmea` and `hex`, `decode_stream()` raises AzarashiInvalidMessageError for a message that is not DCR or DCX.
+  With `nmea` and `hex`, `decode_stream()` raises AzarashiInvalidMessageError for a message that is not DCR or DCX. With `nmea` and `ignore_ewss=False` it also reads EWSS from `$GARLM` sentences.
   `net` cannot be used with a stream. Call `decode(data, 'net')` for each datagram.
 - `callback`: a function that takes a report. When `callback` is `None`, `decode_stream()` decodes one message and returns its report. When a function is given, `decode_stream()` goes on decoding until an exception occurs, and calls the function for each report, like this.
 ```python
@@ -54,7 +54,7 @@ callback(report, *callback_args, **callback_kwargs)
 - `ignore_dcx`: whether to ignore DCX messages. The default is `True`, so they are ignored. Give `False` to receive them too.
 - `timestamp`: the time the data of the stream was received. When it is not given, `decode_stream()` uses the date and time in the data that the receiver outputs: in the NMEA sentence RMC and in UBX-NAV-PVT. Until a date and time have come, it uses the current time.
   When you read [data recorded earlier](cli.md#record-and-replay) that has no date and time, give the time of the recording. The time given is used for every report, so do not give it for live reception.
-- `ignore_ewss`: whether to ignore [Galileo EWSS](ewss.md) messages. The default is `True`, so they are ignored. Give `False` to receive them. EWSS can be read only with the format `ublox`.
+- `ignore_ewss`: whether to ignore [Galileo EWSS](ewss.md) messages. The default is `True`, so they are ignored. Give `False` to receive them. EWSS can be read only with the format `ublox` or `nmea`.
 
 When `unique` is a number of seconds, `decode_stream()` measures the time by the `timestamp` of the reports. If you give `timestamp` to `decode_stream()`, that time does not advance, so an equal report is not passed on again.
 

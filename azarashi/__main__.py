@@ -27,7 +27,7 @@ def main() -> int:
     parser.add_argument('-u', '--unique', help='suppress duplicate messages', action='store_true')
     parser.add_argument('-r', '--ignore-dcr', help='ignore dcr messages', action='store_true')
     parser.add_argument('-x', '--ignore-dcx', help='ignore dcx messages', action='store_true')
-    parser.add_argument('--ewss', help='output Galileo EWSS messages too (ublox only, experimental)', action='store_true')
+    parser.add_argument('--ewss', help='output Galileo EWSS messages too (nmea and ublox, experimental)', action='store_true')
     parser.add_argument('-v', '--verbose', help="verbose mode", action='store_true')
     parser.add_argument('--json', help='output one JSON record per line (NDJSON)', action='store_true')
     parser.add_argument('--english', help='output the text in English where the report has it', action='store_true')
@@ -36,8 +36,8 @@ def main() -> int:
         parser.error('--json cannot be combined with --verbose or --source')
     if args.english and (args.json or args.verbose):
         parser.error('--english cannot be combined with --json, which gives the texts in every language, or --verbose')
-    if args.ewss and args.msg_format != 'ublox':
-        parser.error('--ewss needs the ublox format, the only one that carries Galileo pages')
+    if args.ewss and args.msg_format not in ('nmea', 'ublox'):
+        parser.error('--ewss needs the nmea or the ublox format, the only ones that carry EWSS messages')
     if args.msg_format == 'l1s' and args.time is not None:
         parser.error('--time cannot be used with l1s, which gives the time of every message')
     # on Windows a file or a pipe gets the code page of the system, which lacks some characters of the reports

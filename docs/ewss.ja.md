@@ -10,7 +10,7 @@
 azarashi は、2026年12月に公開された Galileo OS SIS ICD Issue 2.3 のとおりにメッセージを読みます。2026年12月1日までの試験放送のメッセージは、これと違う配置で送信されていたので、読めません。azarashi は、そのメッセージに `LRC Mismatch` のエラーを出します。
 
 ## Receiving
-EWSS のメッセージは、Galileo の E1-B 信号で届きます。azarashi が EWSS を読めるのは、u-blox の受信機の UBX-RXM-SFRBX フレームからだけです。受信機で、Galileo の受信と、UBX-RXM-SFRBX の出力を有効にしてください。日付と時刻も必要です。NMEA の RMC センテンスか UBX-NAV-PVT を、同じポートに出力してください。設定の例は、[Preparation](preparation.ja.md) にあります。
+EWSS のメッセージは、Galileo の E1-B 信号で届きます。azarashi は、u-blox の受信機の UBX-RXM-SFRBX フレームから EWSS を読みます。受信機で、Galileo の受信と、UBX-RXM-SFRBX の出力を有効にしてください。日付と時刻も必要です。NMEA の RMC センテンスか UBX-NAV-PVT を、同じポートに出力してください。設定の例は、[Preparation](preparation.ja.md) にあります。
 Galileo の信号は、日本でも受信できます。
 
 `decode_stream()` は、`ignore_ewss=False` を指定したときに EWSS を読みます。QZSS の DCR も、同じように読みます。EWSS だけを受け取るときは、`ignore_dcr=True` も指定してください。
@@ -27,6 +27,8 @@ $ azarashi ublox -f /dev/ttyS0 -b 9600 --ewss
 
 ページには番号がないので、azarashi は、同じページが運ぶ航法データと、受信機が出力する時刻で、8つのページが続いていることを確かめます。受信機が時刻を出力しないと、メッセージごとに `No Time from the Receiver` のエラーを出します。
 
+NMEA の `$GARLM` センテンスに入った EWSS も読めます。形式に `nmea` を指定し、`ignore_ewss=False` か `--ewss` を指定してください。レポートの `nmea` は、azarashi が作った `$GARLM` センテンスです。保存しておいて、あとから読めます。捜索救助のメッセージの入った `$GARLM` は読み飛ばします。
+
 1つのメッセージだけをデコードするときは、同じ衛星から続けて届いた8つのページのフレームを、届いた順につないで、`azarashi.decode(data, 'ublox')` に渡します。レポートの `sentence` は、この形のバイト列です。
 
 ## Fields
@@ -34,12 +36,13 @@ EWSS のレポートのクラスは `ewss.EmergencyWarning` です。[どのレ�
 
 | フィールド | EWSS での値 |
 |---|---|
-| `sentence` | 8つのページの UBX-RXM-SFRBX フレームをつないだもの |
-| `message` | 8つのページから取り出した160ビットを入れた20バイト |
+| `sentence` | 8つのページの UBX-RXM-SFRBX フレームをつないだもの。`$GARLM` から読んだときは、そのセンテンスです。 |
+| `message` | メッセージの160ビットを入れた20バイト |
 | `raw` | CAMF の122ビットを入れた16バイト。どの衛星から届いても同じなので、`==` と `unique` は、同じ警報を1つとみなします。 |
-| `satellite_prn`, `satellite_svid` | Galileo の衛星の番号。1から36です。 |
+| `satellite_prn`, `satellite_svid` | Galileo の衛星の番号。1から36です。`$GARLM` には衛星の番号がないので、`$GARLM` から読んだときは `None` です。 |
 | `satellite_id` | `None` |
-| `nmea`, `preamble` | 空の文字列 |
+| `nmea` | azarashi が作った `$GARLM` センテンス。時刻の欄には受信時刻が入ります。 |
+| `preamble` | 空の文字列 |
 | `message_type` | `'EWSS'` |
 
 `message_header` と `timestamp` は、DCX のレポートと同じです。

@@ -96,7 +96,7 @@ Every report has the following fields. The table is for DCR and DCX. In EWSS, [s
 |---|---|---|
 | `sentence` | `str \| bytes` | the input as received: an NMEA sentence, a UBX frame, a hexadecimal string and so on |
 | `message` | `bytes` | 32 bytes that hold the L1S message of 250 bits |
-| `nmea` | `str` | the QZQSM sentence that azarashi made from `message` |
+| `nmea` | `str` | the QZQSM sentence that azarashi made from `message`. For EWSS it is a GARLM sentence. |
 | `raw` | `bytes` | `message` without what changes from one satellite or transmission to another, such as the preamble and the CRC. `==` compares it. [Duplicates](json.md#duplicates) tells which bits. |
 | `timestamp` | `datetime` | the reception time |
 | `message_header` | `str \| bytes \| None` | the header of the input: `'$QZQSM'` for NMEA, the bytes of the UBX-RXM-SFRBX header for u-blox |

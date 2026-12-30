@@ -85,12 +85,15 @@ The code behind `is_test` is in `data.report_classification` for DCR, and in `da
 |---|---|
 | `at` | the reception time in UTC, to the millisecond, ending in `Z` |
 | `satellite` | `{"system": "qzss", "prn": 186}`, or `null` when not known. For EWSS, `system` is `galileo` and `prn` is the number of the Galileo satellite. |
-| `nmea` | the QZQSM sentence that azarashi made. DCR and DCX records always have it, EWSS records do not. It has no newline at the end. |
+| `nmea` | the sentence that azarashi made: QZQSM for DCR and DCX, and GARLM for EWSS. It has no newline at the end. |
 
 A QZQSM sentence has the form `$QZQSM,<satellite ID>,<63 hexadecimal digits of the message>*<checksum>`.
 The satellite ID is the lower six bits of the L1S PRN, written in decimal: 55 for PRN183.
 For an input that does not tell the satellite, such as hex, azarashi uses the satellite ID 55.
 See `satellite` for the satellite that the message came from. It is `null` when that is not known.
+
+A GARLM sentence has the form `$GARLM,<the first 15 hexadecimal digits of the message>,<hours, minutes and seconds of the reception time>,5,<the other 24 digits>*<checksum>`.
+It does not tell the satellite, so `satellite` is `null` for a report read from one.
 
 ### Texts
 
@@ -596,7 +599,7 @@ The items of the CAMF and DCX go to these keys.
 | EX2 to EX7 | `evacuation` |
 | EX8, EX9 | `target_regions` |
 | SDMT and SDM (the satellite designation mask), EX10 (spare), and extended fields that a kind of message does not use | not in the output. The bits are in `reception.nmea`. |
-| the bits of the 160 of EWSS that are not CAMF: the message code, the LRC and spare bits | not in the output. `message` of the report has them. |
+| the bits of the 160 of EWSS that are not CAMF: the message code, the LRC and spare bits | not in the output. The bits are in `reception.nmea`. |
 
 ## Corrections, Cancellations and All Clears
 

@@ -10,7 +10,6 @@ from ..reports.ewss import EmergencyWarning
 from .log import configure_logging
 from ..input_stream import RecordingStream
 from ..input_stream import open_input
-from ..exceptions import AzarashiArgumentTypeError
 from ..exceptions import AzarashiReadOn
 from ..exceptions import AzarashiReopenStream
 from ..api import StreamFormat
@@ -29,22 +28,23 @@ class Transmitter:
                                             socket.IPPROTO_UDP)[0]
 
     def handler(self, report: Report) -> None:
-        if isinstance(report, EmergencyWarning):  # a packet holds an L1S message
-            raise AzarashiArgumentTypeError('Transmitter sends DCR and DCX reports, but got an EWSS report')
         with socket.socket(self.addr_info[0], self.addr_info[1]) as sock:
-            sat_id = (report.satellite_id or 55).to_bytes(1, 'big')  # PRN183, as in the QZQSM sentence of a report
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
             logger.info(report.nmea)
-            sock.sendto(sat_id + report.message, self.addr_info[-1])
+            if isinstance(report, EmergencyWarning):
+                packet = report.nmea.encode()
+            else:
+                packet = (report.satellite_id or 55).to_bytes(1, 'big') + report.message  # PRN183, as in the sentence
+            sock.sendto(packet, self.addr_info[-1])
 
     @takes_msg_type
     def start(self, stream: QzssDcrStream | None = None, msg_format: StreamFormat = 'ublox',
-              unique: bool | float = False) -> None:
+              unique: bool | float = False, ignore_ewss: bool = True) -> None:
         # sys.stdin as it is now, not as it was when this module was read
         source: QzssDcrStream = sys.stdin if stream is None else stream
         # relay every message; receivers choose what to use
         decode_stream(source, msg_format=msg_format, callback=self.handler, unique=unique,
-                      ignore_dcr=False, ignore_dcx=False)
+                      ignore_dcr=False, ignore_dcx=False, ignore_ewss=ignore_ewss)
 
 
 def main() -> int:
@@ -61,6 +61,7 @@ def main() -> int:
     parser.add_argument('-b', '--baudrate', help='baud rate of the serial device', type=int, default=9600)
     parser.add_argument('--record', help='append the raw input to this file', type=str, default=None)
     parser.add_argument('-u', '--unique', help='suppress duplicate messages', action='store_true')
+    parser.add_argument('--ewss', help='send Galileo EWSS messages too (nmea and ublox, experimental)', action='store_true')
     args = parser.parse_args()
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
     source = open_input(args.input, args.baudrate)
@@ -69,7 +70,7 @@ def main() -> int:
     xmitter = Transmitter(dst_host=args.dst_host, dst_port=args.dst_port)
     while True:
         try:
-            xmitter.start(stream=stream, msg_format=args.msg_format, unique=args.unique)
+            xmitter.start(stream=stream, msg_format=args.msg_format, unique=args.unique, ignore_ewss=not args.ewss)
         except AzarashiReadOn as e:
             logger.warning(f'[{type(e).__name__}] {e}')
         except EOFError as e:

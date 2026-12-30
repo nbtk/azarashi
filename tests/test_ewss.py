@@ -1,8 +1,11 @@
 """Galileo EWSS messages: the pages of a receiver, the message they make, and its report."""
 import datetime
+import functools
 import io
 import itertools
+import operator
 import random
+import socket
 
 import pytest
 
@@ -183,7 +186,7 @@ def test_what_a_report_carries_beside_the_alert():
     report = azarashi.decode(b''.join(frames), 'ublox', RECEIVED)
     assert report.sentence == b''.join(frames) and len(report.message) == 20
     assert (report.satellite_prn, report.satellite_svid, report.satellite_id) == (11, 11, None)
-    assert (report.nmea, report.preamble, report.timestamp) == ('', '', RECEIVED)
+    assert (report.preamble, report.timestamp) == ('', RECEIVED)
     assert azarashi.decode(report.sentence, 'ublox', RECEIVED).get_params().keys() == report.get_params().keys()
     assert not any(name.startswith(('_', 'ignore_')) for name in report.get_params())
 
@@ -210,7 +213,8 @@ def test_the_json_record():
     record = _record()
     assert (record['schema_version'], record['type'], record['is_test']) == (2, 'galileo.ewss.emergency_warning', False)
     assert record['message_id'] == 'galileo.ewss:4d848e8835808cbf27865c1ccf026000'
-    assert record['reception'] == {'at': '2026-12-01T11:10:15.000Z', 'satellite': {'system': 'galileo', 'prn': 5}}
+    assert record['reception'] == {'at': '2026-12-01T11:10:15.000Z', 'satellite': {'system': 'galileo', 'prn': 5},
+                                   'nmea': _garlm(message(camf(**ITALY)), '111015.00')}
     assert record['series'] == {'lifecycle': 'issue', 'key': '108.4.71.0.2101'}
     assert record['data']['main_ellipse']['value']['centre'] == {'latitude_deg': 44.406043, 'longitude_deg': 8.944313}
     assert record['data']['onset']['value'] == '2026-12-01T11:00:00Z'
@@ -244,7 +248,7 @@ def test_a_test_message_has_a_series_key_and_no_lifecycle():
 
 
 @pytest.mark.parametrize('change', [
-    {'satellite': None}, {'satellite': {'system': 'qzss', 'prn': 5}}, {'satellite': {'system': 'galileo', 'prn': 37}},
+    {'satellite': {'system': 'qzss', 'prn': 5}}, {'satellite': {'system': 'galileo', 'prn': 37}},
     {'nmea': '$QZQSM,55,' + '0' * 63 + '*00'},
 ])
 def test_the_schema_holds_the_reception_to_galileo(change):
@@ -272,6 +276,96 @@ def test_the_schema_takes_a_type_of_another_system():
     record['type'], record['message_id'] = 'other.service.warning', 'other.service:00'
     record['reception']['satellite']['system'], record['series']['lifecycle'] = 'other', 'extension'
     jsonschema.Draft202012Validator(azarashi.json_schema()).validate(record)
+
+
+# ---- the sentence $GARLM
+
+def _garlm(bits, time='083559.00', code=None, body=None):
+    """The sentence of a message: 60 bits in the field of the beacon, 4 in that of the code, and 96 in the body."""
+    digits = f'{int(bits, 2):040X}'
+    sentence = f'GARLM,{digits[:15]},{time},{digits[15] if code is None else code},{digits[16:] if body is None else body}'
+    return f'${sentence}*{functools.reduce(operator.xor, sentence.encode()):02X}'
+
+
+def test_a_report_has_its_sentence():
+    bits, received = message(camf(**ITALY)), RECEIVED.replace(microsecond=987654)
+    report = azarashi.decode(b''.join(warning(**ITALY)), 'ublox', received)
+    assert report.nmea == _garlm(bits, '111015.98') and len(report.nmea) == 62
+    assert report.nmea.startswith('$GARLM,04D848E8835808C,111015.98,5,')
+
+
+@pytest.mark.parametrize('time', ['083559.00', '083559', '083559.123', ''])
+def test_the_sentence_gives_the_report_again(time):
+    report = azarashi.decode(b''.join(warning(**ITALY)), 'ublox', RECEIVED)
+    sentence = _garlm(message(camf(**ITALY)), time)
+    for given in (sentence, sentence.encode() + b'\r\n', bytearray(sentence.encode())):
+        again = azarashi.decode(given, 'nmea', RECEIVED)
+        assert again == report and str(again) == str(report) and again.message == report.message
+        assert (again.sentence, again.nmea, again.message_header, again.timestamp) == (sentence, sentence, '$GARLM', RECEIVED)
+        assert (again.satellite_prn, again.satellite_svid, again.satellite_id) == (None, None, None)
+    record = again.to_json_dict()
+    assert record['reception'] == {'at': '2026-12-01T11:10:15.000Z', 'satellite': None, 'nmea': sentence}
+    pytest.importorskip('jsonschema').Draft202012Validator(azarashi.json_schema()).validate(record)
+
+
+def test_the_digits_of_a_sentence_can_be_small():
+    sentence = f'GARLM,{int(message(camf(**ITALY)), 2):040x}'
+    sentence = f'{sentence[:21]},,{sentence[21]},{sentence[22:]}'
+    report = azarashi.decode(f'${sentence}*{functools.reduce(operator.xor, sentence.encode()):02x}')
+    assert report.nmea == _garlm(message(camf(**ITALY)), '')
+
+
+@pytest.mark.parametrize('sentence, error', [
+    (_garlm(message(camf(**ITALY)), code='3', body='C45B'), 'The Message is not EWSS: expected Message Code 0101, but got 0011'),
+    (_garlm(message(camf(**ITALY)))[:-2] + '01', 'Checksum Mismatch: expected 00, but got 01'),
+    (_garlm(message(camf(**ITALY), lrc='0' * 20)), 'LRC Mismatch'),
+    (_garlm(message(camf(**ITALY)), body='1234'), 'An EWSS Message is 15 and 24 Hex Digits, but got 15 and 4'),
+    (_garlm(message(camf(**ITALY)), time='noon'), 'Invalid Sentence'),
+    ('$GARLM,04D8,083559.00,5,BF27865C1CCF02A306F60000*3C', 'An EWSS Message is 15 and 24 Hex Digits, but got 4 and 24'),
+    (_garlm(message(camf(**ITALY)))[:-1], 'Invalid Sentence'),
+    ('$GARLM', 'Invalid Sentence'),
+])
+def test_a_sentence_that_is_not_one_of_ewss_is_refused(sentence, error):
+    with pytest.raises(azarashi.AzarashiInvalidMessageError) as excinfo:
+        azarashi.decode(sentence)
+    assert str(excinfo.value).startswith(error) and str(excinfo.value).endswith(f' -> {sentence}')
+
+
+def test_a_stream_of_sentences():
+    ewss, sar = _garlm(message(camf(**ITALY))), '$GARLM,00000078A9FBAD5,083559.00,1,C45B*55'
+    lines = [L_ALERT, sar, ewss, f'noise{ewss}', L_ALERT + ewss + L_ALERT, ewss[:30], f'{ewss[:30]}{ewss}']
+
+    def read(**options):
+        stream, kinds, errors = io.StringIO('\r\n'.join(lines)), [], 0
+        while True:
+            try:
+                kinds.append(azarashi.decode_stream(stream, ignore_dcx=False, **options).message_type)
+            except azarashi.AzarashiReadOn:
+                errors += 1
+            except azarashi.AzarashiStopReading:
+                return kinds, errors
+
+    for msg_format in ('nmea', 'spresense'):
+        assert read(msg_format=msg_format, ignore_ewss=False) == (['DCX', 'EWSS', 'EWSS', 'DCX', 'EWSS', 'DCX', 'EWSS'], 0)
+    lines.append(ewss[:-2] + '01')  # its checksum is wrong
+    assert read(ignore_ewss=False)[1] == 1
+    assert read() == (['DCX', 'DCX', 'DCX'], 0)
+    # what is left of a line belongs to the next call, whatever that asks for
+    stream = io.StringIO(L_ALERT + ewss + L_ALERT)
+    kinds = [azarashi.decode_stream(stream, ignore_dcx=False, ignore_ewss=ignored).message_type for ignored in (False, True)]
+    assert kinds == ['DCX', 'DCX']
+
+
+def test_the_network_carries_the_sentence():
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sink:
+        sink.bind(('127.0.0.1', 0))
+        sink.settimeout(10)
+        stream = io.BytesIO(timed(warning(**ITALY)) + FRAME)
+        for ignored, expected in ((False, ['EWSS', 'DCR']), (True, ['DCR'])):
+            stream.seek(0)
+            with pytest.raises(azarashi.AzarashiNoMoreData):
+                Transmitter('127.0.0.1', sink.getsockname()[1]).start(stream, ignore_ewss=ignored)
+            assert [azarashi.decode(sink.recv(256), 'net').message_type for _ in expected] == expected
 
 
 # ---- what is refused
@@ -366,13 +460,6 @@ def test_galileo_is_read_only_when_it_is_asked_for():
     default = io.BytesIO(b''.join(warning(**ITALY)))
     with pytest.raises(azarashi.AzarashiNoMoreData):
         azarashi.decode_stream(default, 'ublox')
-
-
-def test_the_transmitter_refuses_an_ewss_report():
-    # its packet is an L1S message, which decode(packet, 'net') reads
-    report = azarashi.decode(b''.join(warning(**ITALY)), 'ublox')
-    with pytest.raises(azarashi.AzarashiArgumentTypeError, match='DCR and DCX reports, but got an EWSS report'):
-        Transmitter('127.0.0.1').handler(report)
 
 
 def test_ignore_ewss_leaves_the_other_formats_alone():

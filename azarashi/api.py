@@ -210,7 +210,7 @@ def decode_stream(stream: QzssDcrStream,
             'Message Format l1s gives the time of every message; do not give a timestamp')
     if callback_kwargs is None:
         callback_kwargs = {}
-    if msg_format == 'ublox' and not ignore_ewss:  # the other formats carry no Galileo page
+    if msg_format in ('nmea', 'spresense', 'ublox') and not ignore_ewss:  # the other formats carry no EWSS message
         extractor = partial(extractor, ewss=True)
 
     lock = stream_lock(stream)
@@ -227,7 +227,7 @@ def decode_stream(stream: QzssDcrStream,
             elif report.message_type == 'DCX':
                 if ignore_dcx:
                     continue
-            elif report.message_type != 'EWSS':  # unknown message type; EWSS comes only when it is asked for
+            elif report.message_type != 'EWSS' or ignore_ewss:  # an unknown message type is ignored too
                 continue
 
             keys = [(type(report), news) for news in report._news()]  # pyright: ignore[reportPrivateUsage]

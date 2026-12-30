@@ -1,6 +1,8 @@
 from ..reports import Report
+from . import nmea
 from .qzss import l1s
 from .qzss.base import InputDecoder
+from ..definitions.nmea import GARLM_HEADER
 from ..exceptions import AzarashiInvalidMessageError
 
 SENTENCE_LENGTH = 33  # the satellite id and 32 bytes of the message
@@ -18,6 +20,8 @@ class Decoder(InputDecoder):
                 'Invalid Sentence',
                 self)
         self.sentence = self.sentence.strip()
+        if self.sentence.startswith(GARLM_HEADER.encode()):  # an EWSS message is sent as its sentence
+            return nmea.Decoder(self.sentence, timestamp=self.timestamp).decode()
 
         if len(self.sentence) < SENTENCE_LENGTH:
             raise AzarashiInvalidMessageError(

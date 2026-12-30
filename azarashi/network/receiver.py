@@ -38,7 +38,8 @@ class Receiver:
               callback_args: tuple[Any, ...] = (),
               callback_kwargs: dict[str, Any] | None = None,
               ignore_dcr: bool = False,
-              ignore_dcx: bool = True) -> None:
+              ignore_dcx: bool = True,
+              ignore_ewss: bool = True) -> None:
         if callback_kwargs is None:
             callback_kwargs = {}
         callback = callback or self.default_handler
@@ -61,6 +62,8 @@ class Receiver:
                     continue
                 if report.message_type == 'DCX' and ignore_dcx is True:
                     continue
+                if report.message_type == 'EWSS' and ignore_ewss is True:
+                    continue
                 callback(report, *callback_args, **callback_kwargs)
 
 
@@ -77,13 +80,15 @@ def main() -> int:
     parser.add_argument('-i', '--bind-iface', help="iface to bind", type=str, default='any')
     parser.add_argument('-r', '--ignore-dcr', help='ignore dcr messages', action='store_true')
     parser.add_argument('-x', '--ignore-dcx', help='ignore dcx messages', action='store_true')
+    parser.add_argument('--ewss', help='output Galileo EWSS messages too (experimental)', action='store_true')
     parser.add_argument('-v', '--verbose', help="verbose mode", action='store_true')
     args = parser.parse_args()
     recver = Receiver(args.bind_addr, args.bind_port, args.bind_iface)
     if args.verbose:
-        recver.start(ignore_dcr=args.ignore_dcr, ignore_dcx=args.ignore_dcx)
+        recver.start(ignore_dcr=args.ignore_dcr, ignore_dcx=args.ignore_dcx, ignore_ewss=not args.ewss)
     else:
-        recver.start(callback=_simple_handler, ignore_dcr=args.ignore_dcr, ignore_dcx=args.ignore_dcx)
+        recver.start(callback=_simple_handler, ignore_dcr=args.ignore_dcr, ignore_dcx=args.ignore_dcx,
+                     ignore_ewss=not args.ewss)
     return 0
 
 

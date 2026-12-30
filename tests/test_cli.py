@@ -286,7 +286,14 @@ def test_ewss_as_json(monkeypatch, capsys):
         'galileo.ewss.emergency_warning', 'qzss.dcr.earthquake_early_warning']
 
 
-def test_ewss_needs_the_ublox_format(monkeypatch, capsys):
+def test_ewss_is_read_from_its_sentence_too(monkeypatch, capsys):
+    sentence = azarashi.decode(b''.join(warning(**ITALY)), 'ublox').nmea
+    code, out, err = _run(monkeypatch, capsys, ['nmea', '--ewss', '-s'], f'{sentence}\r\n'.encode())
+    assert code == 0 and '\n### EWSS Message ###\nA1 - Message type: Alert\n' in out and f'\n# src: {sentence}\n' in out
+
+
+@pytest.mark.parametrize('msg_format', ['hex', 'l1s'])
+def test_ewss_needs_a_format_that_carries_it(monkeypatch, capsys, msg_format):
     with pytest.raises(SystemExit) as excinfo:
-        _run(monkeypatch, capsys, ['nmea', '--ewss'])
-    assert excinfo.value.code == 2 and '--ewss needs the ublox format' in capsys.readouterr().err
+        _run(monkeypatch, capsys, [msg_format, '--ewss'])
+    assert excinfo.value.code == 2 and '--ewss needs the nmea or the ublox format' in capsys.readouterr().err
