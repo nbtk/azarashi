@@ -5,11 +5,9 @@
 # Galileo EWSS
 この文書は、Galileo EWSS のレポートを説明します。EWSS（Emergency Warning Satellite Service）は、欧州の測位衛星 Galileo が警報を送信するサービスです。2026年12月の時点で、正式なサービスはまだ始まっていません。EWSS のメッセージは、DCX と同じ CAMF という共通の形式で書かれています。
 
-**EWSS への対応は実験的なものです。** フィールドの名前や値、JSON の形式を、あとの版で変えることがあります。次の3点に注意してください。
+**EWSS への対応は実験的なものです。** フィールドの名前や値、JSON の形式を、あとの版で変えることがあります。
 
-- **実際の放送では確かめていません。** azarashi は、2026年12月に公開された Galileo OS SIS ICD Issue 2.3 のとおりにメッセージを読みます。
-- **2026年12月1日までの試験放送は読めません。** 試験放送のメッセージは、仕様と違う配置で送信されていました。azarashi は、そのメッセージに `LRC Mismatch` のエラーを出します。
-- **メッセージが本物かどうかは確かめません。** azarashi は、Galileo の認証の仕組み（OSNMA）による検証をしません。偽の電波で送信された警報も、本物と同じように表示します。
+azarashi は、2026年12月に公開された Galileo OS SIS ICD Issue 2.3 のとおりにメッセージを読みます。2026年12月1日までの試験放送のメッセージは、これと違う配置で送信されていたので、読めません。azarashi は、そのメッセージに `LRC Mismatch` のエラーを出します。
 
 ## Receiving
 EWSS のメッセージは、Galileo の E1-B 信号で届きます。azarashi が EWSS を読めるのは、u-blox の受信機の UBX-RXM-SFRBX フレームからだけです。受信機で、Galileo の受信と UBX-RXM-SFRBX の出力を有効にしてください。設定の例は、[Preparation](preparation.ja.md) にあります。

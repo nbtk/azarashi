@@ -5,11 +5,9 @@ English | [日本語](ewss.ja.md)
 # Galileo EWSS
 This document describes the reports of Galileo EWSS. With EWSS, the Emergency Warning Satellite Service, Galileo, the European navigation satellite system, broadcasts warnings. As of December 2026 the service has not officially started. An EWSS message is written in CAMF, the common format that DCX uses too.
 
-**The support for EWSS is experimental.** The names and values of the fields and the form of the JSON can change in a later version. Note three things.
+**The support for EWSS is experimental.** The names and values of the fields and the form of the JSON can change in a later version.
 
-- **It has not been checked with a real broadcast.** azarashi reads messages as Galileo OS SIS ICD Issue 2.3, published in December 2026, lays them out.
-- **The test broadcasts until 1 December 2026 cannot be read.** Their messages had another layout than that of the ICD. azarashi reports a `LRC Mismatch` error for them.
-- **azarashi does not check whether a message is genuine.** It does not use OSNMA, the authentication of Galileo. A warning sent on a forged signal is shown as a real one is.
+azarashi reads messages as Galileo OS SIS ICD Issue 2.3, published in December 2026, lays them out. The messages of the test broadcasts until 1 December 2026 had another layout and cannot be read. azarashi reports a `LRC Mismatch` error for them.
 
 ## Receiving
 EWSS messages come in the Galileo E1-B signal. azarashi can read them only from the UBX-RXM-SFRBX frames of a u-blox receiver. Enable the reception of Galileo and the output of UBX-RXM-SFRBX in the receiver. [Preparation](preparation.md) has examples of the settings.
