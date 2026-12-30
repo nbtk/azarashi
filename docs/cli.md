@@ -1,4 +1,4 @@
-[azarashi](../README.md) / CLI
+[azarashi](../README.ja.md) / CLI
 
 # CLI
 azarashi コマンドを使うと、プログラムを書かずに災危通報メッセージをデコードできます。

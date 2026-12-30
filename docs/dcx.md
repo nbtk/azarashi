@@ -1,4 +1,4 @@
-[azarashi](../README.md) / [Reports](reports.md) / DCX
+[azarashi](../README.ja.md) / [Reports](reports.md) / DCX
 
 # DCX (MT44)
 この文書は、DCX のレポートを説明します。DCX は、気象庁以外の機関が発表するメッセージで、L1S の Message Type 44 です。DCX の仕様は IS-QZSS-DCX で、DCX のメッセージは CAMF という共通の形式で書かれています。DCX のレポートは `dcx.Base` を継承します。

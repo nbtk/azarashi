@@ -1,4 +1,4 @@
-[azarashi](../README.md) / API
+[azarashi](../README.ja.md) / API
 
 # API
 この文書は、azarashi をプログラムから使うための関数と例外を説明します。コマンドの使い方は [CLI](cli.md) を見てください。

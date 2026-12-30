@@ -1,4 +1,4 @@
-[azarashi](../README.md) / Network
+[azarashi](../README.ja.md) / Network
 
 # Network
 azarashi には、受信したデータを UDP パケットで別の装置に送るための、送信側と受信側の2つのスクリプトがあります。この2つのスクリプトは、アンテナを置く場所と、データを処理する装置が離れているときに使います。どちらのスクリプトも、IPv4 と IPv6 の両方に対応しています。
