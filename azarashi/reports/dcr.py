@@ -1,6 +1,7 @@
 """The reports of a JMA-DC Report message (MT43)."""
 import importlib
 import threading
+from collections.abc import Hashable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, ClassVar, TypeAlias, cast
@@ -428,6 +429,10 @@ class NankaiTroughEarthquake(Base):
     def completed(self) -> bool:
         """Whether every page of this announcement has been received."""
         return self._has_page_position() and len(self._pages) == self.total_page
+
+    def news(self) -> tuple[Hashable, ...]:
+        # a page received before is news once more when another stream has completed the text since
+        return (self.raw, self._get_announcement()) if self.completed else (self.raw,)
 
     def _has_page_position(self) -> bool:
         """Whether the page number and the total page place this page in the text."""

@@ -179,15 +179,28 @@ def test_the_documented_example_reads_several_receivers(monkeypatch, capsys):
     assert sorted(noted.split()[1] for noted in noted.splitlines()) == ['/dev/ttyUSB0', '/dev/ttyUSB1']
 
 
-def test_the_callback_of_the_stream_that_gave_the_last_page_is_called():
+@pytest.mark.parametrize('unique, again', [(False, [True] * 52), (True, [True]), (3600, [True])])
+def test_a_stream_is_told_of_a_text_that_another_completed(unique, again):
+    # each stream has a callback of its own, and the first never receives the last page
     a = _announcement_a()
-    calls = {'first': [], 'last': []}
-    for name, pages in (('first', range(1, 27)), ('last', [27]), ('first', range(1, 27))):
-        stream = io.StringIO(''.join(f'{a[page]}\n' for page in pages))
-        with pytest.raises(azarashi.AzarashiNoMoreData):
-            azarashi.decode_stream(stream, callback=lambda report, name=name: calls[name].append(report.completed))
-    # the other stream finds it whole when its pages are sent again
-    assert calls == {'first': [False] * 26 + [True] * 26, 'last': [True]}
+    first, last = [], []
+    stream = io.StringIO(''.join(f'{a[page]}\n' for _ in range(3) for page in range(1, 27)))
+    for _ in range(26):
+        first.append(azarashi.decode_stream(stream, unique=unique).completed)
+    last.append(azarashi.decode_stream(io.StringIO(a[27] + '\n'), unique=unique).completed)
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(stream, callback=lambda report: first.append(report.completed), unique=unique)
+    assert last == [True] and first == [False] * 26 + again
+
+
+def test_unique_passes_every_page_of_a_stream_whatever_another_has_received():
+    a = _announcement_a()
+    for sentence in a.values():
+        azarashi.decode(sentence)
+    received = []
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(io.StringIO('\n'.join([*a.values(), *a.values()]) + '\n'), callback=received.append, unique=True)
+    assert [report.page_number for report in received] == list(a)
 
 
 def test_the_pages_of_the_latest_announcements_are_kept():
