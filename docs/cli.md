@@ -22,7 +22,8 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   -f INPUT, --input INPUT
-                        input serial device or file (default: stdin)
+                        input serial device, file or pySerial URL (default:
+                        stdin)
   -b BAUDRATE, --baudrate BAUDRATE
                         baud rate of the serial device (default: 9600)
   --record RECORD       append the raw input to this file (default: None)
@@ -42,6 +43,8 @@ options:
                         (default: False)
 ```
 `-f` takes a serial device or a file. For a serial device, such as `/dev/ttyS0` or `COM3`, also give the baud rate with `-b`.
+
+`-f` also takes a [URL of pySerial](https://pyserial.readthedocs.io/en/latest/url_handlers.html). `socket://192.168.1.10:2000`, for example, receives from a serial device that is connected over TCP. The server has to send the data as it is (raw), and sets the baud rate itself.
 
 By default the command shows DCR, DCX and [EWSS](ewss.md). To show only some of them, give `--messages` one or more of `dcr`, `dcx` and `ewss`, separated by commas, such as `--messages ewss` or `--messages dcr,dcx`. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 

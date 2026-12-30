@@ -79,8 +79,8 @@ def test_wrong_kind_of_input_is_a_decoder_error(msg, msg_format, message):
 # hex
 
 @pytest.mark.parametrize('msg, message', [
-    (' \n', 'Too Short Sentence: expected 63 characters, but got 0'),
-    (EEW_HEX[:-1], 'Too Short Sentence: expected 63 characters, but got 62'),
+    (' \n', 'Too Short Sentence: expected 63 characters, or 40 for EWSS, but got 0'),
+    (EEW_HEX[:-1], 'Too Short Sentence: expected 63 characters, or 40 for EWSS, but got 62'),
     (EEW_HEX + '0', 'Too Long Sentence: expected 63 characters, but got 64'),
     (EEW_HEX[:-1] + 'G', 'Invalid Message'),
     (EEW_HEX[:30] + '  ' + EEW_HEX[32:], 'Invalid Message'),  # bytes.fromhex() would skip the spaces

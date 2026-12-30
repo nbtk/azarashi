@@ -45,7 +45,7 @@ $ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azaras
 ```
 `$GARLM` is originally the sentence for return link messages of search and rescue. The command and `decode_stream()` pass over those messages, and `decode()` raises AzarashiInvalidMessageError for them.
 
-A `$GARLM` does not have the number of the satellite. In a report made from one, `satellite_prn` and `satellite_svid` are `None`.
+A `$GARLM` and hexadecimal digits do not have the number of the satellite. In a report made from them, `satellite_prn` and `satellite_svid` are `None`.
 
 ## Fields
 
@@ -53,7 +53,7 @@ Of [the fields that every report has](reports.md#common-fields), these differ fr
 
 | Field | Value in EWSS |
 |---|---|
-| `sentence` | the UBX-RXM-SFRBX frames of the eight pages, joined, or the `$GARLM` sentence that was given |
+| `sentence` | the UBX-RXM-SFRBX frames of the eight pages, joined, or the `$GARLM` sentence or the hexadecimal digits that were given |
 | `message` | 20 bytes that hold the 160 bits of the message |
 | `raw` | 16 bytes that hold the 122 bits of the CAMF. They are the same whichever satellite sent them. |
 | `satellite_prn`, `satellite_svid` | the number of the Galileo satellite, from 1 to 36 |

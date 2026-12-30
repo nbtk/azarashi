@@ -22,9 +22,9 @@ Every class inherits from `dcx.Base` and has [the fields that every report has](
 | Field | Type | Content |
 |---|---|---|
 | `dcx_message_type` | `str` | the kind of sender, such as `L-Alert` and `J-Alert` |
-| `dcx_version` | `int` | the version of the message format (Vn) |
+| `dcx_version` | `int` | the version of the message format (Vn). `dcx.NullMsg` does not have it. |
 | `satellite_designation_mask_type` | `str` | the type of the satellite designation mask (SDMT) |
-| `satellite_designation_mask` | `list[str]` | the satellite designation mask (SDM), which says of each satellite whether it is for Japan or for use outside Japan |
+| `satellite_designation_mask` | `list[str]` | the satellite designation mask (SDM). It says of each satellite whether it is for Japan or for use outside Japan when SDMT is 0, and whether it is transmitting when SDMT is 1. |
 
 ## EX Fields
 

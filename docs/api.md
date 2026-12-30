@@ -44,7 +44,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 - `callback`: a function that takes a report. With it, `decode_stream()` calls `callback(report, *callback_args, **callback_kwargs)` for each report, until an exception is raised. Without it, `decode_stream()` returns the first report and ends.
 - `callback_args`, `callback_kwargs`: the arguments to give to `callback`.
 - `unique`: whether to ignore [duplicate messages](#duplicates). The default is `False`: they are not ignored.
-- `messages`: the kinds of messages to receive. Give `'DCR'`, `'DCX'` or `'EWSS'`, or a tuple or a list of them, such as `('DCR', 'DCX')`. By default only DCR is received. The format `l1s` has no [EWSS](ewss.md).
+- `messages`: the kinds of messages to receive. Give `'DCR'`, `'DCX'` or `'EWSS'`, or a tuple or a list of them, such as `('DCR', 'DCX')`. By default only DCR is received. The other kinds in the stream are lost, so do not call `decode_stream()` for each kind: ask for all the kinds you need in one call, and tell them apart by `message_type`. The format `l1s` has no [EWSS](ewss.md).
 - `timestamp`: the [reception time](#reception-time). By default it is the date and time that the receiver outputs.
 - `ignore_dcr`, `ignore_dcx`: deprecated, and will be removed in v2.0.0. Use `messages`.
 
@@ -130,7 +130,7 @@ When the format or the stream is wrong, it throws nothing away and raises the sa
 
 Every exception that azarashi raises inherits from this class. Catch it, for example, to log all failures in one place.
 
-The exceptions fall into four groups by what to do next. In a loop that calls `decode_stream()`, catch the first three. The fourth means that the program has to be corrected, so do not catch it.
+The exceptions fall into four groups by what to do next. In a loop that calls `decode_stream()`, catch the first three. The fourth means that the program has to be corrected, so do not catch it and go on.
 
 | Class to catch | What to do |
 | --- | --- |
@@ -211,7 +211,7 @@ azarashi raises AzarashiReopenStream in place of `serial.SerialException` of pyS
 
 If a stream class of your own uses `__slots__`, include `__weakref__` in it. Otherwise what is remembered of duplicates can be lost when the stream is closed.
 
-The next two classes tell what happened. Opening the stream again is right for both, so a loop need not tell them apart.
+The next two classes tell what happened. After either, opening the stream again lets you go on receiving.
 
 ### AzarashiDisconnectedError
 
@@ -247,7 +247,7 @@ AzarashiArgumentTypeError is raised when an argument has the wrong type. It also
 - `stream` gives strings and not bytes with `ublox` or `l1s`. Open files in binary mode.
 - `callback` is not a function, `callback_args` is not a sequence such as a tuple or a list, or `callback_kwargs` is not a dictionary
 - `unique` is neither a truth value nor a number
-- `messages` is neither a string nor a sequence of strings such as a tuple or a list
+- `messages` is neither a string nor a tuple, a list or the like of strings
 - both `msg_format` and its earlier name `msg_type` are given, or `messages` together with `ignore_dcr` or `ignore_dcx`
 
 ## Earlier Names
@@ -271,10 +271,12 @@ The earlier class names can be used both as `azarashi.QzssDcxJAlert` and as `aza
 
 The argument `msg_format` can also be given as `msg_type`, and `--msg-format` of the transmitter as `--msg-type`. For type checkers such as mypy and Pyright, `msg_type` is an error.
 
-Two things differ from earlier versions.
+A program that uses the earlier names has to take two things into account.
 
 - The class names in logs and error output are the present ones.
 - `QzssDcrDecoderException` does not catch a function called in a wrong way. That is now [AzarashiFixTheCall](#azarashifixthecall).
+
+`azarashi.to_json_dict(report)`, `azarashi.to_ndjson(report)` and `azarashi.code_tables()` are deprecated, and will be removed in v2.0.0. Use `report.to_json_dict()`, `report.to_ndjson()` and `azarashi.json_code_tables()`.
 
 ## Type Hints
 

@@ -22,7 +22,8 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   -f INPUT, --input INPUT
-                        input serial device or file (default: stdin)
+                        input serial device, file or pySerial URL (default:
+                        stdin)
   -b BAUDRATE, --baudrate BAUDRATE
                         baud rate of the serial device (default: 9600)
   --record RECORD       append the raw input to this file (default: None)
@@ -43,7 +44,9 @@ options:
 ```
 `-f` オプションには、シリアルデバイスまたはファイルを指定します。`/dev/ttyS0` や `COM3` などのシリアルデバイスを指定する場合は、`-b` オプションでボーレートも指定してください。
 
-デフォルトでは DCR、DCX、[EWSS](ewss.ja.md) をすべて表示します。一部だけを表示する場合は、`--messages ewss` や `--messages dcr,dcx` のように、`--messages` オプションに `dcr`、`dcx`、`ewss` をカンマ区切りで指定してください。`-r` と `-x` は非推奨です。v2.0.0 で削除される予定です。
+[pySerial の URL](https://pyserial.readthedocs.io/en/latest/url_handlers.html)も指定できます。例えば `socket://192.168.1.10:2000` を指定すると、TCP で接続されたシリアルデバイスから受信します。サーバーは、データをそのまま送信する raw モードにしてください。ボーレートはサーバー側で設定します。
+
+デフォルトでは DCR、DCX、[EWSS](ewss.ja.md) をすべて表示します。一部だけを表示する場合は、`--messages dcr,dcx` のように、表示するメッセージをカンマ区切りで指定してください。指定できるのは `dcr`、`dcx`、`ewss` です。`-r` と `-x` は非推奨です。v2.0.0 で削除される予定です。
 
 同じメッセージは繰り返し放送されます。重複を除いて表示するには `-u` オプションを指定してください。
 
@@ -113,8 +116,8 @@ $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 
 - 1レポートごとに出力をフラッシュします。
 - JSON に変換できないレポートがあった場合は、エラーを出力して次のメッセージに進みます。
-- `head` などでパイプが先に閉じられた場合は、何も出力せずに終了コード 1 で終了します。
-- `--verbose`、`--source` とは併用できません。
+- `head` などでパイプが先に閉じられた場合は、エラーメッセージを出さずに終了コード 1 で終了します。
+- `--verbose`、`--source`、`--english` とは併用できません。
 
 ```shell
 $ azarashi nmea --input messages.log --json > reports.ndjson

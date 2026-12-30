@@ -112,12 +112,16 @@ def _check_unique(unique: object) -> None:
             f'unique must be a truth value or a number of seconds, not {type(unique).__name__}')
 
 
+#: what messages= takes. A tuple is a Collection too, but mypy reads ('DCR',) as a tuple of str without it
+Messages: TypeAlias = MessageName | tuple[MessageName, ...] | Collection[MessageName]
+
+
 def carried_messages(msg_format: str) -> tuple[MessageName, ...]:
     """Give the kinds of messages that a format can carry."""
     return ('DCR', 'DCX') if msg_format == 'l1s' else MESSAGES
 
 
-def select_messages(messages: MessageName | Collection[MessageName] | None,
+def select_messages(messages: Messages | None,
                     ignore_dcr: bool | None, ignore_dcx: bool | None, stacklevel: int) -> tuple[MessageName, ...]:
     """Give the kinds of messages to pass on, DCR unless the caller says otherwise."""
     if ignore_dcr is None and ignore_dcx is None:
@@ -236,7 +240,7 @@ def decode_stream(stream: QzssDcrStream,
                   ignore_dcr: bool | None = None,
                   ignore_dcx: bool | None = None,
                   timestamp: datetime | None = None,
-                  messages: MessageName | Collection[MessageName] | None = None) -> Report:
+                  messages: Messages | None = None) -> Report:
     # the call is checked in full before anything is read
     extractor, reader, reader_args = _select_reader(stream, msg_format)
     _check_callback(callback, callback_args, callback_kwargs)

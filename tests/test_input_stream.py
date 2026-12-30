@@ -1,6 +1,7 @@
 """Input handling of the command line tools: opening inputs and recording them."""
 import io
 import os
+import socket
 import sys
 
 import pytest
@@ -56,6 +57,14 @@ def test_names_that_are_not_paths_go_to_pyserial():
     with open_input('loop://', 38400) as port:  # pySerial URL, like COM3 on Windows
         assert isinstance(port, serial.SerialBase)
         assert (port.baudrate, port.timeout) == (38400, None)
+
+
+def test_a_receiver_behind_a_socket():
+    with socket.create_server(('127.0.0.1', 0)) as server, open_input(f'socket://127.0.0.1:{server.getsockname()[1]}') as port:
+        connection, _ = server.accept()
+        with connection:
+            connection.sendall(FRAME)
+            assert azarashi.decode_stream(port, 'ublox') == azarashi.decode(EEW, 'nmea')
 
 
 @pytest.mark.parametrize('msg_format, data, make_stream', [

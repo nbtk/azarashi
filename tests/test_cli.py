@@ -12,6 +12,8 @@ import pytest
 
 import azarashi
 from azarashi import __main__ as cli
+from azarashi.network import receiver
+from azarashi.network import transmitter
 from ewss import ITALY
 from ewss import timed
 from ewss import warning
@@ -110,9 +112,9 @@ def test_given_time_replaces_the_clock(monkeypatch, capsys):
     args = ['hex', '-v', '--time', '2019-05-01T00:00:00Z']
     code, out, err = _run(monkeypatch, capsys, args, NOISE + EEW_HEX.encode() + b'\n')
     assert code == 0
-    assert out.startswith('2019-05-01T00:00:00Z -')
+    assert out.startswith('2019-05-01T00:00:00.000000Z -')
     assert "'report_time': datetime.datetime(2019, 3, 10, 1, 0," in out
-    assert err.startswith('2019-05-01T00:00:00Z -')  # the noise, dated as the input it came with
+    assert err.startswith('2019-05-01T00:00:00.000000Z -')  # the noise, dated as the input it came with
 
 
 def test_verbose_prints_every_field(monkeypatch, capsys):
@@ -313,6 +315,7 @@ def test_the_hex_that_source_shows_can_be_read(monkeypatch, capsys):
     (['-f', '/nonexistent/ttyS0'], 'No such file or directory'),
     (['-f', '/dev/ttyS0', '-b', '-1'], ''),
     (['--record', '/nonexistent/record'], 'No such file or directory'),
+    (['-f', __file__, '--record', __file__], 'is the input too'),
 ])
 def test_what_cannot_be_opened_is_told_in_a_line(module, options, reason):
     arguments = ['nmea', *options] if module == 'azarashi' else options
@@ -326,3 +329,21 @@ def test_unknown_messages_are_refused(monkeypatch, capsys, messages, unknown):
     with pytest.raises(SystemExit) as excinfo:
         _run(monkeypatch, capsys, ['nmea', '-m', messages])
     assert excinfo.value.code == 2 and f'unknown message {unknown!r} (choose from dcr, dcx, ewss)' in capsys.readouterr().err
+
+
+def test_several_messages_options_add_up(monkeypatch, capsys):
+    data = f'{EEW}\r\n{L_ALERT}\r\n{azarashi.decode(b"".join(warning(**ITALY)), "ublox").nmea}\r\n'.encode()
+    code, out, err = _run(monkeypatch, capsys, ['nmea', '-m', 'dcx', '-m', 'dcr'], data)
+    assert '緊急地震速報' in out and '### DCX Message' in out and '### EWSS Message' not in out
+
+
+def test_ctrl_c_ends_a_command_quietly(monkeypatch, capsys):
+    def interrupted(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, 'decode_stream', interrupted)
+    monkeypatch.setattr(transmitter, 'decode_stream', interrupted)
+    monkeypatch.setattr(receiver.Receiver, 'start', interrupted)
+    assert _run(monkeypatch, capsys, ['nmea']) == (130, '', '')
+    monkeypatch.setattr(sys, 'argv', ['command'])
+    assert transmitter.main() == receiver.main() == 130
