@@ -12,9 +12,12 @@ _REPORTED = re.compile(rb'\$[A-Z]{2}RMC,(\d\d)(\d\d)(\d\d)(?:\.\d*)?,(?:[^,*]*,)
                        rb'|\xb5\x62\x01\x07\x5c\x00.{94}', re.DOTALL)
 #: seconds without a new time after which the clock of the computer goes on from the last one
 LONGEST_SILENCE = 10
-#: seconds from one time that a receiver reports to the next, by its clock and by that of the computer. After a longer step,
-#: or one back, its clock counts as set: data can be missing in between too
+#: seconds from one time that a receiver reports to the next. After a longer step, or one back, its clock counts as set:
+#: data can be missing in between too
 LONGEST_STEP = 6
+#: seconds that the times can fall behind the clock of the computer. When they fall behind by more, the program was slow to
+#: read them, or the clock of the receiver was set back while data was missing
+LONGEST_LAG = 15
 
 
 class DataClock:
@@ -24,9 +27,13 @@ class DataClock:
         self.passed_over = bytearray()  # what was read since the last frame: the time is there
         self.utc: datetime | None = None  # the last one
         self.times_set = 0
-        self._read = 0.0  # when it was read
+        self.times_behind = 0
+        self.message_sent: datetime | None = None  # when the message handed out was sent, if it is one of an earlier time
+        self._read = 0.0  # when the last time was read
 
     def now(self) -> datetime | None:
+        if self.message_sent is not None:
+            return self.message_sent
         if self.utc is None:
             return None
         silence = time.monotonic() - self._read
@@ -34,14 +41,17 @@ class DataClock:
 
     def read(self, data: bytes | bytearray) -> None:
         """Take the last date and time in the data between two frames, or in a line."""
+        before = self.utc
         for match in _REPORTED.finditer(data):
             utc = _sentence_time(match) if match[1] else _frame_time(match[0])
             if utc is not None and utc.year >= 2017:  # a receiver can begin with a date long past
-                if (self.utc is None or not 0 <= (utc - self.utc).total_seconds() <= LONGEST_STEP
-                        or time.monotonic() - self._read > LONGEST_STEP):
+                if self.utc is None or not 0 <= (utc - self.utc).total_seconds() <= LONGEST_STEP:
                     self.times_set += 1
                 self.utc = utc
-                self._read = time.monotonic()
+        if self.utc is not None and self.utc is not before:
+            last_read, self._read = self._read, time.monotonic()
+            if before is not None and self._read - last_read - (self.utc - before).total_seconds() > LONGEST_LAG:
+                self.times_behind += 1
 
 
 def _sentence_time(match: re.Match[bytes]) -> datetime | None:

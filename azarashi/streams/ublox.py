@@ -32,12 +32,14 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
                                      ewss: bool = False) -> bytes:
     """The next frame that carries a DCR or DCX message, or with ewss the frames of a Galileo EWSS message, joined."""
     reader_args = reader_args or ()
+    clock = data_clocks.get(reader)
+    clock.message_sent = None
     gatherer = gatherers.get(reader) if ewss else None
     if gatherer is None:
         gatherers.discard(reader)  # what an earlier call left would be out of date when EWSS is asked for again
     elif gatherer.messages:
-        return gatherer.messages.popleft()
-    clock = data_clocks.get(reader)
+        frames, clock.message_sent = gatherer.messages.popleft()
+        return frames
     passed_over = clock.passed_over
     header = RXM_SFRBX_HEADER
     buf = buffers.get(reader)
@@ -100,4 +102,5 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
                 return message
 
             if gatherer is not None and gatherer.messages:
-                return gatherer.messages.popleft()
+                frames, clock.message_sent = gatherer.messages.popleft()
+                return frames

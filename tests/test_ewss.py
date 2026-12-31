@@ -577,7 +577,7 @@ def test_a_message_that_took_too_long_has_a_page_missing(took, read):
     for i, frame in enumerate(frames):
         assert not gatherer.messages
         gatherer.add(_clock(BEGAN + datetime.timedelta(seconds=took * i / 7)), frame)
-    assert list(gatherer.messages) == ([b''.join(frames)] if read else [])
+    assert [message_ for message_, _ in gatherer.messages] == ([b''.join(frames)] if read else [])
 
 
 @pytest.mark.parametrize('times', [[None] * 8, [BEGAN] * 8, [BEGAN] * 7 + [BEGAN + datetime.timedelta(seconds=6)]])
@@ -952,7 +952,34 @@ def test_a_receiver_without_data_is_given_the_message_when_its_data_comes_again(
     one.comes(timed(frames[:3]))
     other.comes(timed(frames), _later(*range(18, 18 + silence)))
     one.comes(_later(*range(18 + silence, 22 + silence)))
-    assert len(one.given) == 1
+    assert [report.timestamp for report in one.given] == [report.timestamp for report in other.given]
+
+
+def test_the_report_after_a_completed_message_has_its_own_time():
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(messages=('DCR', 'EWSS')), _Receiver())
+    one.comes(timed(frames[:3]))
+    other.comes(timed(frames), _later(18))
+    one.given.clear()
+    one.comes(_later(20, 21, 22))
+    assert [(report.message_type, (report.timestamp - WEEK_BEGAN).total_seconds()) for report in one.given] == [
+        ('DCR', 20), ('DCR', 21), ('EWSS', 17), ('DCR', 22)]
+
+
+def test_a_message_that_is_completed_a_week_later_by_the_calendar_has_its_own_onset():
+    # the week of the onset begins on Monday 00:00 UTC, which is second 86,418
+    frames, (one, other) = warning(first=43199, **{**ITALY, 'a7': 7 * 24 * 60}), (_Receiver(), _Receiver())
+    one.comes(timed(frames[:4]), _later(86408))
+    other.comes(timed(frames), _later(86416))
+    one.comes(_later(86420, 86421, 86422))
+    assert [report.a6a7_hazard_onset_datetime for report in one.given] == [other.given[0].a6a7_hazard_onset_datetime]
+
+
+def test_a_message_is_not_given_to_a_receiver_without_data_for_too_long():
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    one.comes(timed(frames[:3]))
+    other.comes(timed(frames), _later(18))
+    one.comes(_later(*range(700, 710)))
+    assert one.given == []
 
 
 @pytest.mark.parametrize('before', [True, False])  # whether a page comes before the time of its end
@@ -976,6 +1003,45 @@ def test_a_break_that_only_the_clock_of_the_computer_shows_is_seen(monkeypatch):
     one.comes(*(part for i in range(8) if i not in (4, 5) for part in (rmc(13 + i * 2), old[i])), _later(28, 29))
     assert not {(5, _NUMBERS + 9), (5, _NUMBERS + 10)} & ewss_sharing.shared._pages.keys()
     assert one.given == []
+
+
+def test_pages_of_a_wrong_clock_are_not_supplied_when_it_is_set_right_in_a_break(monkeypatch):
+    # the clock of the other is half a minute ahead, and goes on as if nothing was missing
+    old, other, now = warning(first=5, **FLOOD), _Receiver(), [0.0]
+    monkeypatch.setattr(data_time.time, 'monotonic', lambda: now[0])
+    other.comes(rmc(51), old[4], rmc(53), old[5], _later(54))
+    now[0] += 31
+    other.comes(_later(55, 56), rmc(57), page(SPARE, svid=36, word=word_of(27)), _later(58, 59))
+    assert not {(5, _NUMBERS + 24), (5, _NUMBERS + 25)} & ewss_sharing.shared._pages.keys()
+
+
+@pytest.mark.parametrize('blocked', [7, 20, 100])
+def test_a_program_that_is_slow_to_read_supplies_its_pages(blocked, monkeypatch):
+    frames, one, other, now = warning(first=0, **ITALY), _Receiver(), _Receiver(), [0.0]
+    monkeypatch.setattr(data_time.time, 'monotonic', lambda: now[0])
+    for second in range(19):
+        now[0] = second if second < 10 else second + blocked
+        page_ = frames[(second - 3) // 2] if second % 2 and 3 <= second < 18 else FRAME
+        other.comes(rmc(second), page_)
+        one.comes(rmc(second), FRAME if second == 9 else page_)
+    for receiver in (other, one):  # a word shows that the clock of the receiver is right
+        receiver.comes(rmc(19), page(SPARE, svid=36, word=word_of(8)), _later(20, 21))
+    assert len(one.given) == len(other.given) == 1
+
+
+def test_a_receiver_that_has_frames_only_now_and_then_supplies_its_pages(monkeypatch):
+    # the time comes every second, but it is read with the next frame
+    frames, one, other, now = warning(first=0, **ITALY), _Receiver(), _Receiver(), [0.0]
+    monkeypatch.setattr(data_time.time, 'monotonic', lambda: now[0])
+    for second in range(40):
+        now[0] = second
+        page_ = frames[(second - 3) // 2] if second % 2 and 3 <= second < 18 else b''
+        one.comes(rmc(second), b'' if second == 7 else page_)
+        other.comes(rmc(second), page_ if second in (7, 15) else b'')
+        if second > 25:
+            other.comes(FRAME)
+            one.comes(FRAME)
+    assert len(one.given) == len(other.given) == 1
 
 
 def test_a_last_page_that_comes_late_does_not_give_the_message_again():

@@ -8,7 +8,7 @@ A page takes two seconds, and a sub-frame is 15 pages, which begin at the same s
 minute. The navigation word of a page tells which of the 15 it is, by its time or by its kind.
 """
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from ...definitions.galileo.ubx import E1B_SIGNAL_ID, GNSS_ID, SVIDS
 from ...definitions.gps import gps_seconds
@@ -49,6 +49,11 @@ def are_in_a_row(parts: list[Part]) -> bool:
 def last_page(now: datetime) -> int:
     """The number, from the beginning of GPS time, of the last page that has ended by a time."""
     return int((gps_seconds(now) - 3) // 2)
+
+
+def page_end(number: int, near: datetime) -> datetime:
+    """The time at which a page ended, with the leap seconds of a time near it."""
+    return near - timedelta(seconds=gps_seconds(near) - (number * 2 + 3))
 
 
 def page_number(part: Part, since: datetime, until: datetime) -> int | None:

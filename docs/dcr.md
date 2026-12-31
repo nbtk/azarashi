@@ -124,7 +124,7 @@ The text comes in several pages, and one report has one of them. azarashi gather
 
 The pages are gathered from every stream in the process. With two receivers, one makes up for the pages that the other misses.
 
-When a page of another stream completes the text, the `callback` is called once more with the report of the page that its own stream received last. [Several Receivers](api.md#several-receivers) has an example.
+When a page of another stream completes the text, the `callback` is called once more, after the next message of DCR or DCX on its own stream, with the report of the page that this stream received last. [Several Receivers](api.md#several-receivers) has an example.
 
 ## dcr.Tsunami
 
