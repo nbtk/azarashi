@@ -1,6 +1,6 @@
 """Municipality codes of EX1: Japan's local government codes (JIS X 0402) without their check digit.
 
-Wards since abolished are here too.
+Codes of wards that are no longer in use are here too.
 """
 from ...code_table import CodeTable
 

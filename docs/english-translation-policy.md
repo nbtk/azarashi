@@ -373,9 +373,9 @@ space, as Japanese text does. Unknown is the dictionary's word for 不明.
 
 The DCX names its target areas by Japan's codes: EX1 a municipality, EX9 a prefecture. The Japanese
 names of the municipalities are those of the list of local government codes of the Ministry of
-Internal Affairs and Communications, as updated on 2024-01-01. The table also has 15 wards since
-abolished, which are not in that list. The English is written as the DCR tables write it, so that a
-place reads the same in a DCR and in a DCX report.
+Internal Affairs and Communications, as updated on 2024-01-01. The table also has 15 codes of wards
+that are no longer in use, which are not in that list. The English is written as the DCR tables write
+it, so that a place reads the same in a DCR and in a DCX report.
 
 - A municipality, a prefecture and a ward of Tokyo take the English of the DCR `local_government`
   or `prefecture` entry of the same code or Japanese name: 1,742 municipalities and 47 prefectures.

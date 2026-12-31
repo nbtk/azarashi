@@ -183,7 +183,7 @@ AzarashiInvalidMessageError is raised for a message that is not valid.
 - The message is not DCR, DCX or EWSS
 - The version or the kind of disaster of DCR is one that azarashi does not support
 - The report time of DCR is not a valid time
-- A page of EWSS is missing, or the receiver gave no time for its pages
+- The eight frames of an EWSS message are not pages in a row, or the receiver gave no time for them
 
 A value that is not in a code table does not raise it by itself. Such a value is in the report under a name such as `火山(コード番号：999)`, volcano (code number: 999).
 
