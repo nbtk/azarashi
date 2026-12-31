@@ -38,7 +38,9 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
     """
     reader_args = reader_args or ()
     gatherer = gatherers.get(reader) if ewss else None
-    if gatherer is not None and gatherer.messages:
+    if gatherer is None:
+        gatherers.discard(reader)  # what an earlier call left would be out of date when EWSS is asked for again
+    elif gatherer.messages:
         return gatherer.messages.popleft()
     clock = data_clocks.get(reader)
     passed_over = clock.passed_over

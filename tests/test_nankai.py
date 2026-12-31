@@ -456,6 +456,27 @@ def test_a_completed_text_waits_for_a_call_that_asks_for_dcr():
     assert azarashi.decode_stream(stream).completed
 
 
+def test_a_completed_text_is_told_once_to_a_callback_that_changes_the_report():
+    def change(report):
+        report.report_time = report.report_time.replace(tzinfo=None)
+
+    stream = _Stream(_page(1, 1))
+    stream.told(change)
+    azarashi.decode(_page(1, 2))
+    azarashi.decode(_page(1, 3))
+    assert stream.told(change) == [(1, 1, True)]
+    assert stream.told(change) == []
+
+
+def test_a_text_that_is_completed_after_a_reset_is_not_told():
+    stream = _Stream(_page(1, 1))
+    stream.told()
+    azarashi.reset_reading_state(stream)
+    azarashi.decode(_page(1, 2))
+    azarashi.decode(_page(1, 3))
+    assert stream.told() == []
+
+
 def test_another_text_under_the_same_announcement_is_told():
     stream, texts = _Stream(*(_page(1, page) for page in (1, 2, 3)), _page(1, 2, text='X'), _page(1, 1), _page(1, 3)), []
     stream.told(lambda report: texts.append(report.extract_text_information()) if report.completed else None, unique=True)

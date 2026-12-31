@@ -836,6 +836,10 @@ def test_qzss_is_read_the_same_beside_galileo():
 TIMED_PAGE = page(SPARE, svid=36, word=word_of(302398))
 
 
+#: the number of the first page of the week, from the beginning of GPS time
+_NUMBERS = int((WEEK_BEGAN - datetime.datetime(1980, 1, 6, tzinfo=datetime.UTC)).total_seconds() + 18) // 2
+
+
 class _Receiver(io.BytesIO):
     """A receiver whose data comes bit by bit, and what decode_stream() gives of it."""
 
@@ -856,6 +860,11 @@ class _Receiver(io.BytesIO):
                 assert e.message == 'The Frames are not Eight Pages in a Row'
             except azarashi.AzarashiNoMoreData:
                 return
+
+
+def _later(*seconds):
+    """Data of other satellites, which shows only that the time goes on."""
+    return b''.join(rmc(second) + FRAME for second in seconds)
 
 
 def _receive(received, count=2, last=None, **options):
@@ -895,45 +904,56 @@ def test_a_receiver_without_any_part_is_not_given_the_message():
     assert [[report.satellite_prn for report in reports_] for reports_ in given] == [[5, 9], []]
 
 
-def test_a_receiver_that_has_missed_the_last_page_is_given_the_message_with_its_next_data():
+def test_a_receiver_that_has_missed_the_last_page_is_given_the_message_with_the_next_time():
     frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
     for i, frame in enumerate(frames[:7]):
         for receiver in (one, other):
             receiver.comes(rmc(i * 2 + 3), frame)
     other.comes(rmc(17), frames[7])
+    one.comes(rmc(17), FRAME)
     assert (len(one.given), len(other.given)) == (0, 1)
-    one.comes(rmc(17))
+    other.comes(_later(18))
+    one.comes(rmc(18))
     assert len(one.given) == 0  # the time alone is no frame
     one.comes(FRAME)
-    assert one.given == other.given and one.given[0].timestamp == other.given[0].timestamp
+    assert one.given == other.given
 
 
 @pytest.mark.parametrize('late', [1, 5, 20])
 def test_a_page_that_another_receives_later_completes_the_message(late):
     frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
     one.comes(timed([*frames[:2], *frames[3:]]))
-    for second in range(18, 18 + late):
-        one.comes(rmc(second), FRAME)
+    one.comes(_later(*range(18, 18 + late)))
     assert one.given == []
-    other.comes(rmc(3), frames[0], rmc(5), frames[1], rmc(7), frames[2])
-    one.comes(rmc(18 + late), FRAME)
+    other.comes(rmc(3), frames[0], rmc(5), frames[1], rmc(7), frames[2], _later(8))
+    one.comes(_later(18 + late))
     assert len(one.given) == 1 and other.given == []
 
 
 def test_a_page_that_comes_too_late_does_not():
     frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
-    one.comes(timed([*frames[:2], *frames[3:]]), rmc(60), FRAME)
-    other.comes(timed(frames[:3]))
-    one.comes(rmc(61), FRAME)
+    one.comes(timed([*frames[:2], *frames[3:]]), _later(*range(18, 52)))
+    other.comes(timed(frames[:3]), _later(8))
+    one.comes(_later(52, 53))
     assert one.given == []
 
 
 def test_a_last_page_that_comes_late_does_not_give_the_message_again():
     frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
-    other.comes(timed(frames))
-    one.comes(timed(frames[:7]), rmc(18), FRAME)
+    other.comes(timed(frames), _later(18))
+    one.comes(timed(frames[:7]), _later(17, 18))
     assert len(one.given) == 1
-    one.comes(frames[7], FRAME)
+    one.comes(frames[7], _later(*range(19, 60)))
+    assert len(one.given) == 1
+
+
+def test_a_page_whose_number_is_shown_late_does_not_give_the_message_again():
+    # after a gap, no word shows that the time is right until the message has been given
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    other.comes(timed(frames), _later(18))
+    one.comes(rmc(3), frames[0], _later(4), rmc(15), frames[6], rmc(17), frames[7], _later(18, 19))
+    assert len(one.given) == 1
+    one.comes(rmc(20), page(SPARE, svid=36, word=word_of(8)), _later(21, 22))
     assert len(one.given) == 1
 
 
@@ -949,17 +969,17 @@ def test_messages_of_other_times_do_not_supply_a_page():
 def test_the_same_page_received_differently_is_not_supplied():
     frames, others = warning(first=0, **ITALY), warning(first=0, **{**ITALY, 'a5': 3})
     one, other, third = _Receiver(), _Receiver(), _Receiver()
-    third.comes(timed(others))
-    other.comes(timed(frames))
-    one.comes(timed([*frames[:1], *frames[2:]]), rmc(18), FRAME)
+    third.comes(timed(others), _later(18))
+    other.comes(timed(frames), _later(18))
+    one.comes(timed([*frames[:1], *frames[2:]]), _later(18, 19))
     assert len(other.given) == len(third.given) == 1 and one.given == []
 
 
 @pytest.mark.parametrize('ahead', [-300, -45, -30, -14, 14, 30, 45, 300])
 def test_a_receiver_whose_clock_is_wrong_supplies_no_page(ahead):
     frames, (one, other) = warning(first=20, **ITALY), (_Receiver(), _Receiver(rmc(0)))
-    other.comes(*(part for i, frame in enumerate(frames) for part in (rmc(43 + i * 2 + ahead), frame)))
-    one.comes(timed([*frames[:2], *frames[3:]]), rmc(58), FRAME)
+    other.comes(*(part for i, frame in enumerate(frames) for part in (rmc(43 + i * 2 + ahead), frame)), _later(58 + ahead))
+    one.comes(timed([*frames[:2], *frames[3:]]), _later(58, 59))
     assert len(other.given) == 1 and one.given == []
 
 
@@ -969,20 +989,31 @@ def test_pages_numbered_by_a_wrong_clock_do_not_get_into_another_message(receive
     old, new = warning(first=5, **FLOOD), warning(first=20, **ITALY)
     one, other = _Receiver(), _Receiver(rmc(0))
     other.comes(*(part for i in received for part in (rmc(13 + i * 2 + 30), old[i])))
-    other.comes(rmc(30), page(SPARE, svid=36, word=word_of(13)))  # the clock is right again
-    one.comes(timed([frame for i, frame in enumerate(new) if i not in received or i == 3]), rmc(58), FRAME)
+    other.comes(_later(44 + received[-1] * 2))
+    other.comes(rmc(30), page(SPARE, svid=36, word=word_of(13)), _later(31))  # the clock is right again
+    one.comes(timed([frame for i, frame in enumerate(new) if i not in received or i == 3]), _later(58, 59))
     assert one.given == []
 
 
 def test_a_clock_that_is_set_wrong_supplies_no_page_until_a_word_shows_it():
     old, new = warning(first=5, **FLOOD), warning(first=20, **ITALY)
     one, other = _Receiver(), _Receiver()
-    other.comes(*(part for i in (4, 5) for part in (rmc(13 + i * 2 + 30), old[i])))
-    one.comes(timed(new[:4] + new[6:]), rmc(58), FRAME)
+    other.comes(*(part for i in (4, 5) for part in (rmc(13 + i * 2 + 30), old[i])), _later(54))
+    one.comes(timed(new[:4] + new[6:]), _later(58, 59))
     assert one.given == []
 
 
-@pytest.mark.parametrize('lag', range(-6, 7))
+def test_a_word_that_shows_a_wrong_clock_is_against_the_pages_before_it():
+    old, new = warning(first=5, **FLOOD), warning(first=20, **ITALY)
+    one, other = _Receiver(), _Receiver()
+    other.comes(*(part for i in (4, 5, 7) for part in (rmc(13 + i * 2 + 30), old[i])))
+    # the clock is set right while half a minute of the data is missing, and so the time seems to go on
+    other.comes(rmc(58), page(SPARE, svid=36, word=word_of(27)), _later(59))
+    one.comes(timed(new[:4] + new[6:]), _later(58, 59))
+    assert one.given == []
+
+
+@pytest.mark.parametrize('lag', range(-6, 3))
 def test_the_number_of_a_page_is_known_by_its_word_and_the_time(lag):
     for number, frame in enumerate(warning(first=302395, copies=3, **ITALY), 302395):
         now = WEEK_BEGAN + datetime.timedelta(seconds=number * 2 + 3 + lag)
@@ -990,6 +1021,13 @@ def test_the_number_of_a_page_is_known_by_its_word_and_the_time(lag):
         # of the satellites that send no patterns the word alone tells it
         without_pattern = page(SPARE, word=word_of(number), sync='11111101')
         assert ewss_stream._number_of(part_of(without_pattern), now) % 302400 == number % 302400
+
+
+@pytest.mark.parametrize('lag', [-8, -7, 3, 4, 7, 8])
+def test_a_page_that_is_far_from_the_time_has_no_number(lag):
+    for number, frame in enumerate(warning(first=302395, copies=3, **ITALY), 302395):
+        if part_of(frame).page_of_week is not None:
+            assert ewss_stream._number_of(part_of(frame), WEEK_BEGAN + datetime.timedelta(seconds=number * 2 + 3 + lag)) is None
 
 
 def test_receivers_that_report_the_time_every_five_seconds_complete_a_message():
@@ -1012,28 +1050,105 @@ def test_pages_that_are_not_in_a_row_do_not_cost_the_message_that_others_complet
     assert [len(reports_) for reports_ in _receive(_by(lost, copies=2))] == [2, 2]
 
 
-def test_a_recording_that_is_read_again_gives_the_same():
-    frames, other = warning(first=0, copies=3, **ITALY), _Receiver()
-    other.comes(timed(frames))
-    stream = io.BytesIO(rmc(-1) + TIMED_PAGE + timed(frames[:2] + frames[3:]) + FRAME)
-    for _ in range(3):
+def test_pages_that_come_before_the_time_after_a_gap_are_not_taken_for_earlier_ones():
+    # half a minute later the words have the same places. The receivers report the time every five seconds
+    old, new = warning(first=5, **FLOOD), warning(first=20, **ITALY)
+    one, other = _Receiver(), _Receiver()
+    one.comes(rmc(13), old[0])
+    other.comes(rmc(13), old[0], new[1], new[2], _later(48), rmc(49), page(SPARE, svid=36, word=word_of(23)), _later(50))
+    one.comes(*(part for i in range(3, 8) for part in (rmc(13 + i * 2), old[i])), _later(28, 29))
+    assert one.given == other.given == []
+    assert not {(5, _NUMBERS + 6), (5, _NUMBERS + 7)} & ewss_stream._shared.keys()
+
+
+@pytest.mark.parametrize('reported', [
+    lambda second: not 224 <= second < 230,
+    lambda second: second % 7 == 0,
+    lambda second: second % 5 == 0,
+])
+@pytest.mark.parametrize('count', [1, 2])
+def test_a_message_is_given_once_whenever_the_time_comes(reported, count):
+    frames = {(5, 107 + i): (frame, set(range(count))) for i, frame in enumerate(warning(first=107, copies=3, **ITALY))}
+    receivers = [_Receiver() for _ in range(count)]
+    for second in range(200, 320):
+        for i, receiver in enumerate(receivers):
+            pages_ = [frame for (_, number), (frame, by) in frames.items() if number * 2 + 3 == second and i in by]
+            receiver.comes(rmc(second) if reported(second) else b'', *pages_, FRAME)
+    assert [len(receiver.given) for receiver in receivers] == [3] * count
+
+
+def test_a_message_is_given_once_when_the_clock_is_set():
+    receiver = _Receiver()
+    for i, frame in enumerate(warning(first=0, copies=3, **ITALY)):
+        receiver.comes(rmc(i * 2 + (5 if i < 14 else 3)), frame)
+    receiver.comes(_later(*range(52, 90)))
+    assert len(receiver.given) == 3
+
+
+def test_a_message_completed_before_a_call_without_ewss_is_not_given_later():
+    satellites = {svid: warning(first=0, svid=svid, **ITALY) for svid in (3, 4)}
+    one, other = _Receiver(), _Receiver()
+    for receiver, received in ((one, slice(1, None)), (other, slice(None))):
+        for i, frames in enumerate(zip(*satellites.values(), strict=True)):
+            receiver.comes(rmc(i * 2 + 3), *(frames if i in range(8)[received] else ()))
+    other.comes(_later(18))
+    at = one.tell()
+    one.write(_later(18, 19))
+    one.seek(at)
+    assert azarashi.decode_stream(one, 'ublox', messages='EWSS').satellite_prn == 3
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(one, 'ublox', messages='DCX')
+    one.comes()
+    assert one.given == []
+
+
+def _read_again(stream, times=3):
+    """The satellites and the times of the reports that a recording gives each time it is read."""
+    for _ in range(times):
         stream.seek(0)
         given = []
         with pytest.raises(azarashi.AzarashiNoMoreData):
             azarashi.decode_stream(stream, 'ublox', given.append, messages='EWSS')
-        assert len(given) == 3
+        yield [(report.satellite_prn, report.timestamp) for report in given]
+
+
+@pytest.mark.parametrize('copies', [1, 3])
+def test_a_recording_that_is_read_again_gives_the_same(copies):
+    frames, other, end = warning(first=0, copies=copies, **ITALY), _Receiver(), copies * 16 + 2
+    other.comes(timed(frames), _later(end))
+    stream = io.BytesIO(rmc(-1) + TIMED_PAGE + timed(frames[:2] + frames[3:]) + _later(end, end + 1))
+    first, *again = _read_again(stream)
+    assert len(first) == copies and again == [first] * 2
+
+
+def test_a_recording_gives_the_messages_of_several_satellites_in_the_same_order_again():
+    pairs = zip(warning(first=0, svid=9, **ITALY), warning(first=0, svid=3, **ITALY), strict=True)
+    pages_ = b''.join(rmc(i * 2 + 3) + b''.join(pair) for i, pair in enumerate(pairs))
+    stream = io.BytesIO(rmc(-1) + TIMED_PAGE + pages_ + _later(18))
+    first, *again = _read_again(stream)
+    assert [svid for svid, _ in first] == [9, 3] and again == [first] * 2
 
 
 def test_a_program_that_does_not_ask_for_ewss_supplies_no_page():
     frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver(messages='DCR'))
-    other.comes(timed(frames))
-    one.comes(timed(frames[1:]), rmc(18), FRAME)
+    other.comes(timed(frames), _later(18))
+    one.comes(timed(frames[1:]), _later(18, 19))
     assert one.given == []
+
+
+def test_eight_pages_of_shorter_messages_do_not_make_one():
+    data = message(camf(**ITALY))
+    receiver = _Receiver()
+    for i in range(8):
+        part = ('10' if i == 0 else '00') + data[i * 20:i * 20 + 20]
+        receiver.comes(rmc(i * 2 + 3), page(part, word=word_of(i), sync=SYNC_PATTERNS[i % 3]))
+    receiver.comes(_later(18, 19))
+    assert receiver.given == []
 
 
 def test_the_pages_kept_for_other_receivers_are_limited(monkeypatch):
     monkeypatch.setattr(ewss_stream, 'PAGES_KEPT', 20)
-    _Receiver().comes(timed(warning(first=0, copies=10, **ITALY)))
+    _Receiver().comes(timed(warning(first=0, copies=10, **ITALY)), _later(162))
     assert sorted(number % 302400 for _, number in ewss_stream._shared) == list(range(60, 80))
 
 

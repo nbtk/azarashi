@@ -12,7 +12,8 @@ _REPORTED = re.compile(rb'\$[A-Z]{2}RMC,(\d\d)(\d\d)(\d\d)(?:\.\d*)?,(?:[^,*]*,)
                        rb'|\xb5\x62\x01\x07\x5c\x00.{94}', re.DOTALL)
 #: seconds without a new time after which the clock of the computer goes on from the last one
 LONGEST_SILENCE = 10
-#: seconds from one time that a receiver reports to the next. After a longer step, or one back, its clock counts as set
+#: seconds from one time that a receiver reports to the next. After a longer step, or one back, its clock counts as set:
+#: data can be missing in between too
 LONGEST_STEP = 6
 
 

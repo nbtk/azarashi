@@ -75,9 +75,9 @@ def _cached(cache: dict[_ReportKey, datetime], keys: Collection[_ReportKey], rec
     return dict(list(updated.items())[-cache_size:])
 
 
-def _completed_since(stream: object, chosen: Collection[str]) -> Report | None:
-    """A report that the stream has given without the whole text, once another stream has completed it."""
-    return next((report for report in (incomplete.get(stream) or {}).values()
+def _completed_since(stream: object, chosen: Collection[str]) -> Hashable | None:
+    """An announcement that the stream has given without the whole text, once another stream has completed it."""
+    return next((announcement for announcement, report in (incomplete.get(stream) or {}).items()
                  if report.message_type in chosen and report._is_whole()), None)  # pyright: ignore[reportPrivateUsage]
 
 
@@ -246,6 +246,7 @@ def reset_reading_state(stream: QzssDcrStream, msg_format: StreamFormat = 'nmea'
         data_clocks.discard(reader)
         _l1s_buffers.discard(reader)
         _l1s_archives.discard(reader)  # reading again starts from the archive's PRN
+        incomplete.discard(stream)
 
 
 @takes_msg_type
@@ -281,8 +282,10 @@ def decode_stream(stream: QzssDcrStream,
     reading_lock = _reader_lock(reader)
     while True:
         with lock:  # the state of a stream belongs to one thread at a time, message by message
-            report = _completed_since(stream, chosen)
-            if report is None:
+            announcement = _completed_since(stream, chosen)
+            if announcement is not None:
+                report = (incomplete.get(stream) or {}).pop(announcement)
+            else:
                 with reading_lock:  # shared buffers must yield one complete frame at a time
                     msg = extractor(reader, reader_args=reader_args, is_due=lambda: _completed_since(stream, chosen) is not None)
                 if msg is None:
