@@ -493,4 +493,4 @@ def test_an_l_alert_with_an_ellipse_names_its_municipality():
     assert report.a12_ellipse_centre_latitude == 35.688258 and report.ex1_target_area_ja == '東京都新宿区'
     assert 'EX1 - Target area (ja): 東京都新宿区' in str(report)
     data = report.to_json_dict()['data']
-    assert 'main_ellipse' in data and [region['code'] for region in data['target_regions']] == ['13104']
+    assert data.keys() >= {'main_ellipse', 'target_regions'} and [region['code'] for region in data['target_regions']] == ['13104']

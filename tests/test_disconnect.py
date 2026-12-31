@@ -657,3 +657,15 @@ def test_a_type_error_of_the_stream_itself_is_not_taken_for_a_closed_one():
 
     with pytest.raises(TypeError, match='a mistake in this class'):
         azarashi.decode_stream(Broken(b''))
+
+
+def test_a_stream_whose_closed_is_not_a_truth_value():
+    class Stream:
+        def closed(self):
+            return False
+
+        def readline(self, size=-1):
+            raise TypeError('a mistake in this class')
+
+    with pytest.raises(TypeError, match='a mistake in this class'):
+        azarashi.decode_stream(Stream())

@@ -381,7 +381,7 @@ DCX と EWSS の `onset` は、受信した週を基準に計算した値です�
 
 地域ごとの情報は、1つの地域を1つのオブジェクトで表した配列で出力されます。津波の `forecasts` の要素には、`region`、`arrival`、`height` が必ず含まれます。ほかの警報の配列も、地域と警報の内容を1つの要素にまとめています。例えば、洪水の `warnings` の要素は `{region, warning}` です。
 
-DCX の `target_regions` は、地域のコードオブジェクトの配列です。対象地域が指定されていない場合（EX1 が 0）は、空の配列になります。EX9 のコードは、EX8 の値によって都道府県または市町村を表します。都道府県の場合は `qzss.dcx.ex9_target_area_code_list`、市町村の場合は EX1 と同じ `qzss.dcx.ex1_target_area_code` の表が使用されます。
+DCX の `target_regions` は、地域のコードオブジェクトの配列です。EX1 が 0 の場合は、空の配列になります。EX9 のコードは、EX8 の値によって都道府県または市町村を表します。都道府県の場合は `qzss.dcx.ex9_target_area_code_list`、市町村の場合は EX1 と同じ `qzss.dcx.ex1_target_area_code` の表が使用されます。
 
 DCR の位置のフォーマットは以下のとおりです。
 
@@ -598,6 +598,6 @@ DCX（L-Alert、J-Alert、地方公共団体からの情報）と EWSS の更新
 - コード表へのコードの追加
 - 名称やテキストの表記の修正
 
-[EWSS](ewss.ja.md) のサポートは実験的なものであるため、`type` が `galileo.` で始まるレコードのフォーマットは、`schema_version` を更新せずに変更することがあります。バージョン 0.17.1 以前のスキーマは、EWSS のレコードに対応していません。
+[EWSS](ewss.ja.md) のサポートは実験的なものであるため、`type` が `galileo.` で始まるレコードのフォーマットは、`schema_version` を更新せずに変更することがあります。バージョン 0.17.1 以前のスキーマは、EWSS のレコードと、`main_ellipse` と `target_regions` の両方を含む L-Alert のレコードに対応していません。
 
 互換性を維持する対象は、`report.to_json_dict()`、`report.to_ndjson()`、`azarashi.json_schema()`、`azarashi.json_code_tables()`、`azarashi.JsonValue` です。`azarashi.json` 以下のモジュールは対象外です。

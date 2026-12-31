@@ -381,7 +381,7 @@ When the time in the message has a value that is not a time, `status` is `specia
 
 Items that are repeated for regions are arrays with one object for each region. The elements of `forecasts` of a tsunami always have `region`, `arrival` and `height`. The elements of the arrays of other warnings also have the region and its warning together. Those of `warnings` of a flood are `{region, warning}` too.
 
-`target_regions` of DCX is an array of code objects of regions. When EX1 is 0, no target area is given, so `target_regions` is an empty array. Whether a code of EX9 is a prefecture or a municipality depends on EX8. A prefecture is a code of the table `qzss.dcx.ex9_target_area_code_list`, and a municipality one of `qzss.dcx.ex1_target_area_code`, the same as in EX1.
+`target_regions` of DCX is an array of code objects of regions. When EX1 is 0, `target_regions` is an empty array. Whether a code of EX9 is a prefecture or a municipality depends on EX8. A prefecture is a code of the table `qzss.dcx.ex9_target_area_code_list`, and a municipality one of `qzss.dcx.ex1_target_area_code`, the same as in EX1.
 
 A position of DCR has this form.
 
@@ -598,6 +598,6 @@ It is not raised for these changes. Write programs so that a key or a `type` tha
 - A new code is added to the code tables
 - Wording for display is corrected
 
-The support for [EWSS](ewss.md) is experimental, so records whose `type` begins with `galileo.` can change without a new `schema_version`. The schemas up to 0.17.1 do not accept EWSS records.
+The support for [EWSS](ewss.md) is experimental, so records whose `type` begins with `galileo.` can change without a new `schema_version`. The schemas up to 0.17.1 do not accept EWSS records, nor L-Alert records that have both `main_ellipse` and `target_regions`.
 
 What is kept compatible is `report.to_json_dict()`, `report.to_ndjson()`, `azarashi.json_schema()`, `azarashi.json_code_tables()` and `azarashi.JsonValue`. The names in `azarashi.json` are not.
