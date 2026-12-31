@@ -102,15 +102,13 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
         self.ignore_ex1 = False
         self.ignore_ex2_to_ex7 = False
         self.ignore_ex8_to_ex9 = False
+        no_ellipse = camf.a12 == camf.a13 == camf.a14 == camf.a15 == camf.a16 == 0
         if dcx_message_type == MessageType.OUTSIDE_JAPAN:
             self.ignore_ex1 = True
             self.ignore_ex2_to_ex7 = True
             self.ignore_ex8_to_ex9 = True
         elif dcx_message_type == MessageType.L_ALERT:
-            if camf.a12 == camf.a13 == camf.a14 == camf.a15 == camf.a16 == 0:
-                self.ignore_a12_to_a16 = True
-            else:
-                self.ignore_ex1 = True
+            self.ignore_a12_to_a16 = no_ellipse
             self.ignore_ex2_to_ex7 = True
             self.ignore_ex8_to_ex9 = True
         elif dcx_message_type == MessageType.J_ALERT:
@@ -119,6 +117,7 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
             self.ignore_ex1 = True
             self.ignore_ex2_to_ex7 = True
         elif dcx_message_type == MessageType.LOCAL_GOV:
+            self.ignore_a12_to_a16 = no_ellipse
             if camf.ex3 == camf.ex4 == camf.ex5 == camf.ex6 == camf.ex7 == 0:
                 self.ignore_ex2_to_ex7 = True
             self.ignore_ex8_to_ex9 = True
@@ -134,6 +133,10 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
             self.ignore_ex8_to_ex9 = True
 
     def _decode_ex1(self, camf: dcx.CAMF) -> None:
+        if camf.ex1 == 0:
+            self.ex1_target_area = 'Not specified'
+            self.ex1_target_area_ja = '指定なし'
+            return
         self.ex1_target_area = ex1_target_area_code_en[camf.ex1]
         self.ex1_target_area_ja = ex1_target_area_code_ja[camf.ex1]
 

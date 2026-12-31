@@ -125,7 +125,7 @@ DCR の日時には年が、DCX と EWSS の日時には日付が含まれない
 - DCR: 2026年3月10日10時0分の発表と、2027年3月10日10時0分の発表
 - DCX と EWSS: ある週の月曜日13時0分に発生する災害の警報と、翌週の月曜日13時0分に発生する災害の警報
 
-DCR の `data.report_time.value` と、DCX、EWSS の `data.onset.value` には、受信時刻をもとに補完した年や日付が含まれています。別の発表かどうかを判別するには、これらの値も比較してください。ただし `onset` の値は、同じ警報でも[受信した週によって変わることがあります](#time)。発生日時の指定がない警報（A7 が 0）では、`onset` の値は `null` になります。
+DCR の `data.report_time.value` と、DCX、EWSS の `data.onset.value` には、受信時刻をもとに補完した年や日付が含まれているため、上のような2つの発表では値が異なります。ただし `onset` の値は、同じ警報でも[受信した週によって変わることがあります](#time)。発生日時の指定がない警報（A7 が 0）では、`onset` の値は `null` になります。
 
 ## Series
 
@@ -156,10 +156,10 @@ DCX と EWSS のテスト（A1 が 0）と、DCX の空メッセージには `li
 
 例えば `111.1.36.43213` は、日本（A2=111）の L-Alert（A3=1）から配信された、熊本県宇城市（EX1=43213）の地震（A4=36）の警報を表します。
 
-`key` を使用するときは、以下の点に注意してください。
+`key` には以下の特徴があります。
 
-- DCX と EWSS の `key` には日付が含まれないため、別の日に発表された警報と一致することがあります。受信時刻もあわせて判断してください。
-- テストのレポートの `key` が、実際の警報の `key` と一致することがあります。先に `is_test` を確認してください。
+- DCX と EWSS の `key` には日付が含まれないため、別の日に発表された警報と一致することがあります。
+- テストのレポートの `key` が、実際の警報の `key` と一致することがあります。両者は `is_test` で区別できます。
 - 南海トラフ地震に関連する情報は、1つの発表が複数のページに分割されています。同じ発表のページは `key` が一致します。
 - 上の表にないレポートには `key` がありません。
 
@@ -167,13 +167,13 @@ DCX と EWSS のテスト（A1 が 0）と、DCX の空メッセージには `li
 
 ## Status
 
-`data` に含まれるコード、数量、時刻、位置、楕円には `status` があります。値を使用する前に、`status` が `valid` であることを確認してください。
+`data` に含まれるコード、数量、時刻、位置、楕円には `status` があります。`status` は値の種類を表します。
 
 | `status` | 意味 |
 |---|---|
-| `valid` | 有効な値 |
-| `assumed` | 仮の値。緊急地震速報の仮定震源要素（仕様書の assumptive hypocenter）の深さとマグニチュード |
-| `special` | 仕様書で特別な意味が割り当てられた値。数値や時刻としては使用できません。意味は `labels` で確認できます。 |
+| `valid` | 仕様書で定義されている通常の値 |
+| `assumed` | 固定値。緊急地震速報の仮定震源要素（仕様書の assumptive hypocenter）の深さとマグニチュード |
+| `special` | 仕様書で特別な意味が割り当てられた値。数値や時刻ではありません。意味は `labels` で確認できます。 |
 | `undefined` | コード表に定義のない値 |
 
 `special` には、以下のようなものがあります。
@@ -215,7 +215,7 @@ N と V は、受信したコードの値です。
 
 `labels` はコードの名称です。日本語の名称は `ja`、英語の名称は `en` に格納されます。名称がない言語のキーは存在しません。`status` が `undefined` のコードでは、`labels` は `{}` になります。
 
-DCR の英訳には気象庁の公式訳を使用し、公式訳がないものは azarashi が独自に翻訳しています。独自訳の一覧は [English Translation Policy](english-translation-policy.md) にあります。防災事項の独自訳には、末尾に `(Translated by azarashi)` が付きます。日本語と英語で内容が異なる場合は、日本語が優先されます。
+DCR の英訳には気象庁の公式訳を使用し、公式訳がないものは azarashi が独自に翻訳しています。独自訳の一覧は [English Translation Policy](english-translation-policy.md) にあります。防災事項の独自訳には、末尾に `(Translated by azarashi)` が付きます。原文は日本語です。
 
 「指示なし」など、値がないことを示すコードの `status` と `labels` は以下のとおりです。
 
@@ -375,13 +375,13 @@ D2 は日本の震度階級（5弱、5強など）で表されるため、数量
 
 火山の `activity_time` の `precision` は、活動時刻の曖昧さ（Du）で決まります。Du が 0〜3 の場合は `minute`、4 の場合は `hour`、5 の場合は `day` です。火山のレコードには、Du のコードオブジェクト `activity_time_ambiguity` も必ず含まれます。表は `qzss.dcr.ambiguity_of_activity_time` です。この表の `labels` は DCR の仕様書の英語表記で、日本語（`ja`）はありません。
 
-DCX と EWSS の `onset` は、最初に受信した警報の `value` を使用してください。メッセージには「今週」か「翌週」か（A6）の情報しかなく、更新や解除のメッセージでも元の値のまま送信されます。そのため、週をまたいで受信すると、`status` が `valid` でも1週間以上あとの日時になることがあります。
+DCX と EWSS の `onset` は、受信した週を基準に計算した値です。A6 には「今週」か「翌週」かの情報しかなく、更新や解除のメッセージでも A6 と A7 は元の値のまま送信されます。そのため、週をまたいで受信すると、`value` が最初の警報より1週間以上あとの日時になることがあります。
 
 ## Regions, Forecasts and Positions
 
 地域ごとの情報は、1つの地域を1つのオブジェクトで表した配列で出力されます。津波の `forecasts` の要素には、`region`、`arrival`、`height` が必ず含まれます。ほかの警報の配列も、地域と警報の内容を1つの要素にまとめています。例えば、洪水の `warnings` の要素は `{region, warning}` です。
 
-DCX の `target_regions` は、地域のコードオブジェクトの配列です。対象地域が指定されていない場合（EX1 が 0）は、空の配列になります。EX9 のコードは、EX8 の値によって都道府県または市町村を表します。都道府県の場合は `qzss.dcx.ex9_target_area_code_list`、市町村の場合は EX1 と同じ `qzss.dcx.ex1_target_area_code` の表が使用されます。
+DCX の `target_regions` は、地域のコードオブジェクトの配列です。EX1 が 0 の場合は、空の配列になります。EX9 のコードは、EX8 の値によって都道府県または市町村を表します。都道府県の場合は `qzss.dcx.ex9_target_area_code_list`、市町村の場合は EX1 と同じ `qzss.dcx.ex1_target_area_code` の表が使用されます。
 
 DCR の位置のフォーマットは以下のとおりです。
 
@@ -414,7 +414,7 @@ DCX と EWSS の楕円のフォーマットは以下のとおりです。
 }
 ```
 
-`value` の軸の長さの単位は km、座標と角度の単位は度です。キーのサフィックスが単位を示しています。角度は仕様書の定義に従い、東を0度として反時計回りを正とします。北を基準とする一般的な方位角とは異なるため、注意してください。
+`value` の軸の長さの単位は km、座標と角度の単位は度です。キーのサフィックスが単位を示しています。角度は仕様書の定義に従い、東を0度として反時計回りを正とします。北を基準とする一般的な方位角とは異なります。
 
 緯度は ±90 度、経度は ±180 度の範囲を超えることがあります。補正楕円の中心は、主楕円の中心に C1 と C2 の補正値（最大で約0.0024度）を加えて計算するため、極や経度180度をわずかに超えることがあります。追加楕円の中心の経度は、EX4 が東経45度を基準としているため、45〜225度の範囲になります。災害の中心は主楕円の中心から最大10度離れるため、緯度は ±100 度、経度は ±190 度の範囲になります。`azimuth_deg` は、すべての楕円で -90 度以上 90 度未満です。
 
@@ -524,9 +524,9 @@ DCX の警報と EWSS のレコードの `data` には、[CAMF](camf.ja.md) の�
 |---|---|---|
 | `dcx.NullMsg` | `qzss.dcx.null` | なし。A1 から A11 までのキーと `version` もなく、`data` は `{}` になります。 |
 | `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`、`specific_settings` |
-| `dcx.LAlert` | `qzss.dcx.l_alert` | `main_ellipse` または `target_regions` のどちらか一方、`specific_settings` |
+| `dcx.LAlert` | `qzss.dcx.l_alert` | `target_regions`、`specific_settings`、`main_ellipse`（楕円がある場合） |
 | `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
-| `dcx.MTInfo` | `qzss.dcx.mt_info` | `main_ellipse`、`target_regions`、`specific_settings`、`evacuation` |
+| `dcx.MTInfo` | `qzss.dcx.mt_info` | `target_regions`、`specific_settings`、`main_ellipse`（楕円がある場合）、`evacuation`（追加楕円がある場合） |
 | `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`、`specific_settings` |
 
 `specific_settings` は、メッセージで A17 が使用されている場合にのみ存在します。
@@ -561,18 +561,18 @@ DCX 独自の項目は、以下のキーに対応します。
 
 ## Corrections, Cancellations and All Clears
 
-DCX（L-Alert、J-Alert、地方公共団体からの情報）と EWSS の更新と解除は、`series.key` が一致する警報に対するものです。DCR の訂正と取消、国外の機関からの情報には、元のレポートを特定できる項目がありません。
+DCX（L-Alert、J-Alert、地方公共団体からの情報）と EWSS の更新と解除の `series.key` は、対象の警報と同じ値になります。DCR の訂正と取消、国外の機関からの情報には、元のレポートを特定できる項目がありません。
 
-レポートの取消と、警報の解除は意味が異なります。
+取消と解除は、以下の項目に入ります。
 
-| 意味 | レポート | 該当する値 |
+| レポート | 項目 | 値 |
 |---|---|---|
-| レポートの取消 | DCR | `series.lifecycle` が `cancellation`（情報形態が 2） |
-| 危険の解消 | DCX、EWSS | `series.lifecycle` が `all_clear`（A1 が 3） |
-| 警報の解除（すべての地域） | 気象 | `data.warning_state` のコード 2（解除） |
-| 警報の解除 | 津波 | `data.warning` のコード 2（警報解除） |
-| 警報の解除（地域ごと） | 洪水 | `data.warnings[].warning` のコード 1（警報解除） |
-| 警報の解除（地域ごと） | 海上 | `data.warnings[].warning` のコード 0（海上警報解除） |
+| DCR | `series.lifecycle` | `cancellation`（情報形態が 2） |
+| DCX、EWSS | `series.lifecycle` | `all_clear`（A1 が 3） |
+| 気象 | `data.warning_state` | コード 2「解除」 |
+| 津波 | `data.warning` | コード 2「警報解除」 |
+| 洪水 | `data.warnings[].warning` | コード 1「警報解除」 |
+| 海上 | `data.warnings[].warning` | コード 0「海上警報解除」 |
 
 ## Nankai Trough Pages
 
@@ -592,12 +592,12 @@ DCX（L-Alert、J-Alert、地方公共団体からの情報）と EWSS の更新
 - 既存のキーが取り得る値の追加（`status` や `lifecycle` の種類の追加など）
 - キーの削除
 
-以下の変更では更新されません。未知のキーと `type` は無視するように実装してください。
+以下の変更では更新されません。未知のキーや `type` があってもエラーにならないように実装してください。
 
 - キーやレポートの種類の追加
 - コード表へのコードの追加
 - 名称やテキストの表記の修正
 
-[EWSS](ewss.ja.md) のサポートは実験的なものであるため、`type` が `galileo.` で始まるレコードのフォーマットは、`schema_version` を更新せずに変更することがあります。バージョン 0.17.1 以前のスキーマは、EWSS のレコードに対応していません。
+[EWSS](ewss.ja.md) のサポートは実験的なものであるため、`type` が `galileo.` で始まるレコードのフォーマットは、`schema_version` を更新せずに変更することがあります。バージョン 0.17.1 以前のスキーマは、EWSS のレコードと、`main_ellipse` と `target_regions` の両方を含む L-Alert のレコードに対応していません。
 
 互換性を維持する対象は、`report.to_json_dict()`、`report.to_ndjson()`、`azarashi.json_schema()`、`azarashi.json_code_tables()`、`azarashi.JsonValue` です。`azarashi.json` 以下のモジュールは対象外です。

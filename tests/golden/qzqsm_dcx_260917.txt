@@ -5716,6 +5716,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -5785,9 +5787,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1z\x11;\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x01'
@@ -5837,6 +5841,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -5899,9 +5905,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1|\x11;\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x03\x00R\xb5\x00',
@@ -5950,6 +5958,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -6012,9 +6022,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1~\x11<\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x00'
@@ -6064,6 +6076,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -6128,9 +6142,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\x80\x11<\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x02'
@@ -6274,6 +6290,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -6338,9 +6356,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\x82\x11=\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x00\x07M-\xc0',
@@ -6389,6 +6409,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -6454,9 +6476,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\x84\x11=\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x02'
@@ -6506,6 +6530,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -6568,9 +6594,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\x86\x11>\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x03'
@@ -6620,6 +6648,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -6685,9 +6715,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\x88\x11>\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x01'
@@ -6737,6 +6769,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -6800,9 +6834,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\x8a\x11?\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x03'
@@ -6852,6 +6888,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -6915,9 +6953,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\x8c\x11?\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x01'
@@ -6967,6 +7007,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -7029,9 +7071,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\x8e\x11@\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x02'
@@ -7081,6 +7125,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -7144,9 +7190,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\x90\x11@\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x00'
@@ -7196,6 +7244,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -7261,9 +7311,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\x92\x11A\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x023\xfe%\xc0',
@@ -7406,6 +7458,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -7469,9 +7523,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\x94\x11A\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x002\x10y\xc0',
@@ -7520,6 +7576,8 @@ C1 - Refined latitude of centre of main ellipse: 43.041314
 C2 - Refined longitude of centre of main ellipse: 141.297961
 C3 - Refined length of semi major axis: 9.865
 C4 - Refined length of semi minor axis: 6.768
+EX1 - Target area: Chuo Ward, Sapporo City
+EX1 - Target area (ja): 札幌市中央区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -7584,9 +7642,11 @@ C4 - Refined length of semi minor axis: 6.768
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chuo Ward, Sapporo City',
+ 'ex1_target_area_ja': '札幌市中央区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\x96\x91B\xe0\x00\xbd6\xe4z5\x99\x84\xba\x01\x13@\x00\x00\x00\x00\x00\x00\x01'
@@ -7636,6 +7696,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -7699,9 +7761,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\x98\x91B\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x03'
@@ -7751,6 +7815,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -7813,9 +7879,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\x9a\x91C\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x01'
@@ -7865,6 +7933,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -7928,9 +7998,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\x9c\x91C\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x03'
@@ -7980,6 +8052,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -8042,9 +8116,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\x9e\x91D\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x00'
@@ -8094,6 +8170,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -8161,9 +8239,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xa0\x91D\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x02'
@@ -8213,6 +8293,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -8282,9 +8364,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xa2\x91E\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x00'
@@ -8334,6 +8418,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -8401,9 +8487,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xa4\x91E\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x02'
@@ -8453,6 +8541,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -8515,9 +8605,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xa6\x91F\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x03'
@@ -8567,6 +8659,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -8629,9 +8723,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xa8\x91F\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x01'
@@ -8681,6 +8777,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -8745,9 +8843,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xaa\x91G\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x03'
@@ -8797,6 +8897,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -8859,9 +8961,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xac\x91G\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x01'
@@ -8911,6 +9015,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -8975,9 +9081,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xae\x91H\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x02'
@@ -9027,6 +9135,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -9089,9 +9199,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xb0\x91H\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x00'
@@ -9141,6 +9253,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -9204,9 +9318,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xb2\x91I\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x02'
@@ -9256,6 +9372,8 @@ C1 - Refined latitude of centre of main ellipse: 35.689288
 C2 - Refined longitude of centre of main ellipse: 139.756773
 C3 - Refined length of semi major axis: 2.843
 C4 - Refined length of semi minor axis: 2.181
+EX1 - Target area: Chiyoda City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都千代田区
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -9319,9 +9437,11 @@ C4 - Refined length of semi minor axis: 2.181
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Chiyoda City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都千代田区',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xb5\x11I\xe0\x00\xb2\xc1\xe3a\xa5\x19\x0cF\x0c\xcb@\x00\x00\x00\x00\x00\x00\x00'
@@ -9371,6 +9491,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -9434,9 +9556,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xb7\x11J\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x01'
@@ -9486,6 +9610,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -9548,9 +9674,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xb9\x11J\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x03'
@@ -9600,6 +9728,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -9662,9 +9792,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xbb\x11K\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x01'
@@ -9714,6 +9846,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -9777,9 +9911,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xbd\x11K\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x03'
@@ -9829,6 +9965,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -9892,9 +10030,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xbf\x11L\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x00'
@@ -9944,6 +10084,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -10007,9 +10149,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xc1\x11L\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x02'
@@ -10059,6 +10203,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -10122,9 +10268,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xc3\x11M\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x00'
@@ -10174,6 +10322,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -10237,9 +10387,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xc5\x11M\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x02\x1bh]\xc0',
@@ -10288,6 +10440,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -10350,9 +10504,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xc7\x11N\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x03'
@@ -10402,6 +10558,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -10464,9 +10622,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xc9\x11N\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x01'
@@ -10516,6 +10676,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -10578,9 +10740,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xcb\x11O\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x03'
@@ -10630,6 +10794,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -10692,9 +10858,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xcd\x11O\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x01'
@@ -10744,6 +10912,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -10806,9 +10976,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xcf\x11P\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x02'
@@ -10858,6 +11030,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -10920,9 +11094,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xd1\x11P\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x00'
@@ -10972,6 +11148,8 @@ C1 - Refined latitude of centre of main ellipse: 34.678531
 C2 - Refined longitude of centre of main ellipse: 135.516361
 C3 - Refined length of semi major axis: 3.413
 C4 - Refined length of semi minor axis: 2.524
+EX1 - Target area: Osaka City, Osaka Prefecture
+EX1 - Target area (ja): 大阪府大阪市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -11034,9 +11212,11 @@ C4 - Refined length of semi minor axis: 2.524
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Osaka City, Osaka Prefecture',
+ 'ex1_target_area_ja': '大阪府大阪市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xd3\x91Q\xe0\x00\xb1Q\xe0]\xa91\x0c\xfe\x1aw\x00\x00\x00\x00\x00\x00\x00\x02\t\xadX@',
@@ -11085,6 +11265,8 @@ C1 - Refined latitude of centre of main ellipse: 26.208286
 C2 - Refined longitude of centre of main ellipse: 127.682706
 C3 - Refined length of semi major axis: 8.441
 C4 - Refined length of semi minor axis: 6.242
+EX1 - Target area: Naha City, Okinawa Prefecture
+EX1 - Target area (ja): 沖縄県那覇市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -11149,9 +11331,11 @@ C4 - Refined length of semi minor axis: 6.242
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Naha City, Okinawa Prefecture',
+ 'ex1_target_area_ja': '沖縄県那覇市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xd5\x91Q\xe0\x00\xa5E\xda\xcb\xb5\x8d\x90~.\x18@\x00\x00\x00\x00\x00\x00\x00\x1eSG@',
@@ -11200,6 +11384,8 @@ C1 - Refined latitude of centre of main ellipse: 26.208286
 C2 - Refined longitude of centre of main ellipse: 127.682706
 C3 - Refined length of semi major axis: 8.441
 C4 - Refined length of semi minor axis: 6.242
+EX1 - Target area: Naha City, Okinawa Prefecture
+EX1 - Target area (ja): 沖縄県那覇市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -11262,9 +11448,11 @@ C4 - Refined length of semi minor axis: 6.242
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Naha City, Okinawa Prefecture',
+ 'ex1_target_area_ja': '沖縄県那覇市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xd7\x91R\xe0\x00\xa5E\xda\xcb\xb5\x8d\x90~.\x18@\x00\x00\x00\x00\x00\x00\x01'
@@ -11314,6 +11502,8 @@ C1 - Refined latitude of centre of main ellipse: 26.208286
 C2 - Refined longitude of centre of main ellipse: 127.682706
 C3 - Refined length of semi major axis: 8.441
 C4 - Refined length of semi minor axis: 6.242
+EX1 - Target area: Naha City, Okinawa Prefecture
+EX1 - Target area (ja): 沖縄県那覇市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -11377,9 +11567,11 @@ C4 - Refined length of semi minor axis: 6.242
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Naha City, Okinawa Prefecture',
+ 'ex1_target_area_ja': '沖縄県那覇市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xd9\x91R\xe0\x00\xa5E\xda\xcb\xb5\x8d\x90~.\x18@\x00\x00\x00\x00\x00\x00\x03'
@@ -11429,6 +11621,8 @@ C1 - Refined latitude of centre of main ellipse: 26.208286
 C2 - Refined longitude of centre of main ellipse: 127.682706
 C3 - Refined length of semi major axis: 8.441
 C4 - Refined length of semi minor axis: 6.242
+EX1 - Target area: Naha City, Okinawa Prefecture
+EX1 - Target area (ja): 沖縄県那覇市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -11491,9 +11685,11 @@ C4 - Refined length of semi minor axis: 6.242
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Naha City, Okinawa Prefecture',
+ 'ex1_target_area_ja': '沖縄県那覇市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xdb\x91S\xe0\x00\xa5E\xda\xcb\xb5\x8d\x90~.\x18@\x00\x00\x00\x00\x00\x00\x01'
@@ -11543,6 +11739,8 @@ C1 - Refined latitude of centre of main ellipse: 26.208286
 C2 - Refined longitude of centre of main ellipse: 127.682706
 C3 - Refined length of semi major axis: 8.441
 C4 - Refined length of semi minor axis: 6.242
+EX1 - Target area: Naha City, Okinawa Prefecture
+EX1 - Target area (ja): 沖縄県那覇市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -11605,9 +11803,11 @@ C4 - Refined length of semi minor axis: 6.242
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Naha City, Okinawa Prefecture',
+ 'ex1_target_area_ja': '沖縄県那覇市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xdd\x91S\xe0\x00\xa5E\xda\xcb\xb5\x8d\x90~.\x18@\x00\x00\x00\x00\x00\x00\x03'
@@ -11657,6 +11857,8 @@ C1 - Refined latitude of centre of main ellipse: 26.208286
 C2 - Refined longitude of centre of main ellipse: 127.682706
 C3 - Refined length of semi major axis: 8.441
 C4 - Refined length of semi minor axis: 6.242
+EX1 - Target area: Naha City, Okinawa Prefecture
+EX1 - Target area (ja): 沖縄県那覇市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -11719,9 +11921,11 @@ C4 - Refined length of semi minor axis: 6.242
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Naha City, Okinawa Prefecture',
+ 'ex1_target_area_ja': '沖縄県那覇市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xdf\x91T\xe0\x00\xa5E\xda\xcb\xb5\x8d\x90~.\x18@\x00\x00\x00\x00\x00\x00\x00\xb2Ze@',
@@ -11770,6 +11974,8 @@ C1 - Refined latitude of centre of main ellipse: 26.208286
 C2 - Refined longitude of centre of main ellipse: 127.682706
 C3 - Refined length of semi major axis: 8.441
 C4 - Refined length of semi minor axis: 6.242
+EX1 - Target area: Naha City, Okinawa Prefecture
+EX1 - Target area (ja): 沖縄県那覇市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -11832,9 +12038,11 @@ C4 - Refined length of semi minor axis: 6.242
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Naha City, Okinawa Prefecture',
+ 'ex1_target_area_ja': '沖縄県那覇市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\x9a\xb0\x84\r\xe1\xe1\x91T\xe0\x00\xa5E\xda\xcb\xb5\x8d\x90~.\x18@\x00\x00\x00\x00\x00\x00\x02\x8c`\x19@',
@@ -11883,6 +12091,8 @@ C1 - Refined latitude of centre of main ellipse: 26.208286
 C2 - Refined longitude of centre of main ellipse: 127.682706
 C3 - Refined length of semi major axis: 8.441
 C4 - Refined length of semi minor axis: 6.242
+EX1 - Target area: Naha City, Okinawa Prefecture
+EX1 - Target area (ja): 沖縄県那覇市
 {'a10_library_version': '#1',
  'a11_japanese_library': 'No instruction',
  'a11_japanese_library_ja': '指示なし',
@@ -11945,9 +12155,11 @@ C4 - Refined length of semi minor axis: 6.242
           'vn': 0},
  'dcx_message_type': 'L-Alert',
  'dcx_version': 0,
+ 'ex1_target_area': 'Naha City, Okinawa Prefecture',
+ 'ex1_target_area_ja': '沖縄県那覇市',
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'message': b'\xc6\xb0\x84\r\xe1\xe3\x91U\xe0\x00\xa5E\xda\xcb\xb5\x8d\x90~.\x18@\x00\x00\x00\x00\x00\x00\x00*.9\x80',

@@ -12,31 +12,15 @@ The English Text below.
 This page records where the English comes from, the rules it follows, and every English that is
 azarashi's own, so that none of it is forgotten when JMA publishes more English.
 
-## Why azarashi Shows English It Cannot Vouch For
+## What the English Keeps To
 
-azarashi cannot stand behind a translation the way JMA stands behind its own. A translation can be
-wrong, and for a warning, a wrong translation can cost more than none. azarashi shows its English
-all the same, for these reasons.
-
-- **Saying nothing is also a message.** To a reader of English, a warning with no English is a
-  warning that is not there. If "the tsunami will be higher on the coast" is left out, the report
-  reads safer than it is. In disaster prevention, a warning missed costs more than a warning given
-  when it was not needed; evacuation orders are issued early for the same reason.
-- **Not reading Japanese is itself a risk.** People who cannot read Japanese are among those who
-  need particular care in a disaster. JMA publishes its multilingual dictionary so that its
-  warnings reach them, and IS-QZSS-DCR-017 follows that dictionary. azarashi's English goes the
-  same way where JMA's own does not yet reach.
-- **Most of what matters already has JMA's English.** The calls to evacuate, the Major Tsunami
-  Warning, the Tsunami Warning and the Tsunami Advisory, and the warnings of a tsunami higher than
-  estimated are JMA's English. What azarashi translates fills the gaps between them.
-
-Showing the English is right only on these conditions, and azarashi keeps to them.
+The English that is azarashi's own keeps to these conditions.
 
 | Condition | How azarashi keeps it |
 |---|---|
 | It must not say less than the Japanese. | What the Japanese states as certain stays certain in English, and おそれ becomes "may", as JMA translates it. |
 | It must not say more than the Japanese. | Nothing is added: no advice, no urgency and no detail the Japanese does not give. |
-| The Japanese must stay at hand. | The JSON gives `labels.ja` and the code beside `labels.en`. The Japanese is the meaning. The Northwest Pacific tsunami tables are in English, and the Japanese of the one code azarashi translated there is listed on this page. |
+| The Japanese must stay at hand. | The JSON gives `labels.ja` and the code beside `labels.en`. The Japanese is the original. The Northwest Pacific tsunami tables are in English, and the Japanese of the one code azarashi translated there is listed on this page. |
 | It must not pass for JMA's. | The sentences end in (Translated by azarashi), and this page lists every English that is azarashi's. |
 
 ## Rules
@@ -56,21 +40,18 @@ Showing the English is right only on these conditions, and azarashi keeps to the
    The same Japanese can have a different English in different sections, and each table keeps the
    word its own section uses: JMA translates 解除 as Lifted for tsunamis and volcanoes and as Cancel
    for weather warnings, and 発表 as Issue or Announcement. The tables do not differ by mistake.
-4. **Where JMA gives no English, the English is azarashi's own**, so that what a report says,
-   danger most of all, still reaches a reader of English. It is made of JMA's wording where JMA
-   has one. It never says less than the Japanese: what the Japanese states as certain stays
-   certain, and おそれ becomes "may", as JMA itself translates it.
-5. **No English is better than an English nobody can stand behind.** The Nankai Trough
-   information is an exception, described below. A river's name comes from an English source where
-   there is one, then from an official reading of its kanji, and only then from the Japanese
-   Wikipedia, with the date it was retrieved.
+4. **Where JMA gives no English, the English is azarashi's own.** It is made of JMA's wording
+   where JMA has one. The Nankai Trough information is an exception, described below.
+5. **A river's name has a source.** It comes from an English source where there is one, then from
+   an official reading of its kanji, and only then from the Japanese Wikipedia, with the date it
+   was retrieved.
 6. **The sentences azarashi translated carry a note.** Of the disaster prevention notifications,
    the eight sentences with no JMA English end in `(Translated by azarashi)`, so that the note
    goes wherever the sentence goes. The short labels azarashi translated, such as Swell Warning
    and Other Volcano, carry no note; they are listed on this page. An English without the note is
    therefore not necessarily JMA's.
 7. **The Japanese is what JMA sent.** The JSON gives `labels.ja` beside `labels.en`, and the
-   Japanese is the meaning.
+   Japanese is the original.
 8. **azarashi's English stands in until JMA gives its own.** When JMA publishes English for an
    entry, JMA's English replaces azarashi's, the notifications first.
 
