@@ -194,12 +194,12 @@ def _read_stream(reader: Callable[..., _T], reader_args: tuple[Any, ...]) -> _T:
         raise  # an error from somewhere else is not the stream failing
 
 
-def pop_bytes(size: int,
-              buf: bytearray,
-              reader: Callable[..., bytes | None],
-              reader_args: tuple[Any, ...],
-              msg_format: str) -> bytes:
-    """Take size bytes from buf, reading the binary stream until it holds them; what was read stays in buf until then."""
+def fill(size: int,
+         buf: bytearray,
+         reader: Callable[..., bytes | None],
+         reader_args: tuple[Any, ...],
+         msg_format: str) -> None:
+    """Read the binary stream until buf holds size bytes. What was read stays in buf when a read fails."""
     while size > len(buf):
         data = _read_stream(reader, reader_args)
         _check_read_kind(data, (bytes, bytearray, memoryview), f'{msg_format} reads bytes: open the stream in binary mode')
@@ -207,9 +207,16 @@ def pop_bytes(size: int,
             raise _empty_read_error(reader)
         buf += data
 
+
+def pop_bytes(size: int,
+              buf: bytearray,
+              reader: Callable[..., bytes | None],
+              reader_args: tuple[Any, ...],
+              msg_format: str) -> bytes:
+    """Take size bytes from buf, once it holds them."""
+    fill(size, buf, reader, reader_args, msg_format)
     ret = bytes(buf[:size])
     del buf[:size]
-
     return ret
 
 

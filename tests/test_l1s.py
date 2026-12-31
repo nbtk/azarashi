@@ -187,9 +187,10 @@ def test_records_overwritten_with_one_byte_do_not_lose_the_records_after_them(fi
     assert lost == count and len(errors) <= 1
 
 
-def test_a_damaged_first_record_does_not_lose_the_second():
+@pytest.mark.parametrize('seed', range(8))
+def test_a_damaged_first_record_does_not_lose_the_second(seed):
     def damage(records):
-        records[0] = random.Random(3).randbytes(36)
+        records[0] = random.Random(seed).randbytes(36)
     lost, errors = _lost(damage)
     assert lost == 1 and len(errors) <= 1
 

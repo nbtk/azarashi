@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .state import ReaderStore
+from .state import fill
 from .state import pop_bytes
 from ..decoders.crc24q import crc24q
 from ..definitions.gps import SECONDS_PER_WEEK
@@ -63,7 +64,8 @@ def _next_record(archive: _Archive, buf: bytearray, reader: Callable[..., bytes 
                  reader_args: tuple[Any, ...]) -> bytes:
     """The next record with a DCR or DCX message. One that is damaged is given too, for the decoder to report."""
     while True:
-        record = pop_bytes(RECORD, buf, reader, reader_args, 'l1s')
+        fill(RECORD, buf, reader, reader_args, 'l1s')
+        record = bytes(buf[:RECORD])
         time = _time_of(record)
         last = archive.times[-1] if archive.times else None
         is_sound = _is_sound(record)
@@ -74,20 +76,20 @@ def _next_record(archive: _Archive, buf: bytearray, reader: Callable[..., bytes 
         is_in_step = is_first or archive.is_followed_by(time)
         if is_sound:
             if not is_in_place and not archive.is_reported:  # bytes were lost or added
-                buf[:0] = record
                 archive.is_reported = True
                 raise _out_of_step(last)
+            del buf[:RECORD]
             archive.passed_over = 0
+            if time is not None:
+                archive.times.append(time)
         else:
             # no record begins within zeros, and a damaged file can have many: go to where the next is due
             step = 1 if any(record) else RECORD - archive.passed_over % RECORD
-            buf[:0] = record[step:]
+            del buf[:step]
             archive.passed_over += step
             if not is_in_place:
                 continue
 
-        if time is not None and is_sound:
-            archive.times.append(time)
         if not is_in_step:
             if archive.is_reported:
                 continue

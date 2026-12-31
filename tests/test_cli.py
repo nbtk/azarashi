@@ -68,6 +68,15 @@ def test_errors_do_not_go_to_the_output_when_stderr_is_closed(monkeypatch, capsy
     assert len(capsys.readouterr().out.splitlines()) == 1
 
 
+def test_line_noise_does_not_end_the_command_when_stderr_is_closed():
+    # an encoding that has no replacement character, as that of a computer in Japan
+    env = {**os.environ, 'PYTHONUTF8': '0', 'PYTHONCOERCECLOCALE': '0', 'LC_ALL': 'C', 'PYTHONWARNINGS': 'ignore'}
+    program = 'import sys; sys.stderr = None; from azarashi.__main__ import main; sys.exit(main())'
+    result = subprocess.run([sys.executable, '-c', program, 'nmea', '--json'], env=env, capture_output=True, timeout=60,
+                            input=b'%s\n$QZQSM,57,\xff\xfeC6B0\n%s\n' % (EEW.encode(), L_ALERT.encode()))
+    assert result.returncode == 0 and len(result.stdout.splitlines()) == 2
+
+
 def test_nmea_line_noise_from_stdin(monkeypatch, capsys):
     code, out, err = _run(monkeypatch, capsys, ['nmea'], NOISE + EEW.encode() + b'\r\n')
     assert code == 0

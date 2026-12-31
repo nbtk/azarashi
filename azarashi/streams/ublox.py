@@ -21,6 +21,16 @@ buffers: ReaderStore[bytearray] = ReaderStore(bytearray)  # the bytes not read y
 #: a read that did not deliver: what was read is kept, so a later call resumes from it. When the stream
 #: failed it is not, because it is half of a frame whose rest can never arrive.
 INCOMPLETE = (AzarashiTimeoutError, AzarashiStopReading)
+#: the failure of a stream that has whole frames left in its buffer. It is raised after them, and the stream is not
+#: read again: a connection that was reset says so only once, and then looks like one that ended
+failures: ReaderStore[list[AzarashiReopenStream]] = ReaderStore(list)
+
+
+def _pop(size: int, buf: bytearray, reader: Callable[..., bytes | None], reader_args: tuple[Any, ...]) -> bytes:
+    failure = failures.get(reader)
+    if failure and size > len(buf):
+        raise failure[0]
+    return pop_bytes(size, buf, reader, reader_args, 'ublox')
 
 
 def _is_sfrbx_payload_length(length: int) -> bool:
@@ -34,7 +44,7 @@ def _find_header(buf: bytearray, reader: Callable[..., bytes | None], reader_arg
     matched = 0
     while matched < len(header):
         try:
-            byte = pop_bytes(1, buf, reader, reader_args, 'ublox')[0]
+            byte = _pop(1, buf, reader, reader_args)[0]
         except INCOMPLETE:
             buf[:0] = header[:matched]  # a later call resumes from the partial header
             raise
@@ -53,15 +63,17 @@ def _read_frame(buf: bytearray, reader: Callable[..., bytes | None], reader_args
     """The frame that goes on after its header, or None after a false header: the bytes after it are then left in buf."""
     length = b''
     try:
-        length = pop_bytes(2, buf, reader, reader_args, 'ublox')
+        length = _pop(2, buf, reader, reader_args)
         payload_length = int.from_bytes(length, 'little')
         if not _is_sfrbx_payload_length(payload_length):
             buf[:0] = length
             return None
-        payload = pop_bytes(payload_length + 2, buf, reader, reader_args, 'ublox')  # with CK_A and CK_B
-    except (*INCOMPLETE, AzarashiReopenStream):
+        payload = _pop(payload_length + 2, buf, reader, reader_args)  # with CK_A and CK_B
+    except (*INCOMPLETE, AzarashiReopenStream) as e:
         if length and RXM_SFRBX_HEADER in length + buf:  # another header follows: this one was a false header
             buf[:0] = length
+            if isinstance(e, AzarashiReopenStream):
+                failures.get(reader)[:] = [e]
             return None
         buf[:0] = RXM_SFRBX_HEADER + length  # a later call resumes this frame
         raise
@@ -80,6 +92,7 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
             frame = _read_frame(buf, reader, reader_args)
         except AzarashiReopenStream:
             buf.clear()
+            failures.discard(reader)
             pending_frames.discard(reader)  # pages are missed until the stream is open again
             raise
         if frame is None:

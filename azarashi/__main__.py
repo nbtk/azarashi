@@ -55,7 +55,7 @@ def _arguments() -> tuple[argparse.Namespace, Messages]:
 
 def _set_up_output(json: bool) -> None:
     if sys.stderr is None:  # closed: print() would write the errors to stdout
-        sys.stderr = open(os.devnull, 'w')
+        sys.stderr = open(os.devnull, 'w', errors='backslashreplace')
     # on Windows a file or a pipe gets the code page of the system, which lacks some characters of the reports
     if reconfigure := getattr(sys.stdout, 'reconfigure', None):
         if json:
