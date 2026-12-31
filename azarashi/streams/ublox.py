@@ -7,6 +7,7 @@ from .data_time import DataClock
 from .data_time import data_clocks
 from .ewss import add_frame
 from .ewss import pending_frames
+from ..exceptions import AzarashiReopenStream
 from ..exceptions import AzarashiStopReading
 from ..exceptions import AzarashiTimeoutError
 from ..definitions.qzss.l1s import message_types
@@ -74,8 +75,12 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
     clock = data_clocks.get(reader)
     buf = buffers.get(reader)
     while True:
-        _find_header(buf, reader, reader_args, clock)
-        frame = _read_frame(buf, reader, reader_args)
+        try:
+            _find_header(buf, reader, reader_args, clock)
+            frame = _read_frame(buf, reader, reader_args)
+        except AzarashiReopenStream:
+            pending_frames.discard(reader)  # pages are missed until the stream is open again
+            raise
         if frame is None:
             clock.pass_over(RXM_SFRBX_HEADER)
             continue

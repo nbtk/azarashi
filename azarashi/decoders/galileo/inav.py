@@ -16,9 +16,11 @@ from ...definitions.ubx import DATA_AT, GNSS_ID_AT, NUM_WORDS_AT, SIG_ID_AT, SV_
 PAGE_WORDS = 8
 PAGES_OF_SUBFRAME = 15
 PAGES_OF_WEEK = 7 * 24 * 3600 // 2
+DUMMY_WORD = 63
 #: the kinds of word that give their time, and the bit its 20 bits begin at
 _TIME_OF_WEEK = {0: 108, 5: 85, 6: 105}
-#: the pages of a sub-frame, from 0, that a word of another kind is sent in
+#: the pages of a sub-frame, from 0, that a word of another kind is sent in. The ICD calls the order indicative: a
+#: satellite can depart from it, and its messages are refused then
 _PAGES_OF_WORD = {2: (0,), 4: (1,), 7: (3,), 9: (3,), 8: (4,), 10: (4,), 17: (5,), 18: (5,), 19: (6,), 20: (6,),
                   16: (7, 14), 22: (9,), 1: (10,), 3: (11,)}
 #: the pages that end with SSP1, SSP2 and SSP3. Only for a word that leaves more than one page: the CRC does
@@ -38,7 +40,7 @@ class Part:
 
 
 def are_in_a_row(parts: list[Part]) -> bool:
-    """Whether the parts came in pages one after another, by what their words tell."""
+    """Whether the parts came in pages one after another, by what their words tell. One that tells nothing makes it False."""
     starts = {(part.page_of_week - i) % PAGES_OF_WEEK for i, part in enumerate(parts) if part.page_of_week is not None}
     return len(starts) <= 1 and any(
         all((first + i) % PAGES_OF_SUBFRAME in part.pages_of_subframe for i, part in enumerate(parts))
@@ -64,7 +66,7 @@ def _place(word: int, pattern: int) -> tuple[int | None, tuple[int, ...]]:
 
 
 def part_of(frame: bytes) -> Part | None:
-    """The part an E1-B frame carries; None for an alert page, which has none, and a damaged page."""
+    """The part an E1-B frame carries; None for an alert page and a dummy page, which have none, and a damaged page."""
     words = [int.from_bytes(frame[i:i + 4], 'little') for i in range(DATA_AT, DATA_AT + PAGE_WORDS * 4, 4)]
     even = words[0] << 96 | words[1] << 64 | words[2] << 32 | words[3]
     odd = words[4] << 96 | words[5] << 64 | words[6] << 32 | words[7]
@@ -74,6 +76,8 @@ def part_of(frame: bytes) -> Part | None:
         return None
     field = odd >> 48 & 0x3fffff
     word = (even >> 14 & (1 << 112) - 1) << 16 | odd >> 110 & 0xffff
+    if word >> 122 == DUMMY_WORD:
+        return None
     page_of_week, pages_of_subframe = _place(word, odd >> 14 & 0xff)
     return Part(starts=bool(field >> 21), is_long=bool(field >> 20 & 1), data=field & 0xfffff,
                 page_of_week=page_of_week, pages_of_subframe=pages_of_subframe)

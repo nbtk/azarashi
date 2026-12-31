@@ -178,7 +178,7 @@ AzarashiDecodeError says that a message could not be decoded. It is the parent o
 
 AzarashiInvalidMessageError is raised for a message that is not valid.
 
-- The checksum, the CRC or the length is wrong
+- The checksum, the CRC, the LRC or the length is wrong
 - The message is empty
 - The message is not DCR, DCX or EWSS
 - The version or the kind of disaster of DCR is one that azarashi does not support

@@ -165,6 +165,13 @@ def test_much_that_is_no_frame_is_not_kept():
     assert len(clock._passed_over) < 2 ** 16
 
 
+@pytest.mark.parametrize('second', [59, 60])
+def test_a_date_far_ahead_is_no_time(second):
+    date = (9999).to_bytes(2, 'little') + bytes((12, 31, 23, 59, second, 0b111))
+    stream = io.BytesIO(rmc(RECEIVED) + ubx(b'\x01\x07', bytes(4) + date + bytes(80)) + FRAME)
+    assert azarashi.decode_stream(stream, 'ublox').timestamp == RECEIVED
+
+
 def test_a_reset_forgets_it():
     stream = io.BytesIO(rmc(RECEIVED) + FRAME)
     assert azarashi.decode_stream(stream, 'ublox').timestamp == RECEIVED

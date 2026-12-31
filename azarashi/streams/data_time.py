@@ -13,6 +13,8 @@ _REPORTED = re.compile(rb'\$[A-Z]{2}RMC,(\d\d)(\d\d)(\d\d)(?:\.\d*)?,(?:[^,*]*,)
                        rb'|\xb5\x62\x01\x07\x5c\x00.{94}', re.DOTALL)
 #: seconds without a new time after which the clock of the computer goes on from the last one
 LONGEST_SILENCE = 10
+#: a receiver can begin with a date long past, and one that is far ahead is a mistake
+YEARS = range(2017, 2100)
 #: bytes between two frames that are kept to look for the time in them
 LONGEST_PASSED_OVER = 65536
 
@@ -35,7 +37,7 @@ class DataClock:
         """Take the last date and time in the data between two frames, or in a line."""
         for match in _REPORTED.finditer(data):
             utc = _sentence_time(match) if match[1] else _frame_time(match[0])
-            if utc is not None and utc.year >= 2017:  # a receiver can begin with a date long past
+            if utc is not None and utc.year in YEARS:
                 self.utc = utc
                 self._read_at = time.monotonic()
 
@@ -66,7 +68,7 @@ def _frame_time(frame: bytes) -> datetime | None:
 def _utc(year: int, month: int, day: int, hour: int, minute: int, second: int) -> datetime | None:
     try:
         return datetime(year, month, day, hour, minute, tzinfo=UTC) + timedelta(seconds=second)  # 60 in a leap second
-    except ValueError:
+    except (ValueError, OverflowError):  # the latter for a leap second at the end of the year 9999
         return None
 
 

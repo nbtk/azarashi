@@ -88,8 +88,8 @@ def test_the_place_of_a_page_is_read_from_its_word():
 
 
 def test_the_place_of_an_unknown_word_is_read_from_the_pattern():
-    # 23 is no kind of word yet, 63 is a dummy word, and the time of the spare word is not valid
-    for word in (f'{23:06b}', f'{63:06b}', *(f'{time:08b}' + '1' * 120 for time in (0, 1, 3))):
+    # 23 is no kind of word yet, and the time of the spare word is not valid
+    for word in (f'{23:06b}', *(f'{time:08b}' + '1' * 120 for time in (0, 1, 3))):
         places = [part_of(page(SPARE, word=word.ljust(128, '0'), sync=sync)).pages_of_subframe
                   for sync in (*SYNC_PATTERNS, '11111101')]
         assert part_of(page(SPARE, word=word.ljust(128, '0'), sync='10000100')).pages_of_subframe == ()
@@ -110,6 +110,10 @@ def test_a_page_with_a_wrong_crc_or_an_alert_page_has_no_part():
     frame = page(field)
     halves = frame[:14] + frame[30:46] + frame[14:30] + frame[46:]
     assert part_of(halves) is None and part_of(frame[:14] + frame[30:46] * 2 + frame[46:]) is None
+
+
+def test_a_dummy_page_has_no_part():
+    assert part_of(page(SPARE, word=f'{63:06b}'.ljust(128, '1'))) is None
 
 
 def test_the_builder_makes_pages_as_they_are_received():
@@ -321,6 +325,7 @@ def test_the_digits_of_a_sentence_can_be_small():
     (_garlm(message(camf(**ITALY), lrc='0' * 20)), 'LRC Mismatch'),
     (_garlm(message(camf(**ITALY)), body='1234'), 'An EWSS Message is 15 and 24 Hex Digits, but got 15 and 4'),
     (_garlm(message(camf(**ITALY)), time='noon'), 'Invalid Sentence'),
+    ('$GARLM,04D848E8835808C,\u0660\u0660\u0660\u0660\u0660\u0660,5,BF27865C1CCF02A306F60000*00', 'Invalid Sentence'),
     ('$GARLM,04D8,083559.00,5,BF27865C1CCF02A306F60000*3C', 'An EWSS Message is 15 and 24 Hex Digits, but got 4 and 24'),
     (_garlm(message(camf(**ITALY)))[:-1], 'Invalid Sentence'),
     ('$GARLM', 'Invalid Sentence'),
@@ -699,8 +704,8 @@ def test_a_satellite_that_sends_no_sync_patterns_is_read_by_its_words():
     frames = [page(field, word=word_of(i), sync='11111101') for i, field in enumerate(fields)]
     assert len(_read(frames)[0]) == 1
     # with neither a known word nor a pattern, nothing tells that the pages are in a row
-    dummy = f'{63:06b}'.ljust(128, '0')
-    assert _read([page(field, word=dummy, sync='11111101') for field in fields]) == (
+    unknown = f'{23:06b}'.ljust(128, '0')
+    assert _read([page(field, word=unknown, sync='11111101') for field in fields]) == (
         [], ['The Frames are not Eight Pages in a Row'])
 
 
@@ -743,6 +748,55 @@ def test_a_device_opened_again_does_not_go_on_with_the_message():
     device.seek(-len(late), io.SEEK_END)
     with pytest.raises(azarashi.AzarashiNoMoreData):
         azarashi.decode_stream(device, 'ublox', messages=('DCR', 'EWSS'))
+
+
+def test_a_page_read_before_the_time_does_not_end_the_message_of_before_a_disconnection():
+    class Device(io.BytesIO):
+        def read(self, size=-1):
+            data = super().read(1)
+            if not data:
+                raise OSError('the device was unplugged')
+            return data
+        read1 = None
+
+    device = Device(timed(warning(first=0, **ITALY)[:7]))
+    with pytest.raises(azarashi.AzarashiDisconnectedError):
+        azarashi.decode_stream(device, 'ublox', messages=('DCR', 'EWSS'))
+    late = warning(first=15, **ITALY)[7]
+    device.write(late + rmc(late.second))
+    device.seek(-len(late + rmc(late.second)), io.SEEK_END)
+    with pytest.raises(azarashi.AzarashiDisconnectedError):
+        azarashi.decode_stream(device, 'ublox', messages=('DCR', 'EWSS'))
+
+
+def test_a_page_that_comes_twice_is_taken_once():
+    frames = warning(copies=2, **ITALY)
+    assert _read([frame for each in frames for frame in (each, each)]) == _read(frames)
+
+
+@pytest.mark.parametrize('interval', range(1, 11))
+def test_a_receiver_may_report_the_time_less_often(interval):
+    for phase in range(interval):
+        frames = [frame for i in range(5) for frame in warning(first=i * 8, **ITALY)]
+        reported = {second: rmc(second) for second in range(-10, 100) if second % interval == phase}
+        stream = _sent(range(40), frames, lambda second, reported=reported: reported.get(second, b''), False)
+        reports_ = [azarashi.decode_stream(stream, 'ublox', messages='EWSS') for _ in range(4)]
+        assert {report.message_type for report in reports_} == {'EWSS'}
+
+
+@pytest.mark.parametrize('jump', [-3600, -15, 60])
+def test_a_jump_of_the_time_costs_one_message_at_most(jump):
+    frames = [frame for i in range(3) for frame in warning(first=i * 8, **ITALY)]
+    stream = _sent(range(24), frames, lambda second: rmc(second + (jump if second > 25 else 0)), False)
+    read = 0
+    while True:
+        try:
+            read += azarashi.decode_stream(stream, 'ublox', messages='EWSS').message_type == 'EWSS'
+        except azarashi.AzarashiReadOn:
+            pass
+        except azarashi.AzarashiNoMoreData:
+            break
+    assert read == 2
 
 
 def test_a_short_part_breaks_the_message():

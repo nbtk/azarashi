@@ -232,7 +232,7 @@ class EarthquakeEarlyWarning(Common):
             depth_of_hypocenter_raw=de,
             magnitude=eew_magnitude[ma],
             magnitude_raw=ma,
-            assumptive=de == 10 and ma == 10,
+            assumptive=de == 10 and ma == 10,  # 10 km and M1.0, the fixed values of an assumed hypocenter
             seismic_epicenter=epicenter_and_hypocenter[ep],
             seismic_epicenter_raw=ep,
             seismic_intensity_lower_limit=seismic_intensity_lower_limit[ll],

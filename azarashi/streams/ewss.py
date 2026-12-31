@@ -1,10 +1,11 @@
 """Gathers the eight pages of a Galileo EWSS message from the frames of a receiver."""
 from datetime import datetime
+from typing import TypeAlias
 
 from .state import ReaderStore
 from ..decoders.galileo.inav import is_e1b, part_of
 from ..definitions.galileo.ewss import MESSAGE_CODE, MESSAGE_CODE_PART, PART_BITS, PARTS
-from ..definitions.ubx import SV_ID_AT
+from ..definitions.ubx import DATA_AT, SV_ID_AT
 from ..exceptions import AzarashiInvalidMessageError
 
 #: seconds from the first page of a message to the last, by the time that the receiver reports. They are 14, and with a
@@ -14,10 +15,11 @@ SHORTEST_MESSAGE, LONGEST_MESSAGE = 7, 21
 _NO_TIME = 'No Time from the Receiver: EWSS needs the NMEA sentence RMC or UBX-NAV-PVT'
 
 #: by the svId of the satellite, the time of the first page of its message and the frames so far
-pending_frames: ReaderStore[dict[int, tuple[datetime | None, list[bytes]]]] = ReaderStore(dict)
+Pending: TypeAlias = dict[int, tuple[datetime | None, list[bytes]]]
+pending_frames: ReaderStore[Pending] = ReaderStore(dict)
 
 
-def add_frame(pending: dict[int, tuple[datetime | None, list[bytes]]], now: datetime | None, frame: bytes) -> bytes | None:
+def add_frame(pending: Pending, now: datetime | None, frame: bytes) -> bytes | None:
     """Keep an E1-B frame, and return the frames of its message joined once there are eight.
 
     A part has no number: only the first has the start bit, and the rest follow it page by page from
@@ -38,6 +40,9 @@ def add_frame(pending: dict[int, tuple[datetime | None, list[bytes]]], now: date
     svid = frame[SV_ID_AT]
     part = part_of(frame)
     began, frames = pending.pop(svid, (None, []))
+    if frames and frame[DATA_AT:-2] == frames[-1][DATA_AT:-2]:  # the same page again, as when two receivers are read as one
+        pending[svid] = began, frames
+        return None
     if part is None or not part.is_long:
         return None
     if part.starts:

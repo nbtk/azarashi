@@ -15,7 +15,7 @@ from .inav import Part, are_in_a_row, is_e1b, part_of
 #: the 160 bits of a message in a sentence: 60 in the field of the beacon, 4 in that of the code, and 96 in the body
 _BEACON_DIGITS, _BODY_DIGITS = 15, 24
 HEX_DIGITS = layout.MESSAGE_BITS // 4
-_GARLM = re.compile(r'\$GARLM,([0-9A-Fa-f]*),(\d{6}(?:\.\d+)?|),([0-9A-Fa-f]),([0-9A-Fa-f]*)\*([0-9A-Fa-f]{2})')
+_GARLM = re.compile(r'\$GARLM,([0-9A-Fa-f]*),([0-9]{6}(?:\.[0-9]+)?|),([0-9A-Fa-f]),([0-9A-Fa-f]*)\*([0-9A-Fa-f]{2})')
 
 
 def _time_of_day(time: datetime) -> str:
@@ -79,7 +79,7 @@ class SentenceDecoder(_MessageDecoder):
         expected = checksum(self.sentence[1:-3])
         if int(transmitted, 16) != expected:
             raise AzarashiInvalidMessageError(f'Checksum Mismatch: expected {expected:02X}, but got {transmitted.upper()}', self)
-        self._check_code(int(code, 16))
+        self._check_code(int(code, 16))  # before the lengths, which differ in the messages of SAR
         if len(beacon) != _BEACON_DIGITS or len(body) != _BODY_DIGITS:
             raise AzarashiInvalidMessageError(
                 f'An EWSS Message is {_BEACON_DIGITS} and {_BODY_DIGITS} Hex Digits, but got {len(beacon)} and {len(body)}', self)

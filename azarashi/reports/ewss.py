@@ -17,9 +17,8 @@ class EmergencyWarning(MessageBase, AlertFields):
 
     def __init__(self,
                  camf: CAMF,
-                 nmea: str,
                  **kwargs: Any) -> None:
-        super().__init__(nmea=nmea, preamble=None, message_type='EWSS', **kwargs)
+        super().__init__(preamble=None, message_type='EWSS', **kwargs)
         self.camf = camf
         set_fields(self, kwargs)
 

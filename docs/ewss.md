@@ -6,6 +6,10 @@ English | [日本語](ewss.ja.md)
 
 EWSS, the Emergency Warning Satellite Service, broadcasts warnings from Galileo, the European navigation satellite system. The messages are on the E1 signal, and the Galileo OS SIS ICD is their specification. The warnings are written in [CAMF](camf.md), the format that EWSS shares with DCX. There is one report class, `ewss.EmergencyWarning`.
 
+A stream of a u-blox receiver needs the date and time of the receiver too, as [Preparation](preparation.md) shows.
+
+azarashi reads the layout of the message that the Galileo OS SIS ICD gives. The test broadcasts received on 1 December 2026 had another layout. Such a message raises AzarashiInvalidMessageError with `LRC Mismatch`.
+
 **The support for EWSS is experimental, and its interface is not stable.** The arguments and options, the names and values of the fields, and the form of the JSON can change in any version.
 
 ## Fields
