@@ -375,7 +375,7 @@ When the time in the message has a value that is not a time, `status` is `specia
 
 `precision` of `activity_time` of a volcano depends on the ambiguity of the time, Du: `minute` for 0 to 3, `hour` for 4, and `day` for 5. A volcano record always has `activity_time_ambiguity` too. It is the code object of Du, in the table `qzss.dcr.ambiguity_of_activity_time`. The English labels of that table are the words of the DCR specification. There is no Japanese table, so `labels` has no `ja`.
 
-`onset` of DCX and EWSS is worked out from the week of the reception. A6 has only "this week" or "next week", and a repeated warning, an update and an all clear are sent with the A6 and A7 of the warning that came first. In one that is received in a later week, `value` can therefore be a week or more after that of the first warning. Keep the `value` of the first record of a warning.
+`onset` of DCX and EWSS is worked out from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, `value` can therefore be a week or more after that of the first warning. While A6 and A7 stay the same, keep the first `value`. In DCX, an all clear can have another A7 than its warning.
 
 ## Regions, Forecasts and Positions
 

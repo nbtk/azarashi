@@ -40,7 +40,7 @@ CAMF, the Common Alert Message Format, is the format of warnings that [DCX](dcx.
 | `a16_ellipse_azimuth` | `float \| None` | the azimuth of the main ellipse, in degrees from east to north |
 | `a17_type_of_specific_settings` | `str \| None` | the kind of details that follow. It decides which of the C or D fields are used. |
 
-`a6a7_hazard_onset_datetime` is worked out from the week of the reception. A6 has only "this week" or "next week", and a repeated warning, an update and an all clear are sent with the A6 and A7 of the warning that came first. In one that is received in a later week, the date can therefore be a week or more after that of the first warning. Keep the date of the first report of a warning.
+`a6a7_hazard_onset_datetime` is worked out from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, the date can therefore be a week or more after that of the first warning. While A6 and A7 stay the same, keep the first date. In DCX, an all clear can have another A7 than its warning.
 
 A12 to A16 give the main ellipse.
 
