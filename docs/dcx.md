@@ -13,7 +13,7 @@ DCX messages come from organizations other than JMA. They are Message Type 44 of
 | Information from local governments | `dcx.MTInfo` | issued by local governments |
 | Information from organizations outside Japan | `dcx.OutsideJapan` | issued by organizations outside Japan |
 | Null message | `dcx.NullMsg` | has no warning, only the satellite designation mask |
-| None of the above | `dcx.Unknown` | a message of Japan from an unknown kind of sender. It is likely not to be decoded correctly, so ignore it. |
+| None of the above | `dcx.Unknown` | a message of Japan from a sender that is none of the above |
 
 Every class inherits from `dcx.Base` and has [the fields that every report has](reports.md#common-fields). The classes other than `dcx.NullMsg` also inherit from `dcx.AlertBase`, and have the fields of a warning. These are the fields of the [CAMF](camf.md), and the [EX Fields](#ex-fields), which only DCX has.
 
@@ -32,8 +32,8 @@ Only DCX has these items, and not the CAMF. They are `None` when the message doe
 
 | Field | Type | Content |
 |---|---|---|
-| `ex1_target_area` | `str \| None` | the municipality or prefecture that the warning is for, in English. When the message has the ellipse of A12 to A16 too, the ellipse is the area that the warning is for |
-| `ex1_target_area_ja` | `str \| None` | the same in Japanese |
+| `ex1_target_area` | `str \| None` | the target area, in English |
+| `ex1_target_area_ja` | `str \| None` | the target area, in Japanese |
 | `ex2_evacuate_direction_type` | `str \| None` | whether to leave the additional ellipse or to head for it |
 | `ex3_additional_ellipse_centre_latitude` | `float \| None` | the latitude of the centre of the additional ellipse, in degrees |
 | `ex4_additional_ellipse_centre_longitude` | `float \| None` | the longitude of the centre of the additional ellipse, in degrees |
@@ -41,8 +41,8 @@ Only DCX has these items, and not the CAMF. They are `None` when the message doe
 | `ex6_additional_ellipse_semi_minor_axis` | `float \| None` | the semi-minor axis of the additional ellipse, in km |
 | `ex7_additional_ellipse_azimuth` | `float \| None` | the azimuth of the additional ellipse, in degrees from east to north |
 | `ex8_target_area_list_type` | `str \| None` | the kind of areas in the list: prefectures or municipalities |
-| `ex9_target_area_list` | `list[str] \| None` | the areas that the warning is for, in English |
-| `ex9_target_area_list_ja` | `list[str] \| None` | the areas that the warning is for, in Japanese |
+| `ex9_target_area_list` | `list[str] \| None` | the list of target areas, in English |
+| `ex9_target_area_list_ja` | `list[str] \| None` | the list of target areas, in Japanese |
 
 ## Unused Items
 

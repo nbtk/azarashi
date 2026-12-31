@@ -60,7 +60,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `depth_of_hypocenter_raw` | `int` | |
 | `magnitude` | `str` | マグニチュード |
 | `magnitude_raw` | `int` | |
-| `assumptive` | `bool` | 仮定震源要素かどうか。`True` の場合、深さとマグニチュードは仮の値です。 |
+| `assumptive` | `bool` | 仮定震源要素かどうか。`True` の場合、深さとマグニチュードは固定値です。 |
 | `seismic_epicenter` | `str` | 震央地名 |
 | `seismic_epicenter_raw` | `int` | |
 | `seismic_intensity_lower_limit` | `str` | 予想震度の下限 |

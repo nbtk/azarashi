@@ -13,7 +13,7 @@ DCX は、気象庁以外の機関が発表する情報です。L1S の Message 
 | 地方公共団体からの情報 | `dcx.MTInfo` | 地方公共団体から配信される情報 |
 | 国外の機関からの情報 | `dcx.OutsideJapan` | 日本国外の機関から配信される情報 |
 | 空メッセージ | `dcx.NullMsg` | CAMF フィールドが空のメッセージ。衛星指定マスクのみが含まれます。 |
-| 上記以外 | `dcx.Unknown` | 日本の未定義の機関から配信されたメッセージ。正確にデコードできない可能性が高いため、デバッグ以外の目的では無視してください。 |
+| 上記以外 | `dcx.Unknown` | 日本の、上記のいずれでもない発信元から配信されたメッセージ |
 
 すべてのクラスは `dcx.Base` を継承し、[共通フィールド](reports.ja.md#common-fields)を持ちます。`dcx.NullMsg` 以外のクラスは `dcx.AlertBase` も継承し、[CAMF](camf.ja.md) のフィールドと、DCX 独自の [EX Fields](#ex-fields) を持ちます。
 
@@ -32,8 +32,8 @@ CAMF に含まれない、DCX 独自のフィールドです。メッセージ�
 
 | フィールド | 型 | 内容 |
 |---|---|---|
-| `ex1_target_area` | `str \| None` | 対象の市区町村または都道府県（英語）。A12〜A16 の楕円もある場合は、楕円が警報の対象範囲を表します。 |
-| `ex1_target_area_ja` | `str \| None` | 対象の市区町村または都道府県（日本語）。楕円がある場合の扱いは英語と同じです。 |
+| `ex1_target_area` | `str \| None` | 対象地域（英語） |
+| `ex1_target_area_ja` | `str \| None` | 対象地域（日本語） |
 | `ex2_evacuate_direction_type` | `str \| None` | 避難方向（追加楕円から離れる、または追加楕円へ向かう） |
 | `ex3_additional_ellipse_centre_latitude` | `float \| None` | 追加楕円の中心の緯度（度） |
 | `ex4_additional_ellipse_centre_longitude` | `float \| None` | 追加楕円の中心の経度（度） |

@@ -102,7 +102,7 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
         self.ignore_ex1 = False
         self.ignore_ex2_to_ex7 = False
         self.ignore_ex8_to_ex9 = False
-        no_ellipse = camf.a12 == camf.a13 == camf.a14 == camf.a15 == camf.a16 == 0  # then EX1 alone gives the area
+        no_ellipse = camf.a12 == camf.a13 == camf.a14 == camf.a15 == camf.a16 == 0
         if dcx_message_type == MessageType.OUTSIDE_JAPAN:
             self.ignore_ex1 = True
             self.ignore_ex2_to_ex7 = True
