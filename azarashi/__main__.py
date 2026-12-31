@@ -1,4 +1,5 @@
 import argparse
+import contextlib
 import datetime
 import errno
 import os
@@ -80,8 +81,13 @@ def _print_report(report: Report, args: argparse.Namespace) -> None:
         print(f'# src: {source}\n# hex: {digits}\n')
 
 
+def _print_to_stderr(text: str) -> None:
+    with contextlib.suppress(OSError):  # e.g. a log on a full disk, which must not end the reception
+        print(f'{text}\n', file=sys.stderr)
+
+
 def _print_error(error: Exception, time: str) -> None:
-    print(f'{time} --------------------------------\n# [{type(error).__name__}] {error}\n', file=sys.stderr)
+    _print_to_stderr(f'{time} --------------------------------\n# [{type(error).__name__}] {error}')
 
 
 @quiet_on_interrupt
@@ -113,7 +119,7 @@ def main() -> int:
         except AzarashiReadOn as e:
             _print_error(e, now())
         except EOFError as e:
-            print(f'{e}\n', file=sys.stderr)
+            _print_to_stderr(str(e))
             stream.close()
             return 0
         except Exception as e:

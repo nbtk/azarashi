@@ -1,3 +1,4 @@
+import contextlib
 import os
 import stat
 import sys
@@ -68,12 +69,11 @@ class RecordingStream:
                 self._record.write(data)
                 self._record.flush()
             except (OSError, ValueError) as e:  # e.g. a full disk, or a record file closed elsewhere
-                print(f'# recording stopped: [{type(e).__name__}] {e}', file=sys.stderr)
                 record, self._record = self._record, None
-                try:
+                with contextlib.suppress(OSError, ValueError):  # closing flushes what could not be written
                     record.close()
-                except (OSError, ValueError):  # closing flushes what could not be written
-                    pass
+                with contextlib.suppress(OSError):  # stderr can be a file on the same full disk
+                    print(f'# recording stopped: [{type(e).__name__}] {e}', file=sys.stderr)
         return data
 
     def read(self, *args: Any) -> bytes:

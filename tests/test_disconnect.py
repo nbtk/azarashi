@@ -234,6 +234,8 @@ def test_sound_frames_behind_a_damaged_length_are_read_before_the_stream_error(s
     assert [azarashi.decode_stream(device, 'ublox') for _ in range(5)] == [azarashi.decode(EEW)] * 5
     with pytest.raises(azarashi.AzarashiDisconnectedError):
         azarashi.decode_stream(device, 'ublox')
+    device.seek(0)  # opened again
+    assert azarashi.decode_stream(device, 'ublox') == azarashi.decode(EEW)
 
 
 class _Spun(BaseException):

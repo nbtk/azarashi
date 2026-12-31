@@ -83,10 +83,8 @@ def _next_record(archive: _Archive, buf: bytearray, reader: Callable[..., bytes 
             if time is not None:
                 archive.times.append(time)
         else:
-            # no record begins within zeros, and a damaged file can have many: go to where the next is due
-            step = 1 if any(record) else RECORD - archive.passed_over % RECORD
-            del buf[:step]
-            archive.passed_over += step
+            del buf[0]
+            archive.passed_over += 1
             if not is_in_place:
                 continue
 
