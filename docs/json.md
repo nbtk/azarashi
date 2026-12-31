@@ -381,7 +381,7 @@ Take `onset` of DCX and EWSS from `value` of the warning that came first. In an 
 
 Items that are repeated for regions are arrays with one object for each region. The elements of `forecasts` of a tsunami always have `region`, `arrival` and `height`. The elements of the arrays of other warnings also have the region and its warning together. Those of `warnings` of a flood are `{region, warning}` too.
 
-`target_regions` of DCX is an array of code objects of regions. When EX1 is 0, no target area is given, so `target_regions` is an empty array. Whether a code of EX9 is a prefecture or a municipality depends on EX8. A prefecture is a code of the table `qzss.dcx.ex9_target_area_code_list`, and a municipality one of `qzss.dcx.ex1_target_area_code`, the same as in EX1.
+`target_regions` of DCX is an array of code objects of regions. When EX1 is 0, no target area is given, so `target_regions` is an empty array. When there is a `main_ellipse` too, the ellipse is the area that the warning is for, and `target_regions` has the municipality it belongs to. The ellipse can be larger or smaller than the municipality. Whether a code of EX9 is a prefecture or a municipality depends on EX8. A prefecture is a code of the table `qzss.dcx.ex9_target_area_code_list`, and a municipality one of `qzss.dcx.ex1_target_area_code`, the same as in EX1.
 
 A position of DCR has this form.
 
@@ -524,7 +524,7 @@ Depending on the class, `data` has these keys.
 |---|---|---|
 | `dcx.NullMsg` | `qzss.dcx.null` | none. `data` is `{}`, without the keys from A1 to A11 and `version` either. |
 | `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`, `specific_settings` |
-| `dcx.LAlert` | `qzss.dcx.l_alert` | either `main_ellipse` or `target_regions`, and `specific_settings` |
+| `dcx.LAlert` | `qzss.dcx.l_alert` | `target_regions`, `specific_settings`, and `main_ellipse` when the message has it |
 | `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
 | `dcx.MTInfo` | `qzss.dcx.mt_info` | `target_regions`, `specific_settings`, and `main_ellipse` and `evacuation` when the message has them |
 | `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`, `specific_settings` |

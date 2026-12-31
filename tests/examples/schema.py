@@ -375,9 +375,7 @@ defs['OutsideJapan'] = dcx_type('dcx_version_outside_japan', {'main_ellipse': re
                                                       'specific_settings': ref('specific_settings')}, ['main_ellipse'])
 defs['LAlert'] = dcx_type('dcx_version_japan', {'main_ellipse': ref('main_ellipse'),
                                                 'specific_settings': ref('specific_settings'),
-                                                'target_regions': ref('dcx_target_regions')}, [])
-defs['LAlert']['oneOf'] = [{'required': ['main_ellipse'], 'not': {'required': ['target_regions']}},
-                           {'required': ['target_regions'], 'not': {'required': ['main_ellipse']}}]
+                                                'target_regions': ref('dcx_target_regions')}, ['target_regions'])
 defs['JAlert'] = dcx_type('dcx_version_japan', {'target_regions': ref('dcx_target_regions')}, ['target_regions'])
 defs['MTInfo'] = dcx_type('dcx_version_japan', {'main_ellipse': ref('main_ellipse'),
                                                 'specific_settings': ref('specific_settings'),

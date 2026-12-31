@@ -32,8 +32,8 @@ CAMF に含まれない、DCX 独自のフィールドです。メッセージ�
 
 | フィールド | 型 | 内容 |
 |---|---|---|
-| `ex1_target_area` | `str \| None` | 対象地域（英語） |
-| `ex1_target_area_ja` | `str \| None` | 対象地域（日本語） |
+| `ex1_target_area` | `str \| None` | 対象の市区町村または都道府県（英語）。A12〜A16 の楕円もある場合は、楕円が警報の対象範囲を表します。 |
+| `ex1_target_area_ja` | `str \| None` | 対象の市区町村または都道府県（日本語）。楕円がある場合の扱いは英語と同じです。 |
 | `ex2_evacuate_direction_type` | `str \| None` | 避難方向（追加楕円から離れる、または追加楕円へ向かう） |
 | `ex3_additional_ellipse_centre_latitude` | `float \| None` | 追加楕円の中心の緯度（度） |
 | `ex4_additional_ellipse_centre_longitude` | `float \| None` | 追加楕円の中心の経度（度） |
@@ -79,6 +79,8 @@ C1 - Refined latitude of centre of main ellipse: 35.688258
 C2 - Refined longitude of centre of main ellipse: 139.690855
 C3 - Refined length of semi major axis: 10.933
 C4 - Refined length of semi minor axis: 5.979
+EX1 - Target area: Shinjuku City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都新宿区
 ```
 `get_params()` メソッドで、すべてのフィールドを辞書として取得できます。
 ```python
@@ -102,7 +104,7 @@ C4 - Refined length of semi minor axis: 5.979
  'camf': CAMF(sdmt=0, sdm=96, a1=1, a2=111, a3=1, a4=74, a5=2, a6=0, a7=9421, a8=2, a9=1, a10=0, a11=773, a12=45761, a13=116395, a14=13, a15=11, a16=48, a17=0, a18=0, ex1=13104, ex2=0, ex3=0, ex4=0, ex5=0, ex6=0, ex7=0, ex8=0, ex9=7376896189632872448, ex10=0, vn=1, c1=0, c2=0, c3=0, c4=0),
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'satellite_designation_mask_type': 'MT44 is for Japan or for use outside '
@@ -144,6 +146,8 @@ C4 - Refined length of semi minor axis: 5.979
  'c2_refined_longitude_of_centre_of_main_ellipse': 139.690855,
  'c3_refined_length_of_semi_major_axis': 10.933,
  'c4_refined_length_of_semi_minor_axis': 5.979,
+ 'ex1_target_area': 'Shinjuku City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都新宿区',
  'dcx_version': 1}
 ```
 デコード前のビットフィールドの値は `report.camf` に格納されています。

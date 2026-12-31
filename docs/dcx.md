@@ -32,8 +32,8 @@ Only DCX has these items, and not the CAMF. They are `None` when the message doe
 
 | Field | Type | Content |
 |---|---|---|
-| `ex1_target_area` | `str \| None` | the area that the warning is for, in English |
-| `ex1_target_area_ja` | `str \| None` | the area that the warning is for, in Japanese |
+| `ex1_target_area` | `str \| None` | the municipality or prefecture that the warning is for, in English. When the message has the ellipse of A12 to A16 too, the ellipse is the area that the warning is for |
+| `ex1_target_area_ja` | `str \| None` | the same in Japanese |
 | `ex2_evacuate_direction_type` | `str \| None` | whether to leave the additional ellipse or to head for it |
 | `ex3_additional_ellipse_centre_latitude` | `float \| None` | the latitude of the centre of the additional ellipse, in degrees |
 | `ex4_additional_ellipse_centre_longitude` | `float \| None` | the longitude of the centre of the additional ellipse, in degrees |
@@ -79,6 +79,8 @@ C1 - Refined latitude of centre of main ellipse: 35.688258
 C2 - Refined longitude of centre of main ellipse: 139.690855
 C3 - Refined length of semi major axis: 10.933
 C4 - Refined length of semi minor axis: 5.979
+EX1 - Target area: Shinjuku City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都新宿区
 ```
 `get_params()` returns all fields as a dictionary.
 ```python
@@ -102,7 +104,7 @@ C4 - Refined length of semi minor axis: 5.979
  'camf': CAMF(sdmt=0, sdm=96, a1=1, a2=111, a3=1, a4=74, a5=2, a6=0, a7=9421, a8=2, a9=1, a10=0, a11=773, a12=45761, a13=116395, a14=13, a15=11, a16=48, a17=0, a18=0, ex1=13104, ex2=0, ex3=0, ex4=0, ex5=0, ex6=0, ex7=0, ex8=0, ex9=7376896189632872448, ex10=0, vn=1, c1=0, c2=0, c3=0, c4=0),
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'satellite_designation_mask_type': 'MT44 is for Japan or for use outside '
@@ -144,6 +146,8 @@ C4 - Refined length of semi minor axis: 5.979
  'c2_refined_longitude_of_centre_of_main_ellipse': 139.690855,
  'c3_refined_length_of_semi_major_axis': 10.933,
  'c4_refined_length_of_semi_minor_axis': 5.979,
+ 'ex1_target_area': 'Shinjuku City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都新宿区',
  'dcx_version': 1}
 ```
 The values of the bit fields before they are decoded are in `report.camf`.

@@ -60,7 +60,7 @@ def test_message_types(camf, report_type, dcx_message_type):
 
 @pytest.mark.parametrize('camf, ignored', [
     ({'a2': 10, 'a3': 2}, {'ex1', 'ex2_to_ex7', 'ex8_to_ex9'}),
-    ({'a2': 111, 'a3': 1, 'a14': 1}, {'ex1', 'ex2_to_ex7', 'ex8_to_ex9'}),  # L-Alert with an ellipse
+    ({'a2': 111, 'a3': 1, 'a14': 1}, {'ex2_to_ex7', 'ex8_to_ex9'}),  # L-Alert with an ellipse
     ({'a2': 111, 'a3': 1, 'ex1': 1100}, {'a12_to_a16', 'ex2_to_ex7', 'ex8_to_ex9'}),  # L-Alert with a target area
     ({'a2': 111, 'a3': 2}, {'a12_to_a16', 'a17_to_a18', 'ex1', 'ex2_to_ex7'}),
     ({'a2': 111, 'a3': 4, 'a14': 1, 'ex5': 1}, {'ex8_to_ex9'}),  # with an additional ellipse
@@ -486,3 +486,11 @@ C8 - Homothetic factor of second ellipse: 0.25
 C9 - Bearing angle of second ellipse: 0.0
 C10 - Instruction library for second ellipse code: IC-C-01
 C10 - Instruction library for second ellipse: No instruction''' % report.a4_hazard_definition
+
+
+def test_an_l_alert_with_an_ellipse_names_its_municipality():
+    report = _decode(dcx(**JAPAN, a3=1, a12=45761, a13=116395, a14=13, a15=11, ex1=13104, vn=1))
+    assert report.a12_ellipse_centre_latitude == 35.688258 and report.ex1_target_area_ja == '東京都新宿区'
+    assert 'EX1 - Target area (ja): 東京都新宿区' in str(report)
+    data = report.to_json_dict()['data']
+    assert 'main_ellipse' in data and [region['code'] for region in data['target_regions']] == ['13104']

@@ -5322,29 +5322,8 @@
         "provider",
         "hazard",
         "onset",
-        "instruction"
-      ],
-      "oneOf": [
-        {
-          "required": [
-            "main_ellipse"
-          ],
-          "not": {
-            "required": [
-              "target_regions"
-            ]
-          }
-        },
-        {
-          "required": [
-            "target_regions"
-          ],
-          "not": {
-            "required": [
-              "main_ellipse"
-            ]
-          }
-        }
+        "instruction",
+        "target_regions"
       ]
     },
     "JAlert": {

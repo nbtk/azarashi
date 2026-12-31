@@ -381,7 +381,7 @@ DCX と EWSS の `onset` は、最初に受信した警報の `value` を使用�
 
 地域ごとの情報は、1つの地域を1つのオブジェクトで表した配列で出力されます。津波の `forecasts` の要素には、`region`、`arrival`、`height` が必ず含まれます。ほかの警報の配列も、地域と警報の内容を1つの要素にまとめています。例えば、洪水の `warnings` の要素は `{region, warning}` です。
 
-DCX の `target_regions` は、地域のコードオブジェクトの配列です。対象地域が指定されていない場合（EX1 が 0）は、空の配列になります。EX9 のコードは、EX8 の値によって都道府県または市町村を表します。都道府県の場合は `qzss.dcx.ex9_target_area_code_list`、市町村の場合は EX1 と同じ `qzss.dcx.ex1_target_area_code` の表が使用されます。
+DCX の `target_regions` は、地域のコードオブジェクトの配列です。対象地域が指定されていない場合（EX1 が 0）は、空の配列になります。`main_ellipse` もある場合は、楕円が警報の対象範囲を表し、`target_regions` にはその市区町村が入ります。楕円は、市区町村より広いことも狭いこともあります。EX9 のコードは、EX8 の値によって都道府県または市町村を表します。都道府県の場合は `qzss.dcx.ex9_target_area_code_list`、市町村の場合は EX1 と同じ `qzss.dcx.ex1_target_area_code` の表が使用されます。
 
 DCR の位置のフォーマットは以下のとおりです。
 
@@ -524,7 +524,7 @@ DCX の警報と EWSS のレコードの `data` には、[CAMF](camf.ja.md) の�
 |---|---|---|
 | `dcx.NullMsg` | `qzss.dcx.null` | なし。A1 から A11 までのキーと `version` もなく、`data` は `{}` になります。 |
 | `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`、`specific_settings` |
-| `dcx.LAlert` | `qzss.dcx.l_alert` | `main_ellipse` または `target_regions` のどちらか一方、`specific_settings` |
+| `dcx.LAlert` | `qzss.dcx.l_alert` | `target_regions`、`specific_settings`、`main_ellipse`（楕円がある場合） |
 | `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
 | `dcx.MTInfo` | `qzss.dcx.mt_info` | `target_regions`、`specific_settings`、`main_ellipse`（楕円がある場合）、`evacuation`（追加楕円がある場合） |
 | `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`、`specific_settings` |
