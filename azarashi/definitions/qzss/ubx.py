@@ -1,7 +1,7 @@
 from ..code_table import CodeTable
 
-GNSS_ID = 5  # the gnssId of QZSS in UBX
-L1S_SIGNAL_ID = 1  # the sigId of the L1S signal of QZSS in UBX
+GNSS_ID = 5
+L1S_SIGNAL_ID = 1
 
 # the L1S PRN numbers by the svId of UBX
 svid_to_prn: CodeTable[int, int] = CodeTable(

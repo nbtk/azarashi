@@ -33,7 +33,6 @@ from .reports import Report
 
 StreamFormat: TypeAlias = Literal['nmea', 'hex', 'ublox', 'l1s']
 #: 'net' carries one datagram and not a stream, and a record of 'l1s' needs the PRN at the head of its archive
-#: of 'l1s' means nothing without the archive's PRN, which only its stream gives
 MessageFormat: TypeAlias = Literal['nmea', 'hex', 'ublox', 'net']
 MessageName: TypeAlias = Literal['DCR', 'DCX', 'EWSS']
 MESSAGES: tuple[MessageName, ...] = ('DCR', 'DCX', 'EWSS')
