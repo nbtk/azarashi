@@ -10,13 +10,15 @@ import azarashi
 from azarashi import __main__ as cli
 from azarashi.decoders.l1s import Decoder
 from azarashi.decoders.l1s import _gps_to_utc
+from qzqsm import set_fields
+from qzqsm import with_crc
 from samples import EEW
 from samples import L_ALERT
 
 PRN = 184  # QZS-2
 WEEK, SECOND = 2436, 345618  # 2026-09-17 00:00:00 UTC, 18 seconds of GPS time ahead of it
 START = datetime.datetime(2026, 9, 17, tzinfo=datetime.UTC)
-AUGMENTATION = bytes((0x53, 50 << 2)) + bytes(30)  # message type 50: not a DCR or DCX message
+AUGMENTATION = (with_crc(set_fields(0, [(0, 8, 0x53), (8, 6, 50)])) << 6).to_bytes(32, 'big')  # message type 50: not DCR or DCX
 
 
 def _record(message, second=SECOND, week=WEEK):
@@ -158,7 +160,7 @@ def test_a_byte_lost_or_added_does_not_lose_the_records_after_it(at, damaged):
             def damage(records, added=added):
                 records[damaged] = records[damaged][:at] + (added or b'') + records[damaged][at + (added is None):]
             lost, errors = _lost(damage, second=second)
-            assert lost <= 2 and 1 <= len(errors) <= 2
+            assert lost <= 2 and 1 <= len(errors) <= lost + 1
 
 
 def test_a_damaged_part_does_not_lose_the_records_after_it():
@@ -175,9 +177,27 @@ def test_a_damaged_part_does_not_lose_the_records_after_it():
         assert lost <= touched + 2 and len(errors) <= touched + 2
 
 
-def test_a_file_that_is_no_archive_gives_an_error():
-    reports, errors = _read_all(io.BytesIO(random.Random(2).randbytes(3000)))
-    assert reports == [] and errors
+@pytest.mark.parametrize('count', [1, 2, 5])
+@pytest.mark.parametrize('damaged', [0, 3])
+@pytest.mark.parametrize('filling', [b'\0', b'\xff'])
+def test_records_overwritten_with_one_byte_do_not_lose_the_records_after_them(filling, damaged, count):
+    def damage(records):
+        records[damaged:damaged + count] = [filling * 36] * count
+    lost, errors = _lost(damage)
+    assert lost == count and len(errors) <= 1
+
+
+def test_a_damaged_first_record_does_not_lose_the_second():
+    def damage(records):
+        records[0] = random.Random(3).randbytes(36)
+    lost, errors = _lost(damage)
+    assert lost == 1 and len(errors) <= 1
+
+
+@pytest.mark.parametrize('data', [random.Random(2).randbytes(30000), bytes(3000), b'This is a text. ' * 200], ids=['random', 'zeros', 'text'])
+def test_a_file_that_is_no_archive_gives_an_error(data):
+    reports, errors = _read_all(io.BytesIO(data))
+    assert reports == [] and 1 <= len(errors) <= 2 and 'Record Out of Step at the Start of the Archive' in errors
 
 
 def test_another_archive_on_the_same_stream_after_a_disconnection_begins_with_its_prn():

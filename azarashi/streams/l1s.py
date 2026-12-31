@@ -34,7 +34,7 @@ class _Archive:
     is_reported: bool = False  # whether the error for this damaged part has been raised
 
     def is_followed_by(self, time: int | None) -> bool:
-        return not self.times or time is not None and any(0 < time - last <= STEP for last in self.times)
+        return time is not None and any(0 < time - last <= STEP for last in self.times)
 
 
 buffers: ReaderStore[bytearray] = ReaderStore(bytearray)  # the bytes not read yet
@@ -48,7 +48,8 @@ def _time_of(record: bytes) -> int | None:
 
 
 def _is_sound(record: bytes) -> bool:
-    return crc24q(int.from_bytes(record[4:], 'big') >> 6, 250) == 0  # the message with its CRC, before 6 spare bits
+    message = int.from_bytes(record[4:], 'big') >> 6  # with its CRC, before 6 spare bits
+    return message != 0 and crc24q(message, 250) == 0  # the CRC of zeros, as a damaged file can have, is 0 too
 
 
 def _out_of_step(last: int | None) -> AzarashiInvalidMessageError:
@@ -66,7 +67,11 @@ def _next_record(archive: _Archive, buf: bytearray, reader: Callable[..., bytes 
         time = _time_of(record)
         last = archive.times[-1] if archive.times else None
         is_sound = _is_sound(record)
+        # a whole number of records was passed over: the next begins here, unless bytes were lost or added
         is_in_place = archive.passed_over % RECORD == 0
+        # the first record follows none, nor does the first sound one after a damaged start
+        is_first = not archive.times and (is_sound or archive.passed_over == 0)
+        is_in_step = is_first or archive.is_followed_by(time)
         if is_sound:
             if not is_in_place and not archive.is_reported:  # bytes were lost or added
                 buf[:0] = record
@@ -74,13 +79,14 @@ def _next_record(archive: _Archive, buf: bytearray, reader: Callable[..., bytes 
                 raise _out_of_step(last)
             archive.passed_over = 0
         else:
-            buf[:0] = record[1:]
-            archive.passed_over += 1
+            # no record begins within zeros, and a damaged file can have many: go to where the next is due
+            step = 1 if any(record) else RECORD - archive.passed_over % RECORD
+            buf[:0] = record[step:]
+            archive.passed_over += step
             if not is_in_place:
                 continue
 
-        is_in_step = archive.is_followed_by(time)
-        if time is not None and (is_sound or last is None):
+        if time is not None and is_sound:
             archive.times.append(time)
         if not is_in_step:
             if archive.is_reported:
