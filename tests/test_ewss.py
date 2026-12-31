@@ -1077,12 +1077,67 @@ def test_a_message_is_given_once_whenever_the_time_comes(reported, count):
     assert [len(receiver.given) for receiver in receivers] == [3] * count
 
 
-def test_a_message_is_given_once_when_its_last_page_comes_again():
+@pytest.mark.parametrize('again', range(8))
+@pytest.mark.parametrize('every', [1, 5])
+def test_a_message_is_given_once_when_a_page_comes_again(again, every):
+    # the page of the message that comes again is near enough to the time only for a while
     frames, receiver = warning(first=0, **ITALY), _Receiver()
-    receiver.comes(timed(frames), frames[7], _later(18, 19))
+    for second in range(60):
+        pages_ = [frames[(second - 3) // 2]] if second % 2 and 3 <= second < 18 else []
+        if second in (17, 19, 22):
+            pages_.append(frames[again])
+        receiver.comes(rmc(second) if second % every == 0 else b'', *pages_, FRAME)
     assert len(receiver.given) == 1
-    receiver.comes(frames[7], _later(20, 21))
+
+
+def test_a_message_is_given_once_when_the_clock_is_set_back_and_its_last_page_comes_again():
+    frames, receiver = warning(first=0, **ITALY), _Receiver()
+    receiver.comes(timed(frames), rmc(16), FRAME, rmc(17), frames[7], rmc(19), page(SPARE, svid=36, word=word_of(8)))
+    receiver.comes(_later(*range(20, 70)))
     assert len(receiver.given) == 1
+
+
+def test_a_message_is_given_once_when_the_clock_is_set_far_back():
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    other.comes(timed(frames), _later(18))
+    one.comes(rmc(0), frames[0], frames[1], rmc(5), *frames[2:4], rmc(10), *frames[4:6], rmc(15), *frames[6:8])
+    one.comes(rmc(8), FRAME, rmc(9), page(SPARE, svid=36, word=word_of(2)), _later(*range(10, 60)))
+    assert len(one.given) == 1
+
+
+def test_a_message_is_given_once_when_others_supply_a_page_of_it_later():
+    # the number of the last page is not proven, as the clock is set after it
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    one.comes(timed(frames), _later(24, *range(25, 45)))
+    assert len(one.given) == 1
+    other.comes(timed(frames), _later(18))
+    one.comes(_later(45, 46, 47))
+    assert len(one.given) == 1
+
+
+def test_the_same_message_is_given_again_a_week_later():
+    frames, week = warning(first=0, **ITALY), 7 * 24 * 3600
+    receiver = _Receiver()
+    receiver.comes(timed(frames), _later(18))
+    receiver.comes(*(part for i, frame in enumerate(frames) for part in (rmc(week + i * 2 + 3), frame)), _later(week + 18))
+    assert len(receiver.given) == 2
+
+
+def test_a_message_without_a_time_in_its_words_is_given_as_often_as_it_is_sent():
+    bits, receiver = message(camf(**ITALY)), _Receiver()
+    for number in range(16):
+        field = ('1' if number % 8 == 0 else '0') + '1' + bits[number % 8 * 20:number % 8 * 20 + 20]
+        dummy = page(field, word=f'{63:06b}'.ljust(128, '0'), sync=SYNC_PATTERNS[number % 3])
+        receiver.comes(rmc(number * 2 + 3), dummy)
+    assert len(receiver.given) == 2
+
+
+def test_a_wrong_page_in_between_does_not_cost_the_message():
+    # the eight pages up to it have the time of the message, and the same places but one
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    other.comes(timed(frames), _later(18))
+    one.comes(timed(frames[:6]), frames[1], rmc(15), frames[6], rmc(17), frames[7], _later(18, 19))
+    assert len(one.given) == 1
 
 
 def test_a_page_that_only_the_pattern_places_has_no_number():
