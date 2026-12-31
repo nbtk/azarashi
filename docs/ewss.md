@@ -28,6 +28,8 @@ Of [the fields that every report has](reports.md#common-fields), these differ fr
 
 The fields of the warning are in [CAMF](camf.md). Those from A12 to A17 always have a value too.
 
+A warning is for the people who are both in the main ellipse (A12 to A16) and in the country or region of A2. The ellipse can cross a border. The warning is not for the people on the other side.
+
 ## Example
 
 This example decodes a warning sent as a test, and prints it as text.

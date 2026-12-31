@@ -80,7 +80,7 @@ For an L1S archive (a file with the extension `.l1s`), which is a record of the 
 ```shell
 $ azarashi l1s -f Q002_20260917.l1s
 ```
-An archive has the PRN of the satellite, and a GPS time and a message for each second. The GPS time gives the reception time, so `--time` cannot be given.
+An archive has the PRN of the satellite, and a GPS time and a message for each second. Give one archive at a time, because the PRN is only at its beginning. The GPS time gives the reception time, so `--time` cannot be given.
 
 Records that are not DCR or DCX are passed over. When a part of the file is damaged, the command prints an error and goes on from the next sound record.
 
