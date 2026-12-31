@@ -4,6 +4,7 @@ from .qzss import l1s
 from .qzss.base import InputDecoder
 from ..definitions.nmea import GARLM_HEADER
 from ..definitions.nmea import QZQSM_HEADER
+from ..definitions.nmea import checksum
 from ..exceptions import AzarashiInvalidMessageError
 
 SENTENCE_LENGTH = 76  # $QZQSM, the satellite id, 63 hex digits of the message and the checksum
@@ -14,9 +15,6 @@ class Decoder(InputDecoder):
     sentence: str | bytes
 
     def decode(self) -> Report:
-        if not self.sentence:
-            raise AzarashiInvalidMessageError('Empty Message')
-
         sentence = self.sentence
         if isinstance(sentence, (bytes, bytearray)):  # a line read as bytes, as from pySerial
             sentence = sentence.decode(errors='replace')
@@ -25,14 +23,7 @@ class Decoder(InputDecoder):
         if self.sentence.startswith(GARLM_HEADER):
             return ewss.SentenceDecoder(self.sentence, timestamp=self.timestamp).decode()
 
-        if len(self.sentence) < SENTENCE_LENGTH:
-            raise AzarashiInvalidMessageError(
-                f'Too Short Sentence: expected {SENTENCE_LENGTH} characters, but got {len(self.sentence)}',
-                self)
-        if len(self.sentence) > SENTENCE_LENGTH:
-            raise AzarashiInvalidMessageError(
-                f'Too Long Sentence: expected {SENTENCE_LENGTH} characters, but got {len(self.sentence)}',
-                self)
+        self.check_length(SENTENCE_LENGTH, 'characters')
 
         try:
             payload, csum = self.sentence.split('*')
@@ -47,19 +38,16 @@ class Decoder(InputDecoder):
                 self)
 
         try:
-            checksum = int(csum, 16)
+            transmitted = int(csum, 16)
         except ValueError as err:
             raise AzarashiInvalidMessageError(
                 'Invalid Checksum',
                 self) from err
 
-        summed = 0
-        for c in payload[1:]:  # without the '$' at the beginning
-            summed ^= ord(c)
-
-        if summed != checksum:
+        expected = checksum(payload[1:])
+        if transmitted != expected:
             raise AzarashiInvalidMessageError(
-                f'Checksum Mismatch: expected {summed:02X}, but got {checksum:02X}',
+                f'Checksum Mismatch: expected {expected:02X}, but got {transmitted:02X}',
                 self)
 
         try:

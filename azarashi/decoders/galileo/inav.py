@@ -9,6 +9,7 @@ minute. The navigation word of a page tells which of the 15 it is, by its time o
 """
 from dataclasses import dataclass
 
+from ..crc24q import crc24q
 from ...definitions.galileo.ubx import E1B_SIGNAL_ID, GNSS_ID, SVIDS
 
 PAGE_WORDS = 8
@@ -50,14 +51,6 @@ def is_e1b(frame: bytes) -> bool:
             and frame[6] == GNSS_ID and frame[7] in SVIDS and frame[8] == E1B_SIGNAL_ID and frame[10] >= PAGE_WORDS)
 
 
-def _crc24q(bits: int, size: int) -> int:
-    crc = 0
-    for i in range(size - 1, -1, -1):
-        crc ^= (bits >> i & 1) << 23
-        crc = crc << 1 ^ 0x1864cfb if crc & 0x800000 else crc << 1
-    return crc
-
-
 def _place(word: int, pattern: int) -> tuple[int | None, tuple[int, ...]]:
     """The page of the week and the pages of the sub-frame that a word of 128 bits tells, with the pattern's help."""
     kind = word >> 122
@@ -76,7 +69,7 @@ def part_of(frame: bytes) -> Part | None:
     odd = words[4] << 96 | words[5] << 64 | words[6] << 32 | words[7]
     if even >> 126 != 0b00 or odd >> 126 != 0b10:  # the even or odd bit, then the page type: 1 is an alert page
         return None
-    if _crc24q(even >> 14 << 82 | odd >> 46, 114 + 82) != odd >> 22 & 0xffffff:
+    if crc24q(even >> 14 << 82 | odd >> 46, 114 + 82) != odd >> 22 & 0xffffff:
         return None
     field = odd >> 48 & 0x3fffff
     word = (even >> 14 & (1 << 112) - 1) << 16 | odd >> 110 & 0xffff

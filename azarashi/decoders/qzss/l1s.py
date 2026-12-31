@@ -5,9 +5,10 @@ from .base import ContextDecoder
 from .context import Frame, Message
 from . import dcr
 from . import dcx
+from ..crc24q import crc24q
 from ...definitions.qzss.l1s import message_types
 from ...definitions.qzss.l1s import preambles
-from ...definitions.nmea import QZQSM_HEADER
+from ...definitions.nmea import QZQSM_HEADER, checksum
 from ...exceptions import AzarashiInvalidMessageError
 
 
@@ -23,23 +24,11 @@ class Decoder(ContextDecoder[Frame]):
     def decode(self) -> Report:
         self.preamble = preambles[self.extract_field(0, 8)]
 
-        crc = 0
-        crc_remaining_len = 226
-        data = self.context.message[:28] + bytes((self.context.message[28] & 0xC0,))  # clears the last 6 bits
-        for byte in data:
-            crc ^= (byte << 16)
-            for _ in range(8):
-                crc <<= 1
-                if crc & 0x1000000:
-                    crc ^= 0x1864cfb  # the polynomial of CRC-24Q
-                crc_remaining_len -= 1
-                if crc_remaining_len == 0:
-                    break
-        crc &= 0xffffff
+        expected = crc24q(self.extract_field(0, 226), 226)
         transmitted = self.extract_field(226, 24)
-        if crc != transmitted:
+        if transmitted != expected:
             raise AzarashiInvalidMessageError(
-                f'CRC Mismatch: expected {crc:06X}, but got {transmitted:06X}',
+                f'CRC Mismatch: expected {expected:06X}, but got {transmitted:06X}',
                 self)
 
         mt = self.extract_field(8, 6)
@@ -69,10 +58,5 @@ class Decoder(ContextDecoder[Frame]):
         if sat_id is None:
             sat_id = 55  # PRN183, when the satellite is not known
 
-        nmea_partial = f'{QZQSM_HEADER},{sat_id},{self.context.message.hex()[:-1].upper()}'
-
-        checksum = 0
-        for c in nmea_partial[1:]:  # without the '$' at the beginning
-            checksum ^= ord(c)
-
-        return nmea_partial + '*%02X' % checksum
+        sentence = f'{QZQSM_HEADER},{sat_id},{self.context.message.hex()[:-1].upper()}'
+        return f'{sentence}*{checksum(sentence[1:]):02X}'

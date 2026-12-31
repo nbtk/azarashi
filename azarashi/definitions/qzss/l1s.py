@@ -16,3 +16,12 @@ message_types = CodeTable(
     },
     undefined=None
 )
+
+
+def content_of(message: bytes) -> bytes:
+    """What a message says, without what differs from one satellite or copy to another.
+
+    That is DCR from the message type on, and DCX from the CAMF on, after the designation mask.
+    """
+    start = 3 if message[1] >> 2 == 44 else 1
+    return message[start:27] + bytes((message[27] & 0xF0,))

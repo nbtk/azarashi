@@ -133,16 +133,16 @@ class Base(MessageBase):
 
     def convert_dt_to_ambiguous_time_str(self, td: datetime, du: int, time_diff: int = 9) -> str:
         lt = td + timedelta(hours=time_diff)
+        minute = f'{lt.month}月{lt.day}日{lt.hour}時{lt.minute}分'
         try:
-            return [f'{lt.month}月{lt.day}日{lt.hour}時{lt.minute}分',  # No ambiguity
-                    f'{lt.month}月{lt.day}日{lt.hour}時{lt.minute}分頃',
-                    # Approximate time(equivalent to Approximate time (minute))
-                    f'{lt.month}月{lt.day}日{lt.hour}時{lt.minute}分頃',  # Approximate time(second)
-                    f'{lt.month}月{lt.day}日{lt.hour}時{lt.minute}分頃',  # Approximate time(minute)
-                    f'{lt.month}月{lt.day}日{lt.hour}時頃',  # Approximate time(hour)
-                    f'{td.month}月{td.day}日頃',  # Approximate time(day): only the UTC day is valid, so it stays in UTC
-                    f'{lt.month}月頃',  # Approximate time(month)
-                    f'{lt.year}年頃',  # Approximate time(year)
+            return [minute,
+                    f'{minute}頃',
+                    f'{minute}頃',
+                    f'{minute}頃',
+                    f'{lt.month}月{lt.day}日{lt.hour}時頃',
+                    f'{td.month}月{td.day}日頃',  # only the UTC day is valid, so it stays in UTC
+                    f'{lt.month}月頃',
+                    f'{lt.year}年頃',
                     ][du]
         except IndexError as err:
             raise AzarashiInvalidMessageError(
@@ -152,11 +152,12 @@ class Base(MessageBase):
     def convert_dt_to_ambiguous_time_str_en(self, td: datetime, du: int) -> str:
         lt = td + timedelta(hours=9)
         month = _MONTHS_EN[lt.month - 1]
+        minute = self.convert_dt_to_str_en(td)
         try:
-            return [f'{lt.hour:02d}:{lt.minute:02d} JST, {lt.day} {month}',  # No ambiguity
-                    f'around {lt.hour:02d}:{lt.minute:02d} JST, {lt.day} {month}',
-                    f'around {lt.hour:02d}:{lt.minute:02d} JST, {lt.day} {month}',
-                    f'around {lt.hour:02d}:{lt.minute:02d} JST, {lt.day} {month}',
+            return [minute,
+                    f'around {minute}',
+                    f'around {minute}',
+                    f'around {minute}',
                     f'around {lt.hour:02d}:00 JST, {lt.day} {month}',
                     f'around {td.day} {_MONTHS_EN[td.month - 1]}',  # only the UTC day is valid, so it stays in UTC
                     f'around {month}',
@@ -239,11 +240,7 @@ class EarthquakeEarlyWarning(Base):
     def __str__(self) -> str:
         occurred = self._convert_time_to_str(self.occurrence_time_of_earthquake, self.occurrence_time_of_earthquake_raw,
                                              occurrence_time_of_earthquake_undefined)
-        if self.assumptive is True:
-            assumptive_str = '(仮定震源要素)'
-        else:
-            assumptive_str = ''
-
+        assumptive_str = '(仮定震源要素)' if self.assumptive else ''
         details = [f'震央地名: {self.seismic_epicenter}',
                    f'地震発生時刻: {occurred}',
                    f'深さ: {self.depth_of_hypocenter}{assumptive_str}',
@@ -263,11 +260,7 @@ class EarthquakeEarlyWarning(Base):
         occurred = self._convert_time_to_str_en(self.occurrence_time_of_earthquake,
                                                 self.occurrence_time_of_earthquake_raw,
                                                 occurrence_time_of_earthquake_undefined_en)
-        if self.assumptive is True:
-            assumptive_str = ' (assumptive hypocenter)'
-        else:
-            assumptive_str = ''
-
+        assumptive_str = ' (assumptive hypocenter)' if self.assumptive else ''
         heading = [self.get_header_en(), 'Earthquake Early Warning (EEW)',
                    *(_en('notification_on_disaster_prevention', co) for co in self.notifications_on_disaster_prevention_raw)]
         details = [f'Place name of epicenter: {_en("epicenter_and_hypocenter", self.seismic_epicenter_raw)}',
@@ -529,15 +522,11 @@ class Tsunami(Base):
 
     def __str__(self) -> str:
         forecasts: list[list[str]] = []
-        for i in range(len(self.expected_tsunami_arrival_times)):
-            arrival_time = self.expected_tsunami_arrival_times[i]
-            if arrival_time is None:
-                ta = self.expected_tsunami_arrival_time_types[i]
-            else:
-                ta = self.convert_dt_to_str(arrival_time)
-            forecasts.append([f'津波到達予想時刻: {ta}',
-                              f'津波の高さ: {self.tsunami_heights[i]}',
-                              self.tsunami_forecast_regions[i]])
+        for arrival_time, arrival_type, height, region in zip(
+                self.expected_tsunami_arrival_times, self.expected_tsunami_arrival_time_types,
+                self.tsunami_heights, self.tsunami_forecast_regions, strict=True):
+            ta = arrival_type if arrival_time is None else self.convert_dt_to_str(arrival_time)
+            forecasts.append([f'津波到達予想時刻: {ta}', f'津波の高さ: {height}', region])
         return self._join_paragraphs([self.get_header(), f'{self.tsunami_warning_code}を発表しました。',
                                       *self.notifications_on_disaster_prevention],
                                      [f'発表時刻: {self.get_report_time_str()}'],
@@ -583,15 +572,13 @@ class NorthwestPacificTsunami(Base):
 
     def __str__(self) -> str:
         forecasts: list[list[str]] = []
-        for i in range(len(self.expected_tsunami_arrival_times)):
-            arrival_time = self.expected_tsunami_arrival_times[i]
-            if arrival_time is None:
-                ta = self.expected_tsunami_arrival_time_types_en[i]
-            else:
-                ta = self.convert_dt_to_str_iso(arrival_time)
+        for arrival_time, arrival_type, height, region in zip(
+                self.expected_tsunami_arrival_times, self.expected_tsunami_arrival_time_types_en,
+                self.tsunami_heights_en, self.coastal_regions_en, strict=True):
+            ta = arrival_type if arrival_time is None else self.convert_dt_to_str_iso(arrival_time)
             forecasts.append([f'Expected Tsunami Arrival Time: {ta}',
-                              f'Tsunami Height: {self.tsunami_heights_en[i]}',
-                              f'Coastal Region: {self.coastal_regions_en[i]}'])
+                              f'Tsunami Height: {height}',
+                              f'Coastal Region: {region}'])
         return self._join_paragraphs([self.get_header_en(), f'{self.tsunamigenic_potential_en}.'],
                                      [f'Time of Issue: {self.get_report_time_str_iso()}'],
                                      *forecasts)

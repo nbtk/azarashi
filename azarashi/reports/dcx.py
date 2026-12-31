@@ -91,17 +91,17 @@ class AlertBase(Base, AlertFields):
             header += "*** This is a test message ***\n"
 
         report = header + self.text_of_a1_to_a11(self.camf, japanese)
-        if self.ignore_a12_to_a16 is False:
+        if not self.ignore_a12_to_a16:
             report += self.text_of_a12_to_a16()
-        if self.ignore_a17_to_a18 is False:
+        if not self.ignore_a17_to_a18:
             report += self.text_of_a17_to_a18(self.camf)
 
-        if self.ignore_ex1 is False:
+        if not self.ignore_ex1:
             report += f"EX1 - Target area: {self.ex1_target_area}\n"
             if japanese:
                 report += f"EX1 - Target area (ja): {self.ex1_target_area_ja}\n"
 
-        if self.ignore_ex2_to_ex7 is False:
+        if not self.ignore_ex2_to_ex7:
             report += f"EX2 - Evacuate direction type: {self.ex2_evacuate_direction_type}\n" + \
                       f"EX3 - Additional ellipse centre latitude: {self.ex3_additional_ellipse_centre_latitude}\n" + \
                       f"EX4 - Additional ellipse centre longitude: {self.ex4_additional_ellipse_centre_longitude}\n" + \
@@ -109,52 +109,35 @@ class AlertBase(Base, AlertFields):
                       f"EX6 - Additional ellipse semi minor axis: {self.ex6_additional_ellipse_semi_minor_axis}\n" + \
                       f"EX7 - Additional ellipse azimuth: {self.ex7_additional_ellipse_azimuth}\n"
 
-        if self.ignore_ex8_to_ex9 is False:
+        if not self.ignore_ex8_to_ex9:
             report += f"EX8 - Target area list type: {self.ex8_target_area_list_type}\n" + \
                       f"EX9 - Target area list: {self.ex9_target_area_list}\n"
             if japanese:
                 report += f"EX9 - Target area list (ja): {self.ex9_target_area_list_ja}\n"
 
-        if report.endswith('\n'):
-            report = report[:-1]
-
-        return report
+        return report.removesuffix('\n')
 
 
 class NullMsg(Base):
-    def __init__(self,
-                 **kwargs: Any) -> None:
-        super().__init__(**kwargs)
-
     def __str__(self) -> str:
         return f"### DCX Message - {self.dcx_message_type} ###"
 
 
 class OutsideJapan(AlertBase):
-    def __init__(self,
-                 **kwargs: Any) -> None:
-        super().__init__(**kwargs)
+    """Information from an organization outside Japan."""
 
 
 class LAlert(AlertBase):
-    def __init__(self,
-                 **kwargs: Any) -> None:
-        super().__init__(**kwargs)
+    """An L-Alert."""
 
 
 class JAlert(AlertBase):
-    def __init__(self,
-                 **kwargs: Any) -> None:
-        super().__init__(**kwargs)
+    """A J-Alert."""
 
 
 class MTInfo(AlertBase):
-    def __init__(self,
-                 **kwargs: Any) -> None:
-        super().__init__(**kwargs)
+    """Information from a local government."""
 
 
 class Unknown(AlertBase):
-    def __init__(self,
-                 **kwargs: Any) -> None:
-        super().__init__(**kwargs)
+    """A message of Japan from a provider that azarashi does not know."""

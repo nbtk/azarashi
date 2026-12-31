@@ -4,7 +4,7 @@ from functools import reduce
 from typing import Any
 
 from ...definitions.galileo import ewss as layout
-from ...definitions.nmea import GARLM_HEADER
+from ...definitions.nmea import GARLM_HEADER, checksum
 from ...definitions.ubx import RXM_SFRBX_HEADER, is_checksum_valid
 from ...exceptions import AzarashiInvalidMessageError
 from ...reports.camf import CAMF
@@ -19,11 +19,6 @@ HEX_DIGITS = layout.MESSAGE_BITS // 4
 _GARLM = re.compile(r'\$GARLM,([0-9A-Fa-f]*),(\d{6}(?:\.\d+)?|),([0-9A-Fa-f]),([0-9A-Fa-f]*)\*([0-9A-Fa-f]{2})')
 
 
-def _checksum(sentence: str) -> int:
-    """The checksum of an NMEA sentence, given without its $ and what follows the *."""
-    return reduce(lambda summed, byte: summed ^ byte, sentence.encode(), 0)
-
-
 def _time_of_day(time: datetime) -> str:
     return f'{time:%H%M%S}.{time.microsecond // 10000:02}'
 
@@ -31,8 +26,8 @@ def _time_of_day(time: datetime) -> str:
 def _garlm(message: bytes, time: str) -> str:
     digits = message.hex().upper()
     code = digits[_BEACON_DIGITS]
-    sentence = f'{GARLM_HEADER[1:]},{digits[:_BEACON_DIGITS]},{time},{code},{digits[_BEACON_DIGITS + 1:]}'
-    return f'${sentence}*{_checksum(sentence):02X}'
+    sentence = f'{GARLM_HEADER},{digits[:_BEACON_DIGITS]},{time},{code},{digits[_BEACON_DIGITS + 1:]}'
+    return f'{sentence}*{checksum(sentence[1:]):02X}'
 
 
 class _MessageDecoder(AlertDecoder):
@@ -81,10 +76,10 @@ class SentenceDecoder(_MessageDecoder):
         match = _GARLM.fullmatch(self.sentence)
         if match is None:
             raise AzarashiInvalidMessageError('Invalid Sentence', self)
-        beacon, time, code, body, checksum = match.groups()
-        summed = _checksum(self.sentence[1:-3])
-        if summed != int(checksum, 16):
-            raise AzarashiInvalidMessageError(f'Checksum Mismatch: expected {summed:02X}, but got {checksum.upper()}', self)
+        beacon, time, code, body, transmitted = match.groups()
+        expected = checksum(self.sentence[1:-3])
+        if int(transmitted, 16) != expected:
+            raise AzarashiInvalidMessageError(f'Checksum Mismatch: expected {expected:02X}, but got {transmitted.upper()}', self)
         self._check_code(int(code, 16))
         if len(beacon) != _BEACON_DIGITS or len(body) != _BODY_DIGITS:
             raise AzarashiInvalidMessageError(

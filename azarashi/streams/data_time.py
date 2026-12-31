@@ -5,6 +5,7 @@ import time
 from datetime import UTC, datetime, timedelta
 
 from .state import ReaderStore
+from ..definitions.nmea import checksum
 from ..definitions.ubx import is_checksum_valid
 
 #: the NMEA sentence RMC (time, status, position, speed, course, date) or a UBX-NAV-PVT frame
@@ -38,11 +39,10 @@ class DataClock:
 
 
 def _sentence_time(match: re.Match[bytes]) -> datetime | None:
-    checksum = 0
-    for byte in match[0][1:-3]:
-        checksum ^= byte
+    if checksum(match[0][1:-3]) != int(match[7], 16):
+        return None
     hour, minute, second, day, month, year = (int(match[i]) for i in range(1, 7))
-    return _utc(2000 + year if year < 80 else 1900 + year, month, day, hour, minute, second) if checksum == int(match[7], 16) else None
+    return _utc(2000 + year if year < 80 else 1900 + year, month, day, hour, minute, second)
 
 
 def _frame_time(frame: bytes) -> datetime | None:

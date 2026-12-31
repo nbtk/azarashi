@@ -12,9 +12,6 @@ class Decoder(InputDecoder):
     sentence: str | bytes
 
     def decode(self) -> Report:
-        if not self.sentence:
-            raise AzarashiInvalidMessageError('Empty Message')
-
         if not isinstance(self.sentence, (bytes, bytearray)):
             raise AzarashiInvalidMessageError(
                 'Invalid Sentence',
@@ -23,14 +20,7 @@ class Decoder(InputDecoder):
         if self.sentence.startswith(GARLM_HEADER.encode()):  # an EWSS message is sent as its sentence
             return nmea.Decoder(self.sentence, timestamp=self.timestamp).decode()
 
-        if len(self.sentence) < SENTENCE_LENGTH:
-            raise AzarashiInvalidMessageError(
-                f'Too Short Sentence: expected {SENTENCE_LENGTH} bytes, but got {len(self.sentence)}',
-                self)
-        if len(self.sentence) > SENTENCE_LENGTH:
-            raise AzarashiInvalidMessageError(
-                f'Too Long Sentence: expected {SENTENCE_LENGTH} bytes, but got {len(self.sentence)}',
-                self)
+        self.check_length(SENTENCE_LENGTH, 'bytes')
 
         self.message = self.sentence[1:]
 

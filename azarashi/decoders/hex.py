@@ -11,9 +11,6 @@ class Decoder(InputDecoder):
     sentence: str | bytes
 
     def decode(self) -> Report:
-        if not self.sentence:
-            raise AzarashiInvalidMessageError('Empty Message')
-
         sentence = self.sentence
         if isinstance(sentence, (bytes, bytearray)):  # a line read as bytes, as from pySerial
             sentence = sentence.decode(errors='replace')
@@ -21,14 +18,7 @@ class Decoder(InputDecoder):
         if len(self.sentence) == ewss.HEX_DIGITS:  # a message of QZSS is longer
             return ewss.HexDecoder(self.sentence, timestamp=self.timestamp).decode()
 
-        if len(self.sentence) < SENTENCE_LENGTH:
-            raise AzarashiInvalidMessageError(
-                f'Too Short Sentence: expected {SENTENCE_LENGTH} characters, or {ewss.HEX_DIGITS} for EWSS, but got {len(self.sentence)}',
-                self)
-        if len(self.sentence) > SENTENCE_LENGTH:
-            raise AzarashiInvalidMessageError(
-                f'Too Long Sentence: expected {SENTENCE_LENGTH} characters, but got {len(self.sentence)}',
-                self)
+        self.check_length(SENTENCE_LENGTH, 'characters', shorter=f', or {ewss.HEX_DIGITS} for EWSS')
 
         try:
             self.message = bytes.fromhex(self.sentence + '0')

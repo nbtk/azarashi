@@ -4,6 +4,8 @@ from copy import deepcopy
 from datetime import datetime, UTC
 from typing import TYPE_CHECKING, Any, TypedDict, cast, overload
 
+from ..definitions.qzss.l1s import content_of
+
 if TYPE_CHECKING:
     from ..json.model import JsonValue
     from . import Report
@@ -114,10 +116,8 @@ class MessagePartial(Base):
         self.raw = self._content()
 
     def _content(self) -> bytes:
-        """The message without what differs from one satellite or copy to another: what == compares."""
-        # DCX from the CAMF on, without the preamble, the message type and the designation mask
-        start = 3 if self.message[1] >> 2 == 44 else 1
-        return self.message[start:27] + bytes((self.message[27] & 0xF0,))
+        """What == compares."""
+        return content_of(self.message)
 
 
 class MessageBase(MessagePartial):
