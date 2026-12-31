@@ -10,7 +10,7 @@ from azarashi.decoders import nmea
 
 from azarashi import json_code_tables, json_schema
 from azarashi.json.model import PROFILES, TYPE_NAMES
-from azarashi.json.tables import TABLES, code_tables as built_code_tables
+from azarashi.json.tables import DCX, TABLES, code_tables as built_code_tables
 from examples.generate import code_tables_text, fixtures
 from strict_schema import strict
 from test_declared_types import REPORTS
@@ -164,7 +164,7 @@ def test_the_pages_of_one_nankai_announcement_are_one_series_of_messages():
 
 
 def test_an_alert_and_its_all_clear_are_one_series_and_another_area_another():
-    # IS-QZSS-DCX-004 4.2.3.1: A2, A3, A4 and EX1 name an L-Alert
+    # A2, A3, A4 and EX1 name an L-Alert
     from test_dcx_fields import _decode, dcx
     def row(a1, ex1):
         return _decode(dcx(a1=a1, a2=111, a3=1, a4=36, ex1=ex1)).to_json_dict()
@@ -407,7 +407,7 @@ def test_a_table_names_the_specification_that_defines_it():
     for name, table in CODE_TABLES.items():
         prefix = name.split('.')[0] if name.startswith('camf.') else '.'.join(name.split('.')[:2])
         spec = {'camf': 'CAMF', 'qzss.dcr': 'IS-QZSS-DCR', 'qzss.dcx': 'IS-QZSS-DCX'}[prefix]
-        source = table['source']  # A3 and the Japanese library are CAMF fields whose codes DCX-004 lists
+        source = table['source']  # A3 and the Japanese library are CAMF fields whose codes DCX lists
         assert source.startswith(spec) or (prefix == 'camf' and source.startswith('IS-QZSS-DCX')), name
 
 
@@ -544,8 +544,7 @@ def test_the_dcx_alert_fields_are_defined_once(name):
     ('Tsunami', 2, 'undefined'),
 ])
 def test_a_version_is_valid_where_it_is_the_one_the_specification_gives(name, version, status):
-    # DCX-004 fixes it to 1 for the messages of Japan, leaves it to the sender outside Japan, and gives
-    # none for a kind it does not define
+    # 1 for the messages of Japan, the sender's own outside Japan, and none for a kind that is not defined
     report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == name))
     setattr(report, 'version' if name == 'Tsunami' else 'dcx_version', version)
     row = report.to_json_dict()
@@ -767,15 +766,15 @@ def test_the_second_ellipse_gives_each_transform_in_the_terms_of_the_main_one():
     assert list(second) == ['shift', 'scale_factor', 'bearing', 'instruction']
     assert {key: (value['value'], value['unit'], value['relative_to'], value['labels'])
             for key, value in second.items() if key != 'instruction'} == {
-        'shift': (3, '1', 'main_ellipse.semi_major_axis', {'en': '3'}),  # CAMF 3.7.3.1
-        'scale_factor': (2.0, '1', 'main_ellipse', {'en': '2'}),  # 3.7.3.2, both semi-axes
-        'bearing': (90.0, 'deg', 'main_ellipse.azimuth', {'en': '90°'}),  # 3.7.3.3, turned from the azimuth
+        'shift': (3, '1', 'main_ellipse.semi_major_axis', {'en': '3'}),
+        'scale_factor': (2.0, '1', 'main_ellipse', {'en': '2'}),  # both semi-axes
+        'bearing': (90.0, 'deg', 'main_ellipse.azimuth', {'en': '90°'}),  # turned from the azimuth
     }
     assert (second['scale_factor']['value'], second['bearing']['value']) == (
         report.c8_homothetic_factor_of_second_ellipse, report.c9_bearing_angle_of_second_ellipse)
     assert second['instruction'] == {'status': 'special', 'code': '0',
                                      'table': 'camf.c10_instruction_library_for_second_ellipse',
-                                     'labels': {'en': 'No instruction'}}  # 3.7.3.4: the empty field
+                                     'labels': {'en': 'No instruction'}}  # the empty field
     VALIDATOR.validate(row)
 
 
@@ -792,7 +791,7 @@ def test_the_instruction_of_the_second_ellipse_is_undefined_in_another_version(v
 
 
 def test_a_value_dcx_004_calls_not_used_is_special_and_says_so():
-    # IS-QZSS-DCX-004 2.4: a value assigned to say there is none
+    # a value assigned to say there is none
     from test_dcx_fields import _decode, dcx
     data = _decode(dcx(a1=1, a2=10, a3=0, a4=0, a14=1)).to_json_dict()['data']
     for code in (data['provider'], *data['hazard'].values()):
@@ -801,7 +800,7 @@ def test_a_value_dcx_004_calls_not_used_is_special_and_says_so():
 
 
 def test_the_empty_international_instruction_is_special_and_a_reserved_one_undefined():
-    # CAMF Issue 1.2, 3.5.3: 00000 is the empty value of either list, as code 0 of C10 is
+    # 00000 is the empty value of either list, as code 0 of C10 is
     from test_dcx_fields import _decode, dcx
     data = _decode(dcx(a1=1, a2=10, a3=2, a9=0, a11=0, a14=1)).to_json_dict()['data']
     for part, identifier in [('list_a', 'IC-A-01'), ('list_b', 'IC-B-01')]:
@@ -809,7 +808,7 @@ def test_the_empty_international_instruction_is_special_and_a_reserved_one_undef
         assert data['instruction']['content'][part] == {'status': 'special', 'code': '0', 'table': table,
                                                         'labels': {'en': 'No instruction'}, 'identifier': identifier}
         assert CODE_TABLES[table]['codes']['0']['status'] == 'special'
-    # IS-QZSS-DCX-004 2.4: a value not assigned yet, which a later edition may give a meaning
+    # a value not assigned yet, which a later edition may give a meaning
     data = _decode(dcx(a1=1, a2=10, a3=2, a9=0, a11=29, a14=1)).to_json_dict()['data']
     table = 'camf.a11_instruction_library.international.version_0.list_b'
     assert data['instruction']['content']['list_b'] == {'status': 'undefined', 'code': '29', 'table': table,
@@ -820,11 +819,11 @@ def test_the_empty_international_instruction_is_special_and_a_reserved_one_undef
 def test_every_provider_table_is_that_of_dcx_004():
     providers = {name: table for name, table in CODE_TABLES.items() if name.startswith('camf.a3_provider_identifier.')}
     assert set(providers) == {f'camf.a3_provider_identifier.country_{n}' for n in (10, 71, 111, 219)}
-    assert {table['source'] for table in providers.values()} == {'IS-QZSS-DCX-004 Table 4.2-6'}
+    assert {table['source'] for table in providers.values()} == {f'{DCX} Table 4.2-6'}
 
 
 def test_a_code_jma_sends_for_a_value_its_table_lacks_is_special():
-    # IS-QZSS-DCR-017: "There is a case to transmit undefined codes due to revise the JMA system."
+    # the code that JMA sends for a value the table has no code for
     expected = {('qzss.dcr.tsunami_warning_code', '15'), ('qzss.dcr.information_serial_code', '15'),
                 ('qzss.dcr.local_government', '199999'), ('qzss.dcr.flood_forecast_region', '829999999999'),
                 ('qzss.dcr.tsunamigenic_potential', '7'), ('qzss.dcr.coastal_region', '100')}

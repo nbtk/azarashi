@@ -50,7 +50,6 @@ class Decoder(InputDecoder):
 
         self.message = self.sentence[5:36] + bytes((self.sentence[36] & 0xC0,))  # 250 bits
 
-        # stacks the next decoder
         return l1s.Decoder(
             sentence=self.sentence,
             message=self.message,

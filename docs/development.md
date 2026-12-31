@@ -47,7 +47,7 @@ sentence = jma(11, [(53, 4, 2), (57, 40, 830303020300)])  # flood: a warning for
 frame = sfrbx(sentence)  # the same message as a UBX-RXM-SFRBX frame
 ```
 
-`tests/ewss.py` builds Galileo EWSS messages with the layout of Galileo OS SIS ICD Issue 2.3. It works out the LRC and the CRC of the pages too.
+`tests/ewss.py` builds Galileo EWSS messages with the layout of the Galileo OS SIS ICD. It works out the LRC and the CRC of the pages too.
 ```python
 from ewss import ITALY, warning
 frames = warning(svid=5, **{**ITALY, 'a4': 68})  # the eight pages of satellite E05 that carry a flood warning
@@ -100,29 +100,25 @@ The module is named `ubx`, but the format name in the public API is `ublox`.
 
 `definitions/camf/` has the tables of A1 to A11, A17, C7 to C10 and D1 to D36. A1 to A18 are
 read in `decoders/camf/alert.py`, and the fields and the text of the report are in `reports/camf.py`. Both DCX and EWSS use them.
-The conversion of the coordinates and semi-axes of A12 to A15 is in `decoders/camf/geometry.py`. The meaning of the codes in these tables and the conversions
-have been compared with sections 3.1, 3.2, 3.3, 3.5, 3.6 and 3.7 of CAMF Issue 1.2 (March 2026, the current one).
-The published [Issue 1.1](https://www.gsc-europa.eu/sites/default/files/sites/all/files/EWSS-CAMF_v1.1.pdf)
-is the one before. The wording for display and the treatment of undefined values are azarashi's own.
+The conversion of the coordinates and semi-axes of A12 to A15 is in `decoders/camf/geometry.py`. The wording for display and the treatment of undefined values are azarashi's own.
 Transmission and bit positions are dealt with in each system.
 
 An EWSS message is spread over eight I/NAV pages that one satellite sends one after another. `streams/ewss.py` gathers the frames of the receiver
 by satellite, and returns them joined when there are eight. A message that took too long, by the time that the receiver reports, has a page missing and is dropped here. `streams/data_time.py` reads that time. The reception time of a report comes from there too.
 `decoders/galileo/inav.py` takes the field of 22 bits out of a page.
 The pages have no number, and the LRC is right in any order of the eight parts. With nothing more, a page that was missed could
-lead to a warning with another content. So the decoder works out which page of the 30 seconds each one is (Table 40 of the ICD) by the kind and time of the word in it,
+lead to a warning with another content. So the decoder works out which page of the 30 seconds each one is by the kind and time of the word in it,
 and makes sure that the eight pages follow one another. The synchronisation pattern at the end of a page (SSP) is used only when the word leaves more than one place,
 because the CRC does not cover it, and some satellites do not send it yet.
-The bit layout and the check (LRC) of a message are in `definitions/galileo/ewss.py`, as Galileo OS SIS ICD Issue 2.3 gives them.
+The bit layout and the check (LRC) of a message are in `definitions/galileo/ewss.py`, as the Galileo OS SIS ICD gives them.
 The messages of the test broadcasts until 1 December 2026 had another layout and no LRC.
 The tests use messages that `tests/ewss.py` builds from the ICD.
 
 `tests/test_definition_values.py` compares the values of the code tables and the wording for undefined values with a reference snapshot.
 When you update a table, check the expected values in `tests/definition_values.json` against your change and update them too.
 
-The English of the DCR tables is in each module, next to the Japanese. The docstring of the module gives the source of the English and what azarashi has translated.
-When you change the English, correct the expected values in `tests/definition_values.json`, and make the JSON examples again with `PYTHONPATH=.:tests python -m examples.generate`.
-The [English Translation Policy](english-translation-policy.md) gives the rules for the English.
+The English of the DCR tables is in each module, next to the Japanese. When you change the English, correct the expected values in `tests/definition_values.json`, and make the JSON examples again with `PYTHONPATH=.:tests python -m examples.generate`.
+The [English Translation Policy](english-translation-policy.md) gives the rules for the English, its sources, and what azarashi has translated.
 
 ## Release
 
@@ -139,6 +135,7 @@ Something that is to go is deprecated first: it still works, with a warning. It 
 
 What is kept compatible is what [API](api.md), [CLI](cli.md), [Reports](reports.md), [DCR](dcr.md), [DCX](dcx.md), [CAMF](camf.md) and [JSON](json.md) describe. [EWSS](ewss.md) is experimental and can change in any version.
 The README has a table of the editions of the specifications that azarashi supports. Give them in the release notes too.
+When azarashi supports a new edition, change that table and the names in `azarashi/json/tables.py`, from which `source` of the code tables is made. Comments and the other documents name a specification without its edition, and a test makes sure of it.
 In 0.15.1 to 0.17 the second part was the edition of IS-QZSS-DCR.
 
 The name of the tag is the version number with `v` before it, such as `v1.0.0`. The title of the release is the same as the tag.

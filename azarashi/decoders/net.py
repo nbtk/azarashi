@@ -15,7 +15,7 @@ class Decoder(InputDecoder):
         if not self.sentence:
             raise AzarashiInvalidMessageError('Empty Message')
 
-        if not isinstance(self.sentence, (bytes, bytearray)):  # a datagram is bytes
+        if not isinstance(self.sentence, (bytes, bytearray)):
             raise AzarashiInvalidMessageError(
                 'Invalid Sentence',
                 self)
@@ -34,11 +34,9 @@ class Decoder(InputDecoder):
 
         self.message = self.sentence[1:]
 
-        # extracts a satellite id
         self.satellite_id = self.sentence[0]
         self.satellite_prn = self.satellite_id | 0x80
 
-        # stacks the next decoder
         return l1s.Decoder(
             sentence=self.sentence,
             message=self.message,

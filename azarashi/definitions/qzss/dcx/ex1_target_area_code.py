@@ -1,16 +1,7 @@
-"""Municipality codes EX1 carries: Japan's local government codes (JIS X 0402) without their check
-digit. Every code in the Ministry of Internal Affairs and Communications list of 2024-01-01 is here
-under the same name, a ward without its prefecture. The 15 codes more are wards since abolished:
-seven of Hamamatsu (2024) and eight of Osaka, Kobe and Kitakyushu.
+"""Municipality codes of EX1: Japan's local government codes (JIS X 0402) without their check digit.
 
-The English is written as the DCR tables write it, so that a municipality reads the same in a DCR
-and in a DCX report. A municipality, prefecture and Tokyo ward takes the English of the DCR local
-government or prefecture table of the same code or name. A ward of a designated city takes the
-names of JMA's multilingual dictionary, which lists each city with its wards, as Chuo Ward, Sapporo
-City. So do the five villages of Hokkaido that the DCR tables do not have, as Tomari Village,
-Hokkaido Prefecture. Seven abolished wards that the dictionary no longer lists keep their earlier
-reading in the same form: Higashi, Minami and Oyodo of Osaka, Fukiai and Ikuta of Kobe, and Kokura
-and Yahata of Kitakyushu."""
+Wards since abolished are here too.
+"""
 from ...code_table import CodeTable
 
 

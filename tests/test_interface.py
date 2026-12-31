@@ -36,8 +36,7 @@ class _Nothing:
 
 @pytest.mark.parametrize('msg', ['', b''])
 def test_decode_nothing_is_an_invalid_message(msg):
-    # an empty message is a message that cannot be read. No stream ended, so this must not be an
-    # EOFError: a reading loop would take that for the end of the data.
+    # an empty message cannot be read, and is not the end of the data
     with pytest.raises(azarashi.AzarashiInvalidMessageError) as excinfo:
         azarashi.decode(msg)
     assert str(excinfo.value) == 'Empty Message'

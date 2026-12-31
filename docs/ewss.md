@@ -8,7 +8,7 @@ EWSS, the Emergency Warning Satellite Service, broadcasts warnings from Galileo,
 
 **The support for EWSS is experimental, and its interface is not stable.** The arguments and options, the names and values of the fields, and the form of the JSON can change in any version.
 
-azarashi supports Galileo OS SIS ICD Issue 2.3, published in December 2026. The messages of the test broadcasts until 1 December 2026 have another layout and cannot be decoded. They give the error `LRC Mismatch`.
+The messages of the test broadcasts until 1 December 2026 have another layout and cannot be decoded. They give the error `LRC Mismatch`.
 
 ## Receiving
 

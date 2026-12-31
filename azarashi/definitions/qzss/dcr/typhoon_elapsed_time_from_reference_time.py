@@ -1,9 +1,3 @@
-"""Elapsed times from the reference time of the JMA-DC Report (Typhoon), IS-QZSS-DCR-017.
-
-The English is azarashi's: the Japanese, with the unit spaced as JMA's multilingual dictionary of
-weather information terms writes Over 10 m. Hours ahead is the dictionary's, from its Forecast for
-X hours ahead.
-"""
 from ...code_table import CodeTable
 
 typhoon_elapsed_time_from_reference_time = CodeTable(

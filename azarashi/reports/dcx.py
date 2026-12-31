@@ -55,7 +55,7 @@ class Base(MessageBase):
         set_fields(self, kwargs)
 
     def _texts(self) -> dict[str, str]:
-        return {'en': str(self)}  # the report is written in English
+        return {'en': str(self)}
 
 
 

@@ -51,22 +51,22 @@ def test_eew_str_renders():
 def test_equal_reports_are_equal_and_hashable():
     a = azarashi.decode(EEW, 'nmea')
     b = azarashi.decode(EEW_DUP, 'nmea')
-    assert a == b                       # same underlying raw payload
-    assert hash(a) == hash(b)           # hashable, consistent with __eq__
-    assert len({a, b}) == 1             # usable as set members
+    assert a == b
+    assert hash(a) == hash(b)
+    assert len({a, b}) == 1
 
 
 def test_longitude_minute_out_of_range_makes_the_coordinates_a_code():
     lon_m_pos = 122 + 29  # hypocenter coordinates start at bit 122; longitude minutes are 6 bits at +29
     coordinates = azarashi.decode(HYPOCENTER, 'nmea').coordinates_of_hypocenter_raw
     assert coordinates['lon_m'] != 60
-    assert with_fields(HYPOCENTER, [(lon_m_pos, 6, coordinates['lon_m'])]) == HYPOCENTER  # the helper round-trips
+    assert with_fields(HYPOCENTER, [(lon_m_pos, 6, coordinates['lon_m'])]) == HYPOCENTER
     report = azarashi.decode(with_fields(HYPOCENTER, [(lon_m_pos, 6, 60)]), 'nmea')
     assert report.coordinates_of_hypocenter == '緯度・経度(コード番号：280515596032)'
     assert report.coordinates_of_hypocenter_raw == {**coordinates, 'lon_m': 60}
 
 
-@pytest.mark.parametrize('code, name', [  # added or renamed in IS-QZSS-DCR-017
+@pytest.mark.parametrize('code, name', [
     (880801000200, '石手川(愛媛県)'),
     (880802000103, '肱川水系肱川(菅田〜鹿野川)(愛媛県)'),
     (890907000103, '矢部川中流部(福岡県)'),
@@ -81,7 +81,7 @@ def test_flood_forecast_regions(code, name):
 
 def test_tsunami_arrival_times():
     sentence = _with_arrival_time(TSUNAMI, 1, 0, 31, 63)  # the tsunami has arrived
-    sentence = _with_arrival_time(sentence, 2, 0, 30, 62)  # no data (IS-QZSS-DCR-017)
+    sentence = _with_arrival_time(sentence, 2, 0, 30, 62)  # no data
     report = azarashi.decode(sentence, 'nmea')
     arrival = report.expected_tsunami_arrival_times[0]
     assert (arrival.hour, arrival.minute) == (4, 5)
@@ -100,7 +100,7 @@ def test_tsunami_arrival_times():
 @pytest.mark.parametrize('day, hour, minute, time_type', [
     (1, 31, 63, '津波到達中と推測'),
     (1, 23, 59, '津波の到達予想時刻'),
-    # only the combinations of IS-QZSS-DCR-017 are special values; the code is the whole field (12 bits)
+    # only these combinations are special values; the code is the whole field (12 bits)
     (0, 31, 0, '津波到達予想時刻(コード番号：1984)'),
     (1, 4, 63, '津波到達予想時刻(コード番号：2367)'),
     (0, 30, 0, '津波到達予想時刻(コード番号：1920)'),
@@ -115,7 +115,7 @@ def test_tsunami_arrival_time_types(day, hour, minute, time_type):
 
 
 @pytest.mark.parametrize('code, height', [
-    (13, '該当情報なし'),  # added in IS-QZSS-DCR-017
+    (13, '該当情報なし'),
     (14, '不明'),
     (12, '津波の高さ(コード番号：12)'),
 ])
@@ -203,7 +203,7 @@ def test_northwest_pacific_tsunami_arrived_or_unknown_sample():
 @pytest.mark.parametrize('hour, minute, time_type', [
     (31, 63, 'Arrived or Unknown'),
     (23, 59, 'Expected Tsunami Arrival Time'),
-    # only the combination of IS-QZSS-DCR-017 is a special value; the code is the whole field (12 bits)
+    # only this combination is a special value; the code is the whole field (12 bits)
     (31, 0, 'Undefined Expected Tsunami Arrival Time (Code: 1984)'),
     (4, 63, 'Undefined Expected Tsunami Arrival Time (Code: 319)'),
     (30, 62, 'Undefined Expected Tsunami Arrival Time (Code: 1982)'),  # "no data" is only for JMA-DC Report (Tsunami)

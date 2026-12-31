@@ -1,8 +1,4 @@
-"""Wire semantics from the local CAMF Issue 1.2 and DCX-004 specifications.
-
-Expected bit allocation, identifiers, reserved values and D26 endpoints are
-written independently of the implementation's tables and numeric profiles.
-"""
+"""CAMF messages against values written from the specification, apart from the tables of the decoder."""
 import copy
 
 import pytest
@@ -25,8 +21,7 @@ def _international(raw, version=0, country=10):
 
 @pytest.mark.parametrize('version', [0, 1])
 def test_all_international_a11_bits_keep_both_lists_without_version_fallback(version, validator):
-    # DCX-004 4.2.3.11(2), Table 4.2-16; CAMF Annex C 11, pp.63-65.
-    # The schema permits reserved codes, so expected statuses are checked separately.
+    # the schema permits reserved codes, so expected statuses are checked separately
     for list_a in range(32):
         for list_b in range(32):
             raw = (list_a << 5) | list_b
@@ -97,7 +92,7 @@ def test_a_crc_valid_fixed_message_keeps_shelter_and_monitoring_instructions(val
     (31, 'This replaces the warning previously in effect for this area.'),
 ])
 def test_list_b_actions_are_its_own_instructions(list_b, expected, validator):
-    # CAMF Annex C 11, pp.64-65: in particular, prepare vs take iodine and update vs all clear.
+    # in particular, prepare vs take iodine and update vs all clear
     report = _international((3 << 5) | list_b)
     row = report.to_json_dict()
     validator.validate(row)
@@ -171,7 +166,7 @@ def test_international_schema_rejects_loss_or_misidentification_of_a_list(change
     assert not validator.is_valid(row)
 
 
-# CAMF Annex C 18.4.35.26, pp.112-113. These are the printed endpoints,
+# the printed endpoints,
 # including its overlapping lower-only ranges, not a contiguous partition.
 D26_RANGES = [
     (0, 9), (10, 20), (21, 50), (51, 70), (71, 100), (101, 125), (126, 150),

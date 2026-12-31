@@ -21,7 +21,7 @@ def open_input(path: str, baudrate: int = 9600) -> BinaryIO | serial.SerialBase:
         is_file = False
     if is_file:
         return open(path, mode='rb')
-    return serial.serial_for_url(path, baudrate=baudrate, timeout=None)  # block until data arrives
+    return serial.serial_for_url(path, baudrate=baudrate, timeout=None)
 
 
 def _is_same_file(source: BinaryIO | serial.SerialBase, copy: BinaryIO) -> bool:

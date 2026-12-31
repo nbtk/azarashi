@@ -1,8 +1,3 @@
-"""Depths of the hypocenter, IS-QZSS-DCR-017.
-
-The English is azarashi's: the Japanese, with the unit spaced as JMA's multilingual dictionary of
-weather information terms writes Over 10 m. Unknown is the dictionary's word for 不明.
-"""
 from ...code_table import CodeTable
 
 depth_of_hypocenter = CodeTable(

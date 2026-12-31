@@ -1,4 +1,4 @@
-"""EX2, which way to go from the additional ellipse, IS-QZSS-DCX-004 Table 4.2-22. EX2 is one bit."""
+"""EX2, which way to go from the additional ellipse."""
 from ...code_table import CodeTable
 
 ex2_evacuate_direction_type = CodeTable(

@@ -1,9 +1,4 @@
-"""Information serial codes of the JMA-DC Report (Nankai Trough Earthquake), IS-QZSS-DCR-017.
-
-The table has no English. The report carries JMA's own Japanese text, which azarashi does not
-translate, and its information serial codes are left in Japanese with it.
-docs/english-translation-policy.md describes the exception.
-"""
+"""Information serial codes of the JMA-DC Report (Nankai Trough Earthquake), whose text azarashi does not translate."""
 from ...code_table import CodeTable
 
 information_serial_code = CodeTable(

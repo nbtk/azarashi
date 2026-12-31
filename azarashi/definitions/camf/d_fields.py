@@ -29,7 +29,7 @@ d2_seismic_coefficient = CodeTable(
     undefined='Undefined seismic coefficient (Code: %d)'
 )
 
-#: CAMF Issue 1.2, 18.4.35.3, in degrees
+#: in degrees
 d3_azimuth_from_centre_of_main_ellipse_to_epicentre_value = {code: code * 22.5 for code in range(16)}
 
 d3_azimuth_from_centre_of_main_ellipse_to_epicentre = CodeTable(
@@ -37,7 +37,7 @@ d3_azimuth_from_centre_of_main_ellipse_to_epicentre = CodeTable(
     undefined='Undefined azimuth from centre of main ellipse to epicentre (Code: %d)'
 )
 
-#: CAMF Issue 1.2, 18.4.35.4, in lengths of the semi-major axis of the main ellipse
+#: in lengths of the semi-major axis of the main ellipse
 d4_vector_length_between_centre_of_main_ellipse_and_epicentre_value = dict(
     enumerate([0.25, 0.5, 0.75, 1, 2, 3, 5, 10, 20, 30, 40, 50, 70, 100, 150, 200])
 )

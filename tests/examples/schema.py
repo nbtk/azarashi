@@ -1,8 +1,6 @@
 """The JSON v2 schema, built from the tables the conversion itself uses.
 
-azarashi/json/schemas/report-v2.schema.json is this schema as examples.generate writes it, and a
-test checks that the two agree: a change to the conversion's tables and a change to the schema
-cannot drift apart. The shapes that are not in those tables are written out here.
+The shapes that are not in those tables are written out here.
 """
 import json
 

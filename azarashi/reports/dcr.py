@@ -21,7 +21,6 @@ from ..definitions.qzss.dcr.day_hour_minute import typhoon_reference_time_undefi
 from ..definitions.qzss.dcr.day_hour_minute import typhoon_reference_time_undefined_en
 from ..exceptions import AzarashiInvalidMessageError
 
-#: the months as JMA's English writes them in a date, e.g. 21 Aug.
 _MONTHS_EN = ('Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'Jun.', 'Jul.', 'Aug.', 'Sep.', 'Oct.', 'Nov.', 'Dec.')
 
 
@@ -380,16 +379,14 @@ class SeismicIntensity(Base):
                                      *intensities)
 
 
-#: The pages of an announcement are gathered in the class, for every stream and thread of the process, on purpose:
-#: receivers read side by side make up for the pages that one of them misses. A report renders its text outside
-#: the lock that decoding holds, so both ends take this one.
+#: The pages of an announcement are gathered in the class, for every stream and thread of the process, so that receivers
+#: read side by side make up for each other's missing pages. A report renders its text outside the lock that decoding
+#: holds, so both ends take this one.
 _assembly_lock = threading.RLock()  # a signal handler can render a report while its thread decodes
-#: announcements whose pages are kept, those that a page came for last. One is broadcast again and again for a
-#: while, and a receiver can lag behind another, so the one before the newest can still be incomplete.
+#: announcements whose pages are kept: those that a page came for last
 _ANNOUNCEMENTS_KEPT = 8
 
-#: what tells an announcement from the others: the report time, the classification, the information type,
-#: the serial code and the total page. Each page gives all of it.
+#: what tells an announcement from the others: report time, classification, information type, serial code, total page
 _Announcement: TypeAlias = tuple[datetime, int, int, int, int]
 
 
@@ -442,7 +439,7 @@ class NankaiTroughEarthquake(Base):
             return self.__dict__, dict(self._pages)
 
     def __setstate__(self, state: tuple[dict[str, Any], dict[int, bytes]] | dict[str, Any]) -> None:
-        # a report pickled by v0.17.1 or before has its fields alone, and so the text of its own page
+        # a report pickled by an earlier version has its fields alone, and so the text of its own page
         fields, pages = state if isinstance(state, tuple) else (state, {})
         self.__dict__.update(fields)
         self._pages = pages or ({self.page_number: self.text_information} if self._has_page_position() else {})
@@ -600,7 +597,7 @@ class NorthwestPacificTsunami(Base):
                                      *forecasts)
 
     def _texts(self) -> dict[str, str]:
-        return {'en': str(self)}  # the report is written in English
+        return {'en': str(self)}
 
 
 class Volcano(Base):
@@ -836,7 +833,6 @@ class Typhoon(Base):
         self.reference_time_raw = reference_time_raw
         self.reference_time_type = reference_time_type
         self.reference_time_type_raw = reference_time_type_raw
-        # the time elapsed from the analysis
         self.elapsed_time_from_reference_time = elapsed_time_from_reference_time
         self.elapsed_time_from_reference_time_raw = elapsed_time_from_reference_time_raw
         self.typhoon_number = typhoon_number

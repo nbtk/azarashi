@@ -1,8 +1,4 @@
-"""The prefecture DCX assigns to each EX9 bit. The names are Japan's; the bit layout is DCX's.
-
-The English is that of the DCR prefecture table, so that a prefecture reads the same in a DCR and
-in a DCX report.
-"""
+"""The prefecture that DCX assigns to each bit of EX9."""
 from ...code_table import CodeTable
 
 #: the bits EX9 gives the prefectures; the field's width, not the number of names below

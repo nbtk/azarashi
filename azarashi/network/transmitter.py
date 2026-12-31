@@ -58,7 +58,7 @@ def main() -> int:
     parser.add_argument('-p', '--dst-port', help='destination port', type=int, default=2112)
     parser.add_argument('-t', '--msg-format', help="message format", type=str, choices=['hex', 'nmea', 'ublox'],
                         default='nmea')
-    parser.add_argument('--msg-type', dest='msg_format', help=argparse.SUPPRESS, type=str,  # the earlier name of -t
+    parser.add_argument('--msg-type', dest='msg_format', help=argparse.SUPPRESS, type=str,
                         choices=['hex', 'nmea', 'ublox'], default=argparse.SUPPRESS)
     parser.add_argument('-f', '--input', help='input serial device, file or pySerial URL', type=str, default='stdin')
     parser.add_argument('-b', '--baudrate', help='baud rate of the serial device', type=int, default=9600)

@@ -1,9 +1,3 @@
-"""Reference time types of the JMA-DC Report (Typhoon), IS-QZSS-DCR-017.
-
-The English is JMA's, from its multilingual dictionary of weather information terms
-(気象情報等に関する多言語辞書, updated 2026-03-26), where the Japanese is the same. Estimate and Forecast are the
-English IS-QZSS-DCR-017 itself uses. A name with no source has no English here.
-"""
 from ...code_table import CodeTable
 
 typhoon_reference_time_type = CodeTable(

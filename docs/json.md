@@ -152,7 +152,7 @@ Tests of DCX and EWSS (A1 is 0) and the null message of DCX leave out `lifecycle
 | EWSS | A2, A3, A4, A6, A7 | `108.4.71.0.2101` |
 | Nankai Trough earthquake information of DCR | report time, report classification, information type, kind of information, number of pages | `2026-08-21T01:35Z.7.0.5.27` |
 
-The items are defined in IS-QZSS-DCX-004, 4.2.3.1, for DCX, and in CAMF Issue 1.2, 3.4, for EWSS.
+The items are defined in IS-QZSS-DCX for DCX, and in the specification of the CAMF for EWSS.
 
 `111.1.36.43213` in the table is a warning of an earthquake (A4=36) for Uki City in Kumamoto Prefecture (EX1=43213), issued by L-Alert (A3=1) in Japan (A2=111).
 
@@ -429,7 +429,7 @@ A latitude can go beyond ±90 degrees, and a longitude beyond ±180. The centre 
 | 2 | `second_ellipse` | a second ellipse made from the main one, as in the table below |
 | 3 | `hazard_details` | details by hazard |
 
-The second ellipse is made by moving the main ellipse, scaling it, and turning it around the centre of the main ellipse. Its centre is turned too (CAMF Issue 1.2, 3.7.3, Figures 8 to 11).
+The second ellipse is made by moving the main ellipse, scaling it, and turning it around the centre of the main ellipse. Its centre is turned too.
 
 | Key | CAMF | Form | Unit | `relative_to` | Meaning |
 |---|---|---|---|---|---|

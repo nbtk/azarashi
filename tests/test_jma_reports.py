@@ -195,7 +195,7 @@ def test_hypocenter_magnitude(code, magnitude):
 
 @pytest.mark.parametrize('code, magnitude', [
     (1, '0.1'), (72, '7.2'), (100, '10.0'), (101, '10.0より大きい'), (127, '不明'),
-    (126, 'マグニチュード(コード番号：126)'),  # IS-QZSS-DCR-017 defines 126 for JMA-DC Report (Hypocenter) only
+    (126, 'マグニチュード(コード番号：126)'),  # defined for JMA-DC Report (Hypocenter) only
     (0, 'マグニチュード(コード番号：0)'), (102, 'マグニチュード(コード番号：102)'), (125, 'マグニチュード(コード番号：125)'),
 ])
 def test_earthquake_early_warning_magnitude(code, magnitude):
@@ -282,7 +282,7 @@ def test_earthquake_early_warning_long_period_ground_motion(lower, upper, shown)
     assert f'長周期地震動階級(下限): {shown[0]}\n' in str(report)
 
 
-#: sentences that were really broadcast, kept because a crafted one only says what we expect
+#: sentences that were broadcast
 RECEIVED_SENTENCES = [
     # 緊急地震速報, long-period ground motion class 2 at both limits
     ('$QZQSM,56,9AAF88A48000DB24000049000548C5E2C000000003DFF8001C000012101445C*7B',

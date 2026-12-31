@@ -1,10 +1,4 @@
-"""DCX (MT44) decoding regression tests.
-
-These lock in behaviour that regressed in the 0.16.3 line:
-- EX9 J-Alert prefecture bitmask (must list the actual target prefectures)
-- B1 refined ellipse values computed at full precision, rounded once at the end
-- spec display precision (lat/lon 6dp, angle 5dp, distance 3dp)
-"""
+"""DCX (MT44) decoding tests."""
 import datetime
 import locale
 
@@ -50,9 +44,7 @@ def test_l_alert_precision_matches_spec_digits():
 
 
 def test_b1_refined_values_round_at_end():
-    # c1=c2=2, c3=c4=1. Refined values are computed from the unrounded grid
-    # position/length and rounded once at the end (not from the 3dp/6dp display
-    # values). These ground-truth values fail if intermediate rounding creeps back.
+    # c1=c2=2, c3=c4=1. The values are computed at full precision and rounded once at the end
     p = azarashi.decode(L_ALERT_B1, 'nmea').get_params()
     assert p['a17_type_of_specific_settings'].startswith('B1')
     assert p['c1_refined_latitude_of_centre_of_main_ellipse'] == -17.79881
@@ -71,8 +63,7 @@ def test_b1_no_refinement_equals_base():
 
 
 def test_jalert_ex9_prefecture_list():
-    # Regression for the EX9 prefecture bitmask: this J-Alert targets the seven
-    # Kyushu prefectures. A wrong bit alignment yields a different list or [].
+    # the seven Kyushu prefectures
     p = azarashi.decode(J_ALERT, 'nmea').get_params()
     assert p['dcx_message_type'] == 'J-Alert'
     assert p['ex8_target_area_list_type'] == 'Prefecture code'
@@ -180,7 +171,7 @@ def test_an_area_that_is_not_specified(provider):
 
 
 def test_the_lengths_of_the_axes_are_those_of_the_table():
-    """IS-QZSS-DCX-004 Table 4.2-17."""
+    """The lengths of the table of A14."""
     assert [round(semi_axis(code), 3) for code in range(32)] == [
         0.216, 0.292, 0.395, 0.535, 0.723, 0.978, 1.322, 1.788, 2.418, 3.269, 4.421, 5.979, 8.085, 10.933, 14.784, 19.992,
         27.035, 36.559, 49.439, 66.855, 90.407, 122.255, 165.324, 223.564, 302.322, 408.824, 552.846, 747.603, 1010.970,

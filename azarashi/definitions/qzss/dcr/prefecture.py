@@ -1,11 +1,3 @@
-"""Prefectures, IS-QZSS-DCR-017 Table 4.1.2-16.
-
-The English names are JMA's, from its multilingual dictionary of weather information terms
-(気象情報等に関する多言語辞書, updated 2026-03-26), matched by the code of the JMA XML code table
-AreaInformationPrefectureEarthquake, where the Japanese name is the same. Doubled or invisible
-spaces and full-width brackets are tidied; the words are the dictionary's. A name the dictionary
-does not have has no English here.
-"""
 from ...code_table import CodeTable
 
 prefecture = CodeTable(

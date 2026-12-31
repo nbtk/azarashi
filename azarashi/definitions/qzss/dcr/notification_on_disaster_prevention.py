@@ -1,20 +1,3 @@
-"""Notifications on disaster prevention, IS-QZSS-DCR-017 Table 4.1.2-6.
-
-The English is JMA's, from its multilingual dictionary of weather information terms
-(気象情報等に関する多言語辞書, updated 2026-03-26), where the Japanese is the same. Where the dictionary has the
-notification's sentences, not the notification as a whole, the English is put together from them:
-107, 109, 121 to 124, 131, 132 and 141. 111 is the dictionary's English for the same sentence with
-検潮所で, which its English leaves out.
-
-JMA gives no English for 0, 101, 102, 110, 112 to 115, 216 and 500. So that a warning still reaches
-a reader of English, the English for them is azarashi's own until JMA gives its own. It is made of
-JMA's wording where JMA has one, and it says no less than the Japanese does. The Japanese is the
-notification.
-
-The sentences among them, 101, 102, 110, 112 to 115 and 216, end in (Translated by azarashi), so
-that the note goes wherever the sentence goes. It says who translated the sentence, not whether an
-unmarked one is JMA's; docs/english-translation-policy.md lists every English that is azarashi's.
-"""
 from ...code_table import CodeTable
 
 notification_on_disaster_prevention = CodeTable(
@@ -86,7 +69,6 @@ notification_on_disaster_prevention = CodeTable(
         245: "この地震で緊急地震速報を発表しましたが、強い揺れは観測されませんでした。",
         256: "震源要素を訂正します。",
         500: "その他の防災上の留意事項",
-        # "NNN*": "防災上の留意事項(コード番号：NNN)",
     },
     undefined="防災上の留意事項(コード番号：%d)"
 )

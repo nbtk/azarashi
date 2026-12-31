@@ -1,11 +1,3 @@
-"""Prefectural forecast regions, IS-QZSS-DCR-017 Table 4.1.2-41.
-
-The English names are JMA's, from its multilingual dictionary of weather information terms
-(気象情報等に関する多言語辞書, updated 2026-03-26), matched by the code of the JMA XML code table
-AreaForecastLocalM, where the Japanese name is the same. Doubled or invisible spaces and full-width
-brackets are tidied; the words are the dictionary's. The dictionary has 460000 only as a
-prefecture, and its name there is used. The English for the DCR's own name, 500000, is azarashi's.
-"""
 from ...code_table import CodeTable
 
 weather_forecast_region = CodeTable(
@@ -85,7 +77,6 @@ weather_forecast_region = CodeTable(
         473000: "宮古島地方",
         474000: "八重山地方",
         500000: "その他の府県予報区",
-        # NNNNNN*: "府県予報区(コード番号：nnnnnn)",
     },
     undefined="府県予報区(コード番号：%d)"
 )

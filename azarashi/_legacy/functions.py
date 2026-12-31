@@ -1,4 +1,4 @@
-"""Functions of 0.17.1 that have another place now. They give a warning, and will be removed in 2.0.0."""
+"""Functions that have another place now. They give a DeprecationWarning."""
 import warnings
 from collections.abc import Callable
 from typing import Any
