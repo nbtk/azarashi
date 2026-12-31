@@ -21,10 +21,8 @@ class Decoder(ContextDecoder[Frame]):
                               satellite_prn=satellite_prn, satellite_svid=satellite_svid))
 
     def decode(self) -> Report:
-        # extracts the preamble
         self.preamble = preambles[self.extract_field(0, 8)]
 
-        # checks the crc
         crc = 0
         crc_remaining_len = 226
         data = self.context.message[:28] + bytes((self.context.message[28] & 0xC0,))  # clears the last 6 bits
@@ -33,7 +31,7 @@ class Decoder(ContextDecoder[Frame]):
             for _ in range(8):
                 crc <<= 1
                 if crc & 0x1000000:
-                    crc ^= 0x1864cfb  # polynomial
+                    crc ^= 0x1864cfb  # the polynomial of CRC-24Q
                 crc_remaining_len -= 1
                 if crc_remaining_len == 0:
                     break
@@ -44,8 +42,7 @@ class Decoder(ContextDecoder[Frame]):
                 f'CRC Mismatch: expected {crc:06X}, but got {transmitted:06X}',
                 self)
 
-        # checks the message type
-        mt = self.extract_field(8, 6)  # 6 bits
+        mt = self.extract_field(8, 6)
         try:
             self.message_type = message_types[mt]
         except KeyError as err:
@@ -64,14 +61,13 @@ class Decoder(ContextDecoder[Frame]):
                 f'Unsupported Message Type: {mt}',
                 self)
 
-        # stacks the next decoder
         return next_decoder(Message(**self.context.params(), nmea=self._nmea(),
                                     preamble=self.preamble, message_type=self.message_type)).decode()
 
     def _nmea(self) -> str:
         sat_id = self.context.satellite_id
         if sat_id is None:
-            sat_id = 55  # Set the satellite_id of PRN183 if it was default.
+            sat_id = 55  # PRN183, when the satellite is not known
 
         nmea_partial = f'{QZQSM_HEADER},{sat_id},{self.context.message.hex()[:-1].upper()}'
 

@@ -2,7 +2,7 @@
 import math
 
 
-#: CAMF Issue 1.2, 3.6.3. The documents print it as 0.216, which does not give the lengths of their tables
+#: the semi-axis of code 0, in km. CAMF prints it rounded, as 0.216
 _MIN_SEMI_AXIS = math.sqrt(1 / 2) * 6378.137 * math.pi / 0xFFFF
 _MAX_SEMI_AXIS = 2500
 

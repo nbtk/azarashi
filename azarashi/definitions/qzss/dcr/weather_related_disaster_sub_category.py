@@ -1,10 +1,3 @@
-"""Disaster sub-categories of the JMA-DC Report (Weather), IS-QZSS-DCR-017 Table 4.1.2-40.
-
-The English is JMA's, from its multilingual dictionary of weather information terms
-(気象情報等に関する多言語辞書, updated 2026-03-26), where the Japanese is the same. Heavy Rain Emergency Warning
-and Record-breaking heavy rain in a short time are the English IS-QZSS-DCR-017 itself uses. The
-English for 7 and 31 is azarashi's, in the dictionary's wording where it has one.
-"""
 from ...code_table import CodeTable
 
 weather_related_disaster_sub_category = CodeTable(
@@ -20,7 +13,6 @@ weather_related_disaster_sub_category = CodeTable(
         22: "竜巻注意情報",
         23: "土砂災害警戒情報",
         31: "その他の警報等情報要素",
-        # "NN*": "警報等情報要素(コード番号：NN)",
     },
     undefined="警報等情報要素(コード番号：%d)"
 )

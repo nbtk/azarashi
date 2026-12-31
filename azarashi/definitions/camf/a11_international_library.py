@@ -1,8 +1,4 @@
-"""International A11, two five-bit lists: CAMF Issue 1.2, 3.5.3 and Annex C 11.
-
-a11_international_library and a11_international_library_code are List A. List B has
-its own tables; its codes 29 and 30 are reserved.
-"""
+"""The two lists of the international library of A11. The tables without list_b in their names are of List A."""
 from ..code_table import CodeTable
 
 

@@ -25,18 +25,31 @@ The English that is azarashi's own keeps to these conditions.
 
 ## Rules
 
-1. **The English is JMA's wherever JMA gives it.** IS-QZSS-DCR-017 itself says its phrasing
+1. **The English is JMA's wherever JMA gives it.** IS-QZSS-DCR itself says its phrasing
    follows JMA's multilingual dictionary, and the dictionary is the main source. The sources are
    listed below.
 2. **A match counts only within the section of the dictionary that fits the table.** The same
    Japanese can name a different thing in another section: 網走沖 is a marine forecast region and
    also an epicenter, with different English. Regions, volcanoes and epicenters are matched by the
-   code of the JMA XML code table, the rest by their Japanese.
+   code of the JMA XML code table, the rest by their Japanese. These are the code tables.
+
+   | Table | JMA XML code table |
+   |---|---|
+   | `epicenter_and_hypocenter` | AreaEpicenter, AreaEpicenterAbbreviation |
+   | `eew_forecast_region` | AreaForecastLocalEEW, AreaForecastEEW, by the Japanese name |
+   | `prefecture` | AreaInformationPrefectureEarthquake |
+   | `local_government` | AreaInformationCity |
+   | `tsunami_forecast_region` | AreaTsunami |
+   | `volcano_name` | PointVolcano |
+   | `weather_forecast_region` | AreaForecastLocalM |
+   | `flood_forecast_region` | AreaFloodForecast |
+
 3. **The words are JMA's; only the spacing and the case are tidied.** Doubled or invisible spaces
    and full-width brackets are fixed. JMA writes the marine forecast regions and the marine
    warnings in capitals (SEA OFF ABASHIRI, GALE WARNING); they begin each word with a capital here
    (Sea off Abashiri), as every other table does, with of, and, off and around in lower case after
-   the first word. Where azarashi arranges JMA's words, it says so below.
+   the first word. The specification of DCR writes the tsunamigenic potentials in capitals too. Where
+   azarashi arranges JMA's words, it says so below.
    The same Japanese can have a different English in different sections, and each table keeps the
    word its own section uses: JMA translates 解除 as Lifted for tsunamis and volcanoes and as Cancel
    for weather warnings, and 発表 as Issue or Announcement. The tables do not differ by mistake.
@@ -82,7 +95,7 @@ table has no English.
 | JMA map of disaster information, <https://www.jma.go.jp/bosai/map.html> | 2026-09-24 | Less than 0.2 m, and Less than for 未満 |
 | JMA explanation of the Asia-Pacific surface analysis chart, <https://www.jma.go.jp/jma/kishou/know/kurashi/ASAS_kaisetu.html> | 2026-09-24 | marine warnings: FOG WARNING, GALE WARNING, STORM WARNING and TYPHOON WARNING |
 | JMA English guide to tsunami warnings, <https://www.data.jma.go.jp/eqev/data/en/guide/tsunamiinfo.html> | 2026-09-24 | tsunami heights 1 m to 10 m |
-| IS-QZSS-DCR-017 | | Analysis, Estimate and Forecast; Preliminary and Detailed; Heavy Rain Emergency Warning; Record-breaking heavy rain in a short time |
+| IS-QZSS-DCR | | Analysis, Estimate and Forecast; Preliminary and Detailed; Heavy Rain Emergency Warning; Record-breaking heavy rain in a short time |
 | MLIT Kanto Regional Development Bureau, Edogawa River Office, <https://www.ktr.mlit.go.jp/edogawa/edogawa00576.html> | 2026-09-24 | Ootoshi-Furutone River, Nakagawa River |
 | MLIT, <https://www.mlit.go.jp/sogoseisaku/region/infratourism/en/infralist/ehime/index05.html> and <https://www.mlit.go.jp/sogoseisaku/region/infratourism/en/infralist/ehime/index04.html> | 2026-09-24 | the readings Ishite and Kanogawa, from Ishitegawa Dam and Kanogawa Dam |
 | Tokyo Metropolitan Government, <https://tokyo-resilience.metro.tokyo.lg.jp/en/news/4279/> | 2026-09-24 | Shakujii River, Zenpukuji River; it issues their flood forecasts with JMA |
@@ -113,6 +126,10 @@ table has no English.
   what it is only beside the other warnings on the chart. Alone it would drop the 風 of the
   Japanese, so the English is Wind Warning, with the dictionary's Wind, and is listed below as
   azarashi's.
+- **Epicenter 0**, 未設定(北西太平洋津波情報): Northwest Pacific Tsunami Advisory is the dictionary's name
+  for 北西太平洋津波情報.
+- **Long-period ground motion 0**: the specification describes the case without a name. 該当情報なし and
+  No data are its words for the same case of other items.
 - **Slips corrected.** The dictionary calls 美咲町 (local government 3366600) Misaki Ward, but it is
   a town, and the dictionary calls each of its other 743 towns a Town. The English here is Misaki
   Town, Okayama Prefecture. It also calls 南伊豆町 (2230400) Miamiizu Town, a letter short of the
@@ -354,8 +371,11 @@ space, as Japanese text does. Unknown is the dictionary's word for 不明.
 
 ## DCX Areas
 
-The DCX names its target areas by Japan's codes: EX1 a municipality, EX9 a prefecture. Their English
-is written as the DCR tables write it, so that a place reads the same in a DCR and in a DCX report.
+The DCX names its target areas by Japan's codes: EX1 a municipality, EX9 a prefecture. The Japanese
+names of the municipalities are those of the list of local government codes of the Ministry of
+Internal Affairs and Communications, as updated on 2024-01-01. The table also has 15 codes of wards
+that are no longer in use, which are not in that list. The English is written as the DCR tables write
+it, so that a place reads the same in a DCR and in a DCX report.
 
 - A municipality, a prefecture and a ward of Tokyo take the English of the DCR `local_government`
   or `prefecture` entry of the same code or Japanese name: 1,742 municipalities and 47 prefectures.
@@ -393,25 +413,25 @@ The words around the values come from the same sources as the tables.
 | 中心気圧 | Central pressure | dictionary |
 | 最大風速 | Maximum wind speed | dictionary |
 | 最大瞬間風速 | Maximum wind gust speed | dictionary |
-| 発表時刻 | Report time | IS-QZSS-DCR-017, Report Time |
-| 地震発生時刻 | Occurrence time of earthquake | IS-QZSS-DCR-017 |
-| 仮定震源要素 | assumptive hypocenter | IS-QZSS-DCR-017 |
-| 震度(下限), 震度(上限) | Seismic intensity lower limit, upper limit | IS-QZSS-DCR-017 |
-| 長周期地震動階級(下限), (上限) | Maximum expected Long-Period Ground Motion lower limit, upper limit | IS-QZSS-DCR-017 |
-| 日時 | Activity time | IS-QZSS-DCR-017 |
-| 現象 | Warning code | IS-QZSS-DCR-017 |
-| 〇〇を発表しました, of a tsunami | Warning code: 〇〇 | IS-QZSS-DCR-017 |
-| 基点時刻からの時間 | Expected ash fall time | IS-QZSS-DCR-017 |
-| 警報等情報要素 | Disaster sub-category for weather, Warning code for marine warnings | IS-QZSS-DCR-017 |
-| 警報レベル | Warning level | IS-QZSS-DCR-017 |
-| 台風番号 | Typhoon number | IS-QZSS-DCR-017 |
-| 基点時刻 | Reference time | IS-QZSS-DCR-017 |
-| 基点時刻分類 | Type of reference time | IS-QZSS-DCR-017 |
-| 情報の基点時刻(実況)からの経過時間 | Elapsed time | IS-QZSS-DCR-017 |
+| 発表時刻 | Report time | IS-QZSS-DCR, Report Time |
+| 地震発生時刻 | Occurrence time of earthquake | IS-QZSS-DCR |
+| 仮定震源要素 | assumptive hypocenter | IS-QZSS-DCR |
+| 震度(下限), 震度(上限) | Seismic intensity lower limit, upper limit | IS-QZSS-DCR |
+| 長周期地震動階級(下限), (上限) | Maximum expected Long-Period Ground Motion lower limit, upper limit | IS-QZSS-DCR |
+| 日時 | Activity time | IS-QZSS-DCR |
+| 現象 | Warning code | IS-QZSS-DCR |
+| 〇〇を発表しました, of a tsunami | Warning code: 〇〇 | IS-QZSS-DCR |
+| 基点時刻からの時間 | Expected ash fall time | IS-QZSS-DCR |
+| 警報等情報要素 | Disaster sub-category for weather, Warning code for marine warnings | IS-QZSS-DCR |
+| 警報レベル | Warning level | IS-QZSS-DCR |
+| 台風番号 | Typhoon number | IS-QZSS-DCR |
+| 基点時刻 | Reference time | IS-QZSS-DCR |
+| 基点時刻分類 | Type of reference time | IS-QZSS-DCR |
+| 情報の基点時刻(実況)からの経過時間 | Elapsed time | IS-QZSS-DCR |
 | 津波到達中と推測 | Tsunami arrival expected | dictionary |
-| 該当情報なし | No data | IS-QZSS-DCR-017 |
+| 該当情報なし | No data | IS-QZSS-DCR |
 
-The dictionary is used where it has the word, and IS-QZSS-DCR-017 where it does not. The words of
+The dictionary is used where it has the word, and IS-QZSS-DCR where it does not. The words of
 the specification are written with a capital on the first word only, as the dictionary writes
 its words.
 

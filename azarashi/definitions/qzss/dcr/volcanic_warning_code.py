@@ -1,10 +1,3 @@
-"""Warning codes of the JMA-DC Report (Volcano), IS-QZSS-DCR-017 Table 4.1.2-31.
-
-The English is JMA's, from its multilingual dictionary of weather information terms
-(気象情報等に関する多言語辞書, updated 2026-03-26), where the Japanese is the same. 24 is taken from the
-dictionary's Volcanic Warning: extreme caution advised at the foot of mountains concerned. The
-English for 127 is azarashi's.
-"""
 from ...code_table import CodeTable
 
 volcanic_warning_code = CodeTable(
@@ -24,7 +17,6 @@ volcanic_warning_code = CodeTable(
         52: "噴火",
         62: "噴火したもよう",
         127: "その他の防災気象情報要素",
-        # "NNN*": "防災気象情報要素(コード番号：NNN)",
     },
     undefined="防災気象情報要素(コード番号：%d)"
 )

@@ -1,10 +1,3 @@
-"""Lower limits of the seismic intensity of the EEW, IS-QZSS-DCR-017 Table 4.1.2-8.
-
-The English is JMA's, from its multilingual dictionary of weather information terms
-(気象情報等に関する多言語辞書, updated 2026-03-26), where the Japanese is the same. Unknown is the dictionary's
-word for 不明 wherever it appears. The English for 1, 2, 3 and 14 is azarashi's, in the dictionary's
-wording where it has one.
-"""
 from ...code_table import CodeTable
 
 seismic_intensity_lower_limit = CodeTable(

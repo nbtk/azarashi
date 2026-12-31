@@ -50,10 +50,10 @@ def main() -> int:
     if args.msg_format == 'l1s' and args.time is not None:
         parser.error('--time cannot be used with l1s, which gives the time of every message')
     # on Windows a file or a pipe gets the code page of the system, which lacks some characters of the reports
-    if reconfigure := getattr(sys.stdout, 'reconfigure', None):  # not every stream a caller puts there has it
+    if reconfigure := getattr(sys.stdout, 'reconfigure', None):
         if args.json:
             reconfigure(encoding='utf-8')
-        elif sys.stdout.errors in ('strict', 'surrogateescape'):  # the default, and that of Windows; not PYTHONIOENCODING
+        elif sys.stdout.errors in ('strict', 'surrogateescape'):  # the defaults, and not what PYTHONIOENCODING asks for
             reconfigure(errors='backslashreplace')
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
     stream = open_streams(args.input, args.baudrate, args.record)

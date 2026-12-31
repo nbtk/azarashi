@@ -50,7 +50,7 @@ def test_a_device_pulled_out_is_a_stream_error(pty):
     master, port = pty
     os.write(master, EEW.encode() + b'\r\n')
     assert azarashi.decode_stream(port, msg_format='nmea').message_type == 'DCR'
-    os.close(master)  # the device disappears
+    os.close(master)
     time.sleep(0.1)
     with pytest.raises(azarashi.AzarashiReopenStream) as excinfo:
         azarashi.decode_stream(port, msg_format='nmea')
@@ -63,7 +63,6 @@ def test_a_device_pulled_out_is_told_apart_from_a_stream_that_ended(pty):
     time.sleep(0.1)
     with pytest.raises(azarashi.AzarashiReopenStream):
         azarashi.decode_stream(port, msg_format='nmea')
-    # a stream that ended raises EOFError, so the two do not need the same handling
     with pytest.raises(EOFError) as excinfo:
         azarashi.decode_stream(io.StringIO(''), msg_format='nmea')
     assert not isinstance(excinfo.value, azarashi.AzarashiReopenStream)
@@ -99,8 +98,6 @@ def test_every_format_reports_a_failing_stream_the_same_way(msg_format, error):
 
 @pytest.mark.parametrize('msg_format', ['nmea', 'hex', 'ublox'])
 def test_no_clause_order_turns_a_failing_stream_into_something_else(msg_format):
-    # AzarashiReadOn says the next message can be read and EOFError says the data ended, so a
-    # pulled-out device must be taken for neither, whichever clause a caller happens to write first
     def caught(order):
         try:
             azarashi.decode_stream(_Unplugged(serial.SerialException('device disconnected')), msg_format=msg_format)
@@ -219,17 +216,11 @@ def test_a_stream_that_fails_midway_through_a_frame_is_a_stream_error():
 
 
 class _Spun(BaseException):
-    """Raised at the read that proves an example kept reading a device that is gone.
-
-    A BaseException so that an example catching Exception cannot swallow it and read on.
-    """
+    """Raised at the read that proves an example kept reading a device that is gone. No example may catch it."""
 
 
 class _Enough(BaseException):
-    """Raised to end an example that reconnects, which would otherwise run forever.
-
-    A BaseException for the same reason as _Spun: no example may catch it and carry on.
-    """
+    """Raised to end an example that reconnects, which would otherwise run forever. No example may catch it."""
 
 
 class _Pulled:
@@ -406,11 +397,10 @@ def test_a_failing_callback_is_not_turned_into_a_stream_error():
 
 
 def test_the_two_reasons_to_reopen_are_told_apart_and_caught_together():
-    # a log line wants to know which happened; a reading loop only wants to know to reopen
     def raised(stream):
         try:
             azarashi.decode_stream(stream, msg_format='nmea')
-        except azarashi.AzarashiReopenStream as e:  # the one clause covers both reasons
+        except azarashi.AzarashiReopenStream as e:
             return type(e)
 
     gone = _Unplugged(serial.SerialException('device disconnected'))
@@ -444,13 +434,7 @@ def idle_socket():
 @pytest.mark.parametrize('msg_format', ['nmea', 'hex', 'ublox'])
 @pytest.mark.parametrize('buffering', [-1, 0], ids=['buffered', 'unbuffered'])
 def test_a_file_over_a_socket_that_timed_out_needs_a_new_stream(idle_socket, msg_format, buffering):
-    """A read timeout on socket.makefile() leaves the file unusable, so a new stream is the way on.
-
-    Python says as much of makefile() with a timeout, and it holds: the TimeoutError is followed by
-    OSError('cannot read from timed out object') however long the caller waits, even once the data
-    it was waiting for has arrived. Reporting it as a read to try again would be a promise azarashi
-    cannot keep.
-    """
+    """A read timeout on socket.makefile() leaves the file unusable, so a new stream is the way on."""
     client, conn = idle_socket
     stream = client.makefile('rb', buffering=buffering)
     with pytest.raises(azarashi.AzarashiReopenStream):
@@ -463,11 +447,7 @@ def test_a_file_over_a_socket_that_timed_out_needs_a_new_stream(idle_socket, msg
 
 
 def test_a_socket_read_with_a_timeout_resumes_through_pyserial(idle_socket):
-    """The way to read a socket with a timeout, which does keep what it read.
-
-    pySerial's socket:// handler is a stream with a timeout attribute that hands over what it has
-    instead of raising, which is the read timeout AzarashiTimeoutError stands for.
-    """
+    """pySerial's socket:// keeps what it read when the time runs out."""
     _, conn = idle_socket
     server = socket.socket()
     server.bind(('127.0.0.1', 0))

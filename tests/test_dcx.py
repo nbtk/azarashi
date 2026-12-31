@@ -1,10 +1,4 @@
-"""DCX (MT44) decoding regression tests.
-
-These lock in behaviour that regressed in the 0.16.3 line:
-- EX9 J-Alert prefecture bitmask (must list the actual target prefectures)
-- B1 refined ellipse values computed at full precision, rounded once at the end
-- spec display precision (lat/lon 6dp, angle 5dp, distance 3dp)
-"""
+"""DCX (MT44) decoding tests."""
 import datetime
 import locale
 
@@ -30,11 +24,11 @@ def test_l_alert_basic():
     p = azarashi.decode(L_ALERT, 'nmea').get_params()
     assert p['message_type'] == 'DCX'
     assert p['dcx_message_type'] == 'L-Alert'
-    assert p['a12_ellipse_centre_latitude'] == 35.688258      # lat, 6dp
-    assert p['a13_ellipse_centre_longitude'] == 139.690855    # lon, 6dp
-    assert p['a14_ellipse_semi_major_axis'] == 10.933         # km, 3dp
-    assert p['a15_ellipse_semi_minor_axis'] == 5.979          # km, 3dp
-    assert p['a16_ellipse_azimuth'] == 45.0                   # deg, 5dp
+    assert p['a12_ellipse_centre_latitude'] == 35.688258
+    assert p['a13_ellipse_centre_longitude'] == 139.690855
+    assert p['a14_ellipse_semi_major_axis'] == 10.933
+    assert p['a15_ellipse_semi_minor_axis'] == 5.979
+    assert p['a16_ellipse_azimuth'] == 45.0
 
 
 def test_l_alert_precision_matches_spec_digits():
@@ -50,9 +44,7 @@ def test_l_alert_precision_matches_spec_digits():
 
 
 def test_b1_refined_values_round_at_end():
-    # c1=c2=2, c3=c4=1. Refined values are computed from the unrounded grid
-    # position/length and rounded once at the end (not from the 3dp/6dp display
-    # values). These ground-truth values fail if intermediate rounding creeps back.
+    # c1=c2=2, c3=c4=1. The values are computed at full precision and rounded once at the end
     p = azarashi.decode(L_ALERT_B1, 'nmea').get_params()
     assert p['a17_type_of_specific_settings'].startswith('B1')
     assert p['c1_refined_latitude_of_centre_of_main_ellipse'] == -17.79881
@@ -71,8 +63,7 @@ def test_b1_no_refinement_equals_base():
 
 
 def test_jalert_ex9_prefecture_list():
-    # Regression for the EX9 prefecture bitmask: this J-Alert targets the seven
-    # Kyushu prefectures. A wrong bit alignment yields a different list or [].
+    # the seven Kyushu prefectures
     p = azarashi.decode(J_ALERT, 'nmea').get_params()
     assert p['dcx_message_type'] == 'J-Alert'
     assert p['ex8_target_area_list_type'] == 'Prefecture code'
@@ -119,7 +110,7 @@ def test_hazard_onset_is_written_in_utc_with_z():
 
 
 def test_hazard_onset_week_follows_the_reception_time():
-    received = datetime.datetime(2024, 6, 21, 15, 9, 5, tzinfo=UTC)  # the README example
+    received = datetime.datetime(2024, 6, 21, 6, 9, 5, tzinfo=UTC)  # the example of docs/dcx.md
     p = _decode_at(L_ALERT, received).get_params()
     assert p['a6a7_hazard_onset_datetime'] == datetime.datetime(2024, 6, 23, 13, 0, tzinfo=UTC)
     report = azarashi.decode(L_ALERT)  # with the default timestamp: the time of decoding
@@ -180,7 +171,7 @@ def test_an_area_that_is_not_specified(provider):
 
 
 def test_the_lengths_of_the_axes_are_those_of_the_table():
-    """IS-QZSS-DCX-004 Table 4.2-17."""
+    """The lengths of the table of A14."""
     assert [round(semi_axis(code), 3) for code in range(32)] == [
         0.216, 0.292, 0.395, 0.535, 0.723, 0.978, 1.322, 1.788, 2.418, 3.269, 4.421, 5.979, 8.085, 10.933, 14.784, 19.992,
         27.035, 36.559, 49.439, 66.855, 90.407, 122.255, 165.324, 223.564, 302.322, 408.824, 552.846, 747.603, 1010.970,

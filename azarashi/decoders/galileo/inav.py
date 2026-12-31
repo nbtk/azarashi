@@ -2,8 +2,7 @@
 
 A UBX-RXM-SFRBX frame holds the two parts of a page, each of 120 bits in four words. The even part
 is 114 bits and the tail. The odd part has the field at bit 58, the CRC at bit 82, which is taken
-over the 114 bits and the first 82 of the odd part, and the synchronisation pattern at bit 106
-(OS SIS ICD 4.3.2.3, 5.1.9.4 and 5.1.9.5).
+over the 114 bits and the first 82 of the odd part, and the synchronisation pattern at bit 106.
 
 A page takes two seconds, and a sub-frame is 15 pages, which begin at the same seconds of every half
 minute. The navigation word of a page tells which of the 15 it is, by its time or by its kind.
@@ -16,12 +15,12 @@ PAGE_WORDS = 8
 PAGES_OF_SUBFRAME = 15
 PAGES_OF_WEEK = 7 * 24 * 3600 // 2
 _DATA_OFFSET = 14  # header, length, and the fixed part of the payload
-#: the kinds of word that give their time, and the bit its 20 bits begin at (Tables 46, 47 and 54)
+#: the kinds of word that give their time, and the bit its 20 bits begin at
 _TIME_OF_WEEK = {0: 108, 5: 85, 6: 105}
-#: the pages of a sub-frame, from 0, that a word of another kind is sent in (Table 40)
+#: the pages of a sub-frame, from 0, that a word of another kind is sent in
 _PAGES_OF_WORD = {2: (0,), 4: (1,), 7: (3,), 9: (3,), 8: (4,), 10: (4,), 17: (5,), 18: (5,), 19: (6,), 20: (6,),
                   16: (7, 14), 22: (9,), 1: (10,), 3: (11,)}
-#: the pages that end with SSP1, SSP2 and SSP3 (Table 40). Only for a word that leaves more than one page: the CRC does
+#: the pages that end with SSP1, SSP2 and SSP3. Only for a word that leaves more than one page: the CRC does
 #: not cover the pattern, and satellites not upgraded yet send none
 _PAGES_OF_PATTERN = {0b00000100: (0, 3, 6, 9, 12), 0b00101011: (1, 4, 7, 10, 13), 0b00101111: (2, 5, 8, 11, 14)}
 

@@ -13,9 +13,9 @@ satellite_prn = CodeTable(
 
 preambles = CodeTable(
     {
-        0x53: "A",  # 01010011
-        0x9A: "B",  # 10011010
-        0xC6: "C",  # 11000110
+        0x53: "A",
+        0x9A: "B",
+        0xC6: "C",
     },
     undefined="Undefined Preamble (Code: %d)"  # not an error: a later edition may add patterns
 )

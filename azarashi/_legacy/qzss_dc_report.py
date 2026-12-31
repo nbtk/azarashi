@@ -1,8 +1,4 @@
-"""azarashi.qzss_dc_report, the report module of earlier versions, kept for code written for them.
-
-It gives the earlier names of the report classes where they were, and the modules of the reports
-today. New code uses azarashi.reports and the current class names.
-"""
+"""azarashi.qzss_dc_report, the report module of earlier versions."""
 from ..reports import Report
 from ..reports import base
 from ..reports import dcr

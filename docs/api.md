@@ -17,7 +17,7 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
 
 | `msg_format` | `msg` | Type |
 |---|---|---|
-| `nmea` | an NMEA QZQSM sentence, or a [GARLM sentence](ewss.md#garlm-sentences) of EWSS | `str` or `bytes` |
+| `nmea` | an NMEA QZQSM sentence, or a GARLM sentence of EWSS | `str` or `bytes` |
 | `hex` | the message alone in hexadecimal: 63 digits for DCR and DCX, 40 for EWSS | `str` or `bytes` |
 | `ublox` | a UBX-RXM-SFRBX frame. For EWSS, the frames of the eight pages, joined. | `bytes` |
 | `net` | a UDP packet that the [transmitter](network.md#transmitter) sends | `bytes` |
@@ -182,6 +182,8 @@ AzarashiInvalidMessageError is raised for a message that is not valid.
 - The message is empty
 - The message is not DCR, DCX or EWSS
 - The version or the kind of disaster of DCR is one that azarashi does not support
+- The report time of DCR is not a valid time
+- The eight frames of an EWSS message are not pages in a row, or the receiver gave no time for them
 
 A value that is not in a code table does not raise it by itself. Such a value is in the report under a name such as `火山(コード番号：999)`, volcano (code number: 999).
 
@@ -468,7 +470,7 @@ This example receives with two receivers at once. A message that one of them cou
 - `callback` is called from the threads at the same time. This example uses a lock to handle one report after another.
 - When both receive the same message, `callback` is called twice, because `unique` ignores duplicates only within a stream. This example leaves out the second one with `shown`.
 
-The Nankai Trough earthquake information comes in several pages. The receivers [make up for each other's missing pages](dcr.md#dcrnankaitroughearthquake). An EWSS message comes in eight pages too, but for those they do not.
+The Nankai Trough earthquake information comes in several pages. The receivers [make up for each other's missing pages](dcr.md#dcrnankaitroughearthquake).
 ```python
 import azarashi
 import sys

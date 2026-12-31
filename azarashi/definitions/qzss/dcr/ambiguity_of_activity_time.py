@@ -1,7 +1,6 @@
-"""Du, the ambiguity of the activity time of a volcano report, in the words of IS-QZSS-DCR-017.
+"""Du, the ambiguity of the activity time of a volcano report.
 
-Every 3-bit value is defined. The Japanese text shows the ambiguity through the time it writes, so
-there is no Japanese table.
+There is no Japanese table: the Japanese text shows the ambiguity through the time it writes.
 """
 from ...code_table import CodeTable
 

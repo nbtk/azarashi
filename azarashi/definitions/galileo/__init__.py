@@ -1,1 +1,0 @@
-"""Galileo-specific protocol definitions."""

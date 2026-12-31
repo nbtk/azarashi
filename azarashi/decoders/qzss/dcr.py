@@ -732,7 +732,6 @@ class Typhoon(Common):
         self.reference_time_type = typhoon_reference_time_type[dt]
         self.reference_time_type_raw = dt
 
-        # the time elapsed from the analysis
         du = self.extract_field(80, 7)
         self.elapsed_time_from_reference_time = typhoon_elapsed_time_from_reference_time[du]
         self.elapsed_time_from_reference_time_raw = du

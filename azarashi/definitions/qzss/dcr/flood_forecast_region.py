@@ -1,23 +1,3 @@
-"""Flood forecast regions, IS-QZSS-DCR-017 Table 4.1.2-45.
-
-The English is JMA's, from its multilingual dictionary of weather information terms
-(気象情報等に関する多言語辞書, updated 2026-03-26), matched by the code of the JMA XML code table
-AreaFloodForecast. The dictionary names a region by its river system, where the DCR adds the
-prefectural region in brackets; both name the same region. Where the dictionary sets a river system
-and its river apart with spaces, a comma sets them apart here. The English for the other rivers of
-each prefecture or region is azarashi's.
-
-The dictionary does not have 19 of the regions. Their English is azarashi's, written the way the
-dictionary writes the others: X River for a river, X River System for its system, The upper, middle
-or lower Reaches of X River for a part of it, a hyphen between rivers, and (Section A to B) for a
-section. A river's name is taken from an English source where there is one, and otherwise from the
-reading of its kanji. The dictionary gives Toyohira, Iruma, Chikuma, Shinano, Yabe, Nakagawa,
-Ishikari, Tokachi and Hiji, and Memuro as a town; MLIT gives Ootoshi-Furutone, and Ishite and
-Kanogawa in the names of its dams; the Tokyo Metropolitan Government gives Shakujii and Zenpukuji;
-Saitama Prefecture gives もとあらかわ, にいがたがわ and ときがわ, and Ozu City すげた; and the Japanese Wikipedia,
-retrieved 2026-09-24, gives とべつがわ, びせいがわ, おっぺがわ, こまがわ and こあぜがわ. docs/english-translation-policy.md
-lists the 19 with their sources.
-"""
 from ...code_table import CodeTable
 
 flood_forecast_region = CodeTable(

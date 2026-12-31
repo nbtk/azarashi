@@ -16,7 +16,7 @@ azarashi turns the alerts that satellites broadcast in disasters and other emerg
 - **DCX**: the extended messages of the same service. In Japan they carry J-Alert, such as missile warnings, and L-Alert, such as evacuation instructions. The format also has room for organizations outside Japan.
 - **EWSS**: warnings from Europe's Emergency Warning Satellite Service. The support is experimental, and its interface is not stable.
 
-Japan's QZSS (Michibiki) satellites broadcast DCR and DCX. QZSS calls the service the Satellite Report for Disaster and Crisis Management, or DC Report for short. The signal can be received in Japan, Southeast Asia and Oceania. Europe's Galileo satellites broadcast EWSS, and their signal can be received all over the world. As of December 2026, the service has not formally begun.
+Japan's QZSS (Michibiki) satellites broadcast DCR and DCX. QZSS calls the service the Satellite Report for Disaster and Crisis Management, or DC Report for short. Europe's Galileo satellites broadcast EWSS.
 
 The input can be the output of a u-blox receiver, NMEA sentences, hexadecimal strings, or an L1S archive.
 
@@ -195,7 +195,7 @@ To show DCR in English, give `--english` to the command, or use `get_text('en')`
 - [Reports](https://github.com/nbtk/azarashi/blob/main/docs/reports.md): the fields every report has, and the kinds of report
   - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.md): the classes and fields of DCR, with examples
   - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.md): the classes and fields of DCX, with examples
-  - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.md): the settings for receiving EWSS, and its class and fields, with an example
+  - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.md): the class and fields of EWSS, with an example
   - [CAMF](https://github.com/nbtk/azarashi/blob/main/docs/camf.md): the fields of a warning that DCX and EWSS share
 - [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.md): sending received data to another machine over UDP
 - [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.md): when nothing is printed, Encountered EOF, and watching the satellite designation mask

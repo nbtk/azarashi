@@ -1,7 +1,6 @@
 """Build the UBX-RXM-SFRBX frames of a Galileo EWSS message field by field for tests.
 
-Written from Galileo OS SIS ICD Issue 2.3 (Tables 38, 40, 46, 47, 54, 62, 66, 67, 68 and 88) and EWSS CAMF Issue 1.2,
-apart from the decoder, as no message received so far has the layout of the ICD.
+Written from the specifications, apart from the decoder.
 """
 import datetime
 import functools
@@ -101,7 +100,7 @@ def page(field: str, *, svid: int = 5, page_type: str = '0', sig: int = 1, num_w
 SPARE = '1' + '0' * 21
 
 
-#: the words of the 15 pages of a sub-frame of 30 s, the first page from second 1 to 3 (Table 40)
+#: the words of the 15 pages of a sub-frame of 30 s, the first page from second 1 to 3
 WORDS = (2, 4, 6, 7, 8, 17, 19, 16, 0, 22, 1, 3, 5, 0, 16)
 
 

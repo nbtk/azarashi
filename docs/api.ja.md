@@ -17,7 +17,7 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
 
 | `msg_format` | `msg` | 型 |
 |---|---|---|
-| `nmea` | NMEA の QZQSM センテンス、または EWSS の [GARLM センテンス](ewss.ja.md#garlm-sentences) | `str` または `bytes` |
+| `nmea` | NMEA の QZQSM センテンス、または EWSS の GARLM センテンス | `str` または `bytes` |
 | `hex` | メッセージだけの16進数文字列。DCR と DCX は63桁、EWSS は40桁です。 | `str` または `bytes` |
 | `ublox` | UBX-RXM-SFRBX フレーム。EWSS の場合は8ページ分のフレームを連結したもの | `bytes` |
 | `net` | [トランスミッター](network.ja.md#transmitter)が送信する UDP パケット | `bytes` |
@@ -182,6 +182,8 @@ AzarashiException
 - メッセージが空のとき
 - DCR、DCX、EWSS 以外のメッセージのとき
 - DCR のバージョンまたは災害種別に対応していないとき
+- DCR の発表時刻が不正なとき
+- EWSS の8つのフレームが連続したページでないとき、または受信機が時刻を出力していないとき
 
 コード表に定義のない値が含まれているだけでは送出されません。該当する値は `火山(コード番号：999)` のような文字列になります。
 
@@ -468,7 +470,7 @@ exit(example())
 - コールバック関数は複数のスレッドから同時に呼び出されるため、ロックで排他制御します。
 - 2台が同じメッセージを受信すると、コールバック関数は2回呼び出されます。`unique` の重複判定はストリームごとに行われるため、この例では `shown` を使って2回目を除外しています。
 
-南海トラフ地震に関連する情報は複数のページに分割されて放送されますが、受信機の間で[ページを補完](dcr.ja.md#dcrnankaitroughearthquake)できます。EWSS のメッセージも8つのページに分割されていますが、受信機の間での補完には対応していません。
+南海トラフ地震に関連する情報は複数のページに分割されて放送されますが、受信機の間で[ページを補完](dcr.ja.md#dcrnankaitroughearthquake)できます。
 ```python
 import azarashi
 import sys

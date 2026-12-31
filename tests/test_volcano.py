@@ -63,7 +63,7 @@ def test_volcano_activity_date_is_not_after_the_report(report_month, report_day,
     (3, 6, 20, 60, 13628),
     (4, 6, 24, 63, 13887),
     (5, 0, 0, 0, 0),  # the day is valid for this ambiguity, but day 0 is not a day
-    (5, 0, 31, 63, 2047),  # activity time unknown until IS-QZSS-DCR-015
+    (5, 0, 31, 63, 2047),
 ])
 def test_volcano_activity_time_out_of_range(ambiguity, day, hour, minute, code):
     report = azarashi.decode(_with_activity_time(ambiguity, day, hour, minute), 'nmea')

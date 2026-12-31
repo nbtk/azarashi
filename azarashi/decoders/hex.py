@@ -30,7 +30,6 @@ class Decoder(InputDecoder):
                 f'Too Long Sentence: expected {SENTENCE_LENGTH} characters, but got {len(self.sentence)}',
                 self)
 
-        # converts the message to bytes type
         try:
             self.message = bytes.fromhex(self.sentence + '0')
         except ValueError as err:
@@ -42,7 +41,6 @@ class Decoder(InputDecoder):
                 'Invalid Message',
                 self)
 
-        # stacks the next decoder
         return l1s.Decoder(
             sentence=self.sentence,
             message=self.message,

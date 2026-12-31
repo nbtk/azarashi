@@ -9,6 +9,7 @@ import pytest
 
 import azarashi
 from azarashi import exceptions
+from azarashi.json import tables
 
 ROOT = pathlib.Path(os.path.dirname(os.path.realpath(__file__))).parent
 LEGACY = ROOT / 'azarashi' / '_legacy'  # every earlier name, and nothing else
@@ -107,3 +108,17 @@ def test_the_earlier_report_module_gives_the_report_modules_of_today():
     assert (azarashi.qzss_dc_report.base, azarashi.qzss_dc_report.dcr, azarashi.qzss_dc_report.dcx) == (
         azarashi.reports.base, azarashi.reports.dcr, azarashi.reports.dcx)
     assert azarashi.qzss_dc_report.Report == azarashi.reports.Report
+
+
+def test_the_editions_of_the_specifications_are_in_one_place():
+    """They are in the README and in the source of the code tables; a comment does not have to follow a new edition."""
+    edition = re.compile(r'(?i:(DCR|DCX|L1S|PNT)[-_ ]0\d\d|(Issue|ICD|CAMF)\W{0,2}v?\d+\.\d)'
+                         r'|\b[Tt]ables? \d|\b([Ff]igures?|[Ss]ections?) \d+\.\d|\bAnnex [A-Z]\b')
+    places = ['*', '.github/**/*', 'azarashi/**/*', 'docs/*', 'tests/**/*']
+    paths = {path for place in places for path in ROOT.glob(place)
+             if path.suffix in {'.md', '.py', '.toml', '.yml', '.yaml', '.sh', '.cfg', '.in'}}
+    named = {path.relative_to(ROOT).as_posix() for path in paths if edition.search(path.read_text(encoding='utf-8'))}
+    assert named == {'README.md', 'README.ja.md', 'azarashi/json/tables.py'}
+    for name in ('README.md', 'README.ja.md'):
+        text = (ROOT / name).read_text(encoding='utf-8')
+        assert all(specification in text for specification in (tables.DCR, tables.DCX, tables.CAMF)), name

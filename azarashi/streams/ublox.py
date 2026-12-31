@@ -55,7 +55,7 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
         else:
             match_count = 0
 
-        if match_count == len(header): # SFRBX message
+        if match_count == len(header):
             match_count = 0
             try:
                 message_length_bytes = pop_bytes(2, buf, reader, reader_args, 'ublox')
@@ -89,12 +89,12 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
             if message_length < 12:  # no data word
                 continue
 
-            if message[6] != GNSS_ID:  # not sent by QZSS
+            if message[6] != GNSS_ID:
                 if ewss and intact and (frames := add_frame(pending_frames.get(reader), clock.utc, message)) is not None:
                     return frames
                 continue
 
-            if message[8] != L1S_SIGNAL_ID:  # not a L1S signal
+            if message[8] != L1S_SIGNAL_ID:
                 continue
 
             if message[16] >> 2 not in message_types.keys():

@@ -1,12 +1,3 @@
-"""Epicenter and hypocenter names, IS-QZSS-DCR-017 Table 4.1.2-7.
-
-The English names are JMA's, from its multilingual dictionary of weather information terms
-(気象情報等に関する多言語辞書, updated 2026-03-26), matched by the code of the JMA XML code table AreaEpicenter
-and AreaEpicenterAbbreviation, where the Japanese name is the same. Doubled or invisible spaces and
-full-width brackets are tidied; the words are the dictionary's. The English for the DCR's own
-names, 0, 999 and 1000, is azarashi's, but Northwest Pacific Tsunami Advisory in 0 is the
-dictionary's name for 北西太平洋津波情報.
-"""
 from ...code_table import CodeTable
 
 epicenter_and_hypocenter = CodeTable(
@@ -356,7 +347,6 @@ epicenter_and_hypocenter = CodeTable(
         979: "南極付近",
         999: "遠地",
         1000: "その他の震央地名",
-        # "NNN*": "震央地名(コード番号：NNN)",
     },
     undefined="震央地名(コード番号：%d)"
 )

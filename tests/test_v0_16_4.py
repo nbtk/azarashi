@@ -1,19 +1,11 @@
 """Code written for v0.16.4 keeps working: the examples of its README, and every attribute its reports had.
 
-Reading a report stays compatible (docs/reports.md); these tests hold azarashi to that against the
-last release before the reports were renamed. v0_16_4_reports.json lists, for every report class
-of v0.16.4, the attributes and methods its reports had when it decoded the logs in tests/, and the
-fields of its CAMF object. v0.16.4 does not change, so the list was written once, on 2026-09-27, and
-the tests only read it: they never install or run v0.16.4. It came of decoding those logs with a
-checkout of the tag, taking vars(report), the public callables of its class and vars(report.camf):
+v0_16_4_reports.json lists, for every report class of v0.16.4, the attributes and methods its reports had
+when it decoded the logs in tests/, and the fields of its CAMF object. The names must be there; the
+values need not match.
 
-    git worktree add --detach /tmp/v0164 v0.16.4
-    cd /tmp && PYTHONPATH=/tmp/v0164 python3 ...
-
-The values need not match: IS-QZSS-DCR-017 and 0.17.0 changed some of them. The names must be there.
-
-The README examples below are copied from v0.16.4 as they were, but for the device they open,
-/dev/ttyS0, which a test has not got: a file or a stand-in for the serial port takes its place.
+The README examples are those of v0.16.4 but for the device they open, /dev/ttyS0: a file or a stand-in
+for the serial port takes its place.
 """
 import datetime
 import gzip

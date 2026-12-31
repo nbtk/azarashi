@@ -51,7 +51,7 @@ def add_ignore_flags(parser: argparse.ArgumentParser) -> None:
 
 def chosen_messages(parser: argparse.ArgumentParser, args: argparse.Namespace, msg_format: str) -> tuple[MessageName, ...]:
     carried = carried_messages(msg_format)
-    given: list[MessageName] | None = getattr(args, 'messages', None)  # what every -m named
+    given: list[MessageName] | None = getattr(args, 'messages', None)
     ignored = [name for name, flag in (('DCR', 'ignore_dcr'), ('DCX', 'ignore_dcx')) if getattr(args, flag, False)]
     if given is not None:
         if ignored:
@@ -61,7 +61,7 @@ def chosen_messages(parser: argparse.ArgumentParser, args: argparse.Namespace, m
         return tuple(name for name in carried if name in given)
     if not ignored:
         return carried
-    left: tuple[MessageName, ...] = tuple(name for name in ('DCR', 'DCX') if name not in ignored)  # as before EWSS
+    left: tuple[MessageName, ...] = tuple(name for name in ('DCR', 'DCX') if name not in ignored)  # -r and -x never gave EWSS
     if not left:
         parser.error('--ignore-dcr and --ignore-dcx together leave no message')
     print(f'{parser.prog}: warning: --ignore-dcr and --ignore-dcx are deprecated and will be removed in 2.0.0; '

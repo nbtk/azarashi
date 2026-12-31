@@ -1,11 +1,4 @@
-"""Who sent the alert, by the country A2 names. Each country assigns its own identifiers.
-
-The four countries are those of IS-QZSS-DCX-004 Table 4.2-6, which gives each of them 0 as not used.
-
-Keyed by the A2 code, not by country name: the code is what the message carries, and country
-names change while their codes do not. A service specification that publishes another country's
-identifiers adds it here.
-"""
+"""The providers of A3, by the country code of A2."""
 from ..code_table import CodeTable
 
 a3_provider_identifier_map: dict[int, CodeTable[int, str]] = {
