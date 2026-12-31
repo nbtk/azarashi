@@ -112,10 +112,11 @@ def test_the_earlier_report_module_gives_the_report_modules_of_today():
 
 def test_the_editions_of_the_specifications_are_in_one_place():
     """They are in the README and in the source of the code tables; a comment does not have to follow a new edition."""
-    edition = re.compile(r'-(DCR|DCX|L1S)-\d|Issue \d')
-    paths = [*ROOT.glob('*.md'), *ROOT.glob('docs/*.md'), *ROOT.glob('azarashi/**/*.py'), *ROOT.glob('tests/**/*.py')]
-    named = {path.relative_to(ROOT).as_posix() for path in paths
-             for line in path.read_text(encoding='utf-8').splitlines() if edition.search(line) and '"source": ' not in line}
+    edition = re.compile(r'(DCR|DCX|L1S|PNT)[-_]0\d\d|(Issue|ICD|CAMF)\W{0,2}v?\d+\.\d|\b(Tables?|Figures?|Annex) (\d|[A-Z]\b)', re.I)
+    places = ['*', '.github/**/*', 'azarashi/**/*', 'docs/*', 'tests/**/*']
+    paths = {path for place in places for path in ROOT.glob(place)
+             if path.suffix in {'.md', '.py', '.toml', '.yml', '.yaml', '.sh', '.cfg', '.in'}}
+    named = {path.relative_to(ROOT).as_posix() for path in paths if edition.search(path.read_text(encoding='utf-8'))}
     assert named == {'README.md', 'README.ja.md', 'azarashi/json/tables.py'}
     for name in ('README.md', 'README.ja.md'):
         text = (ROOT / name).read_text(encoding='utf-8')

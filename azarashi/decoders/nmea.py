@@ -7,7 +7,7 @@ from ..definitions.nmea import QZQSM_HEADER
 from ..exceptions import AzarashiInvalidMessageError
 
 SENTENCE_LENGTH = 76  # $QZQSM, the satellite id, 63 hex digits of the message and the checksum
-CHECKSUM_LENGTH = 2  # hex digits
+CHECKSUM_LENGTH = 2
 
 
 class Decoder(InputDecoder):

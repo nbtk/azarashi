@@ -215,7 +215,7 @@ N and V are the code values as transmitted.
 
 `labels` has the name of the code: `ja` in Japanese and `en` in English. It has only the languages in which there is a name. For an `undefined` code, `labels` is `{}`.
 
-The English of DCR is the wording that JMA publishes. Where JMA has none, azarashi has translated it. The [English Translation Policy](english-translation-policy.md) lists what it translated. A sentence of the notifications on disaster prevention that azarashi translated ends in `(Translated by azarashi)`. If the two languages differ, the Japanese is authoritative.
+The English of DCR is the wording that JMA publishes. Where JMA has none, azarashi has translated it. The [English Translation Policy](english-translation-policy.md) lists what it translated. A sentence of the notifications on disaster prevention that azarashi translated ends in `(Translated by azarashi)`. The Japanese is the original.
 
 These are the `status` and `labels` of codes that stand for "no instruction" and the like.
 
@@ -245,7 +245,7 @@ The code tables are one JSON with the names of all codes. Look them up by `table
   "schema_version": 2,
   "tables": {
     "qzss.dcr.seismic_intensity_lower_limit": {
-      "source": "IS-QZSS-DCR-017 Table 4.1.2-8",
+      "source": "...",
       "codes": {
         "1": {"status": "valid", "labels": {"ja": "震度0", "en": "Seismic intensity of 0"}},
         "15": {"status": "special", "labels": {"ja": "不明", "en": "Unknown"}}
@@ -260,7 +260,7 @@ The code tables are one JSON with the names of all codes. Look them up by `table
 | `source` | the table of the specification that defines the codes |
 | `codes` | `status` and `labels` of each code in the table. `status` is `valid` or `special`. |
 
-A larger code does not mean a larger value. For example, code 15 of the domestic tsunami height, 「その他の津波の高さ / Other Tsunami Height」, is not higher than code 6, 「10m超 / Over 10 m」. To compare values, use `value` and `range` of the [quantity](#quantities).
+A larger code does not mean a larger value. For example, code 15 of the domestic tsunami height, 「その他の津波の高さ / Other Tsunami Height」, does not stand for a height above code 6, 「10m超 / Over 10 m」. To compare values, use `value` and `range` of the [quantity](#quantities).
 
 The code tables do not have the tables of a country or a version that azarashi does not support. In a record, a code of such a table has the `status` `undefined` and the `labels` `{}`.
 
@@ -561,7 +561,7 @@ The bits of the 160 of EWSS that are not CAMF (the message code, the LRC and spa
 
 ## Corrections, Cancellations and All Clears
 
-An update or an all clear of L-Alert, J-Alert, the information from local governments and EWSS is about the warning of the report with the same `series.key`. Corrections and cancellations of DCR, and information from organizations outside Japan, have no item that ties them to the report they are about.
+An update or an all clear of L-Alert, J-Alert, the information from local governments and EWSS has the same `series.key` as the warning it is about. Corrections and cancellations of DCR, and information from organizations outside Japan, have no item that ties them to the report they are about.
 
 Cancellations and all clears are in these items.
 

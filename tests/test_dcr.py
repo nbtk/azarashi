@@ -230,7 +230,7 @@ def test_every_defined_disaster_category_has_a_decoder():
     decoded = {dc: type(azarashi.decode(jma(dc, []))) for dc in disaster_category}
     assert len(decoded) == 12
     assert all(cls.__module__.endswith('reports.dcr') for cls in decoded.values())
-    assert len(set(decoded.values())) == len(decoded)  # one class each
+    assert len(set(decoded.values())) == len(decoded)
 
 
 def test_every_defined_message_type_has_a_decoder():

@@ -50,7 +50,7 @@ def test_a_device_pulled_out_is_a_stream_error(pty):
     master, port = pty
     os.write(master, EEW.encode() + b'\r\n')
     assert azarashi.decode_stream(port, msg_format='nmea').message_type == 'DCR'
-    os.close(master)  # the device disappears
+    os.close(master)
     time.sleep(0.1)
     with pytest.raises(azarashi.AzarashiReopenStream) as excinfo:
         azarashi.decode_stream(port, msg_format='nmea')

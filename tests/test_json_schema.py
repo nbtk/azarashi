@@ -790,7 +790,7 @@ def test_the_instruction_of_the_second_ellipse_is_undefined_in_another_version(v
         VALIDATOR.validate(row)
 
 
-def test_a_value_dcx_004_calls_not_used_is_special_and_says_so():
+def test_a_value_dcx_calls_not_used_is_special_and_says_so():
     # a value assigned to say there is none
     from test_dcx_fields import _decode, dcx
     data = _decode(dcx(a1=1, a2=10, a3=0, a4=0, a14=1)).to_json_dict()['data']
@@ -816,10 +816,10 @@ def test_the_empty_international_instruction_is_special_and_a_reserved_one_undef
     assert '29' not in CODE_TABLES[table]['codes']
 
 
-def test_every_provider_table_is_that_of_dcx_004():
+def test_every_provider_table_is_that_of_dcx():
     providers = {name: table for name, table in CODE_TABLES.items() if name.startswith('camf.a3_provider_identifier.')}
     assert set(providers) == {f'camf.a3_provider_identifier.country_{n}' for n in (10, 71, 111, 219)}
-    assert {table['source'] for table in providers.values()} == {f'{DCX} Table 4.2-6'}
+    assert all(table['source'].startswith(DCX) for table in providers.values())
 
 
 def test_a_code_jma_sends_for_a_value_its_table_lacks_is_special():

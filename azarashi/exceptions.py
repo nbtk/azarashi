@@ -30,10 +30,7 @@ class AzarashiDecodeError(AzarashiReadOn, ValueError):
 
 
 class AzarashiInvalidMessageError(AzarashiDecodeError):
-    """The message is not valid: a length, a checksum or a CRC is wrong, or it is not a DCR, DCX or EWSS message.
-
-    A code that is not in its table does not raise this. The report names it as undefined.
-    """
+    """The message is not valid, or azarashi does not support its kind or its version."""
 
 
 class AzarashiNotImplementedError(AzarashiDecodeError):
@@ -59,7 +56,7 @@ class AzarashiDisconnectedError(AzarashiReopenStream):
 
 
 class AzarashiStreamClosedError(AzarashiReopenStream):
-    """The stream was closed while it was being read."""
+    """The stream is closed."""
 
 
 class AzarashiStopReading(AzarashiException, EOFError):

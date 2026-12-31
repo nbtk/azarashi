@@ -166,8 +166,7 @@ def test_international_schema_rejects_loss_or_misidentification_of_a_list(change
     assert not validator.is_valid(row)
 
 
-# the printed endpoints,
-# including its overlapping lower-only ranges, not a contiguous partition.
+# the endpoints as printed; the open-ended ranges overlap
 D26_RANGES = [
     (0, 9), (10, 20), (21, 50), (51, 70), (71, 100), (101, 125), (126, 150),
     (151, 175), (176, 200), (201, 250), (251, 300), (301, 350), (351, 400),

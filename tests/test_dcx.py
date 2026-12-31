@@ -24,11 +24,11 @@ def test_l_alert_basic():
     p = azarashi.decode(L_ALERT, 'nmea').get_params()
     assert p['message_type'] == 'DCX'
     assert p['dcx_message_type'] == 'L-Alert'
-    assert p['a12_ellipse_centre_latitude'] == 35.688258      # lat, 6dp
-    assert p['a13_ellipse_centre_longitude'] == 139.690855    # lon, 6dp
-    assert p['a14_ellipse_semi_major_axis'] == 10.933         # km, 3dp
-    assert p['a15_ellipse_semi_minor_axis'] == 5.979          # km, 3dp
-    assert p['a16_ellipse_azimuth'] == 45.0                   # deg, 5dp
+    assert p['a12_ellipse_centre_latitude'] == 35.688258
+    assert p['a13_ellipse_centre_longitude'] == 139.690855
+    assert p['a14_ellipse_semi_major_axis'] == 10.933
+    assert p['a15_ellipse_semi_minor_axis'] == 5.979
+    assert p['a16_ellipse_azimuth'] == 45.0
 
 
 def test_l_alert_precision_matches_spec_digits():
@@ -110,7 +110,7 @@ def test_hazard_onset_is_written_in_utc_with_z():
 
 
 def test_hazard_onset_week_follows_the_reception_time():
-    received = datetime.datetime(2024, 6, 21, 15, 9, 5, tzinfo=UTC)  # the README example
+    received = datetime.datetime(2024, 6, 21, 15, 9, 5, tzinfo=UTC)  # the example of docs/dcx.md
     p = _decode_at(L_ALERT, received).get_params()
     assert p['a6a7_hazard_onset_datetime'] == datetime.datetime(2024, 6, 23, 13, 0, tzinfo=UTC)
     report = azarashi.decode(L_ALERT)  # with the default timestamp: the time of decoding

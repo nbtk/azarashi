@@ -383,7 +383,7 @@ class SeismicIntensity(Base):
 #: read side by side make up for each other's missing pages. A report renders its text outside the lock that decoding
 #: holds, so both ends take this one.
 _assembly_lock = threading.RLock()  # a signal handler can render a report while its thread decodes
-#: announcements whose pages are kept: those that a page came for last
+#: announcements whose pages are kept: those that a page came for last. More than one, as a receiver can lag behind another
 _ANNOUNCEMENTS_KEPT = 8
 
 #: what tells an announcement from the others: report time, classification, information type, serial code, total page

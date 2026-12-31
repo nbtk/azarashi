@@ -47,7 +47,7 @@ class _MessageDecoder(AlertDecoder):
                  for number in range(1, layout.PARTS + 1)]
         self._check_code(parts[layout.MESSAGE_CODE_PART] >> (layout.PART_BITS - 4))
         lrc = parts[layout.LRC_PART]
-        expected = reduce(lambda bits, part: bits ^ part, parts, lrc)
+        expected = reduce(lambda bits, part: bits ^ part, parts, lrc)  # the parts have the LRC too, and it cancels itself out
         if lrc != expected:
             raise AzarashiInvalidMessageError(f'LRC Mismatch: expected {expected:05X}, but got {lrc:05X}', self)
 

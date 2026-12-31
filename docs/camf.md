@@ -42,7 +42,7 @@ CAMF, the Common Alert Message Format, is the format of warnings that [DCX](dcx.
 
 `a6a7_hazard_onset_datetime` is worked out from the week of the reception. A6 has only "this week" or "next week", and an update or an all clear is sent with the A6 and A7 of the warning that came first. In one that is received in a later week, the date can therefore be a week or more after that of the first warning.
 
-A12 to A16 give an ellipse. This document calls it the main ellipse.
+A12 to A16 give the main ellipse.
 
 A11 is an instruction that says what to do in the disaster. In the international library, one instruction comes from List A and one from List B. In the Japanese library there is one instruction.
 
