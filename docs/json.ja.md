@@ -215,7 +215,7 @@ N と V は、受信したコードの値です。
 
 `labels` はコードの名称です。日本語の名称は `ja`、英語の名称は `en` に格納されます。名称がない言語のキーは存在しません。`status` が `undefined` のコードでは、`labels` は `{}` になります。
 
-DCR の英訳には気象庁の公式訳を使用し、公式訳がないものは azarashi が独自に翻訳しています。独自訳の一覧は [English Translation Policy](english-translation-policy.md) にあります。防災事項の独自訳には、末尾に `(Translated by azarashi)` が付きます。日本語と英語で内容が異なる場合は、日本語が優先されます。
+DCR の英訳には気象庁の公式訳を使用し、公式訳がないものは azarashi が独自に翻訳しています。独自訳の一覧は [English Translation Policy](english-translation-policy.md) にあります。防災事項の独自訳には、末尾に `(Translated by azarashi)` が付きます。原文は日本語です。
 
 「指示なし」など、値がないことを示すコードの `status` と `labels` は以下のとおりです。
 
@@ -561,7 +561,7 @@ DCX 独自の項目は、以下のキーに対応します。
 
 ## Corrections, Cancellations and All Clears
 
-DCX（L-Alert、J-Alert、地方公共団体からの情報）と EWSS の更新と解除は、`series.key` が一致する警報に対するものです。DCR の訂正と取消、国外の機関からの情報には、元のレポートを特定できる項目がありません。
+DCX（L-Alert、J-Alert、地方公共団体からの情報）と EWSS の更新と解除の `series.key` は、対象の警報と同じ値になります。DCR の訂正と取消、国外の機関からの情報には、元のレポートを特定できる項目がありません。
 
 取消と解除は、以下の項目に入ります。
 

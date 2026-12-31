@@ -176,7 +176,7 @@ with serial.Serial('/dev/ttyS0', 38400) as ser:
 | DCR（北西太平洋津波情報） | 英語 | なし |
 | DCX、EWSS | 英語 | なし |
 
-DCR を英語で表示するには、コマンドでは `--english` オプションを、プログラムでは `get_text('en')` を使います。英訳には気象庁の公式訳を使用し、公式訳がないものは azarashi が独自に翻訳しています。独自訳の一覧は [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) にあります。日本語と英語で内容が異なる場合は、日本語が優先されます。
+DCR を英語で表示するには、コマンドでは `--english` オプションを、プログラムでは `get_text('en')` を使います。英訳には気象庁の公式訳を使用し、公式訳がないものは azarashi が独自に翻訳しています。独自訳の一覧は [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) にあります。原文は日本語です。
 
 - 南海トラフ地震に関連する情報には英訳がありません。`--english` を指定しても日本語で表示され、`get_text('en')` は `None` を返します。
 - DCX のテキストでは、指示文と対象地域に日本語がある場合、`(ja)` の行に日本語も表示されます。

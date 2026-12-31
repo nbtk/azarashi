@@ -179,7 +179,7 @@ The language of the text depends on the kind of message.
 | Northwest Pacific Tsunami information of DCR | English | none |
 | DCX, EWSS | English | none |
 
-To show DCR in English, give `--english` to the command, or use `get_text('en')`. azarashi gives the English with JMA's own wording wherever JMA publishes one, and translates the rest itself. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) lists every translation that is azarashi's. If the two languages differ, the Japanese is authoritative.
+To show DCR in English, give `--english` to the command, or use `get_text('en')`. azarashi gives the English with JMA's own wording wherever JMA publishes one, and translates the rest itself. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) lists every translation that is azarashi's. The Japanese is the original.
 
 - The Nankai Trough earthquake information is shown in Japanese even with `--english`. `get_text('en')` returns `None` for it.
 - When the instructions and target areas of a DCX text also have Japanese, lines marked `(ja)` show it.
