@@ -13,6 +13,7 @@ import azarashi
 from azarashi.decoders.galileo.inav import Part, are_in_a_row, part_of
 from azarashi.network.transmitter import Transmitter
 from azarashi.reports import ewss as reports
+from azarashi.streams import data_time
 from azarashi.streams import ewss as ewss_stream
 from ewss import A_SIZES
 from ewss import BROADCAST_2026_12_01
@@ -772,6 +773,28 @@ def test_a_page_read_before_the_time_does_not_end_the_message_of_before_a_discon
 def test_a_page_that_comes_twice_is_taken_once():
     frames = warning(copies=2, **ITALY)
     assert _read([frame for each in frames for frame in (each, each)]) == _read(frames)
+
+
+@pytest.mark.parametrize('first_is_damaged', [False, True])
+def test_a_damaged_page_costs_nothing_when_a_sound_copy_comes_too(first_is_damaged):
+    frames, damaged = warning(**ITALY), page('01' + '0' * 20, crc='0' * 24)
+    copies = [damaged, frames[4]] if first_is_damaged else [frames[4], damaged]
+    assert _read(frames[:4] + copies + frames[5:]) == _read(frames)
+
+
+def test_a_program_that_is_busy_between_two_reads_loses_no_message(monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(data_time.time, 'monotonic', lambda: now[0])
+    first, *rest = warning(**ITALY)
+    kinds = []
+
+    def callback(report):
+        kinds.append(report.message_type)
+        now[0] += 60
+
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(io.BytesIO(rmc(first.second) + FRAME + first + timed(rest)), 'ublox', callback=callback)
+    assert kinds == ['DCR', 'EWSS']
 
 
 @pytest.mark.parametrize('interval', range(1, 11))

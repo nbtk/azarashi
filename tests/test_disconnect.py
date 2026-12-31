@@ -215,6 +215,23 @@ def test_a_stream_that_fails_midway_through_a_frame_is_a_stream_error():
         azarashi.decode_stream(HalfFrame(), msg_format='ublox')
 
 
+def test_sound_frames_behind_a_damaged_length_are_read_before_the_stream_error():
+    class Device(io.BytesIO):
+        read1 = None
+
+        def read(self, size=-1):
+            if data := super().read(size):
+                return data
+            raise OSError('the device was unplugged')
+
+    damaged = bytearray(FRAME)
+    damaged[5] ^= 2  # the length, by 512 bytes more
+    device = Device(bytes(damaged) + FRAME * 5)
+    assert [azarashi.decode_stream(device, 'ublox') for _ in range(5)] == [azarashi.decode(EEW)] * 5
+    with pytest.raises(azarashi.AzarashiDisconnectedError):
+        azarashi.decode_stream(device, 'ublox')
+
+
 class _Spun(BaseException):
     """Raised at the read that proves an example kept reading a device that is gone. No example may catch it."""
 

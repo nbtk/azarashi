@@ -11,7 +11,7 @@ from ..definitions.nmea import QZQSM_HEADER
 
 #: where a sentence begins on a line. It may follow noise, and a lost newline puts several on one line: each is handed
 #: out, so a cut one loses no other
-_BEGINNING = re.compile(f'(?={re.escape(QZQSM_HEADER)}|{re.escape(GARLM_HEADER)})')
+_BEGINNING = re.compile(r'(?=\$)')
 _QZQSM = re.compile(re.escape(QZQSM_HEADER))
 _EWSS = re.compile(f'{re.escape(GARLM_HEADER)},[^,]*,[^,]*,{MESSAGE_CODE:X},')  # the other codes are of SAR
 

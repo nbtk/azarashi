@@ -18,8 +18,8 @@ from ..definitions.ubx import RXM_SFRBX_HEADER
 from ..definitions.ubx import is_checksum_valid
 
 buffers: ReaderStore[bytearray] = ReaderStore(bytearray)  # the bytes not read yet
-#: a read that did not deliver: what was read is kept, so a later call resumes from it. A stream
-#: that failed is not here, because the bytes it gave are half of a frame that can never arrive.
+#: a read that did not deliver: what was read is kept, so a later call resumes from it. When the stream
+#: failed it is not, because it is half of a frame whose rest can never arrive.
 INCOMPLETE = (AzarashiTimeoutError, AzarashiStopReading)
 
 
@@ -59,7 +59,7 @@ def _read_frame(buf: bytearray, reader: Callable[..., bytes | None], reader_args
             buf[:0] = length
             return None
         payload = pop_bytes(payload_length + 2, buf, reader, reader_args, 'ublox')  # with CK_A and CK_B
-    except INCOMPLETE:
+    except (*INCOMPLETE, AzarashiReopenStream):
         if length and RXM_SFRBX_HEADER in length + buf:  # another header follows: this one was a false header
             buf[:0] = length
             return None
@@ -79,6 +79,7 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
             _find_header(buf, reader, reader_args, clock)
             frame = _read_frame(buf, reader, reader_args)
         except AzarashiReopenStream:
+            buf.clear()
             pending_frames.discard(reader)  # pages are missed until the stream is open again
             raise
         if frame is None:
@@ -98,5 +99,6 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
             # the message type is in the second byte of the first data word, which is little-endian
             if frame[SIG_ID_AT] == L1S_SIGNAL_ID and frame[DATA_AT + 2] >> 2 in message_types:
                 return frame
+        # clock.utc and not clock.now(), which goes on while the program is busy with something else
         elif ewss and intact and (frames := add_frame(pending_frames.get(reader), clock.utc, frame)) is not None:
             return frames

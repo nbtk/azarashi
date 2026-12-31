@@ -116,6 +116,22 @@ def test_a_stream_that_never_sends_a_newline_does_not_fill_the_memory():
     assert sum(map(len, held)) <= state.max_partial_line
 
 
+@pytest.mark.parametrize('noise', [900, 1000, 5000])
+def test_noise_before_a_sentence_split_by_a_timeout_does_not_cost_it(noise):
+    parts = [b'\xff' * noise + EEW[:50].encode(), EEW[50:].encode() + b'\r\n']
+
+    class Port:
+        timeout = 1
+
+        def readline(self):
+            return parts.pop(0)
+
+    port = Port()
+    with pytest.raises(azarashi.AzarashiTimeoutError):
+        azarashi.decode_stream(port)
+    assert azarashi.decode_stream(port) == azarashi.decode(EEW)
+
+
 def test_a_sentence_split_by_timeouts_is_still_completed():
     # the cap is far above any sentence, so the parts of a real one are never dropped
     stream = _SerialLike(EEW_LINE[:20], b'', EEW_LINE[20:50], b'', EEW_LINE[50:])

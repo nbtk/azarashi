@@ -82,7 +82,7 @@ $ azarashi l1s -f Q002_20260917.l1s
 ```
 An archive has the PRN of the satellite, and a GPS time and a message for each second. The GPS time gives the reception time, so `--time` cannot be given.
 
-Records that are not DCR or DCX are passed over. When a part of the file is damaged, the command prints one error and goes on from the next sound record.
+Records that are not DCR or DCX are passed over. When a part of the file is damaged, the command prints an error and goes on from the next sound record.
 
 ## English
 

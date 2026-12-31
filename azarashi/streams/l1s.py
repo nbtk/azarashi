@@ -4,21 +4,23 @@ The time is the GPS week in its upper 12 bits and the second of the week in its 
 message is the 250-bit L1S message in 32 bytes. Records whose message is not a DCR or DCX message,
 such as the augmentation messages, are passed over here.
 
-A record is in step when its time follows the time of the record before it. The preamble is not
-used for this, as a later edition may add patterns. When a byte is lost or added, the records
-after it are out of step: one error is raised, and the archive is read on from the next record
-that is in step again. The time of the record before can be the damaged one, so a record that
-follows the time before that is in step too.
+Every message has a CRC, which shows where a record is. After a record with a wrong one, the next
+sound record is looked for byte by byte, as bytes can be lost or added. The CRC does not cover the
+time. A record whose time does not follow that of either of the two before it is not used: its
+time is wrong, or theirs are.
 """
+from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from .state import ReaderStore
 from .state import pop_bytes
+from ..decoders.crc24q import crc24q
 from ..definitions.gps import SECONDS_PER_WEEK
 from ..definitions.qzss.l1s import message_types
 from ..exceptions import AzarashiInvalidMessageError
+from ..exceptions import AzarashiReopenStream
 
 RECORD = 4 + 32  # GPS time + message
 STEP = 24 * 3600  # the longest step from a record to the next: an archive holds a day
@@ -27,16 +29,68 @@ STEP = 24 * 3600  # the longest step from a record to the next: an archive holds
 @dataclass
 class _Archive:
     prn: int | None = None  # read from the head of the archive
-    time: int | None = None  # the GPS time, in seconds, of the last record in step
-    other_time: int | None = None  # that of the record before it, or of the record found out of step
-    in_step: bool = True
+    times: deque[int] = field(default_factory=lambda: deque(maxlen=2))  # GPS times, in seconds, of the last records
+    passed_over: int = 0  # the bytes since the last sound record
+    is_reported: bool = False  # whether the error for this damaged part has been raised
 
-    def is_followed_by(self, time: int) -> bool:
-        return any(last is not None and 0 < time - last <= STEP for last in (self.time, self.other_time))
+    def is_followed_by(self, time: int | None) -> bool:
+        return not self.times or time is not None and any(0 < time - last <= STEP for last in self.times)
 
 
 buffers: ReaderStore[bytearray] = ReaderStore(bytearray)  # the bytes not read yet
 archives: ReaderStore[_Archive] = ReaderStore(_Archive)  # what is read of the archive so far
+
+
+def _time_of(record: bytes) -> int | None:
+    """The GPS time of a record in seconds, or None for a second past the week."""
+    week, second = divmod(int.from_bytes(record[:4], 'big'), 1 << 20)
+    return week * SECONDS_PER_WEEK + second if second < SECONDS_PER_WEEK else None
+
+
+def _is_sound(record: bytes) -> bool:
+    return crc24q(int.from_bytes(record[4:], 'big') >> 6, 250) == 0  # the message with its CRC, before 6 spare bits
+
+
+def _out_of_step(last: int | None) -> AzarashiInvalidMessageError:
+    if last is None:
+        return AzarashiInvalidMessageError('Record Out of Step at the Start of the Archive')
+    week, second = divmod(last, SECONDS_PER_WEEK)
+    return AzarashiInvalidMessageError(f'Record Out of Step After GPS Week {week} Second {second}')
+
+
+def _next_record(archive: _Archive, buf: bytearray, reader: Callable[..., bytes | None],
+                 reader_args: tuple[Any, ...]) -> bytes:
+    """The next record with a DCR or DCX message. One that is damaged is given too, for the decoder to report."""
+    while True:
+        record = pop_bytes(RECORD, buf, reader, reader_args, 'l1s')
+        time = _time_of(record)
+        last = archive.times[-1] if archive.times else None
+        is_sound = _is_sound(record)
+        is_in_place = archive.passed_over % RECORD == 0
+        if is_sound:
+            if not is_in_place and not archive.is_reported:  # bytes were lost or added
+                buf[:0] = record
+                archive.is_reported = True
+                raise _out_of_step(last)
+            archive.passed_over = 0
+        else:
+            buf[:0] = record[1:]
+            archive.passed_over += 1
+            if not is_in_place:
+                continue
+
+        is_in_step = archive.is_followed_by(time)
+        if time is not None and (is_sound or last is None):
+            archive.times.append(time)
+        if not is_in_step:
+            if archive.is_reported:
+                continue
+            archive.is_reported = True
+            raise _out_of_step(last)
+        if is_sound:
+            archive.is_reported = False
+        if record[5] >> 2 in message_types:  # the message type, after the 8-bit preamble
+            return record
 
 
 def l1s_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
@@ -44,26 +98,11 @@ def l1s_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
     """The next record that carries a DCR or DCX message, after the archive's PRN."""
     buf = buffers.get(reader)
     archive = archives.get(reader)
-    if archive.prn is None:
-        archive.prn = pop_bytes(1, buf, reader, reader_args, 'l1s')[0]
-    while True:
-        record = pop_bytes(RECORD, buf, reader, reader_args, 'l1s')
-        week_and_second = int.from_bytes(record[:4], 'big')
-        week, second = week_and_second >> 20, week_and_second & 0xFFFFF
-        # the decoder reports a second past the week
-        time = week * SECONDS_PER_WEEK + second if second < SECONDS_PER_WEEK else None
-        if archive.time is not None:
-            if time is None or not archive.is_followed_by(time):
-                buf[:0] = record[1:]  # look for a record in step from the next byte
-                if archive.in_step:
-                    archive.in_step = False
-                    archive.other_time = time
-                    last_week, last_second = divmod(archive.time, SECONDS_PER_WEEK)
-                    raise AzarashiInvalidMessageError(
-                        f'Record Out of Step After GPS Week {last_week} Second {last_second}')
-                continue
-            archive.in_step = True
-        if time is not None:
-            archive.other_time, archive.time = archive.time, time
-        if record[5] >> 2 in message_types:  # the message type, after the 8-bit preamble
-            return bytes((archive.prn,)) + record
+    try:
+        if archive.prn is None:
+            archive.prn = pop_bytes(1, buf, reader, reader_args, 'l1s')[0]
+        return bytes((archive.prn,)) + _next_record(archive, buf, reader, reader_args)
+    except AzarashiReopenStream:
+        buffers.discard(reader)  # a stream that is opened again begins with the PRN
+        archives.discard(reader)
+        raise

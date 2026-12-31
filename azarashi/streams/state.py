@@ -201,14 +201,10 @@ def pop_bytes(size: int,
               msg_format: str) -> bytes:
     """Take size bytes from buf, reading the binary stream until it holds them; what was read stays in buf until then."""
     while size > len(buf):
-        try:
-            data = _read_stream(reader, reader_args)
-            _check_read_kind(data, (bytes, bytearray, memoryview), f'{msg_format} reads bytes: open the stream in binary mode')
-            if not data:
-                raise _empty_read_error(reader)
-        except AzarashiReopenStream:
-            buf.clear()  # the rest of the frame can never arrive, and the bytes read are half of one
-            raise
+        data = _read_stream(reader, reader_args)
+        _check_read_kind(data, (bytes, bytearray, memoryview), f'{msg_format} reads bytes: open the stream in binary mode')
+        if not data:
+            raise _empty_read_error(reader)
         buf += data
 
     ret = bytes(buf[:size])
@@ -218,7 +214,8 @@ def pop_bytes(size: int,
 
 
 _partial_lines: ReaderStore[list[Any]] = ReaderStore(list)  # the parts of a line, str or bytes as read
-max_partial_line = 1024  # the longest sentence a decoder takes is 76 characters, so this cannot cut a message
+#: what is kept of a line without an end. The longest sentence is 76 characters, so the one that is coming is in it
+max_partial_line = 1024
 
 
 def read_line(reader: Callable[..., str | bytes], reader_args: tuple[Any, ...]) -> str | bytes:
@@ -235,9 +232,7 @@ def read_line(reader: Callable[..., str | bytes], reader_args: tuple[Any, ...]) 
     if _has_read_timeout(reader):
         complete = line.endswith(b'\n') if isinstance(line, (bytes, bytearray)) else line.endswith('\n')
         if not complete:
-            partial.append(line)
-            if sum(map(len, partial)) > max_partial_line:
-                partial.clear()  # a stream that never sends a newline must not fill the memory
+            partial[:] = [line[:0].join(partial + [line])[-max_partial_line:]]
             raise AzarashiTimeoutError('Timed Out')
     if partial:
         line = line[:0].join(partial + [line])

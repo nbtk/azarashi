@@ -37,16 +37,18 @@ def add_frame(pending: Pending, now: datetime | None, frame: bytes) -> bytes | N
     """
     if not is_e1b(frame):
         return None
-    svid = frame[SV_ID_AT]
     part = part_of(frame)
+    if part is None:  # no more than a page that was missed: a sound copy of it can follow
+        return None
+    svid = frame[SV_ID_AT]
     began, frames = pending.pop(svid, (None, []))
     if frames and frame[DATA_AT:-2] == frames[-1][DATA_AT:-2]:  # the same page again, as when two receivers are read as one
         pending[svid] = began, frames
         return None
-    if part is None or not part.is_long:
+    if not part.is_long:
         return None
     if part.starts:
-        began, frames = now, []  # a spare part looks like a start too, until the next part starts again
+        began, frames = now, []  # a spare part can look like a start too; the start of the next message throws it away
     elif not frames:
         return None
     frames.append(frame)

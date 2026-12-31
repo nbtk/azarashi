@@ -1,6 +1,7 @@
 """The L1S archive: a byte of PRN, then a record of GPS time and L1S message for each second."""
 import datetime
 import io
+import random
 import sys
 
 import pytest
@@ -138,6 +139,63 @@ def test_a_damaged_time_does_not_lose_the_records_after_it(damaged, bit):
     sound = {START + datetime.timedelta(seconds=i) for i in range(10)}
     assert len(sound - {report.timestamp for report in reports}) <= 2  # the damaged one, and one after it
     assert len(errors) <= 2
+
+
+def _lost(damage, count=60, second=SECOND):
+    """How many records are not read when damage() has changed the list of them, and the errors."""
+    records = [_record(_message(EEW), second + i) for i in range(count)]
+    damage(records)
+    reports, errors = _read_all(io.BytesIO(archive(*records)))
+    sound = {_gps_to_utc(WEEK, second + i) for i in range(count)}
+    return len(sound - {report.timestamp for report in reports}), errors
+
+
+@pytest.mark.parametrize('at', range(6))
+@pytest.mark.parametrize('damaged', [0, 1, 5])
+def test_a_byte_lost_or_added_does_not_lose_the_records_after_it(at, damaged):
+    for second in range(0, 604800 - 60, 604800 // 12):
+        for added in (None, b'\0', b'\x55', b'\xff'):
+            def damage(records, added=added):
+                records[damaged] = records[damaged][:at] + (added or b'') + records[damaged][at + (added is None):]
+            lost, errors = _lost(damage, second=second)
+            assert lost <= 2 and 1 <= len(errors) <= 2
+
+
+def test_a_damaged_part_does_not_lose_the_records_after_it():
+    rnd = random.Random(1)
+    for _ in range(150):
+        start, size, new = rnd.randrange(36 * 8), rnd.randrange(1, 60), rnd.choice([0, rnd.randrange(60)])
+
+        def damage(records, start=start, size=size, new=new):
+            data = bytearray(b''.join(records))
+            data[start:start + size] = rnd.randbytes(new)
+            records[:] = [bytes(data)]
+        touched = (start + size - 1) // 36 - start // 36 + 1
+        lost, errors = _lost(damage)
+        assert lost <= touched + 2 and len(errors) <= touched + 2
+
+
+def test_a_file_that_is_no_archive_gives_an_error():
+    reports, errors = _read_all(io.BytesIO(random.Random(2).randbytes(3000)))
+    assert reports == [] and errors
+
+
+def test_another_archive_on_the_same_stream_after_a_disconnection_begins_with_its_prn():
+    class Device:
+        def __init__(self):
+            self.data = io.BytesIO()
+
+        def read(self, size):
+            if data := self.data.read(size):
+                return data
+            raise OSError('the device was unplugged')
+
+    device = Device()
+    for prn, second in ((184, SECOND), (189, SECOND - 5000)):
+        device.data = io.BytesIO(archive(*(_record(_message(EEW), second + i) for i in range(3)), prn=prn))
+        assert [azarashi.decode_stream(device, 'l1s').satellite_prn for _ in range(3)] == [prn] * 3
+        with pytest.raises(azarashi.AzarashiDisconnectedError):
+            azarashi.decode_stream(device, 'l1s')
 
 
 def test_a_record_with_a_preamble_the_spec_does_not_define_is_read():
