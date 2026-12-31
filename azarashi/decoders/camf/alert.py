@@ -3,11 +3,12 @@
 Where the 122 bits are in the message is the carrier's, so its decoder gives extract_camf().
 """
 import datetime
+from collections.abc import Mapping
 
 from ...reports.camf import CAMF
-from .geometry import semi_axis, centre_latitude, centre_longitude
+from .geometry import centre_latitude, centre_longitude, refined_semi_axis, semi_axis
 from ...definitions.camf.a10_library_version import READABLE_VERSION, a10_library_version
-from ...definitions.camf.a11_library import a11_library
+from ...definitions.camf.a11_library import InternationalLibrary, a11_library
 from ...definitions.camf.a17_type_of_specific_settings import a17_type_of_specific_settings
 from ...definitions.camf.a1_message_type import a1_message_type
 from ...definitions.camf.a2_country_region_name import a2_country_region_name
@@ -64,13 +65,105 @@ from ...definitions.camf.d_fields import d36_typhoon_category
 
 _WEEKDAYS = ('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY')
 
-
 #: (name, bits) of the A fields, in the order they are sent
 _A_FIELDS = (
     ('a1', 2), ('a2', 9), ('a3', 5), ('a4', 7), ('a5', 2), ('a6', 1), ('a7', 14), ('a8', 2), ('a9', 1),
     ('a10', 3), ('a11', 10), ('a12', 16), ('a13', 17), ('a14', 5), ('a15', 5), ('a16', 6), ('a17', 2), ('a18', 15),
 )
 _A18_START = 107
+
+#: the attribute of a D field, its bits and its table
+_D_FIELDS: dict[str, tuple[str, int, Mapping[int, str | float]]] = {
+    'd1': ('d1_magnitude_on_richter_scale', 4, d1_magnitude_on_richter_scale),
+    'd2': ('d2_seismic_coefficient', 3, d2_seismic_coefficient),
+    'd3': ('d3_azimuth_from_centre_of_main_ellipse_to_epicentre', 4, d3_azimuth_from_centre_of_main_ellipse_to_epicentre_value),
+    'd4': ('d4_vector_length_between_centre_of_main_ellipse_and_epicentre', 4, d4_vector_length_between_centre_of_main_ellipse_and_epicentre_value),
+    'd5': ('d5_wave_height', 3, d5_wave_height),
+    'd6': ('d6_temperature_range', 4, d6_temperature_range),
+    'd7': ('d7_hurricane_category', 3, d7_hurricane_category),
+    'd8': ('d8_wind_speed', 4, d8_wind_speed),
+    'd9': ('d9_rainfall_amounts', 3, d9_rainfall_amounts),
+    'd10': ('d10_damage_category', 3, d10_damage_category),
+    'd11': ('d11_tornado_probability', 3, d11_tornado_probability),
+    'd12': ('d12_hail_scale', 4, d12_hail_scale),
+    'd13': ('d13_visibility', 4, d13_visibility),
+    'd14': ('d14_snow_depth', 5, d14_snow_depth),
+    'd15': ('d15_flood_severity', 2, d15_flood_severity),
+    'd16': ('d16_lightning_intensity', 3, d16_lightning_intensity),
+    'd17': ('d17_fog_level', 3, d17_fog_level),
+    'd18': ('d18_drought_level', 2, d18_drought_level),
+    'd19': ('d19_avalanche_warning_level', 3, d19_avalanche_warning_level),
+    'd20': ('d20_ash_fall_amount_and_impact', 3, d20_ash_fall_amount_and_impact),
+    'd21': ('d21_geomagnetic_scale', 3, d21_geomagnetic_scale),
+    'd22': ('d22_terrorism_threat_level', 3, d22_terrorism_threat_level),
+    'd23': ('d23_fire_risk_level', 3, d23_fire_risk_level),
+    'd24': ('d24_water_quality', 3, d24_water_quality),
+    'd25': ('d25_uv_index', 4, d25_uv_index),
+    'd26': ('d26_number_of_cases_per_100000_inhabitants', 5, d26_number_of_cases_per_100000_inhabitants),
+    'd27': ('d27_noise_range', 4, d27_noise_range),
+    'd28': ('d28_air_quality_index', 3, d28_air_quality_index),
+    'd29': ('d29_outage_estimated_duration', 5, d29_outage_estimated_duration),
+    'd30': ('d30_nuclear_event_scale', 4, d30_nuclear_event_scale),
+    'd31': ('d31_chemical_hazard_type', 4, d31_chemical_hazard_type),
+    'd32': ('d32_biohazard_level', 2, d32_biohazard_level),
+    'd33': ('d33_biohazard_type', 2, d33_biohazard_type),
+    'd34': ('d34_explosive_hazard_type', 2, d34_explosive_hazard_type),
+    'd35': ('d35_infection_type', 6, d35_infection_type),
+    'd36': ('d36_typhoon_category', 3, d36_typhoon_category),
+}
+#: by the hazard (A4), the D fields that B4 has from the start of A18, one after another
+_B4_FIELDS: dict[int, tuple[str, ...]] = {
+    4: ('d32', 'd33'),  # biological hazard
+    5: ('d31',),  # chemical hazard
+    6: ('d34',),  # explosive hazard
+    9: ('d30',),  # nuclear hazard
+    10: ('d30',),  # nuclear power station accident
+    11: ('d30',),  # radiological hazard
+    15: ('d28',),  # air pollution
+    16: ('d24',),  # contaminated drinking water
+    18: ('d24',),  # marine pollution
+    19: ('d27',),  # noise pollution
+    21: ('d24',),  # river pollution
+    23: ('d25',),  # UV radiation
+    27: ('d23',),  # forest fire
+    30: ('d23',),  # risk of fire
+    32: ('d20',),  # ash fall
+    33: ('d19',),  # avalanche risk
+    36: ('d1', 'd2', 'd3', 'd4'),  # earthquake
+    37: ('d21',),  # geomagnetic or solar storm
+    43: ('d5',),  # tidal wave
+    44: ('d5',),  # tsunami
+    47: ('d8', 'd5'),  # wind, wave or storm surge
+    51: ('d26', 'd35'),  # pandemic
+    53: ('d26', 'd35'),  # risk of infection
+    55: ('d29',),  # emergency number outage
+    56: ('d29',),  # gas supply outage
+    57: ('d29',),  # outage of IT system
+    58: ('d29',),  # power outage
+    60: ('d29',),  # telephone line outage
+    63: ('d6',),  # cold wave
+    64: ('d8', 'd9', 'd16', 'd11'),  # derecho
+    65: ('d18',),  # drought
+    68: ('d15',),  # flood
+    69: ('d17', 'd13'),  # fog
+    70: ('d12',),  # hail
+    71: ('d6',),  # heat wave
+    72: ('d16',),  # lightning
+    74: ('d9', 'd13'),  # rainfall
+    75: ('d13', 'd8'),  # snow storm or blizzard
+    76: ('d14', 'd13'),  # snowfall
+    77: ('d8', 'd9', 'd10', 'd16'),  # storm or thunderstorm
+    79: ('d8', 'd9', 'd11'),  # tornado
+    80: ('d7', 'd8', 'd9'),  # tropical cyclone (hurricane)
+    81: ('d8', 'd6'),  # wind chill or frost
+    82: ('d36', 'd8', 'd9'),  # tropical cyclone (typhoon)
+    103: ('d22',),  # terrorism
+}
+
+
+def _hazard_centre_offset(code: int) -> float:
+    """Degrees from the centre of the main ellipse. The codes skip 0, which would be no offset."""
+    return -10 + 20 / 0x80 * (code if code <= 63 else code + 1)
 
 
 class AlertDecoder:
@@ -121,19 +214,18 @@ class AlertDecoder:
         self.a9_type_of_library = a9_type_of_library[camf.a9]
         self.a10_library_version = a10_library_version[camf.a10]
         library = a11_library(camf.a9, camf.a2, camf.a10)
-        if (library.name == 'international' and library.en is not None and library.identifier is not None
-                and library.en_b is not None and library.identifier_b is not None):
+        if isinstance(library, InternationalLibrary):
             # bits 1-5 are List A, bits 6-10 are List B
             list_a, list_b = camf.a11 >> 5, camf.a11 & 0x1f
-            self.a11_international_library_a_code = library.identifier[list_a]
-            self.a11_international_library_a = library.en[list_a]
-            self.a11_international_library_b_code = library.identifier_b[list_b]
-            self.a11_international_library_b = library.en_b[list_b]
+            self.a11_international_library_a_code = library.list_a_codes[list_a]
+            self.a11_international_library_a = library.list_a[list_a]
+            self.a11_international_library_b_code = library.list_b_codes[list_b]
+            self.a11_international_library_b = library.list_b[list_b]
             self.a11_international_library_code = '; '.join((self.a11_international_library_a_code,
                                                            self.a11_international_library_b_code))
             self.a11_international_library = ' '.join(text for text in (self.a11_international_library_a,
                                                                        self.a11_international_library_b) if text)
-        elif library.name == 'japanese' and library.en is not None and library.ja is not None:
+        elif library is not None:
             self.a11_japanese_library = library.en[camf.a11]
             self.a11_japanese_library_ja = library.ja[camf.a11]
 
@@ -145,206 +237,61 @@ class AlertDecoder:
         self.a16_ellipse_azimuth = round(-90 + 180 / 0x40 * camf.a16, 5)
 
     def decode_a17_to_a18(self, camf: CAMF, *, has_ellipse: bool) -> None:
-        if camf.a17 == 0 and has_ellipse:  # B1 – improved resolution of main ellipse
-            self.a17_type_of_specific_settings = \
-                a17_type_of_specific_settings[camf.a17]
-            camf.c1 = self._extract_a18(0, 3)
-            camf.c2 = self._extract_a18(3, 3)
-            camf.c3 = self._extract_a18(6, 3)
-            camf.c4 = self._extract_a18(9, 3)
-            self.c1_refined_latitude_of_centre_of_main_ellipse = round(
-                centre_latitude(camf.a12) + (180 / 0xFFFF) / 8 * camf.c1, 6
-            )
-            self.c2_refined_longitude_of_centre_of_main_ellipse = round(
-                centre_longitude(camf.a13) + (360 / 0x1FFFF) / 8 * camf.c2, 6  # an eighth of the A13 longitude step
-            )
-            major = semi_axis(camf.a14)
-            delta = major if camf.a14 == 0 else major - semi_axis(camf.a14 - 1)
-            self.c3_refined_length_of_semi_major_axis = round(major - delta * camf.c3 / 8, 3)
-            minor = semi_axis(camf.a15)
-            delta = minor if camf.a15 == 0 else minor - semi_axis(camf.a15 - 1)
-            self.c4_refined_length_of_semi_minor_axis = round(minor - delta * camf.c4 / 8, 3)
-        elif camf.a17 == 1 and has_ellipse:  # B2 – position of centre of hazard
-            self.a17_type_of_specific_settings = \
-                a17_type_of_specific_settings[camf.a17]
-            camf.c5 = self._extract_a18(0, 7)
-            camf.c6 = self._extract_a18(7, 7)
-            if camf.c5 <= 63:
-                delta = -10 + 20 / 0x80 * camf.c5
-            else:
-                delta = -10 + 20 / 0x80 * (camf.c5 + 1)
-            self.c5_latitude_of_centre_of_hazard = round(centre_latitude(camf.a12) + delta, 6)
-            if camf.c6 <= 63:
-                delta = -10 + 20 / 0x80 * camf.c6
-            else:
-                delta = -10 + 20 / 0x80 * (camf.c6 + 1)
-            self.c6_longitude_of_centre_of_hazard = round(centre_longitude(camf.a13) + delta, 6)
-        elif camf.a17 == 2:  # B3 – second ellipse definition
-            self.a17_type_of_specific_settings = \
-                a17_type_of_specific_settings[camf.a17]
-            camf.c7 = self._extract_a18(0, 2)
-            camf.c8 = self._extract_a18(2, 3)
-            camf.c9 = self._extract_a18(5, 5)
-            camf.c10 = self._extract_a18(10, 5)
-            self.c7_shift_of_second_ellipse_centre = c7_shift_of_second_ellipse_centre_value[camf.c7]
-            self.c8_homothetic_factor_of_second_ellipse = c8_homothetic_factor_of_second_ellipse_value[camf.c8]
-            self.c9_bearing_angle_of_second_ellipse = c9_bearing_angle_of_second_ellipse_value[camf.c9]
-            if camf.a10 == READABLE_VERSION:
-                self.c10_instruction_library_for_second_ellipse_code = \
-                    c10_instruction_library_for_second_ellipse_code[camf.c10]
-                self.c10_instruction_library_for_second_ellipse = \
-                    c10_instruction_library_for_second_ellipse[camf.c10]
-        elif camf.a17 == 3:  # B4 – quantitative and detailed information related to hazard category and type
-            self.a17_type_of_specific_settings = \
-                a17_type_of_specific_settings[camf.a17]
+        if camf.a17 in (0, 1) and not has_ellipse:  # these say more about the main ellipse
+            return
+        self.a17_type_of_specific_settings = a17_type_of_specific_settings[camf.a17]
+        if camf.a17 == 0:
+            self._decode_b1(camf)
+        elif camf.a17 == 1:
+            self._decode_b2(camf)
+        elif camf.a17 == 2:
+            self._decode_b3(camf)
+        else:
             self._decode_b4(camf)
 
+    def _decode_b1(self, camf: CAMF) -> None:
+        """Improved resolution of the main ellipse."""
+        camf.c1 = self._extract_a18(0, 3)
+        camf.c2 = self._extract_a18(3, 3)
+        camf.c3 = self._extract_a18(6, 3)
+        camf.c4 = self._extract_a18(9, 3)
+        self.c1_refined_latitude_of_centre_of_main_ellipse = round(
+            centre_latitude(camf.a12) + (180 / 0xFFFF) / 8 * camf.c1, 6
+        )
+        self.c2_refined_longitude_of_centre_of_main_ellipse = round(
+            centre_longitude(camf.a13) + (360 / 0x1FFFF) / 8 * camf.c2, 6  # an eighth of the A13 longitude step
+        )
+        self.c3_refined_length_of_semi_major_axis = refined_semi_axis(camf.a14, camf.c3)
+        self.c4_refined_length_of_semi_minor_axis = refined_semi_axis(camf.a15, camf.c4)
+
+    def _decode_b2(self, camf: CAMF) -> None:
+        """Position of the centre of the hazard."""
+        camf.c5 = self._extract_a18(0, 7)
+        camf.c6 = self._extract_a18(7, 7)
+        self.c5_latitude_of_centre_of_hazard = round(centre_latitude(camf.a12) + _hazard_centre_offset(camf.c5), 6)
+        self.c6_longitude_of_centre_of_hazard = round(centre_longitude(camf.a13) + _hazard_centre_offset(camf.c6), 6)
+
+    def _decode_b3(self, camf: CAMF) -> None:
+        """Definition of the second ellipse."""
+        camf.c7 = self._extract_a18(0, 2)
+        camf.c8 = self._extract_a18(2, 3)
+        camf.c9 = self._extract_a18(5, 5)
+        camf.c10 = self._extract_a18(10, 5)
+        self.c7_shift_of_second_ellipse_centre = c7_shift_of_second_ellipse_centre_value[camf.c7]
+        self.c8_homothetic_factor_of_second_ellipse = c8_homothetic_factor_of_second_ellipse_value[camf.c8]
+        self.c9_bearing_angle_of_second_ellipse = c9_bearing_angle_of_second_ellipse_value[camf.c9]
+        if camf.a10 == READABLE_VERSION:
+            self.c10_instruction_library_for_second_ellipse_code = \
+                c10_instruction_library_for_second_ellipse_code[camf.c10]
+            self.c10_instruction_library_for_second_ellipse = \
+                c10_instruction_library_for_second_ellipse[camf.c10]
+
     def _decode_b4(self, camf: CAMF) -> None:
-        if camf.a4 == 36:  # earthquake
-            camf.d1 = self._extract_a18(0, 4)
-            camf.d2 = self._extract_a18(4, 3)
-            camf.d3 = self._extract_a18(7, 4)
-            camf.d4 = self._extract_a18(11, 4)
-            self.d1_magnitude_on_richter_scale = d1_magnitude_on_richter_scale[camf.d1]
-            self.d2_seismic_coefficient = d2_seismic_coefficient[camf.d2]
-            self.d3_azimuth_from_centre_of_main_ellipse_to_epicentre = \
-                d3_azimuth_from_centre_of_main_ellipse_to_epicentre_value[camf.d3]
-            self.d4_vector_length_between_centre_of_main_ellipse_and_epicentre = \
-                d4_vector_length_between_centre_of_main_ellipse_and_epicentre_value[camf.d4]
-        elif camf.a4 == 44 or camf.a4 == 43:  # tsunami or tidal wave
-            camf.d5 = self._extract_a18(0, 3)
-            self.d5_wave_height = d5_wave_height[camf.d5]
-        elif camf.a4 == 63 or camf.a4 == 71:  # cold wave or heat wave
-            camf.d6 = self._extract_a18(0, 4)
-            self.d6_temperature_range = d6_temperature_range[camf.d6]
-        elif camf.a4 == 80:  # tropical cyclone (hurricane)
-            camf.d7 = self._extract_a18(0, 3)
-            camf.d8 = self._extract_a18(3, 4)
-            camf.d9 = self._extract_a18(7, 3)
-            self.d7_hurricane_category = d7_hurricane_category[camf.d7]
-            self.d8_wind_speed = d8_wind_speed[camf.d8]
-            self.d9_rainfall_amounts = d9_rainfall_amounts[camf.d9]
-        elif camf.a4 == 82:  # tropical cyclone (typhoon)
-            camf.d36 = self._extract_a18(0, 3)
-            camf.d8 = self._extract_a18(3, 4)
-            camf.d9 = self._extract_a18(7, 3)
-            self.d36_typhoon_category = d36_typhoon_category[camf.d36]
-            self.d8_wind_speed = d8_wind_speed[camf.d8]
-            self.d9_rainfall_amounts = d9_rainfall_amounts[camf.d9]
-        elif camf.a4 == 79:  # tornado
-            camf.d8 = self._extract_a18(0, 4)
-            camf.d9 = self._extract_a18(4, 3)
-            camf.d11 = self._extract_a18(7, 3)
-            self.d8_wind_speed = d8_wind_speed[camf.d8]
-            self.d9_rainfall_amounts = d9_rainfall_amounts[camf.d9]
-            self.d11_tornado_probability = d11_tornado_probability[camf.d11]
-        elif camf.a4 == 77:  # storm or thunderstorm
-            camf.d8 = self._extract_a18(0, 4)
-            camf.d9 = self._extract_a18(4, 3)
-            camf.d10 = self._extract_a18(7, 3)
-            camf.d16 = self._extract_a18(10, 3)
-            self.d8_wind_speed = d8_wind_speed[camf.d8]
-            self.d9_rainfall_amounts = d9_rainfall_amounts[camf.d9]
-            self.d10_damage_category = d10_damage_category[camf.d10]
-            self.d16_lightning_intensity = d16_lightning_intensity[camf.d16]
-        elif camf.a4 == 70:  # hail
-            camf.d12 = self._extract_a18(0, 4)
-            self.d12_hail_scale = d12_hail_scale[camf.d12]
-        elif camf.a4 == 74:  # rainfall
-            camf.d9 = self._extract_a18(0, 3)
-            camf.d13 = self._extract_a18(3, 4)
-            self.d9_rainfall_amounts = d9_rainfall_amounts[camf.d9]
-            self.d13_visibility = d13_visibility[camf.d13]
-        elif camf.a4 == 76:  # snowfall
-            camf.d14 = self._extract_a18(0, 5)
-            camf.d13 = self._extract_a18(5, 4)
-            self.d14_snow_depth = d14_snow_depth[camf.d14]
-            self.d13_visibility = d13_visibility[camf.d13]
-        elif camf.a4 == 68:  # flood
-            camf.d15 = self._extract_a18(0, 2)
-            self.d15_flood_severity = d15_flood_severity[camf.d15]
-        elif camf.a4 == 72:  # lightning
-            camf.d16 = self._extract_a18(0, 3)
-            self.d16_lightning_intensity = d16_lightning_intensity[camf.d16]
-        elif camf.a4 == 81:  # wind chill / frost
-            camf.d8 = self._extract_a18(0, 4)
-            camf.d6 = self._extract_a18(4, 4)
-            self.d8_wind_speed = d8_wind_speed[camf.d8]
-            self.d6_temperature_range = d6_temperature_range[camf.d6]
-        elif camf.a4 == 64:  # derecho
-            camf.d8 = self._extract_a18(0, 4)
-            camf.d9 = self._extract_a18(4, 3)
-            camf.d16 = self._extract_a18(7, 3)
-            camf.d11 = self._extract_a18(10, 3)
-            self.d8_wind_speed = d8_wind_speed[camf.d8]
-            self.d9_rainfall_amounts = d9_rainfall_amounts[camf.d9]
-            self.d16_lightning_intensity = d16_lightning_intensity[camf.d16]
-            self.d11_tornado_probability = d11_tornado_probability[camf.d11]
-        elif camf.a4 == 69:  # fog
-            camf.d17 = self._extract_a18(0, 3)
-            camf.d13 = self._extract_a18(3, 4)
-            self.d17_fog_level = d17_fog_level[camf.d17]
-            self.d13_visibility = d13_visibility[camf.d13]
-        elif camf.a4 == 75:  # snow storm / blizzard
-            camf.d13 = self._extract_a18(0, 4)
-            camf.d8 = self._extract_a18(4, 4)
-            self.d13_visibility = d13_visibility[camf.d13]
-            self.d8_wind_speed = d8_wind_speed[camf.d8]
-        elif camf.a4 == 65:  # drought
-            camf.d18 = self._extract_a18(0, 2)
-            self.d18_drought_level = d18_drought_level[camf.d18]
-        elif camf.a4 == 33:  # avalanche risk
-            camf.d19 = self._extract_a18(0, 3)
-            self.d19_avalanche_warning_level = d19_avalanche_warning_level[camf.d19]
-        elif camf.a4 == 32:  # ash fall
-            camf.d20 = self._extract_a18(0, 3)
-            self.d20_ash_fall_amount_and_impact = d20_ash_fall_amount_and_impact[camf.d20]
-        elif camf.a4 == 47:  # wind / wave / storm surge
-            camf.d8 = self._extract_a18(0, 4)
-            camf.d5 = self._extract_a18(4, 3)
-            self.d8_wind_speed = d8_wind_speed[camf.d8]
-            self.d5_wave_height = d5_wave_height[camf.d5]
-        elif camf.a4 == 37:  # geomagnetic or solar storm
-            camf.d21 = self._extract_a18(0, 3)
-            self.d21_geomagnetic_scale = d21_geomagnetic_scale[camf.d21]
-        elif camf.a4 == 103:  # terrorism
-            camf.d22 = self._extract_a18(0, 3)
-            self.d22_terrorism_threat_level = d22_terrorism_threat_level[camf.d22]
-        elif camf.a4 == 27 or camf.a4 == 30:  # forest fire or risk of fire
-            camf.d23 = self._extract_a18(0, 3)
-            self.d23_fire_risk_level = d23_fire_risk_level[camf.d23]
-        elif camf.a4 == 16 or camf.a4 == 18 or camf.a4 == 21:  # contaminated drinking water or marine pollution or river pollution
-            camf.d24 = self._extract_a18(0, 3)
-            self.d24_water_quality = d24_water_quality[camf.d24]
-        elif camf.a4 == 23:  # uv radiation
-            camf.d25 = self._extract_a18(0, 4)
-            self.d25_uv_index = d25_uv_index[camf.d25]
-        elif camf.a4 == 53 or camf.a4 == 51:  # risk of infection or pandemic
-            camf.d26 = self._extract_a18(0, 5)
-            camf.d35 = self._extract_a18(5, 6)
-            self.d26_number_of_cases_per_100000_inhabitants = \
-                d26_number_of_cases_per_100000_inhabitants[camf.d26]
-            self.d35_infection_type = d35_infection_type[camf.d35]
-        elif camf.a4 == 19:  # noise pollution
-            camf.d27 = self._extract_a18(0, 4)
-            self.d27_noise_range = d27_noise_range[camf.d27]
-        elif camf.a4 == 15:  # air pollution
-            camf.d28 = self._extract_a18(0, 3)
-            self.d28_air_quality_index = d28_air_quality_index[camf.d28]
-        elif camf.a4 == 56 or camf.a4 == 57 or camf.a4 == 58 or camf.a4 == 55 or camf.a4 == 60:  # gas supply outage or outage of it system or power outage or emergency number outage or telephone line outage
-            camf.d29 = self._extract_a18(0, 5)
-            self.d29_outage_estimated_duration = d29_outage_estimated_duration[camf.d29]
-        elif camf.a4 == 5:  # chemical hazard
-            camf.d31 = self._extract_a18(0, 4)
-            self.d31_chemical_hazard_type = d31_chemical_hazard_type[camf.d31]
-        elif camf.a4 == 11 or camf.a4 == 9 or camf.a4 == 10:  # radiological hazard or nuclear hazard or nuclear power station accident
-            camf.d30 = self._extract_a18(0, 4)
-            self.d30_nuclear_event_scale = d30_nuclear_event_scale[camf.d30]
-        elif camf.a4 == 4:  # biological hazard
-            camf.d32 = self._extract_a18(0, 2)
-            camf.d33 = self._extract_a18(2, 2)
-            self.d32_biohazard_level = d32_biohazard_level[camf.d32]
-            self.d33_biohazard_type = d33_biohazard_type[camf.d33]
-        elif camf.a4 == 6:  # explosive hazard
-            camf.d34 = self._extract_a18(0, 2)
-            self.d34_explosive_hazard_type = d34_explosive_hazard_type[camf.d34]
+        """Details of the hazard."""
+        position = 0
+        for field in _B4_FIELDS.get(camf.a4, ()):
+            attribute, size, table = _D_FIELDS[field]
+            code = self._extract_a18(position, size)
+            setattr(camf, field, code)
+            setattr(self, attribute, table[code])
+            position += size

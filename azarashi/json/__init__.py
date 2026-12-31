@@ -5,7 +5,7 @@ from importlib.resources import files
 
 from .model import JsonValue as JsonValue
 from .model import TYPE_NAMES, copy_json, dcr_model, dcx_model, ewss_model, is_test, message_id, report_name, series
-from .model import DCR_TYPES, EWSS_TYPES, texts, utc_milliseconds
+from .model import DCR_TYPES, EWSS_TYPES, texts, utc
 from .tables import code_tables as _code_tables
 from ..reports import Report
 
@@ -31,7 +31,7 @@ def record(report: Report) -> dict[str, JsonValue]:
         record["series"] = links
     system = TYPE_NAMES[name].split(".")[0]
     reception: dict[str, object] = {
-        "at": utc_milliseconds(report.timestamp),
+        "at": utc(report.timestamp, "milliseconds"),
         "satellite": None if report.satellite_prn is None else {"system": system, "prn": report.satellite_prn},
         "nmea": report.nmea,
     }

@@ -72,6 +72,36 @@ def _cached(cache: dict[_ReportKey, datetime], keys: Collection[_ReportKey], rec
     return dict(list(updated.items())[-cache_size:])
 
 
+class _History:
+    """What a stream has delivered, for unique. Call the methods with the lock of the stream held."""
+
+    def __init__(self, stream: QzssDcrStream, period: float) -> None:
+        self._stream = stream
+        self._period = period
+
+    def begin(self, report: Report) -> list[_ReportKey]:
+        """The keys of the news in a report that is to be delivered, or none when it brings no news."""
+        cache = caches.get(self._stream) or {}
+        in_delivery = deliveries.get(self._stream) or set()  # by another thread
+        news = [(type(report), part) for part in report._news()]  # pyright: ignore[reportPrivateUsage]
+        keys = [key for key in news if key not in in_delivery]
+        if all(self._is_recent(cache.get(key), report.timestamp) for key in keys):
+            caches[self._stream] = _cached(cache, keys, report.timestamp)
+            return []
+        deliveries[self._stream] = in_delivery | set(keys)
+        return keys
+
+    def _is_recent(self, seen: datetime | None, received: datetime) -> bool:
+        # one that is far ahead is not recent: its time was wrong, and would hide every later one
+        return seen is not None and abs((received - seen).total_seconds()) <= self._period
+
+    def end(self, keys: list[_ReportKey], received: datetime | None) -> None:
+        """Finish a delivery. received is None when it failed, and then the next copy is delivered."""
+        if received is not None:
+            caches[self._stream] = _cached(caches.get(self._stream) or {}, keys, received)
+        deliveries[self._stream] = (deliveries.get(self._stream) or set()) - set(keys)
+
+
 def _check_format(msg_format: object, formats: tuple[str, ...]) -> None:
     if not isinstance(msg_format, str):
         raise AzarashiArgumentTypeError(f'msg_format must be a str, not {type(msg_format).__name__}')
@@ -251,7 +281,8 @@ def decode_stream(stream: QzssDcrStream,
     chosen = select_messages(messages, msg_format, ignore_dcr, ignore_dcx, stacklevel=3)  # the caller of the decorated function
     if callback_kwargs is None:
         callback_kwargs = {}
-    period = UNIQUE_PERIOD if unique is True else unique
+    history = _History(stream, UNIQUE_PERIOD if unique is True else unique) if unique else None
+    keys: list[_ReportKey] = []
     if 'EWSS' in chosen:
         if 'EWSS' not in carried_messages(msg_format):
             raise AzarashiUnsupportedFormatError(f'Message Format {msg_format} carries no EWSS message')
@@ -269,32 +300,23 @@ def decode_stream(stream: QzssDcrStream,
             if report.message_type not in chosen:
                 continue
 
-            keys = [(type(report), news) for news in report._news()]  # pyright: ignore[reportPrivateUsage]
-            received = report.timestamp
-            if unique:
-                cache = caches.get(stream) or {}
-                # another thread may be delivering an equal report now
-                keys = [key for key in keys if key not in (deliveries.get(stream) or set())]
-                if not any(key not in cache
-                           # also when the last one is that far ahead: its time was wrong, and would hide every later one
-                           or abs((received - cache[key]).total_seconds()) > period for key in keys):
-                    caches[stream] = _cached(cache, keys, received)
+            received = report.timestamp  # the callback may change that of the report
+            if history is not None:
+                keys = history.begin(report)
+                if not keys:
                     continue
-
-                deliveries[stream] = (deliveries.get(stream) or set()) | set(keys)
 
         try:  # the callback runs without the lock, so it cannot block or deadlock the other readers
             if callback is not None:
                 callback(report, *callback_args, **callback_kwargs)
         except BaseException:
-            if unique:  # only a delivered report counts as seen, so a failed callback gets the next copy
+            if history is not None:
                 with lock:
-                    deliveries[stream] = (deliveries.get(stream) or set()) - set(keys)
+                    history.end(keys, None)
             raise
 
-        if unique:
+        if history is not None:
             with lock:
-                caches[stream] = _cached(caches.get(stream) or {}, keys, received)
-                deliveries[stream] = (deliveries.get(stream) or set()) - set(keys)
+                history.end(keys, received)
         if callback is None:
             return report

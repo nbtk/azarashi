@@ -11,8 +11,11 @@ from azarashi._options import add_ignore_flags
 from azarashi._options import add_messages
 from azarashi._options import chosen_messages
 from azarashi._options import quiet_on_interrupt
+from azarashi.api import Messages
 from azarashi.api import data_time
+from azarashi.exceptions import escaped
 from azarashi.input_stream import open_streams
+from azarashi.reports import Report
 
 
 def _utc(time: datetime.datetime) -> str:
@@ -25,8 +28,7 @@ def _reader_has_gone(error: Exception) -> bool:
         sys.platform == 'win32' and type(error) is OSError and error.errno == errno.EINVAL)
 
 
-@quiet_on_interrupt
-def main() -> int:
+def _arguments() -> tuple[argparse.Namespace, Messages]:
     parser = argparse.ArgumentParser(description='azarashi CLI', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('msg_format', help='message format', type=str, choices=['hex', 'nmea', 'ublox', 'l1s'])
     parser.add_argument('-f', '--input', help='input serial device, file or pySerial URL', type=str, default='stdin')
@@ -49,12 +51,42 @@ def main() -> int:
     messages = chosen_messages(parser, args, args.msg_format)
     if args.msg_format == 'l1s' and args.time is not None:
         parser.error('--time cannot be used with l1s, which gives the time of every message')
+    return args, messages
+
+
+def _set_up_stdout(json: bool) -> None:
     # on Windows a file or a pipe gets the code page of the system, which lacks some characters of the reports
     if reconfigure := getattr(sys.stdout, 'reconfigure', None):
-        if args.json:
+        if json:
             reconfigure(encoding='utf-8')
         elif sys.stdout.errors in ('strict', 'surrogateescape'):  # the defaults, and not what PYTHONIOENCODING asks for
             reconfigure(errors='backslashreplace')
+
+
+def _print_report(report: Report, args: argparse.Namespace) -> None:
+    received = _utc(report.timestamp)  # decode_stream() waits for a message: this is when it arrived
+    if args.verbose:
+        text = pformat(report.get_params())
+    else:
+        english = report.get_text('en') if args.english else None
+        text = str(report) if english is None else english
+    print(f'{received} --------------------------------\n{text}\n')
+    if args.source:
+        source = escaped(report.sentence) if isinstance(report.sentence, bytes) else report.sentence
+        digits = report.message.hex().upper()
+        if report.message_type != 'EWSS':
+            digits = digits[:-1]  # 250 bits are 63 digits
+        print(f'# src: {source}\n# hex: {digits}\n')
+
+
+def _print_error(error: Exception, time: str) -> None:
+    print(f'{time} --------------------------------\n# [{type(error).__name__}] {error}\n', file=sys.stderr)
+
+
+@quiet_on_interrupt
+def main() -> int:
+    args, messages = _arguments()
+    _set_up_stdout(args.json)
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
     stream = open_streams(args.input, args.baudrate, args.record)
 
@@ -71,34 +103,14 @@ def main() -> int:
                 try:
                     record = report.to_ndjson()  # built before it is written: stdout gets whole records only
                 except Exception as e:  # a report that cannot be converted must not end the stream
-                    print(f'{now()} --------------------------------\n'
-                          f'# [{type(e).__name__}] {e}\n', file=sys.stderr)
+                    _print_error(e, now())
                     continue
                 sys.stdout.write(record)
-                sys.stdout.flush()
-                continue
-            received = _utc(report.timestamp)  # decode_stream() waits for a message: this is when it arrived
-            if args.verbose is True:
-                print(f'{received} --------------------------------\n{pformat(report.get_params())}\n')
             else:
-                text = report.get_text('en') if args.english else None
-                print(f'{received} --------------------------------\n{report if text is None else text}\n')
-
-            if args.source is True:
-                sentence = report.sentence
-                if isinstance(sentence, bytes):
-                    src = "b'" + ''.join(r'\x%02X' % c for c in sentence) + "'"
-                else:
-                    src = sentence
-                digits = report.message.hex().upper()
-                if report.message_type != 'EWSS':
-                    digits = digits[:-1]  # 250 bits are 63 digits
-                print(f'# src: {src}\n# hex: {digits}\n')
-
+                _print_report(report, args)
             sys.stdout.flush()
         except AzarashiReadOn as e:
-            print(f'{now()} --------------------------------\n'
-                  f'# [{type(e).__name__}] {e}\n', file=sys.stderr)
+            _print_error(e, now())
         except EOFError as e:
             print(f'{e}\n', file=sys.stderr)
             stream.close()
@@ -108,8 +120,7 @@ def main() -> int:
                 # Python flushes the standard streams while it exits, which would raise this again
                 os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
             else:
-                print(f'{now()} --------------------------------\n'
-                      f'# [{type(e).__name__}] {e}\n', file=sys.stderr)
+                _print_error(e, now())
             stream.close()
             return 1
 

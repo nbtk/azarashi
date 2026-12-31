@@ -11,6 +11,13 @@ def semi_axis(factor: int) -> float:
     return math.exp(math.log(_MIN_SEMI_AXIS) + factor * math.log(_MAX_SEMI_AXIS / _MIN_SEMI_AXIS) / 31)
 
 
+def refined_semi_axis(factor: int, eighths: int) -> float:
+    """The length that many eighths of the way down to that of the factor before, or to 0 from the first."""
+    length = semi_axis(factor)
+    shorter = 0 if factor == 0 else semi_axis(factor - 1)
+    return round(length - (length - shorter) * eighths / 8, 3)
+
+
 def centre_latitude(code: int) -> float:
     return -90 + 180 / 0xFFFF * code
 

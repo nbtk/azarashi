@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 from ..definitions.camf import d_fields
 from ..definitions.camf.a10_library_version import READABLE_VERSION
-from ..definitions.camf.a11_library import a11_library
+from ..definitions.camf.a11_library import InternationalLibrary, JapaneseLibrary, a11_library
 from ..definitions.camf.a3_provider_identifier import a3_provider_identifier_map
 from ..definitions.qzss.dcx.ex1_target_area_code import ex1_target_area_code_en, ex1_target_area_code_ja
 from ..definitions.qzss.dcx.ex2_evacuate_direction_type import ex2_evacuate_direction_type
@@ -192,17 +192,19 @@ def instruction(library: int, country: int, version: int, *, part: Literal['list
     """The A11 instructions of the library A9 chooses, in the version A10 gives."""
     tables = a11_library(library, country, version)
     if library == 0:
-        names = tables.en if part == 'list_a' else tables.en_b
-        if names is None:
-            return Table(f"camf.a11_instruction_library.international.version_{version}.{part}", None, None, None)
-        return Table(f"camf.a11_instruction_library.international.version_{version}.{part}", None,
-                     {**names, 0: "No instruction"},  # the empty value of a list
+        name = f"camf.a11_instruction_library.international.version_{version}.{part}"
+        if not isinstance(tables, InternationalLibrary):
+            return Table(name, None, None, None)
+        texts = tables.list_a if part == 'list_a' else tables.list_b
+        return Table(name, None,
+                     {**texts, 0: "No instruction"},  # the empty value of a list
                      f"{CAMF} Annex C 11", frozenset([0]),
                      reserved=frozenset() if part == 'list_a' else frozenset([29, 30]))
-    source = f"{DCX} Tables 4.2-14 and 4.2-15" if tables.en is not None else None
-    special = (0,) if tables.en is not None else ()  # all bits 0: no instruction
-    return Table(f"camf.a11_instruction_library.country_{country}.version_{version}", tables.ja, tables.en, source,
-                 frozenset(special))
+    name = f"camf.a11_instruction_library.country_{country}.version_{version}"
+    if not isinstance(tables, JapaneseLibrary):
+        return Table(name, None, None, None)
+    return Table(name, tables.ja, tables.en, f"{DCX} Tables 4.2-14 and 4.2-15",
+                 frozenset([0]))  # all bits 0: no instruction
 
 
 def second_ellipse_instruction(version: int) -> Table:

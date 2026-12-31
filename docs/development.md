@@ -24,8 +24,8 @@ CI makes sure, with both mypy and Pyright, that each line gives the kind of erro
 
 Inside, the decoders hand on typed information in the order `Frame` → `Message` → `Jma` (DCR), and make only the report at the end.
 An input decoder inherits `InputDecoder`, and the decoder of a later stage `ContextDecoder`. A decoder of a later stage
-reads the reception time, the report time and the like directly from `self.context`, and keeps the values it works out in its own attributes.
-When the DCX decoder makes a report, it turns only the fields that were set into keyword arguments.
+reads the reception time, the report time and the like directly from `self.context`.
+The DCX and EWSS decoders keep the values they work out in their own attributes, and turn only the fields that were set into the keyword arguments of the report.
 So the dictionary of `get_params()` does not have fields that were not set.
 [Reports](reports.md#construction-mutation-and-subclassing) says what is kept compatible in the public reports.
 
