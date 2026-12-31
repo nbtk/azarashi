@@ -53,6 +53,8 @@ def _number_of(part: Part, now: datetime) -> int | None:
     The time is the one reported last, and the page is looked for near it: its word can have the same place in the
     sub-frame again after 14 seconds.
     """
+    if len(part.pages_of_subframe) > 2:  # only the pattern tells them, and the same one comes again after 6 seconds
+        return None
     before = _last_sent(now - timedelta(seconds=LONGEST_DELAY + 1))
     last = _last_sent(now + timedelta(seconds=LONGEST_STEP))
     found = [number for number in range(before + 1, last + 1)
@@ -113,7 +115,7 @@ class Gatherer:
         #: numbers are right only if the next time follows on the last: after a gap they were numbered by a time long past
         self._unproven: deque[tuple[_Place, _Page]] = deque(maxlen=PAGES_KEPT)
         self._waiting: dict[_Place, _Page] = {}  # the pages whose messages the stream has not given
-        self._given: set[_Place] = set()  # the pages of the messages given with those of other streams
+        self._given: set[_Place] = set()  # the pages whose messages it has given
 
     def add(self, clock: DataClock, frame: bytes) -> None:
         """Take a frame of any kind, and put the messages that are whole by then in messages."""
@@ -190,9 +192,12 @@ class Gatherer:
             for place, page in self._unproven:
                 _share(place, page)
                 page.is_given |= place in self._given
-                self._waiting[place] = page
+                if page.is_given:
+                    self._given.add(place)
+                else:
+                    self._waiting[place] = page
             self._unproven.clear()
-        if last is not None and self._waiting:
+        if last is not None:
             self._give_completed(_last_sent(last))
 
     def _give_completed(self, latest: int) -> None:

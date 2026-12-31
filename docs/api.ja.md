@@ -104,7 +104,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 azarashi.reset_reading_state(stream, msg_format='nmea')
 ```
 
-`reset_reading_state()` は、受信途中のデータを破棄します。`unique` の重複判定に使われる受信済みメッセージの情報は保持されます。
+`reset_reading_state()` は、受信途中のデータを破棄します。`unique` の重複判定に使われる受信済みメッセージの情報と、複数ページのメッセージの受信済みのページは保持されます。
 
 受信を中断し、同じストリームオブジェクトを開き直すときに使用します。呼び出さずに開き直すと、中断前後のデータがつながり、破損したメッセージになることがあります。
 

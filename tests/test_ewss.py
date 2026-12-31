@@ -1077,6 +1077,25 @@ def test_a_message_is_given_once_whenever_the_time_comes(reported, count):
     assert [len(receiver.given) for receiver in receivers] == [3] * count
 
 
+def test_a_message_is_given_once_when_its_last_page_comes_again():
+    frames, receiver = warning(first=0, **ITALY), _Receiver()
+    receiver.comes(timed(frames), frames[7], _later(18, 19))
+    assert len(receiver.given) == 1
+    receiver.comes(frames[7], _later(20, 21))
+    assert len(receiver.given) == 1
+
+
+def test_a_page_that_only_the_pattern_places_has_no_number():
+    dummy = page(SPARE, word=f'{63:06b}'.ljust(128, '0'))
+    assert ewss_stream._number_of(part_of(dummy), WEEK_BEGAN + datetime.timedelta(seconds=18)) is None
+
+
+def test_the_first_second_of_the_first_leap_second_offset_can_be_the_time():
+    clock = DataClock()
+    clock.utc = datetime.datetime(2017, 1, 1, tzinfo=datetime.UTC)
+    ewss_stream.Gatherer().add(clock, page(SPARE, word=word_of(0)))
+
+
 def test_a_message_is_given_once_when_the_clock_is_set():
     receiver = _Receiver()
     for i, frame in enumerate(warning(first=0, copies=3, **ITALY)):

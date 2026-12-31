@@ -8,7 +8,7 @@ This document shows by example how to set up a u-blox receiver. It needs three s
 
 1. Receive the QZSS L1S signal, which carries DCR and DCX. To receive [EWSS](ewss.md) too, also receive the Galileo E1 signal.
 2. Output UBX-RXM-SFRBX frames. They contain the messages from the satellites.
-3. Output the date and time, with the NMEA sentence RMC or the UBX-NAV-PVT frame. The dates in messages lack the year or the day, and azarashi completes them from this time. EWSS cannot be received without it.
+3. Output the date and time, with the NMEA sentence RMC or the UBX-NAV-PVT frame. The dates in messages lack the year or the day, and azarashi completes them from this time. EWSS cannot be received without it, and needs it at least every 6 seconds.
 
 ## u-blox M10S
 
