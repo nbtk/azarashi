@@ -44,7 +44,7 @@ options:
 ```
 `-f` takes a serial device or a file. For a serial device, such as `/dev/ttyS0` or `COM3`, also give the baud rate with `-b`.
 
-`-f` also takes a [pySerial URL](https://pyserial.readthedocs.io/en/latest/url_handlers.html). For example, `socket://192.168.1.10:2000` receives from a serial device on another machine through a server such as ser2net. Set the server to pass on the data unchanged (raw), and set the baud rate on the server. With a server that supports RFC 2217, use `rfc2217://`, and set the baud rate with `-b`. `rfc2217://` needs ser2net 4.6.1 or later.
+`-f` also takes a [pySerial URL](https://pyserial.readthedocs.io/en/latest/url_handlers.html). For example, `socket://192.168.1.10:2000` receives from a serial device on another machine through a server such as ser2net. Set the server to pass on the data unchanged (raw), and set the baud rate on the server. With a server that supports RFC 2217, use `rfc2217://`, and set the baud rate with `-b`. `rfc2217://` needs ser2net 4.6.1 or later. When the network is cut or the other machine loses power, the command keeps waiting without an error. To receive for a long time over a network, write a program that [opens the stream again](api.md#azarashidisconnectederror).
 
 By default the command shows DCR, DCX and [EWSS](ewss.md). To show only some of them, give `--messages` one or more of `dcr`, `dcx` and `ewss`, separated by commas, such as `--messages ewss` or `--messages dcr,dcx`. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 

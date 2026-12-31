@@ -28,7 +28,17 @@ Of [the fields that every report has](reports.md#common-fields), these differ fr
 
 The fields of the warning are in [CAMF](camf.md). Those from A12 to A17 always have a value too.
 
-A warning is for the people who are both in the main ellipse (A12 to A16) and in the country or region of A2. The ellipse can cross a border. The warning is not for the people on the other side.
+## Handling Warnings
+
+A warning is for the people who are both in the main ellipse and in the country or region of A2. The ellipse can cross a border. The warning is not for the people on the other side.
+
+- The main ellipse is given by A12 to A16. When C1 to C4 have values, use them for its centre and axes, and A16 for its azimuth.
+- When the [second ellipse](camf.md#c-fields) has an instruction other than `IC-C-01`, the warning is also for the people in the second ellipse who are in the country or region of A2.
+- `EU Organisations`, `UN Organisations` and `International` in A2 are not places, and a code that azarashi does not know has no name. For these, go by the ellipses alone.
+
+An update or an all clear has the same `a2`, `a3`, `a4`, `a6` and `a7` in `report.camf` as the warning it is about. In JSON this is the `key` of [`series`](json.md#series).
+
+A warning can end without an all clear. When `a8_hazard_duration` is not `Unknown`, take the warning as ended when the longest time it gives has passed since the onset. When it is `Unknown`, an all clear is sent at the end.
 
 ## Example
 

@@ -87,7 +87,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 2. ストリームに日付と時刻が含まれている場合は、それを使用します。`nmea` では RMC センテンス、`ublox` では RMC センテンスまたは UBX-NAV-PVT、`l1s` ではレコードごとの GPS 時刻が対象です。
 3. どちらもない場合は、現在時刻を使用します。ストリームから最初の日付と時刻を受信するまでの間も同様です。
 
-`timestamp` は、日付と時刻を含まない[記録データ](cli.ja.md#record-and-replay)を再生するときに指定してください。ただし、`ublox` の EWSS は、日付と時刻を含まない記録データからは `timestamp` を指定しても受信できません。すべてのレポートの受信時刻が同じ値になるため、リアルタイムに受信する場合は指定しないでください。`l1s` では指定できません。
+`timestamp` は、日付と時刻を含まない[記録データ](cli.ja.md#record-and-replay)を再生するときに指定してください。すべてのレポートの受信時刻が同じ値になるため、リアルタイムに受信する場合は指定しないでください。`l1s` では指定できません。`ublox` の EWSS は、日付と時刻を含まない記録データからは `timestamp` を指定しても受信できません。
 
 ### Example
 
@@ -222,6 +222,8 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 ### AzarashiDisconnectedError
 
 デバイスまたは接続先が失われたときに送出されます。USB シリアルデバイスの取り外しや、TCP 接続のリセットなどが該当します。
+
+接続先の電源断やネットワークの断線は通知されないため、この例外は送出されません。`decode_stream()` は待ち続けます。`socket://` は `timeout` を指定して開き、メッセージを受信しないまま AzarashiTimeoutError が1分程度続いたら、ストリームを開き直してください。
 
 ### AzarashiStreamClosedError
 
@@ -409,7 +411,7 @@ def example():
             time.sleep(1)  # デバイスの復帰を待ちます。
             try:
                 ser.open()  # 同じオブジェクトを開き直し、重複判定を引き継ぎます。
-            except OSError as not_back_yet:
+            except Exception as not_back_yet:  # pySerial は OSError ではない termios.error も送出します。
                 print(f'# [{type(not_back_yet).__name__}] {not_back_yet}', file=sys.stderr)
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
@@ -567,7 +569,8 @@ def main():
     while True:
         try:
             port.open()
-        except OSError as e:
+        except Exception as e:  # pySerial は OSError ではない termios.error も送出します。
+            port.close()  # socket:// は、開くのに失敗しても開いたままになることがあります。
             seconds = BACKOFF[min(attempt, len(BACKOFF) - 1)]
             logger.warning('[%s] %s: %d秒後に開き直します', type(e).__name__, e, seconds)
             attempt += 1
@@ -581,6 +584,7 @@ def main():
             port.close()
         if code is not None:
             return code
+        time.sleep(BACKOFF[0])  # 開いた直後の失敗が繰り返されることがあります。
 
 if __name__ == '__main__':
     sys.exit(main())

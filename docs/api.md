@@ -87,7 +87,7 @@ The reception time is in `timestamp` of a report. The years and days that the da
 2. The date and time in the stream. They come from the RMC sentence with `nmea`, from the RMC sentence or the UBX-NAV-PVT frame with `ublox`, and from the GPS time of each record with `l1s`.
 3. The current time. It is also used until the first date and time have come.
 
-Give `timestamp` when you replay a [recording](cli.md#record-and-replay) that has no date and time in it. EWSS cannot be received from such a recording with `ublox`, even with `timestamp`. Every report then has the same time, so do not give it for live reception. It cannot be given with `l1s`.
+Give `timestamp` when you replay a [recording](cli.md#record-and-replay) that has no date and time in it. Every report then has the same time, so do not give it for live reception. It cannot be given with `l1s`. EWSS cannot be received with `ublox` from a recording without the date and time, even with `timestamp`.
 
 ### Example
 
@@ -222,6 +222,8 @@ The next two classes tell what happened. After either, opening the stream again 
 ### AzarashiDisconnectedError
 
 AzarashiDisconnectedError is raised when the device or the other end of a connection is gone: for example, when a USB serial device is pulled out or a TCP connection is reset.
+
+It is not raised when the other machine loses power or the network is cut, because no notice of that arrives. `decode_stream()` then keeps waiting. Open `socket://` with a `timeout`, and open the stream again when AzarashiTimeoutError has been raised for a while, such as a minute, without a message in between.
 
 ### AzarashiStreamClosedError
 
@@ -409,7 +411,7 @@ def example():
             time.sleep(1)  # wait for the device to come back
             try:
                 ser.open()  # the same object, so it still remembers the duplicates
-            except OSError as not_back_yet:
+            except Exception as not_back_yet:  # pySerial also raises termios.error, which is not an OSError
                 print(f'# [{type(not_back_yet).__name__}] {not_back_yet}', file=sys.stderr)
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
@@ -567,7 +569,8 @@ def main():
     while True:
         try:
             port.open()
-        except OSError as e:
+        except Exception as e:  # pySerial also raises termios.error, which is not an OSError
+            port.close()  # socket:// can be left open when opening fails
             seconds = BACKOFF[min(attempt, len(BACKOFF) - 1)]
             logger.warning('[%s] %s: opening again in %d seconds', type(e).__name__, e, seconds)
             attempt += 1
@@ -581,6 +584,7 @@ def main():
             port.close()
         if code is not None:
             return code
+        time.sleep(BACKOFF[0])  # a port can open and fail at once again and again
 
 if __name__ == '__main__':
     sys.exit(main())

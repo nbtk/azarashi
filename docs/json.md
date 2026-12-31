@@ -375,7 +375,7 @@ When the time in the message has a value that is not a time, `status` is `specia
 
 `precision` of `activity_time` of a volcano depends on the ambiguity of the time, Du: `minute` for 0 to 3, `hour` for 4, and `day` for 5. A volcano record always has `activity_time_ambiguity` too. It is the code object of Du, in the table `qzss.dcr.ambiguity_of_activity_time`. The English labels of that table are the words of the DCR specification. There is no Japanese table, so `labels` has no `ja`.
 
-`onset` of DCX and EWSS is worked out from the week of the reception. A6 has only "this week" or "next week", and an update or an all clear is sent with the A6 and A7 of the warning that came first. In one that is received in a later week, `value` can therefore be a week or more after that of the first warning.
+`onset` of DCX and EWSS is worked out from the week of the reception. A6 has only "this week" or "next week", and a repeated warning, an update and an all clear are sent with the A6 and A7 of the warning that came first. In one that is received in a later week, `value` can therefore be a week or more after that of the first warning. Keep the `value` of the first record of a warning.
 
 ## Regions, Forecasts and Positions
 
@@ -425,7 +425,7 @@ A latitude can go beyond ±90 degrees, and a longitude beyond ±180. The centre 
 | A17 | Group | Content |
 |---|---|---|
 | 0 | `refined_ellipse` | the refined ellipse |
-| 1 | `hazard_centre` | the centre of the hazard. `source` has the codes relative to the centre of the main ellipse (C5 and C6). |
+| 1 | `hazard_centre` | the centre of the hazard. `value` has `latitude_deg` and `longitude_deg`. `source` has the codes relative to the centre of the main ellipse (C5 and C6). |
 | 2 | `second_ellipse` | a second ellipse made from the main one, as in the table below |
 | 3 | `hazard_details` | details by hazard |
 
