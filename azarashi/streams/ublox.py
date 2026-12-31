@@ -28,10 +28,9 @@ def _is_sfrbx_payload_length(length: int) -> bool:
 
 
 def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
-                                     reader_args: tuple[Any, ...] | None = None,
+                                     reader_args: tuple[Any, ...] = (),
                                      ewss: bool = False) -> bytes:
     """The next frame that carries a DCR or DCX message, or with ewss the frames of a Galileo EWSS message, joined."""
-    reader_args = reader_args or ()
     clock = data_clocks.get(reader)
     passed_over = clock.passed_over
     header = RXM_SFRBX_HEADER

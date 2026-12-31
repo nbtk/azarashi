@@ -151,7 +151,6 @@ def test_every_attribute_is_declared_and_fits(report):
                 assert _fits(getattr(report, name), annotation), name
 
 
-
 def test_every_declared_attribute_can_be_read():
     # a declared attribute that does not exist is a hint that lies: the checker passes and the read raises
     missing = [f'{type(report).__name__}.{name}'

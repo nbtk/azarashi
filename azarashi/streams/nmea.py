@@ -19,11 +19,9 @@ _pending_sentences: ReaderStore[list[str]] = ReaderStore(list)  # the sentences 
 
 
 def nmea_qzss_dcr_message_extractor(reader: Callable[..., str | bytes],
-                                    reader_args: tuple[Any, ...] | None = None,
+                                    reader_args: tuple[Any, ...] = (),
                                     ewss: bool = False) -> str:
     """The next sentence that carries a DCR or DCX message, or with ewss a Galileo EWSS message too."""
-    if reader_args is None:
-        reader_args = ()
     pending = _pending_sentences.get(reader)
     clock = data_clocks.get(reader)
     while not pending:

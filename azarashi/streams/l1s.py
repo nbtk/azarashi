@@ -37,11 +37,8 @@ archives: ReaderStore[_Archive] = ReaderStore(_Archive)  # what is read of the a
 
 
 def l1s_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
-                                   reader_args: tuple[Any, ...] | None = None) -> bytes:
+                                   reader_args: tuple[Any, ...] = ()) -> bytes:
     """The next record that carries a DCR or DCX message, after the archive's PRN."""
-    if reader_args is None:
-        reader_args = ()
-
     buf = buffers.get(reader)
     archive = archives.get(reader)
     if archive.prn is None:
