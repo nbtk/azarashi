@@ -89,8 +89,8 @@ A code table goes where **the field that looks it up** belongs. A table that a C
 and the wording of a national library of A11 is that of its country, but every service that carries CAMF messages reads the same tables,
 so they are in `definitions/camf/`. When a service is added, the tables get more entries, not more copies.
 
-The table of a field that a service has added to the CAMF goes under that service. For DCX there are four: those of EX1, EX2 and EX9
-in the extended field, and that of the kinds of DCX message.
+The table of a field that a service has added to the CAMF goes under that service. For DCX there are three: those of EX1, EX2 and EX9
+in the extended field. The kinds of DCX message are an enum beside them, `MessageType` in `message_type.py`.
 
 The keys of `a3_provider_identifier_map` are the country codes of A2, not the names of the countries. A message carries
 the code, and the code stays when a country changes its name.

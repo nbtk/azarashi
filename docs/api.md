@@ -104,7 +104,7 @@ This example opens a serial device with pySerial and gives each decoded report t
 azarashi.reset_reading_state(stream, msg_format='nmea')
 ```
 
-`reset_reading_state()` throws away data that has been received only in part. It keeps what `unique` remembers of duplicates.
+`reset_reading_state()` throws away data that has been received only in part, and messages that have been read from the stream and not yet returned. It keeps what `unique` remembers of duplicates.
 
 Use it when you stop receiving in the middle and open the same stream object again. Without it, data from before and after can be joined into a broken message.
 

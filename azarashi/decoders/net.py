@@ -12,7 +12,7 @@ class Decoder(InputDecoder):
     sentence: str | bytes
 
     def decode(self) -> Report:
-        if not isinstance(self.sentence, (bytes, bytearray)):
+        if not isinstance(self.sentence, bytes):
             raise AzarashiInvalidMessageError(
                 'Invalid Sentence',
                 self)
@@ -23,7 +23,7 @@ class Decoder(InputDecoder):
 
         self.check_length(SENTENCE_LENGTH, 'bytes')
 
-        self.message = bytes(self.sentence[1:])
+        self.message = self.sentence[1:]
 
         self.satellite_id = self.sentence[0] & 0x3f  # some senders may give the PRN, whose lower six bits are the ID
         self.satellite_prn = self.satellite_id | 0x80

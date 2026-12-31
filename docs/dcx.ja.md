@@ -46,7 +46,7 @@ CAMF に含まれない、DCX 独自のフィールドです。メッセージ�
 
 ## Unused Items
 
-`ignore_a12_to_a16`、`ignore_a17_to_a18`、`ignore_ex1`、`ignore_ex2_to_ex7`、`ignore_ex8_to_ex9` は、対応するフィールドがメッセージで使用されていないとき `True` になります。
+`ignore_a12_to_a16`、`ignore_a17_to_a18`、`ignore_ex1`、`ignore_ex2_to_ex7`、`ignore_ex8_to_ex9` は、対応するフィールドがメッセージで使用されていないとき `True` になります。ただし、`ignore_a17_to_a18` は、メッセージに追加情報（A17、A18）がなくても `False` になることがあります。そのとき `a17_type_of_specific_settings` は `None` です。
 
 ## Example
 

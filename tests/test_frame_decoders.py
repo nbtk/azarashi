@@ -120,19 +120,23 @@ def test_a_satellite_id_can_be_the_byte_of_white_space(satellite_id):
     assert azarashi.decode(report.nmea).nmea == report.nmea
 
 
-# u-blox
-
 def test_net_takes_the_prn_for_the_satellite_id():
     report = azarashi.decode(bytes((183,)) + azarashi.decode(EEW).message, 'net')
     assert (report.satellite_id, report.satellite_prn) == (55, 183)
     assert azarashi.decode(report.nmea) == report
 
 
-def test_net_takes_a_bytearray():
-    datagram = bytes((55,)) + azarashi.decode(EEW).message
-    report = azarashi.decode(bytearray(datagram), 'net')
-    assert report == azarashi.decode(datagram, 'net') and hash(report) == hash(azarashi.decode(EEW))
+@pytest.mark.parametrize('msg, msg_format', [
+    (bytes((55,)) + azarashi.decode(EEW).message, 'net'), (sfrbx(EEW), 'ublox'), (EEW.encode(), 'nmea'), (EEW_HEX.encode(), 'hex')])
+def test_a_report_does_not_change_with_the_bytearray_it_was_read_from(msg, msg_format):
+    stamp, buffer = datetime.now(UTC), bytearray(msg)
+    report = azarashi.decode(buffer, msg_format, timestamp=stamp)
+    buffer[:] = bytes(len(buffer))
+    assert report.get_params() == azarashi.decode(msg, msg_format, timestamp=stamp).get_params()
+    assert hash(report) == hash(azarashi.decode(EEW)) and not isinstance(report.message_header, bytearray)
 
+
+# u-blox
 
 def _sfrbx_payload(frame):
     return frame[6:-2]

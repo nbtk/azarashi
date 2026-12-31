@@ -53,7 +53,9 @@ def _arguments() -> tuple[argparse.Namespace, Messages]:
     return args, messages
 
 
-def _set_up_stdout(json: bool) -> None:
+def _set_up_output(json: bool) -> None:
+    if sys.stderr is None:  # closed: print() would write the errors to stdout
+        sys.stderr = open(os.devnull, 'w')
     # on Windows a file or a pipe gets the code page of the system, which lacks some characters of the reports
     if reconfigure := getattr(sys.stdout, 'reconfigure', None):
         if json:
@@ -85,7 +87,7 @@ def _print_error(error: Exception, time: str) -> None:
 @quiet_on_interrupt
 def main() -> int:
     args, messages = _arguments()
-    _set_up_stdout(args.json)
+    _set_up_output(args.json)
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
     stream = open_streams(args.input, args.baudrate, args.record)
 

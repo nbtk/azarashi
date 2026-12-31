@@ -12,7 +12,7 @@ class Decoder(InputDecoder):
 
     def decode(self) -> Report:
         sentence = self.sentence
-        if isinstance(sentence, (bytes, bytearray)):  # a line read as bytes, as from pySerial
+        if isinstance(sentence, bytes):  # a line read as bytes, as from pySerial
             sentence = sentence.decode(errors='replace')
         self.sentence = sentence.strip()
         if len(self.sentence) == ewss.HEX_DIGITS:  # a message of QZSS is longer

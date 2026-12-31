@@ -10,7 +10,7 @@ class InputDecoder:
     message: bytes
 
     def __init__(self, sentence: str | bytes, *, timestamp: datetime | None = None) -> None:
-        self.sentence = sentence
+        self.sentence = bytes(sentence) if isinstance(sentence, bytearray) else sentence  # the caller can reuse a bytearray
         self.timestamp = (datetime.now(UTC) if timestamp is None else timestamp).astimezone(UTC)
 
     def check_length(self, expected: int, unit: str, *, shorter: str = '') -> None:

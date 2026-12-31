@@ -59,7 +59,7 @@ class AlertBase(Base, AlertFields):
     """A DCX message that carries an alert: everything but a null message.
 
     A field with None as its default is set only when the message carries it. The ignore_* flags say
-    which groups were read.
+    which groups were not read; that of A17 and A18 can be False without specific settings.
     """
     dcx_version: int
 

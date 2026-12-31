@@ -84,4 +84,6 @@ Receiver().start(callback=print)
 ```
 [`decode_stream()`](api.ja.md#decode_stream) と同様に、デフォルトではすべての種類のメッセージを受信します。受信するメッセージは `messages` で選択できます。
 
+コールバック関数が例外を送出すると `start()` は終了し、受信待ちのパケットは失われます。例外はコールバック関数の中で処理してください。
+
 レシーバーを使わずに UDP パケットを直接受信する場合は、ペイロードを `azarashi.decode(data, 'net')` に渡してください。

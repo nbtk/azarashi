@@ -1,4 +1,4 @@
-"""The two lists of the international library of A11. The tables without list_b in their names are of List A."""
+"""The two lists of the international library of A11. The tables with _b in their names are of List B, the others of List A."""
 from ..code_table import CodeTable
 
 

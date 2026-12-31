@@ -16,7 +16,7 @@ class Decoder(InputDecoder):
 
     def decode(self) -> Report:
         sentence = self.sentence
-        if isinstance(sentence, (bytes, bytearray)):  # a line read as bytes, as from pySerial
+        if isinstance(sentence, bytes):  # a line read as bytes, as from pySerial
             sentence = sentence.decode(errors='replace')
         words = sentence.split()
         self.sentence = words[0] if words else ''  # a blank line is too short
@@ -70,7 +70,7 @@ class Decoder(InputDecoder):
         self.satellite_prn = self.satellite_id | 0x80
 
         try:
-            self.message = bytes.fromhex(message_str + '0')  # 250 bits, and six more of 0
+            self.message = bytes.fromhex(message_str + '0')  # 252 bits, and four more of 0
         except ValueError as err:
             raise AzarashiInvalidMessageError(
                 'Invalid Message',

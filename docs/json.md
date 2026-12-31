@@ -87,7 +87,7 @@ A key that is not there and a value that is `null` mean different things.
 
 A QZQSM sentence has the form `$QZQSM,<satellite ID>,<63 hexadecimal digits of the message>*<checksum>`. The satellite ID is the lower six bits of the L1S PRN, written in decimal: 55 for PRN183. When the input does not tell the satellite, the satellite ID is 55. See `satellite` for the satellite that the message came from.
 
-A GARLM sentence has the form `$GARLM,<the first 15 hexadecimal digits of the message>,<hours, minutes and seconds of the reception time>,5,<the other 24 digits>*<checksum>`. It does not have the number of the satellite, so `satellite` is `null` for a report made from one.
+A GARLM sentence has the form `$GARLM,<the first 15 hexadecimal digits of the message>,<hours, minutes and seconds of the reception time>,5,<the other 24 digits>*<checksum>`. It does not have the number of the satellite, so `satellite` is `null` for a report made from one. The hours, minutes and seconds in `nmea` of such a report are those of the sentence that was given.
 
 ### Texts
 
@@ -179,7 +179,7 @@ Every code, quantity, time, position and ellipse in `data` has a `status`, which
 `special` codes are, for example:
 
 - The value is not known: 「不明 / Unknown」
-- There is no value: 「なし / None」, 「該当情報なし / No data」, 「指示なし / No instruction」
+- There is no value: 「なし / None」 of a seismic intensity, 「該当情報なし / No data」, 「指示なし / No instruction」
 - A value that the specification assigned to say that there is none: "Not used"
 - JMA sends a value that is not in the table: 「その他の警報 / Other Warning」, 「北海道のその他の市町村」 (other municipalities of Hokkaido) and so on
 - The activity time of a volcano is known only to the month or the year (Du is 6 or 7)
@@ -284,7 +284,7 @@ A value whose code stands for a number, such as a depth or a height, is a code o
 | `value` | the one number that the code stands for |
 | `range` | the range that the code stands for: `{"lower": number, "upper": number}`. A side that is open is `null`. |
 | `unit` | the unit in UCUM. `Cel` is ℃, and `"1"` is a number without a unit, such as a magnitude or a factor. |
-| `relative_to` | for a factor or a relative angle, what the value is relative to: an item of the same record. Only D4 and C7 to C9 of the CAMF have it. |
+| `relative_to` | for a factor or a relative angle, what the value is relative to: an item of the same record. A message without a main ellipse does not have the item. Only D4 and C7 to C9 of the CAMF have it. |
 
 An object never has both `value` and `range`. For a `special` code such as 「不明 / Unknown」, and for an `undefined` code, `value` is `null`. For a `valid` code that no number expresses, such as "Huge" and "High" of the Northwest Pacific tsunami height, both `value` and `range` are left out. Whether a range includes its ends is told by the wording of `labels`, such as "less than" and "over".
 

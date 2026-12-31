@@ -60,6 +60,14 @@ def test_passes_the_baud_rate(monkeypatch, capsys):
     assert opened[-1] == ('/dev/ttyS0', 9600)
 
 
+def test_errors_do_not_go_to_the_output_when_stderr_is_closed(monkeypatch, capsys):
+    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(f'{EEW[:-2]}00\n{EEW}\n'.encode())))
+    monkeypatch.setattr(sys, 'stderr', None)
+    monkeypatch.setattr(sys, 'argv', ['azarashi', 'nmea', '--json'])
+    assert cli.main() == 0
+    assert len(capsys.readouterr().out.splitlines()) == 1
+
+
 def test_nmea_line_noise_from_stdin(monkeypatch, capsys):
     code, out, err = _run(monkeypatch, capsys, ['nmea'], NOISE + EEW.encode() + b'\r\n')
     assert code == 0

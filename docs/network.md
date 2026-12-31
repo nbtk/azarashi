@@ -84,4 +84,6 @@ Receiver().start(callback=print)
 ```
 As with [`decode_stream()`](api.md#decode_stream), every kind of message is received by default. Choose the messages to receive with `messages`.
 
+When the function raises an exception, `start()` ends, and the packets that wait to be received are lost. Catch exceptions inside the function.
+
 To receive the UDP packets yourself, without the receiver, give the content of each packet to `azarashi.decode(data, 'net')`.

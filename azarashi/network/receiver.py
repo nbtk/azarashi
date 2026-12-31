@@ -56,7 +56,7 @@ class Receiver:
                 sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, self.bind_iface)
             sock.bind(self.addr_info[-1])
             while True:
-                payload = sock.recv(65535)  # a longer datagram than the buffer is an error on Windows
+                payload = sock.recv(65535)[:256]  # with a buffer of 256, a longer datagram is an error on Windows
                 try:
                     report = decode(payload, 'net')
                 except AzarashiDecodeError as e:

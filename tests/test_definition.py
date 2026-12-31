@@ -97,8 +97,7 @@ def test_undefined_codes_are_named(name):
                         'qzss.dcr.disaster_category.disaster_category_en',
                         'qzss.l1s.message_types'}
     elif isinstance(table.undefined, str):
-        key = next((k for k in range(1 << 16) if k not in table), None) if not name.startswith('qzss.dcx.message_type') \
-            else None
+        key = next((k for k in range(1 << 16) if k not in table), None)
         if key is not None:
             assert f'{key}' in table[key]
     for text in (table.prefix or {}).values():

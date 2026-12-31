@@ -241,7 +241,7 @@ def data_time(stream: QzssDcrStream, msg_format: str) -> datetime | None:
 
 @takes_msg_type
 def reset_reading_state(stream: QzssDcrStream, msg_format: StreamFormat = 'nmea') -> None:
-    """Throw away the data that has been received only in part. What unique remembers is kept.
+    """Throw away what has been read and not returned yet. What unique remembers is kept.
 
     End every decode_stream() and callback that uses the stream before you call this.
     """
