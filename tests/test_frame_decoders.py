@@ -37,6 +37,7 @@ def _error(msg, msg_format='nmea'):
     (EEW[:-4] + '**05', 'Checksum Not Found'),
     (EEW[:-4] + '*005', 'Invalid Checksum Length: expected 2 characters, but got 3'),
     (EEW[:-2] + 'ZZ', 'Invalid Checksum'),
+    (EEW[:-2] + '+' + EEW[-1], 'Invalid Checksum'),
     (EEW[:-2] + '00', 'Checksum Mismatch: expected 05, but got 00'),
     (_nmea('QZQSM;55,' + EEW_HEX), 'Invalid Sentence'),
     (_nmea('GPQSM,55,' + EEW_HEX), 'Unknown Message Header: $GPQSM'),
@@ -120,6 +121,18 @@ def test_a_satellite_id_can_be_the_byte_of_white_space(satellite_id):
 
 
 # u-blox
+
+def test_net_takes_the_prn_for_the_satellite_id():
+    report = azarashi.decode(bytes((183,)) + azarashi.decode(EEW).message, 'net')
+    assert (report.satellite_id, report.satellite_prn) == (55, 183)
+    assert azarashi.decode(report.nmea) == report
+
+
+def test_net_takes_a_bytearray():
+    datagram = bytes((55,)) + azarashi.decode(EEW).message
+    report = azarashi.decode(bytearray(datagram), 'net')
+    assert report == azarashi.decode(datagram, 'net') and hash(report) == hash(azarashi.decode(EEW))
+
 
 def _sfrbx_payload(frame):
     return frame[6:-2]

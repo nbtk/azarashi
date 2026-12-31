@@ -20,8 +20,6 @@ buffers: ReaderStore[bytearray] = ReaderStore(bytearray)  # the bytes not read y
 #: a read that did not deliver: what was read is kept, so a later call resumes from it. A stream
 #: that failed is not here, because the bytes it gave are half of a frame that can never arrive.
 INCOMPLETE = (AzarashiTimeoutError, AzarashiStopReading)
-#: bytes between two frames that are kept to look for the time in them
-LONGEST_PASSED_OVER = 65536
 
 
 def _is_sfrbx_payload_length(length: int) -> bool:
@@ -30,7 +28,7 @@ def _is_sfrbx_payload_length(length: int) -> bool:
 
 def _find_header(buf: bytearray, reader: Callable[..., bytes | None], reader_args: tuple[Any, ...],
                  clock: DataClock) -> None:
-    """Read up to the end of the next header of an SFRBX frame, and give what comes before it to the clock."""
+    """Read up to the end of the next header of an SFRBX frame, and pass what comes before it over to the clock."""
     header = RXM_SFRBX_HEADER
     matched = 0
     while matched < len(header):
@@ -42,15 +40,12 @@ def _find_header(buf: bytearray, reader: Callable[..., bytes | None], reader_arg
         if byte == header[matched]:
             matched += 1
             continue
-        clock.passed_over += header[:matched]
+        clock.pass_over(header[:matched])
         if byte == header[0]:  # the mismatched byte may start a new header
             matched = 1
         else:
             matched = 0
-            clock.passed_over.append(byte)
-        if len(clock.passed_over) >= LONGEST_PASSED_OVER:
-            clock.read(clock.passed_over)
-            clock.passed_over.clear()
+            clock.pass_over(bytes((byte,)))
 
 
 def _read_frame(buf: bytearray, reader: Callable[..., bytes | None], reader_args: tuple[Any, ...]) -> bytes | None:
@@ -82,11 +77,10 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
         _find_header(buf, reader, reader_args, clock)
         frame = _read_frame(buf, reader, reader_args)
         if frame is None:
-            clock.passed_over += RXM_SFRBX_HEADER
+            clock.pass_over(RXM_SFRBX_HEADER)
             continue
 
-        clock.read(clock.passed_over)
-        clock.passed_over.clear()
+        clock.read_passed_over()
         intact = is_checksum_valid(frame)
         if not intact:
             # the length itself may be corrupted: rescan these bytes rather than dropping what follows.

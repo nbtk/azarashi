@@ -6,7 +6,13 @@ from datetime import timedelta
 from ...definitions.qzss.dcr.ash_fall_warning_code import ash_fall_warning_code
 from ...definitions.qzss.dcr.ash_fall_warning_type import ash_fall_warning_type
 from ...definitions.qzss.dcr.coastal_region import coastal_region_en
+from ...definitions.qzss.dcr.day_hour_minute import day_hour_minute_code
 from ...definitions.qzss.dcr.day_hour_minute import days
+from ...definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_kind
+from ...definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_undefined_en
+from ...definitions.qzss.dcr.day_hour_minute import has_arrived
+from ...definitions.qzss.dcr.day_hour_minute import hours
+from ...definitions.qzss.dcr.day_hour_minute import minutes
 from ...definitions.qzss.dcr.depth_of_hypocenter import depth_of_hypocenter
 from ...definitions.qzss.dcr.disaster_category import disaster_category
 from ...definitions.qzss.dcr.disaster_category import disaster_category_en
@@ -14,23 +20,20 @@ from ...definitions.qzss.dcr.eew_forecast_region import eew_forecast_region
 from ...definitions.qzss.dcr.eew_magnitude import eew_magnitude
 from ...definitions.qzss.dcr.epicenter_and_hypocenter import epicenter_and_hypocenter
 from ...definitions.qzss.dcr.expected_ash_fall_time import expected_ash_fall_time
-from ...definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_kind
-from ...definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_undefined_en
 from ...definitions.qzss.dcr.flood_forecast_region import flood_forecast_region
 from ...definitions.qzss.dcr.flood_warning_level import flood_warning_level
-from ...definitions.qzss.dcr.day_hour_minute import hours
 from ...definitions.qzss.dcr.hypocenter_magnitude import hypocenter_magnitude
 from ...definitions.qzss.dcr.information_serial_code import information_serial_code
 from ...definitions.qzss.dcr.information_type import information_type
 from ...definitions.qzss.dcr.information_type import information_type_en
 from ...definitions.qzss.dcr.latitude_and_longitude import is_position
+from ...definitions.qzss.dcr.latitude_and_longitude import latitude_and_longitude_code
 from ...definitions.qzss.dcr.latitude_and_longitude import latitude_and_longitude_undefined
 from ...definitions.qzss.dcr.local_government import local_government
 from ...definitions.qzss.dcr.long_period_ground_motion_lower_limit import long_period_ground_motion_lower_limit
 from ...definitions.qzss.dcr.long_period_ground_motion_upper_limit import long_period_ground_motion_upper_limit
 from ...definitions.qzss.dcr.marine_forecast_region import marine_forecast_region
 from ...definitions.qzss.dcr.marine_warning_code import marine_warning_code
-from ...definitions.qzss.dcr.day_hour_minute import minutes
 from ...definitions.qzss.dcr.northwest_pacific_tsunami_height import northwest_pacific_tsunami_height_en
 from ...definitions.qzss.dcr.notification_on_disaster_prevention import notification_on_disaster_prevention
 from ...definitions.qzss.dcr.prefecture import prefecture
@@ -147,13 +150,13 @@ class Common(ContextDecoder[Jma]):
         positions = [start + i * size for i in range(count)]
         return [position for position in positions if self.extract_field(position, size) != 0]
 
-    def extract_day_hour_min_raw(self, slider: int) -> DayHourMinute:
-        return {'day': self.extract_field(slider, 5),
-                'hour': self.extract_field(slider + 5, 5),
-                'minute': self.extract_field(slider + 10, 6)}
+    def extract_day_hour_min_raw(self, position: int) -> DayHourMinute:
+        return {'day': self.extract_field(position, 5),
+                'hour': self.extract_field(position + 5, 5),
+                'minute': self.extract_field(position + 10, 6)}
 
-    def extract_day_hour_min_field(self, slider: int) -> tuple[datetime | None, DayHourMinute]:
-        raw = self.extract_day_hour_min_raw(slider)
+    def extract_day_hour_min_field(self, position: int) -> tuple[datetime | None, DayHourMinute]:
+        raw = self.extract_day_hour_min_raw(position)
         day, hour, minute = raw['day'], raw['hour'], raw['minute']
         if day not in days or hour not in hours or minute not in minutes:
             return None, raw
@@ -169,29 +172,29 @@ class Common(ContextDecoder[Jma]):
 
         return datetime(year, month, day, hour, minute, tzinfo=UTC), raw
 
-    def extract_notification_on_disaster_prevention_fields(self, slider: int) -> tuple[list[str], list[int]]:
-        codes = [self.extract_field(position, 9) for position in self.extract_entries(slider, 9, 3)]
+    def extract_notification_on_disaster_prevention_fields(self, position: int) -> tuple[list[str], list[int]]:
+        codes = [self.extract_field(entry, 9) for entry in self.extract_entries(position, 9, 3)]
         return [notification_on_disaster_prevention[co] for co in codes], codes
 
-    def extract_lat_lon_field(self, slider: int) -> tuple[str, Coordinates]:
+    def extract_lat_lon_field(self, position: int) -> tuple[str, Coordinates]:
         coordinates: Coordinates = {
-            'lat_ns': self.extract_field(slider, 1),
-            'lat_d': self.extract_field(slider + 1, 7),
-            'lat_m': self.extract_field(slider + 8, 6),
-            'lat_s': self.extract_field(slider + 14, 6),
-            'lon_ew': self.extract_field(slider + 20, 1),
-            'lon_d': self.extract_field(slider + 21, 8),
-            'lon_m': self.extract_field(slider + 29, 6),
-            'lon_s': self.extract_field(slider + 35, 6),
+            'lat_ns': self.extract_field(position, 1),
+            'lat_d': self.extract_field(position + 1, 7),
+            'lat_m': self.extract_field(position + 8, 6),
+            'lat_s': self.extract_field(position + 14, 6),
+            'lon_ew': self.extract_field(position + 20, 1),
+            'lon_d': self.extract_field(position + 21, 8),
+            'lon_m': self.extract_field(position + 29, 6),
+            'lon_s': self.extract_field(position + 35, 6),
         }
         if is_position(coordinates):
             return dcr.Base.convert_lat_lon_to_str(coordinates), coordinates
-        return latitude_and_longitude_undefined % self.extract_field(slider, 41), coordinates
+        return latitude_and_longitude_undefined % latitude_and_longitude_code(coordinates), coordinates
 
-    def extract_expected_tsunami_arrival_time_raw(self, slider: int) -> DayHourMinute:
-        return {'day': self.extract_field(slider, 1),
-                'hour': self.extract_field(slider + 1, 5),
-                'minute': self.extract_field(slider + 6, 6)}
+    def extract_expected_tsunami_arrival_time_raw(self, position: int) -> DayHourMinute:
+        return {'day': self.extract_field(position, 1),
+                'hour': self.extract_field(position + 1, 5),
+                'minute': self.extract_field(position + 6, 6)}
 
     def complete_expected_tsunami_arrival_time(self, raw: DayHourMinute) -> datetime | None:
         """The arrival time, or None when the hour and minute are not a time."""
@@ -343,20 +346,19 @@ class NorthwestPacificTsunami(Common):
             expected_tsunami_arrival_times=arrivals,
             expected_tsunami_arrival_times_raw=arrivals_raw,
             expected_tsunami_arrival_time_types_en=[
-                self._arrival_time_type(entry, raw, arrival)
-                for entry, raw, arrival in zip(entries, arrivals_raw, arrivals, strict=True)],
+                self._arrival_time_type(raw, arrival) for raw, arrival in zip(arrivals_raw, arrivals, strict=True)],
             tsunami_heights_en=[northwest_pacific_tsunami_height_en[th] for th in heights],
             tsunami_heights_raw=heights,
             coastal_regions_en=[coastal_region_en[pl] for pl in regions],
             coastal_regions_raw=regions,
         )
 
-    def _arrival_time_type(self, entry: int, raw: DayHourMinute, arrival: datetime | None) -> str:
+    def _arrival_time_type(self, raw: DayHourMinute, arrival: datetime | None) -> str:
         if arrival is not None:
             return 'Expected Tsunami Arrival Time'
-        if (raw['hour'], raw['minute']) == (31, 63):  # has arrived or the arrival time is unknown
+        if has_arrived(raw):  # or the arrival time is unknown
             return 'Arrived or Unknown'
-        return expected_tsunami_arrival_time_undefined_en % self.extract_field(entry, 12)
+        return expected_tsunami_arrival_time_undefined_en % day_hour_minute_code(raw)
 
 
 class Volcano(Common):
@@ -393,7 +395,8 @@ class Volcano(Common):
         if day not in days or hour not in hours or minute not in minutes:
             return None
 
-        # the activity was observed by the time of the report: take the latest such date with this day
+        # the activity was observed before the report: take the last such day up to that of the report. The hour and
+        # minute do not count, as one that is a little ahead would put the activity a month back
         year, month = self.context.report_time.year, self.context.report_time.month
         if day > self.context.report_time.day:
             year, month = _shift_month(year, month, -1)

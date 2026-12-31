@@ -1844,7 +1844,7 @@ local_government = CodeTable(
         46: "鹿児島県の市町村(コード番号：%d)",
         47: "沖縄県の市町村(コード番号：%d)",
     },
-    prefix_extractor=lambda x:int(x / 10 ** 5),
+    prefix_extractor=lambda x: x // 10 ** 5,
     undefined="市町村(コード番号：%d)"
 )
 

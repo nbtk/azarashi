@@ -26,13 +26,10 @@ def nmea_qzss_dcr_message_extractor(reader: Callable[..., str | bytes],
     clock = data_clocks.get(reader)
     while not pending:
         msg = read_line(reader, reader_args)
-        line = msg if isinstance(msg, (bytes, bytearray)) else msg.encode(errors='replace')
+        if isinstance(msg, str):
+            line, text = msg.encode(errors='replace'), msg
+        else:
+            line, text = msg, msg.decode(errors='replace')  # line noise must not stop the stream; the checksum rejects it
         clock.read(line)
-        if isinstance(msg, (bytes, bytearray)):
-            msg = msg.decode(errors='replace')  # line noise must not stop the stream; the checksum rejects it
-        pending.extend(part for part in _BEGINNING.split(msg) if _QZQSM.match(part) or ewss and _EWSS.match(part))
+        pending.extend(part for part in _BEGINNING.split(text) if _QZQSM.match(part) or ewss and _EWSS.match(part))
     return pending.pop(0)
-
-
-def reset_pending_sentences(reader: Callable[..., Any]) -> None:
-    _pending_sentences.discard(reader)

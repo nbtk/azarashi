@@ -1,7 +1,7 @@
 from ..reports import Report
 from .galileo import ewss
 from .qzss import l1s
-from .qzss.base import InputDecoder
+from .base import InputDecoder
 from ..exceptions import AzarashiInvalidMessageError
 
 SENTENCE_LENGTH = 63  # the 250-bit message with 2 bits of padding, in hex digits

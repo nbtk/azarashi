@@ -37,7 +37,8 @@ class Transmitter:
             if isinstance(report, EmergencyWarning):
                 packet = report.nmea.encode()
             else:
-                packet = (report.satellite_id or UNKNOWN_SATELLITE_ID).to_bytes(1, 'big') + report.message
+                satellite_id = UNKNOWN_SATELLITE_ID if report.satellite_id is None else report.satellite_id
+                packet = bytes((satellite_id,)) + report.message
             sock.sendto(packet, self.addr_info[-1])
 
     @takes_msg_type

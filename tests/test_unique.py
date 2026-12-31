@@ -8,6 +8,8 @@ import datetime
 import functools
 import io
 import operator
+import queue
+import threading
 
 import pytest
 
@@ -166,8 +168,6 @@ def test_history_does_not_keep_the_delivered_report_alive():
 
 
 def test_callback_mutation_keeps_inflight_suppression():
-    import threading
-
     stream = io.StringIO(MSG * 2)
     entered, release = threading.Event(), threading.Event()
     errors, completed = [], []
@@ -195,6 +195,45 @@ def test_callback_mutation_keeps_inflight_suppression():
         release.set()
         thread.join(5)
     assert not thread.is_alive() and errors == [] and completed == [True]
+
+
+def test_a_delivery_that_failed_is_over_while_another_thread_waits_for_data():
+    lines, waiting, failed = queue.Queue(), threading.Event(), threading.Event()
+    delivered = []
+
+    class Stream:
+        def readline(self):
+            waiting.set()
+            return lines.get(timeout=10)
+
+    stream = Stream()
+
+    def fail(report):
+        waiting.clear()
+        other.start()
+        assert waiting.wait(5)  # the other thread has the lock of the stream now
+        raise OSError('cannot be delivered')
+
+    def read_first():
+        with pytest.raises(OSError, match='cannot be delivered'):
+            azarashi.decode_stream(stream, unique=True, callback=fail)
+        failed.set()
+
+    def read_on():
+        with pytest.raises(EOFError):
+            azarashi.decode_stream(stream, unique=True, callback=delivered.append)
+
+    first, other = threading.Thread(target=read_first), threading.Thread(target=read_on)
+    lines.put(MSG)
+    first.start()
+    try:
+        assert failed.wait(5)  # it does not wait for the next data
+        lines.put(MSG)
+    finally:
+        lines.put('')
+        first.join(5)
+        other.join(5)
+    assert delivered == [azarashi.decode(MSG)]
 
 
 def test_report_reference_to_its_stream_does_not_leak_through_history():

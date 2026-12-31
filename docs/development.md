@@ -2,7 +2,7 @@
 
 # Development
 
-Get the repository and install the development tools to run the tests and the static analysis. GitHub Actions runs the same checks at every push and pull request.
+Get the repository and install the development tools to run the tests and the static analysis. GitHub Actions runs the same checks, but for the coverage, at every pull request and every push to `main`.
 ```shell
 $ pip install -e . pytest pytest-cov 'jsonschema[format]' ruff mypy 'pyright[nodejs]' types-pyserial
 $ python -m pytest tests        # CI runs them on Python 3.11 to 3.14
@@ -15,18 +15,18 @@ The typing job of GitHub Actions installs the wheel that was built, and checks t
 
 - The right uses in `tests/typing/consumer.py` pass without an error.
 - The wrong uses in `tests/typing/consumer_mistakes.py` are reported as errors.
-- Every wrong use that `tests/typing/generate_mistakes.py` makes is reported. It makes them for every argument and return value of the public functions and methods, and for the return values of properties.
+- Every wrong use that `tests/typing/generate_mistakes.py` makes is reported. It makes them for every argument and return value of the public functions and methods, and for the return values of properties. It makes none for the constructors of reports.
 
 CI also checks what the internal decoders hand to each other. `tests/typing/decoder_mistakes.py` has
 missing required values, wrong types and misspelt argument names for the QZSS L1S decoder, and wrong contexts for the DCR and DCX decoders.
 CI makes sure, with both mypy and Pyright, that each line gives the kind of error it is meant to.
 `sentence`, `message` and `timestamp` of `decoders.qzss.l1s.Decoder` have no defaults. An input decoder gives all three, with the reception time it has decided on as `timestamp`.
 
-Inside, the decoders hand on typed information in the order `Frame` → `Message` → `Jma` (DCR), and make only the report at the end.
-An input decoder inherits `InputDecoder`, and the decoder of a later stage `ContextDecoder`. A decoder of a later stage
-reads the reception time, the report time and the like directly from `self.context`.
+The decoder of an input format inherits `InputDecoder`. It takes the message out of the input, and hands it to the QZSS L1S decoder or to the EWSS decoder.
+The decoders of QZSS hand on typed information in the order `Frame` → `Message` → `Jma` (DCR), and make only the report at the end. They inherit `ContextDecoder`,
+and read the reception time, the report time and the like directly from `self.context`.
 The DCX and EWSS decoders keep the values they work out in their own attributes, and turn only the fields that were set into the keyword arguments of the report.
-So the dictionary of `get_params()` does not have fields that were not set.
+So the dictionary of `get_params()` does not have fields that were not set, and has the others in the order in which the decoder set them.
 [Reports](reports.md#construction-mutation-and-subclassing) says what is kept compatible in the public reports.
 
 `tests/test_reports.py` checks how reports are made, changed and inherited from.
@@ -38,7 +38,7 @@ cannot find every wrong type in a constructor.
 `tests/test_v0_16_4.py` checks that the reports of today have the attributes and methods that those of v0.16.4 had.
 Their list, `tests/v0_16_4_reports.json`, was made once, by decoding the logs with the tag v0.16.4. It need not be made again.
 
-`tests/golden/` holds the result of decoding every message in the sample logs, `tests/*.log`: the text of `str()` and the values of all fields. A test fails when the output changes. When you change the output on purpose, make them again with `python tests/test_golden.py`, and look through the differences before you commit.
+`tests/golden/` holds the result of decoding every message in the sample logs, `tests/*.log`: the text of `str()`, the text in English, the values of all fields and the JSON. A test fails when the output changes. When you change the output on purpose, make them again with `python tests/test_golden.py`, and look through the differences before you commit.
 
 `tests/qzqsm.py` builds messages for the tests from field values. It works out the CRC and the checksum too.
 ```python
@@ -66,12 +66,23 @@ This document and the [English Translation Policy](english-translation-policy.md
 
 | Belongs to | Definitions | Decoding |
 |---|---|---|
-| NMEA / UBX | `definitions/nmea.py`, `ubx.py` | `decoders/nmea.py`, `ubx.py` |
+| Input formats | `definitions/nmea.py`, `ubx.py`, `gps.py` | `decoders/nmea.py`, `ubx.py`, `hex.py`, `net.py`, `l1s.py` |
 | QZSS L1S | `definitions/qzss/l1s.py` | `decoders/qzss/l1s.py` |
 | DCR of JMA | `definitions/qzss/dcr/` | `decoders/qzss/dcr.py` |
 | DCX | `definitions/qzss/dcx/` | `decoders/qzss/dcx.py` |
 | What CAMF messages share | `definitions/camf/` | `decoders/camf/` |
 | Galileo EWSS | `definitions/galileo/` | `decoders/galileo/` |
+
+The other parts of the package are the following.
+
+| Module | What it does |
+|---|---|
+| `api.py` | The public functions, and what `unique` remembers |
+| `streams/` | Takes the messages out of a stream, one module for each format. `state.py` keeps what was read only in part, and tells how a stream ended |
+| `reports/` | The classes of the reports, and their text |
+| `json/` | The JSON of a report, its schema and the code tables |
+| `__main__.py`, `network/` | The commands. `_options.py` and `input_stream.py` have what they share |
+| `_legacy/` | The names and arguments that are deprecated |
 
 A code table goes where **the field that looks it up** belongs. A table that a CAMF field looks up goes to
 `definitions/camf/`, whoever decides its values. Each country assigns the providers of A3,
@@ -95,6 +106,8 @@ The schema is part of the package, so `package_data` in `setup.py` has it under 
 
 `CodeTable` in `definitions/code_table.py` is a dictionary that also deals with undefined codes.
 The mapping between the PRN of QZSS and the SVID of UBX is in `definitions/qzss/ubx.py`.
+The L1S decoder of an archive (`decoders/l1s.py`) reads a record of the archive, and that of QZSS (`decoders/qzss/l1s.py`) the message in it.
+`InputDecoder` is in `decoders/base.py`, and the CRC that QZSS and Galileo both use in `decoders/crc24q.py`.
 The context and helpers that only QZSS needs are in `decoders/qzss/`.
 The module is named `ubx`, but the format name in the public API is `ublox`.
 
@@ -110,11 +123,11 @@ The pages have no number, and the LRC is right in any order of the eight parts. 
 lead to a warning with another content. So the decoder works out which page of the 30 seconds each one is by the kind and time of the word in it,
 and makes sure that the eight pages follow one another. The synchronisation pattern at the end of a page (SSP) is used only when the word leaves more than one place,
 because the CRC does not cover it, and some satellites do not send it yet.
-The bit layout and the check (LRC) of a message are in `definitions/galileo/ewss.py`, as the Galileo OS SIS ICD gives them.
+The bit layout of a message is in `definitions/galileo/ewss.py`, as the Galileo OS SIS ICD gives it. `decoders/galileo/ewss.py` checks its LRC.
 The tests use messages that `tests/ewss.py` builds from the ICD.
 
 `tests/test_definition_values.py` compares the values of the code tables and the wording for undefined values with a reference snapshot.
-When you update a table, check the expected values in `tests/definition_values.json` against your change and update them too.
+The snapshot has a SHA-256 digest for each table, and a test that fails shows the digest of the table as it is. When you update a table, look through your change, and put the new digest in `tests/definition_values.json`.
 
 The English of the DCR tables is in each module, next to the Japanese. When you change the English, correct the expected values in `tests/definition_values.json`, and make the JSON examples again with `PYTHONPATH=.:tests python -m examples.generate`.
 The [English Translation Policy](english-translation-policy.md) gives the rules for the English, its sources, and what azarashi has translated.
@@ -142,7 +155,7 @@ Put a single tag on the commit that you have checked. Do not move it once it is 
 
 1. Decide the version number by the rules above, change `version` in `setup.py` and commit it.
 2. Push the commit to release, and make sure that every Test of GitHub Actions passes. The Dependency Graph that runs with the same push is not a Test.
-3. Build the package from the commit to release, and check its content. Compare the files in it with those in the wheel of the version before.
+3. Install `build` and `twine`. Build the package from the commit to release, and check its content. Compare the files in it with those in the wheel of the version before.
    Install the wheel in a new environment too, and make sure that decoding and the CLI work.
    Unpack into an empty directory and build there. Go back to the repository when you are done.
    ```shell

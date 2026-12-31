@@ -129,6 +129,17 @@ def test_records_out_of_step_are_reported_once_and_the_reading_goes_on(cut):
     assert sum(e.startswith('Record Out of Step After GPS Week 2436 Second') for e in errors) == 1
 
 
+@pytest.mark.parametrize('damaged', [0, 1, 5])
+@pytest.mark.parametrize('bit', range(32))
+def test_a_damaged_time_does_not_lose_the_records_after_it(damaged, bit):
+    records = [_record(_message(EEW), SECOND + i) for i in range(10)]
+    records[damaged] = (int.from_bytes(records[damaged], 'big') ^ 1 << bit + 8 * 32).to_bytes(36, 'big')
+    reports, errors = _read_all(io.BytesIO(archive(*records)))
+    sound = {START + datetime.timedelta(seconds=i) for i in range(10)}
+    assert len(sound - {report.timestamp for report in reports}) <= 2  # the damaged one, and one after it
+    assert len(errors) <= 2
+
+
 def test_a_record_with_a_preamble_the_spec_does_not_define_is_read():
     message = bytes((0xFF,)) + _message(EEW)[1:]  # not A, B or C: a later edition may add patterns
     reports, errors = _read_all(io.BytesIO(archive(_record(message), _record(_message(EEW), SECOND + 1))))

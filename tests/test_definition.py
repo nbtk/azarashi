@@ -11,7 +11,6 @@ import pytest
 from azarashi import decoders
 from azarashi import definitions
 from azarashi.definitions.code_table import CodeTable
-from azarashi.definitions.qzss.dcx.message_type import MessageType
 
 
 def _prefecture(code):
@@ -133,5 +132,5 @@ def test_a_lookup_is_guarded_only_where_the_table_can_fail(path):
 def test_table_keys_and_values(name):
     table = TABLES[name]
     for key, value in table.items():
-        assert isinstance(key, int if name != 'qzss.dcx.message_type.message_type' else MessageType)
+        assert isinstance(key, int)
         assert value is None or isinstance(value, str)

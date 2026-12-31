@@ -23,11 +23,21 @@ def day_hour_minute_code(raw: 'DayHourMinute') -> int:
     return raw['day'] << 11 | raw['hour'] << 6 | raw['minute']
 
 
+def has_arrived(raw: 'DayHourMinute') -> bool:
+    """Whether an expected tsunami arrival time says that the tsunami has arrived, estimated or observed."""
+    return (raw['hour'], raw['minute']) == (31, 63)
+
+
+def is_no_data(raw: 'DayHourMinute') -> bool:
+    """Whether an expected tsunami arrival time says that there is no data."""
+    return (raw['day'], raw['hour'], raw['minute']) == (0, 30, 62)
+
+
 def expected_tsunami_arrival_time_kind(raw: 'DayHourMinute', is_time: bool) -> tuple[str, str]:
     """What an expected tsunami arrival time is, in Japanese and English, given whether it is a time."""
-    if (raw['hour'], raw['minute']) == (31, 63):  # has arrived (estimated or observed)
+    if has_arrived(raw):
         return '津波到達中と推測', 'Tsunami arrival expected'
-    if (raw['day'], raw['hour'], raw['minute']) == (0, 30, 62):  # no data
+    if is_no_data(raw):
         return '該当情報なし', 'No data'
     if not is_time:
         code = day_hour_minute_code(raw)

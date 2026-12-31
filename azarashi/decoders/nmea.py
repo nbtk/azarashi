@@ -1,7 +1,7 @@
 from ..reports import Report
 from .galileo import ewss
 from .qzss import l1s
-from .qzss.base import InputDecoder
+from .base import InputDecoder
 from ..definitions.nmea import GARLM_HEADER
 from ..definitions.nmea import QZQSM_HEADER
 from ..definitions.nmea import checksum
@@ -38,7 +38,7 @@ class Decoder(InputDecoder):
                 self)
 
         try:
-            transmitted = int(csum, 16)
+            transmitted = bytes.fromhex(csum)[0]
         except ValueError as err:
             raise AzarashiInvalidMessageError(
                 'Invalid Checksum',

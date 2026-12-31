@@ -224,7 +224,8 @@ def test_reader_store_keeps_one_value_per_reader():
     assert store.get(stream.read1) is not store.get(stream.readline)
     assert store.get(len) is store.get(len)  # not a bound method
     store.get(stream.read1).extend(b'left over')
-    store.clear()
+    store.discard(stream.read1)
+    store.discard(len)
     assert store.get(stream.read1) == bytearray() and store.get(len) == bytearray()
 
 

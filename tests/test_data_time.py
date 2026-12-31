@@ -157,12 +157,12 @@ def test_every_byte_can_be_in_a_frame_with_the_time():
 def test_much_that_is_no_frame_is_not_kept():
     stream = io.BytesIO(rmc(RECEIVED) + bytes(200_000) + FRAME)
     clock = data_time.data_clocks.get(stream.read1)
-    assert azarashi.decode_stream(stream, 'ublox').timestamp == RECEIVED and not clock.passed_over
+    assert azarashi.decode_stream(stream, 'ublox').timestamp == RECEIVED and not clock._passed_over
     stream.write(bytes(200_000))
     stream.seek(-200_000, io.SEEK_END)
     with pytest.raises(azarashi.AzarashiNoMoreData):
         azarashi.decode_stream(stream, 'ublox')
-    assert len(clock.passed_over) < 2 ** 16
+    assert len(clock._passed_over) < 2 ** 16
 
 
 def test_a_reset_forgets_it():

@@ -5,6 +5,7 @@ from ..code_table import CodeTable
 from . import a11_international_library as international
 from . import a11_japanese_library as japanese
 from .a10_library_version import READABLE_VERSION
+from .a2_country_region_name import JAPAN
 
 
 class InternationalLibrary(NamedTuple):
@@ -30,6 +31,6 @@ def a11_library(a9: int, a2: int, a10: int) -> InternationalLibrary | JapaneseLi
                                     international.a11_international_library_code,
                                     international.a11_international_library_b,
                                     international.a11_international_library_b_code)
-    if a2 == 111:
+    if a2 == JAPAN:
         return JapaneseLibrary(japanese.a11_japanese_library_ja, japanese.a11_japanese_library_en)
     return None

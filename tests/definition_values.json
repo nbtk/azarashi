@@ -45,7 +45,6 @@
   ["qzss.dcr.weather_related_disaster_sub_category", "weather_related_disaster_sub_category_en", "8dfa12bdd2059c955560527e010b3e3ca08301947c7ba65b7f3b357ffab43522"],
   ["qzss.dcr.eew_magnitude", "eew_magnitude", "a92d36b56a87685a11a8fb502a0f0fc90f904416b8c16463283d22b15293d7f4"],
   ["qzss.dcr.eew_magnitude", "eew_magnitude_en", "7ca8cd5f453076ebf89365754b9d10e44be8cf94159f3f44b04806d57678a171"],
-  ["qzss.dcx.message_type", "message_type", "cb2702a22fc6db91c6d024495f5cce8b354f2b0b7b52b1162ec6304bc13372b0"],
   ["qzss.l1s", "preambles", "1350c65f6e9ca823bb8e1394757e5dfbcadf8097a4a45cda03a1ad22219cbd75"],
   ["camf.c10_instruction_library_for_second_ellipse", "c10_instruction_library_for_second_ellipse_code", "3d34c93d5b0e29bd0340ae084d7fe91766474a47054cc7f78c76a3dae785e02f"],
   ["camf.c10_instruction_library_for_second_ellipse", "c10_instruction_library_for_second_ellipse", "a42ec829031d06bf36323cb7d02fb60467cfcc533e6ed92a0878a2d511754023"],

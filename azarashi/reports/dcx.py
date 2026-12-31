@@ -54,9 +54,6 @@ class Base(MessageBase):
 
         set_fields(self, kwargs)
 
-    def _texts(self) -> dict[str, str]:
-        return {'en': str(self)}
-
 
 class AlertBase(Base, AlertFields):
     """A DCX message that carries an alert: everything but a null message.
@@ -121,6 +118,9 @@ class AlertBase(Base, AlertFields):
 class NullMsg(Base):
     def __str__(self) -> str:
         return f"### DCX Message - {self.dcx_message_type} ###"
+
+    def _texts(self) -> dict[str, str]:
+        return {'en': str(self)}
 
 
 class OutsideJapan(AlertBase):

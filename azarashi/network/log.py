@@ -11,7 +11,7 @@ def _utc_formatter() -> logging.Formatter:
     return formatter
 
 
-def configure_logging(level: int = logging.INFO) -> None:
+def configure_logging() -> None:
     handler = logging.StreamHandler()
     handler.setFormatter(_utc_formatter())
-    logging.basicConfig(level=level, handlers=[handler])
+    logging.basicConfig(level=logging.INFO, handlers=[handler])

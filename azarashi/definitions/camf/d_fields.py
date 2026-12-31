@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 from ..code_table import CodeTable
 
 d1_magnitude_on_richter_scale = CodeTable(
@@ -570,3 +572,43 @@ d36_typhoon_category = CodeTable(
     },
     undefined='Undefined typhoon category (Code: %d)'
 )
+
+#: the attribute of a D field, its bits and its table
+D_FIELDS: dict[str, tuple[str, int, Mapping[int, str | float]]] = {
+    'd1': ('d1_magnitude_on_richter_scale', 4, d1_magnitude_on_richter_scale),
+    'd2': ('d2_seismic_coefficient', 3, d2_seismic_coefficient),
+    'd3': ('d3_azimuth_from_centre_of_main_ellipse_to_epicentre', 4, d3_azimuth_from_centre_of_main_ellipse_to_epicentre_value),
+    'd4': ('d4_vector_length_between_centre_of_main_ellipse_and_epicentre', 4, d4_vector_length_between_centre_of_main_ellipse_and_epicentre_value),
+    'd5': ('d5_wave_height', 3, d5_wave_height),
+    'd6': ('d6_temperature_range', 4, d6_temperature_range),
+    'd7': ('d7_hurricane_category', 3, d7_hurricane_category),
+    'd8': ('d8_wind_speed', 4, d8_wind_speed),
+    'd9': ('d9_rainfall_amounts', 3, d9_rainfall_amounts),
+    'd10': ('d10_damage_category', 3, d10_damage_category),
+    'd11': ('d11_tornado_probability', 3, d11_tornado_probability),
+    'd12': ('d12_hail_scale', 4, d12_hail_scale),
+    'd13': ('d13_visibility', 4, d13_visibility),
+    'd14': ('d14_snow_depth', 5, d14_snow_depth),
+    'd15': ('d15_flood_severity', 2, d15_flood_severity),
+    'd16': ('d16_lightning_intensity', 3, d16_lightning_intensity),
+    'd17': ('d17_fog_level', 3, d17_fog_level),
+    'd18': ('d18_drought_level', 2, d18_drought_level),
+    'd19': ('d19_avalanche_warning_level', 3, d19_avalanche_warning_level),
+    'd20': ('d20_ash_fall_amount_and_impact', 3, d20_ash_fall_amount_and_impact),
+    'd21': ('d21_geomagnetic_scale', 3, d21_geomagnetic_scale),
+    'd22': ('d22_terrorism_threat_level', 3, d22_terrorism_threat_level),
+    'd23': ('d23_fire_risk_level', 3, d23_fire_risk_level),
+    'd24': ('d24_water_quality', 3, d24_water_quality),
+    'd25': ('d25_uv_index', 4, d25_uv_index),
+    'd26': ('d26_number_of_cases_per_100000_inhabitants', 5, d26_number_of_cases_per_100000_inhabitants),
+    'd27': ('d27_noise_range', 4, d27_noise_range),
+    'd28': ('d28_air_quality_index', 3, d28_air_quality_index),
+    'd29': ('d29_outage_estimated_duration', 5, d29_outage_estimated_duration),
+    'd30': ('d30_nuclear_event_scale', 4, d30_nuclear_event_scale),
+    'd31': ('d31_chemical_hazard_type', 4, d31_chemical_hazard_type),
+    'd32': ('d32_biohazard_level', 2, d32_biohazard_level),
+    'd33': ('d33_biohazard_type', 2, d33_biohazard_type),
+    'd34': ('d34_explosive_hazard_type', 2, d34_explosive_hazard_type),
+    'd35': ('d35_infection_type', 6, d35_infection_type),
+    'd36': ('d36_typhoon_category', 3, d36_typhoon_category),
+}

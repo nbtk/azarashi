@@ -89,14 +89,19 @@ def stream_lock(stream: object) -> 'threading.RLock':
     return _lock_for(_locks, stream)
 
 
+def _owner_of(reader: Callable[..., Any]) -> object:
+    """The stream that a reader is a method of, or the reader itself when it is not a method."""
+    owner: object = getattr(reader, '__self__', None)
+    return reader if owner is None else owner
+
+
 def reader_lock(reader: Callable[..., Any]) -> 'threading.RLock':
     """Serialize extraction from a reader's owner, even through different wrappers.
 
     Separate from stream locks: decode_stream acquires its stream lock first, then this
     lock, and releases both before calling user callbacks. Owner retention follows StreamKeyedDict.
     """
-    owner = getattr(reader, '__self__', None)
-    return _lock_for(_reader_locks, reader if owner is None else owner)
+    return _lock_for(_reader_locks, _owner_of(reader))
 
 
 class ReaderStore(Generic[_T]):
@@ -104,36 +109,32 @@ class ReaderStore(Generic[_T]):
 
     def __init__(self, factory: Callable[[], _T]) -> None:
         self._factory = factory
-        self._by_stream: StreamKeyedDict[dict[str, _T]] = StreamKeyedDict()  # stream -> {reader name: value}
-        self._unowned: StreamKeyedDict[tuple[_T]] = StreamKeyedDict()  # callable identity; tuple permits None values
+        self._by_owner: StreamKeyedDict[dict[str, _T]] = StreamKeyedDict()  # owner -> {name of the method: value}
+        _stores.add(self)
 
     def get(self, reader: Callable[..., Any]) -> _T:
-        stream = getattr(reader, '__self__', None)
-        if stream is not None:
-            per_reader = self._by_stream.get(stream)
-            if per_reader is None:
-                per_reader = {}
-                self._by_stream[stream] = per_reader
-            if reader.__name__ not in per_reader:
-                per_reader[reader.__name__] = self._factory()
-            return per_reader[reader.__name__]
-        entry = self._unowned.get(reader)
-        if entry is None:
-            entry = (self._factory(),)
-            self._unowned[reader] = entry
-        return entry[0]
+        owner = _owner_of(reader)
+        name = '' if owner is reader else reader.__name__
+        values = self._by_owner.get(owner)
+        if values is None:
+            values = {}
+            self._by_owner[owner] = values
+        if name not in values:
+            values[name] = self._factory()
+        return values[name]
 
     def discard(self, reader: Callable[..., Any]) -> None:
         """Discard every method's state for this owner, or this unbound callable's state."""
-        owner = getattr(reader, '__self__', None)
-        if owner is None:
-            self._unowned.discard(reader)
-        else:
-            self._by_stream.discard(owner)
+        self._by_owner.discard(_owner_of(reader))
 
-    def clear(self) -> None:
-        self._by_stream.clear()
-        self._unowned.clear()
+
+_stores: weakref.WeakSet[ReaderStore[Any]] = weakref.WeakSet()
+
+
+def discard_reading_state(reader: Callable[..., Any]) -> None:
+    """Discard what every store keeps for the owner of a reader."""
+    for store in _stores:
+        store.discard(reader)
 
 
 def _has_read_timeout(reader: Callable[..., Any]) -> bool:
@@ -171,7 +172,7 @@ def _check_read_kind(data: object, kinds: tuple[type, ...], expected: str) -> No
         raise AzarashiArgumentTypeError(f'the stream gave {type(data).__name__}, but {expected}')
 
 
-def _read_stream(reader: Callable[..., _T], reader_args: tuple[Any, ...] = ()) -> _T:
+def _read_stream(reader: Callable[..., _T], reader_args: tuple[Any, ...]) -> _T:
     """Read from a stream, reporting a stream that failed rather than one that ended."""
     try:
         return reader(*reader_args)
@@ -242,7 +243,3 @@ def read_line(reader: Callable[..., str | bytes], reader_args: tuple[Any, ...]) 
         line = line[:0].join(partial + [line])
         partial.clear()
     return line
-
-
-def reset_partial_lines(reader: Callable[..., Any]) -> None:
-    _partial_lines.discard(reader)

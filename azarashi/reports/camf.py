@@ -1,4 +1,5 @@
 """The fields of a CAMF alert, whichever system sent it: QZSS in a DCX message, or Galileo in an EWSS one."""
+import re
 from datetime import datetime
 from typing import Any
 
@@ -212,9 +213,8 @@ class AlertFields:
         if self.a17_type_of_specific_settings is None:
             return ''
         text = f"A17 - Type of specific settings: {self.a17_type_of_specific_settings}\n"
-        prefix = tuple(['c%d_' % (i + 1) for i in range(10)] + ['d%d_' % (i + 1) for i in range(36)])
         for name, value in self.__dict__.items():
-            if name.startswith(prefix):
+            if re.match(r'[cd]\d+_', name):
                 ident, title = name.split('_', 1)
                 text += f"{ident.upper()} - {title.replace('_', ' ').capitalize()}: {value}\n"
         if camf.c10 is not None and self.c10_instruction_library_for_second_ellipse_code is None:

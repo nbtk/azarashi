@@ -1,4 +1,4 @@
-"""What the commands share: the options that choose the kinds of messages, and the way they end."""
+"""What the commands share: their options, and the way they end."""
 import argparse
 import functools
 import sys

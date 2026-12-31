@@ -1,7 +1,7 @@
 from ..reports import Report
 from . import nmea
 from .qzss import l1s
-from .qzss.base import InputDecoder
+from .base import InputDecoder
 from ..definitions.nmea import GARLM_HEADER
 from ..exceptions import AzarashiInvalidMessageError
 
@@ -23,9 +23,9 @@ class Decoder(InputDecoder):
 
         self.check_length(SENTENCE_LENGTH, 'bytes')
 
-        self.message = self.sentence[1:]
+        self.message = bytes(self.sentence[1:])
 
-        self.satellite_id = self.sentence[0]
+        self.satellite_id = self.sentence[0] & 0x3f  # some senders may give the PRN, whose lower six bits are the ID
         self.satellite_prn = self.satellite_id | 0x80
 
         return l1s.Decoder(

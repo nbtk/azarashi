@@ -17,7 +17,7 @@ from ..definitions.camf.c8_homothetic_factor_of_second_ellipse import c8_homothe
 from ..definitions.camf.c9_bearing_angle_of_second_ellipse import c9_bearing_angle_of_second_ellipse_value
 from ..definitions.camf.d_fields import d3_azimuth_from_centre_of_main_ellipse_to_epicentre_value
 from ..definitions.camf.d_fields import d4_vector_length_between_centre_of_main_ellipse_and_epicentre_value
-from ..definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_kind
+from ..definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_kind, has_arrived, is_no_data
 from ..definitions.qzss.dcr.latitude_and_longitude import is_position
 from ..definitions.qzss.dcx.ex9_target_area_code import EX9_PREFECTURE_BITS
 from ..exceptions import AzarashiArgumentTypeError
@@ -177,13 +177,12 @@ def _arrival(report: Any, i: int, domestic: bool) -> dict[str, Any]:
     dt = report.expected_tsunami_arrival_times[i]
     raw = report.expected_tsunami_arrival_times_raw[i]
     source = _day_hour_minute(raw)
-    arrived = (raw["hour"], raw["minute"]) == (31, 63)
     if dt is not None:
         return _time(dt, source)
-    if domestic and (arrived or (raw["day"], raw["hour"], raw["minute"]) == (0, 30, 62)):
+    if domestic and (has_arrived(raw) or is_no_data(raw)):
         ja, en = expected_tsunami_arrival_time_kind(raw, False)
         return _no_time("special", source, {"ja": ja, "en": en})
-    if not domestic and arrived:  # arrived, or its time unknown
+    if not domestic and has_arrived(raw):  # arrived, or its time unknown
         return _no_time("special", source, {"en": report.expected_tsunami_arrival_time_types_en[i]})
     return _no_time("undefined", source)
 
@@ -454,7 +453,7 @@ def _ellipse(report: Any, which: str) -> dict[str, Any]:
 
 
 #: (the key in data, the field of the CAMF, the code table)
-XCODES = [
+ALERT_CODES = [
     ("message_type", "a1", "a1_message_type"),
     ("country", "a2", "a2_country_region_name"),
     ("severity", "a5", "a5_severity"),
@@ -523,7 +522,7 @@ def _alert(report: Any) -> dict[str, Any]:
     """What a CAMF alert says in A1 to A11, whichever system sent it."""
     c = report.camf
     data: dict[str, Any] = {
-        **{out: _camf(table, getattr(c, field)) for out, field, table in XCODES},
+        **{out: _camf(table, getattr(c, field)) for out, field, table in ALERT_CODES},
         "provider": provider(c.a2).code(c.a3),
         "hazard": {part: _camf("a4_hazard_" + part, c.a4) for part in ("type", "category", "definition")},
     }

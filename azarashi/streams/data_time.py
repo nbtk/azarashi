@@ -13,20 +13,22 @@ _REPORTED = re.compile(rb'\$[A-Z]{2}RMC,(\d\d)(\d\d)(\d\d)(?:\.\d*)?,(?:[^,*]*,)
                        rb'|\xb5\x62\x01\x07\x5c\x00.{94}', re.DOTALL)
 #: seconds without a new time after which the clock of the computer goes on from the last one
 LONGEST_SILENCE = 10
+#: bytes between two frames that are kept to look for the time in them
+LONGEST_PASSED_OVER = 65536
 
 
 class DataClock:
     """The time of a stream, by the date and time that the receiver reports in its data."""
 
     def __init__(self) -> None:
-        self.passed_over = bytearray()  # what was read since the last SFRBX frame: the time is there
         self.utc: datetime | None = None  # the last one
-        self._read = 0.0  # when it was read
+        self._read_at = 0.0  # when it was read
+        self._passed_over = bytearray()  # what was read since the last SFRBX frame: the time is there
 
     def now(self) -> datetime | None:
         if self.utc is None:
             return None
-        silence = time.monotonic() - self._read
+        silence = time.monotonic() - self._read_at
         return self.utc + timedelta(seconds=silence) if silence > LONGEST_SILENCE else self.utc
 
     def read(self, data: bytes | bytearray) -> None:
@@ -35,7 +37,17 @@ class DataClock:
             utc = _sentence_time(match) if match[1] else _frame_time(match[0])
             if utc is not None and utc.year >= 2017:  # a receiver can begin with a date long past
                 self.utc = utc
-                self._read = time.monotonic()
+                self._read_at = time.monotonic()
+
+    def pass_over(self, data: bytes) -> None:
+        """Keep data that is not of an SFRBX frame until read_passed_over(), as a frame with the time comes in parts."""
+        self._passed_over += data
+        if len(self._passed_over) >= LONGEST_PASSED_OVER:
+            self.read_passed_over()
+
+    def read_passed_over(self) -> None:
+        self.read(self._passed_over)
+        self._passed_over.clear()
 
 
 def _sentence_time(match: re.Match[bytes]) -> datetime | None:

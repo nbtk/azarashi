@@ -3,7 +3,6 @@ import hashlib
 import importlib
 import json
 import pathlib
-from enum import Enum
 
 import pytest
 
@@ -12,8 +11,6 @@ VALUES = json.loads(pathlib.Path(__file__).with_name('definition_values.json').r
 
 
 def _normalize(value):
-    if isinstance(value, Enum):
-        return ['enum', value.name, value.value]
     if isinstance(value, dict):
         return ['dict', [[_normalize(k), _normalize(v)] for k, v in value.items()],
                 _normalize(getattr(value, 'undefined', None)), _normalize(getattr(value, 'prefix', None))]

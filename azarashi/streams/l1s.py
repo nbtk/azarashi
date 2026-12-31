@@ -7,7 +7,8 @@ such as the augmentation messages, are passed over here.
 A record is in step when its time follows the time of the record before it. The preamble is not
 used for this, as a later edition may add patterns. When a byte is lost or added, the records
 after it are out of step: one error is raised, and the archive is read on from the next record
-that is in step again.
+that is in step again. The time of the record before can be the damaged one, so a record that
+follows the time before that is in step too.
 """
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -27,7 +28,11 @@ STEP = 24 * 3600  # the longest step from a record to the next: an archive holds
 class _Archive:
     prn: int | None = None  # read from the head of the archive
     time: int | None = None  # the GPS time, in seconds, of the last record in step
+    other_time: int | None = None  # that of the record before it, or of the record found out of step
     in_step: bool = True
+
+    def is_followed_by(self, time: int) -> bool:
+        return any(last is not None and 0 < time - last <= STEP for last in (self.time, self.other_time))
 
 
 buffers: ReaderStore[bytearray] = ReaderStore(bytearray)  # the bytes not read yet
@@ -43,19 +48,22 @@ def l1s_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
         archive.prn = pop_bytes(1, buf, reader, reader_args, 'l1s')[0]
     while True:
         record = pop_bytes(RECORD, buf, reader, reader_args, 'l1s')
-        time = int.from_bytes(record[:4], 'big')
-        week, second = time >> 20, time & 0xFFFFF
+        week_and_second = int.from_bytes(record[:4], 'big')
+        week, second = week_and_second >> 20, week_and_second & 0xFFFFF
+        # the decoder reports a second past the week
+        time = week * SECONDS_PER_WEEK + second if second < SECONDS_PER_WEEK else None
         if archive.time is not None:
-            if not (second < SECONDS_PER_WEEK and 0 < week * SECONDS_PER_WEEK + second - archive.time <= STEP):
+            if time is None or not archive.is_followed_by(time):
                 buf[:0] = record[1:]  # look for a record in step from the next byte
                 if archive.in_step:
                     archive.in_step = False
+                    archive.other_time = time
                     last_week, last_second = divmod(archive.time, SECONDS_PER_WEEK)
                     raise AzarashiInvalidMessageError(
                         f'Record Out of Step After GPS Week {last_week} Second {last_second}')
                 continue
             archive.in_step = True
-        if second < SECONDS_PER_WEEK:  # the decoder reports a second past the week
-            archive.time = week * SECONDS_PER_WEEK + second
+        if time is not None:
+            archive.other_time, archive.time = archive.time, time
         if record[5] >> 2 in message_types:  # the message type, after the 8-bit preamble
             return bytes((archive.prn,)) + record

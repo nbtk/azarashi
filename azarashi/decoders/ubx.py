@@ -1,7 +1,7 @@
 from ..reports import Report
 from .galileo import ewss
 from .qzss import l1s
-from .qzss.base import InputDecoder
+from .base import InputDecoder
 from ..definitions.ubx import DATA_AT, ENVELOPE, FIXED_PART, GNSS_ID_AT, NUM_WORDS_AT, SIG_ID_AT, SV_ID_AT
 from ..definitions.ubx import RXM_SFRBX_HEADER
 from ..definitions.ubx import checksum

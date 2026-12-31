@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 from ..reports import Report
 from .qzss import l1s
-from .qzss.base import InputDecoder
+from .base import InputDecoder
 from ..definitions.gps import GPS_EPOCH
 from ..definitions.gps import GPS_UTC_OFFSETS
 from ..definitions.gps import SECONDS_PER_WEEK
