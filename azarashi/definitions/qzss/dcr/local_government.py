@@ -1,17 +1,3 @@
-"""Local governments, IS-QZSS-DCR-017 Table 4.1.2-33.
-
-The English is JMA's, from its multilingual dictionary of weather information terms
-(気象情報等に関する多言語辞書, updated 2026-03-26): the municipality's name in the JMA XML code table
-AreaInformationCity, matched by code, and then its prefecture's name in
-AreaInformationPrefectureEarthquake, as the DCR names a municipality after its prefecture. Where
-the dictionary tells apart municipalities of the same name by a region, the region is kept before
-the prefecture, as in Date City, Iburi, Hokkaido Prefecture; where it does so by the prefecture,
-the prefecture's full name takes its place, as in Chiyoda City, Tokyo Metropolis. The English for
-the other municipalities of each prefecture is azarashi's. Two slips in the dictionary are
-corrected: it calls 美咲町, 3366600, Misaki Ward, but it is a town, and the dictionary calls each of
-the other 743 towns a Town; and it calls 南伊豆町, 2230400, Miamiizu Town, a letter short of
-Minamiizu, the 南 (Minami) of its other names.
-"""
 from ...code_table import CodeTable
 
 local_government = CodeTable(
@@ -1808,53 +1794,6 @@ local_government = CodeTable(
         4738100: "沖縄県竹富町",
         4738200: "沖縄県与那国町",
         4799999: "沖縄県のその他の市町村",
-        # "1NNNNN*": "北海道の市町村(コード番号：1NNNNN)",
-        # "2NNNNN*": "青森県の市町村(コード番号：2NNNNN)",
-        # "3NNNNN*": "岩手県の市町村(コード番号：3NNNNN)",
-        # "4NNNNN*": "宮城県の市町村(コード番号：4NNNNN)",
-        # "5NNNNN*": "秋田県の市町村(コード番号：5NNNNN)",
-        # "6NNNNN*": "山形県の市町村(コード番号：6NNNNN)",
-        # "7NNNNN*": "福島県の市町村(コード番号：7NNNNN)",
-        # "8NNNNN*": "茨城県の市町村(コード番号：8NNNNN)",
-        # "9NNNNN*": "栃木県の市町村(コード番号：9NNNNN)",
-        # "10NNNNN*": "群馬県の市町村(コード番号：10NNNNN)",
-        # "11NNNNN*": "埼玉県の市町村(コード番号：11NNNNN)",
-        # "12NNNNN*": "千葉県の市町村(コード番号：12NNNNN)",
-        # "13NNNNN*": "東京都の市町村(コード番号：13NNNNN)",
-        # "14NNNNN*": "神奈川県の市町村(コード番号：14NNNNN)",
-        # "15NNNNN*": "新潟県の市町村(コード番号：15NNNNN)",
-        # "16NNNNN*": "富山県の市町村(コード番号：16NNNNN)",
-        # "17NNNNN*": "石川県の市町村(コード番号：17NNNNN)",
-        # "18NNNNN*": "福井県の市町村(コード番号：18NNNNN)",
-        # "19NNNNN*": "山梨県の市町村(コード番号：19NNNNN)",
-        # "20NNNNN*": "長野県の市町村(コード番号：20NNNNN)",
-        # "21NNNNN*": "岐阜県の市町村(コード番号：21NNNNN)",
-        # "22NNNNN*": "静岡県の市町村(コード番号：22NNNNN)",
-        # "23NNNNN*": "愛知県の市町村(コード番号：23NNNNN)",
-        # "24NNNNN*": "三重県の市町村(コード番号：24NNNNN)",
-        # "25NNNNN*": "滋賀県の市町村(コード番号：25NNNNN)",
-        # "26NNNNN*": "京都府の市町村(コード番号：26NNNNN)",
-        # "27NNNNN*": "大阪府の市町村(コード番号：27NNNNN)",
-        # "28NNNNN*": "兵庫県の市町村(コード番号：28NNNNN)",
-        # "29NNNNN*": "奈良県の市町村(コード番号：29NNNNN)",
-        # "30NNNNN*": "和歌山県の市町村(コード番号：30NNNNN)",
-        # "31NNNNN*": "鳥取県の市町村(コード番号：31NNNNN)",
-        # "32NNNNN*": "島根県の市町村(コード番号：32NNNNN)",
-        # "33NNNNN*": "岡山県の市町村(コード番号：33NNNNN)",
-        # "34NNNNN*": "広島県の市町村(コード番号：34NNNNN)",
-        # "35NNNNN*": "山口県の市町村(コード番号：35NNNNN)",
-        # "36NNNNN*": "徳島県の市町村(コード番号：36NNNNN)",
-        # "37NNNNN*": "香川県の市町村(コード番号：37NNNNN)",
-        # "38NNNNN*": "愛媛県の市町村(コード番号：38NNNNN)",
-        # "39NNNNN*": "高知県の市町村(コード番号：39NNNNN)",
-        # "40NNNNN*": "福岡県の市町村(コード番号：40NNNNN)",
-        # "41NNNNN*": "佐賀県の市町村(コード番号：41NNNNN)",
-        # "42NNNNN*": "長崎県の市町村(コード番号：42NNNNN)",
-        # "43NNNNN*": "熊本県の市町村(コード番号：43NNNNN)",
-        # "44NNNNN*": "大分県の市町村(コード番号：44NNNNN)",
-        # "45NNNNN*": "宮崎県の市町村(コード番号：45NNNNN)",
-        # "46NNNNN*": "鹿児島県の市町村(コード番号：46NNNNN)",
-        # "47NNNNN*": "沖縄県の市町村(コード番号：47NNNNN)",
     },
     prefix={
         1: "北海道の市町村(コード番号：%d)",

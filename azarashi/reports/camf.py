@@ -85,11 +85,11 @@ class CAMF:
     def __str__(self) -> str:
         return str(self.__dict__)
 
-    def __repr__(self) -> str:  # a report holds one of these, and an address tells the reader nothing
+    def __repr__(self) -> str:
         return f'{type(self).__name__}({", ".join(f"{k}={v}" for k, v in self.__dict__.items())})'
 
     def get_params(self) -> dict[str, int]:
-        return dict(self.__dict__)  # a copy, as Report.get_params() gives
+        return dict(self.__dict__)
 
 
 class AlertFields:
@@ -139,8 +139,8 @@ class AlertFields:
     c10_instruction_library_for_second_ellipse: str | None = None
     d1_magnitude_on_richter_scale: str | None = None
     d2_seismic_coefficient: str | None = None
-    d3_azimuth_from_centre_of_main_ellipse_to_epicentre: float | None = None  # degrees
-    d4_vector_length_between_centre_of_main_ellipse_and_epicentre: float | None = None  # a factor of the semi-major axis
+    d3_azimuth_from_centre_of_main_ellipse_to_epicentre: float | None = None
+    d4_vector_length_between_centre_of_main_ellipse_and_epicentre: float | None = None
     d5_wave_height: str | None = None
     d6_temperature_range: str | None = None
     d7_hurricane_category: str | None = None
@@ -187,8 +187,7 @@ class AlertFields:
                 f"A5 - Severity: {self.a5_severity}\n"
                 f"A6A7 - Hazard onset: {self.get_hazard_onset_str()}\n"
                 f"A8 - Hazard duration: {self.a8_hazard_duration}\n")
-        # which library was read is already in the fields: a code or an instruction is there when
-        # azarashi could name one. When it could not, CAMF 3.5.1 and 3.5.2 ask to tell the user so
+        # the user is told when the instruction is of a library that azarashi does not have
         if self.a11_international_library_code is None and self.a11_japanese_library is None:
             text += ("A11 - Instruction: Unsupported library "
                      f"(A9: {camf.a9}, A10: {camf.a10}, A11: {camf.a11})\n")

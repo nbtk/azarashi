@@ -109,7 +109,7 @@ def test_a_code_defined_without_a_name_carries_no_label():
 
 
 def test_an_ex9_prefecture_has_the_code_of_its_place_in_the_table():
-    # IS-QZSS-DCX-004 Table 4.2-25 from the top, the codes of IS-QZSS-DCR-017 Table 4.1.2-16
+    # the prefecture codes of DCR
     from azarashi.json.tables import TABLES, Table, _prefecture_names
 
     ex9, dcr = TABLES['qzss.dcx.ex9_target_area_code_list'], TABLES['qzss.dcr.prefecture']

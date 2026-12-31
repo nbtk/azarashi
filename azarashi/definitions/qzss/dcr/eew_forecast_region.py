@@ -1,11 +1,3 @@
-"""Forecast regions of the Earthquake Early Warning, IS-QZSS-DCR-017 Table 4.1.2-10.
-
-The English names are JMA's, from its multilingual dictionary of weather information terms
-(気象情報等に関する多言語辞書, updated 2026-03-26), matched by the Japanese name in the JMA XML code tables
-AreaForecastLocalEEW and AreaForecastEEW, since the DCR numbers these regions its own way. Doubled
-or invisible spaces and full-width brackets are tidied; the words are the dictionary's. The English
-for the DCR's own name, 80, is azarashi's.
-"""
 from ...code_table import CodeTable
 
 eew_forecast_region = CodeTable(
@@ -81,7 +73,6 @@ eew_forecast_region = CodeTable(
         69: "奄美(群島)",
         70: "沖縄",
         80: "その他の府県予報区および地方予報区_緊急地震速報(警報)",
-        # "NN*": "府県予報区および地方予報区_緊急地震速報(警報)(地点：NN)",
     },
     undefined="府県予報区および地方予報区_緊急地震速報(警報)(地点：%d)"
 )

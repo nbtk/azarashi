@@ -1,5 +1,7 @@
 """What decode_stream() reports when the device goes away, e.g. a USB serial adapter pulled out."""
 import contextlib
+import errno
+import http.client
 import io
 import os
 import pathlib
@@ -23,9 +25,14 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DOCUMENTS = ['README.md', 'README.ja.md', 'docs/api.md']
 
 
+needs_pty = pytest.mark.skipif(not hasattr(os, 'openpty'), reason='needs a pseudo terminal')
+
+
 @pytest.fixture
 def pty():
     """A pySerial port on one end of a pty, and the other end to write to and then pull out."""
+    if not hasattr(os, 'openpty'):
+        pytest.skip('needs a pseudo terminal')
     master, slave = os.openpty()
     port = serial.Serial(os.ttyname(slave), 9600, timeout=None)
     try:
@@ -43,7 +50,7 @@ def test_a_device_pulled_out_is_a_stream_error(pty):
     master, port = pty
     os.write(master, EEW.encode() + b'\r\n')
     assert azarashi.decode_stream(port, msg_format='nmea').message_type == 'DCR'
-    os.close(master)  # the device disappears
+    os.close(master)
     time.sleep(0.1)
     with pytest.raises(azarashi.AzarashiReopenStream) as excinfo:
         azarashi.decode_stream(port, msg_format='nmea')
@@ -56,7 +63,6 @@ def test_a_device_pulled_out_is_told_apart_from_a_stream_that_ended(pty):
     time.sleep(0.1)
     with pytest.raises(azarashi.AzarashiReopenStream):
         azarashi.decode_stream(port, msg_format='nmea')
-    # a stream that ended raises EOFError, so the two do not need the same handling
     with pytest.raises(EOFError) as excinfo:
         azarashi.decode_stream(io.StringIO(''), msg_format='nmea')
     assert not isinstance(excinfo.value, azarashi.AzarashiReopenStream)
@@ -92,8 +98,6 @@ def test_every_format_reports_a_failing_stream_the_same_way(msg_format, error):
 
 @pytest.mark.parametrize('msg_format', ['nmea', 'hex', 'ublox'])
 def test_no_clause_order_turns_a_failing_stream_into_something_else(msg_format):
-    # AzarashiReadOn says the next message can be read and EOFError says the data ended, so a
-    # pulled-out device must be taken for neither, whichever clause a caller happens to write first
     def caught(order):
         try:
             azarashi.decode_stream(_Unplugged(serial.SerialException('device disconnected')), msg_format=msg_format)
@@ -152,6 +156,7 @@ def _replug(port, slave):
     return master, slave
 
 
+@needs_pty
 def test_the_first_sentence_after_a_replug_is_not_lost():
     # a read timeout keeps the part of a line it managed to read. Once the device is gone the rest
     # can never arrive, so keeping it would corrupt the first sentence that follows the replug.
@@ -174,6 +179,7 @@ def test_the_first_sentence_after_a_replug_is_not_lost():
         os.close(master)
 
 
+@needs_pty
 def test_the_first_frame_after_a_replug_is_not_lost():
     master, slave = os.openpty()
     port = serial.Serial(os.ttyname(slave), 9600, timeout=0.2)
@@ -210,17 +216,11 @@ def test_a_stream_that_fails_midway_through_a_frame_is_a_stream_error():
 
 
 class _Spun(BaseException):
-    """Raised at the read that proves an example kept reading a device that is gone.
-
-    A BaseException so that an example catching Exception cannot swallow it and read on.
-    """
+    """Raised at the read that proves an example kept reading a device that is gone. No example may catch it."""
 
 
 class _Enough(BaseException):
-    """Raised to end an example that reconnects, which would otherwise run forever.
-
-    A BaseException for the same reason as _Spun: no example may catch it and carry on.
-    """
+    """Raised to end an example that reconnects, which would otherwise run forever. No example may catch it."""
 
 
 class _Pulled:
@@ -397,11 +397,10 @@ def test_a_failing_callback_is_not_turned_into_a_stream_error():
 
 
 def test_the_two_reasons_to_reopen_are_told_apart_and_caught_together():
-    # a log line wants to know which happened; a reading loop only wants to know to reopen
     def raised(stream):
         try:
             azarashi.decode_stream(stream, msg_format='nmea')
-        except azarashi.AzarashiReopenStream as e:  # the one clause covers both reasons
+        except azarashi.AzarashiReopenStream as e:
             return type(e)
 
     gone = _Unplugged(serial.SerialException('device disconnected'))
@@ -435,13 +434,7 @@ def idle_socket():
 @pytest.mark.parametrize('msg_format', ['nmea', 'hex', 'ublox'])
 @pytest.mark.parametrize('buffering', [-1, 0], ids=['buffered', 'unbuffered'])
 def test_a_file_over_a_socket_that_timed_out_needs_a_new_stream(idle_socket, msg_format, buffering):
-    """A read timeout on socket.makefile() leaves the file unusable, so a new stream is the way on.
-
-    Python says as much of makefile() with a timeout, and it holds: the TimeoutError is followed by
-    OSError('cannot read from timed out object') however long the caller waits, even once the data
-    it was waiting for has arrived. Reporting it as a read to try again would be a promise azarashi
-    cannot keep.
-    """
+    """A read timeout on socket.makefile() leaves the file unusable, so a new stream is the way on."""
     client, conn = idle_socket
     stream = client.makefile('rb', buffering=buffering)
     with pytest.raises(azarashi.AzarashiReopenStream):
@@ -454,11 +447,7 @@ def test_a_file_over_a_socket_that_timed_out_needs_a_new_stream(idle_socket, msg
 
 
 def test_a_socket_read_with_a_timeout_resumes_through_pyserial(idle_socket):
-    """The way to read a socket with a timeout, which does keep what it read.
-
-    pySerial's socket:// handler is a stream with a timeout attribute that hands over what it has
-    instead of raising, which is the read timeout AzarashiTimeoutError stands for.
-    """
+    """pySerial's socket:// keeps what it read when the time runs out."""
     _, conn = idle_socket
     server = socket.socket()
     server.bind(('127.0.0.1', 0))
@@ -490,7 +479,7 @@ def test_a_socket_read_with_a_timeout_resumes_through_pyserial(idle_socket):
 def test_minimal_loop_stops_at_once_on_a_mistake_in_the_call(mistake, monkeypatch, capsys):
     # the documented loop catches the three classes that say how to go on, so a wrong call gets
     # through on the first try instead of being retried; counting calls catches a relapse into that
-    section = (ROOT / 'docs/api.md').read_text().split('### Minimal Loop\n', 1)[1]
+    section = (ROOT / 'docs/api.md').read_text(encoding='utf-8').split('### Minimal Loop\n', 1)[1]
     body = re.search(r'```python\n(.*?)```', section, re.S).group(1)
     decode_stream = azarashi.decode_stream
     calls, devices = [], []
@@ -510,7 +499,7 @@ def test_minimal_loop_stops_at_once_on_a_mistake_in_the_call(mistake, monkeypatc
     assert all(device.reads == 0 and device.reopens == 0 for device in devices)
 
 
-@pytest.mark.skipif(not hasattr(os, 'openpty'), reason='needs a pseudo terminal')
+@needs_pty
 @pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
 def test_a_serial_port_that_the_program_closed(msg_format):
     master, slave = os.openpty()
@@ -528,7 +517,7 @@ def test_a_serial_port_that_the_program_closed(msg_format):
         os.close(slave)
 
 
-@pytest.mark.skipif(not hasattr(os, 'openpty'), reason='needs a pseudo terminal')
+@needs_pty
 @pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
 def test_a_serial_port_that_another_thread_closes_amid_a_read(msg_format):
     master, slave = os.openpty()
@@ -601,6 +590,46 @@ def test_the_end_of_a_stream_that_only_looks_like_a_port(msg_format):
         azarashi.decode_stream(Port(b''), msg_format)
 
 
+@pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
+@pytest.mark.parametrize('error, expected', [
+    (OSError(errno.EBADF, 'Bad file descriptor'), azarashi.AzarashiStreamClosedError),  # closed, as macOS tells it
+    (OSError(errno.ENXIO, 'Device not configured'), azarashi.AzarashiDisconnectedError),  # pulled out
+])
+def test_how_the_system_ends_the_read_of_a_port(msg_format, error, expected):
+    class Port:
+        is_open, timeout, fd = True, None, 3
+
+        def read(self, size=1):
+            try:
+                raise error
+            except OSError as e:
+                raise serial.SerialException(f'read failed: {e}')  # noqa: B904, as pySerial does
+
+        readline = read
+
+    with pytest.raises(expected):
+        azarashi.decode_stream(Port(), msg_format)
+
+
+@pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
+@pytest.mark.parametrize('error, closes', [
+    (type('ProtocolError', (Exception,), {})('Connection broken'), True),  # of urllib3, which is not an OSError
+    (http.client.IncompleteRead(b'', 10), False),  # of urllib.request
+])
+def test_an_http_response_that_breaks_off_is_a_lost_connection(msg_format, error, closes):
+    class Response:
+        closed = False
+
+        def read(self, size=-1):
+            self.closed = closes
+            raise error
+
+        readline = read1 = read
+
+    with pytest.raises(azarashi.AzarashiDisconnectedError, match=type(error).__name__):
+        azarashi.decode_stream(Response(), msg_format)
+
+
 def test_a_type_error_of_the_stream_itself_is_not_taken_for_a_closed_one():
     class Broken(io.BytesIO):
         def readline(self, size=-1):
@@ -608,3 +637,15 @@ def test_a_type_error_of_the_stream_itself_is_not_taken_for_a_closed_one():
 
     with pytest.raises(TypeError, match='a mistake in this class'):
         azarashi.decode_stream(Broken(b''))
+
+
+def test_a_stream_whose_closed_is_not_a_truth_value():
+    class Stream:
+        def closed(self):
+            return False
+
+        def readline(self, size=-1):
+            raise TypeError('a mistake in this class')
+
+    with pytest.raises(TypeError, match='a mistake in this class'):
+        azarashi.decode_stream(Stream())

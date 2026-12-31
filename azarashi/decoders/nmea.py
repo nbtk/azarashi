@@ -7,7 +7,7 @@ from ..definitions.nmea import QZQSM_HEADER
 from ..exceptions import AzarashiInvalidMessageError
 
 SENTENCE_LENGTH = 76  # $QZQSM, the satellite id, 63 hex digits of the message and the checksum
-CHECKSUM_LENGTH = 2  # hex digits
+CHECKSUM_LENGTH = 2
 
 
 class Decoder(InputDecoder):
@@ -34,7 +34,6 @@ class Decoder(InputDecoder):
                 f'Too Long Sentence: expected {SENTENCE_LENGTH} characters, but got {len(self.sentence)}',
                 self)
 
-        # checks the checksum
         try:
             payload, csum = self.sentence.split('*')
         except ValueError as err:
@@ -63,7 +62,6 @@ class Decoder(InputDecoder):
                 f'Checksum Mismatch: expected {summed:02X}, but got {checksum:02X}',
                 self)
 
-        # extracts a message header, satellite id, and message
         try:
             self.message_header, sat_id, message_str = payload.split(',')
         except ValueError as err:
@@ -71,13 +69,11 @@ class Decoder(InputDecoder):
                 'Invalid Sentence',
                 self) from err
 
-        # checks the message header
         if self.message_header != QZQSM_HEADER:
             raise AzarashiInvalidMessageError(
                 f'Unknown Message Header: {self.message_header}',
                 self)
 
-        # checks the satellite id
         if len(sat_id) != 2 or not (sat_id.isascii() and sat_id.isdigit()):
             raise AzarashiInvalidMessageError(
                 f'Invalid Satellite ID: {sat_id}',
@@ -85,15 +81,13 @@ class Decoder(InputDecoder):
         self.satellite_id = int(sat_id)
         self.satellite_prn = self.satellite_id | 0x80
 
-        # converts the message to bytes type
         try:
-            self.message = bytes.fromhex(message_str + '0')  # padded with six 0s. the actual message size is 250 bits.
+            self.message = bytes.fromhex(message_str + '0')  # 250 bits, and six more of 0
         except ValueError as err:
             raise AzarashiInvalidMessageError(
                 'Invalid Message',
                 self) from err
 
-        # stacks the next decoder
         return l1s.Decoder(
             sentence=self.sentence,
             message=self.message,

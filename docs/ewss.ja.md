@@ -4,47 +4,9 @@
 
 # Galileo EWSS
 
-EWSS（Emergency Warning Satellite Service）は、欧州の測位衛星 Galileo による警報配信サービスです。2026年12月時点では、まだ正式に開始されていません。警報には、DCX と同じ [CAMF](camf.ja.md) フォーマットが使われています。レポートのクラスは `ewss.EmergencyWarning` です。
+EWSS（Emergency Warning Satellite Service）は、欧州の測位衛星 Galileo による警報配信サービスです。E1 信号で放送され、Galileo OS SIS ICD で規定されています。警報には、DCX と同じ [CAMF](camf.ja.md) フォーマットが使われています。レポートのクラスは `ewss.EmergencyWarning` です。
 
 **EWSS のサポートは実験的なもので、インタフェースは安定していません。** 引数やオプション、フィールドの名前と値、JSON のフォーマットは、予告なく変更することがあります。
-
-2026年12月に公開された Galileo OS SIS ICD Issue 2.3 に対応しています。2026年12月1日まで行われていた試験放送はメッセージの構造が異なるため、デコードできません。`LRC Mismatch` エラーになります。
-
-## Receiving
-
-u-blox の受信機が必要です。受信機を以下のように設定してください。設定例は [Preparation](preparation.ja.md) にあります。
-
-- Galileo の E1 信号の受信を有効にします。日本でも受信できます。
-- UBX-RXM-SFRBX の出力を有効にします。
-- 日付と時刻の出力を有効にします。NMEA の RMC センテンスまたは UBX-NAV-PVT を、同じポートに出力してください。
-
-コマンドでは、DCR や DCX と一緒に EWSS も表示されます。EWSS だけを表示する場合は `--messages ewss` を指定します。
-```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --messages ewss
-```
-`decode_stream()` も、DCR や DCX と一緒に EWSS を受信します。EWSS だけを受信する場合は `messages='EWSS'` を指定します。
-```python
-azarashi.decode_stream(stream, 'ublox', callback=print, messages='EWSS')
-```
-
-## Pages
-
-1つのメッセージは8つのページに分割され、同じ衛星から2秒間隔で送信されます。すべて受信するには16秒かかります。azarashi は衛星ごとにページを集め、8ページそろった時点でデコードします。1ページでも欠落すると、そのメッセージは破棄されます。
-
-ページの欠落は、ページに含まれる航法データと、受信機が出力する時刻から検出します。以下のエラーが発生する場合は、受信機の設定を確認してください。
-
-- `The Frames are not Eight Pages in a Row`: ページが欠落しています。頻発する場合は、データ量に対してボーレートが不足している可能性があります。
-- `No Time from the Receiver`: 受信機から日付と時刻が出力されていません。
-
-## GARLM Sentences
-
-レポートの `nmea` には、メッセージを NMEA の `$GARLM` センテンスに変換したものが格納されます。保存しておけば、あとからデコードできます。
-```shell
-$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea
-```
-`$GARLM` は本来、捜索救助サービスのリターンリンクメッセージに使われるセンテンスです。捜索救助のメッセージには対応していません。コマンドと `decode_stream()` ではスキップされ、`decode()` では AzarashiInvalidMessageError が送出されます。
-
-`$GARLM` と16進数文字列には衛星の情報が含まれないため、これらをデコードしたレポートでは `satellite_prn` と `satellite_svid` が `None` になります。
 
 ## Fields
 
@@ -54,13 +16,11 @@ $ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azaras
 |---|---|
 | `sentence` | 8ページ分の UBX-RXM-SFRBX フレームを連結したもの、または入力された `$GARLM` センテンスや16進数文字列 |
 | `message` | 160ビットのメッセージ（20バイト） |
-| `raw` | 122ビットの CAMF（16バイト）。どの衛星から受信しても同じ値になります。 |
-| `satellite_prn`、`satellite_svid` | Galileo の衛星番号（1〜36） |
+| `raw` | 122ビットの CAMF（16バイト） |
+| `satellite_prn`、`satellite_svid` | Galileo の衛星番号（1〜36）。`$GARLM` センテンスまたは16進数文字列を入力した場合は `None` |
 | `nmea` | `$GARLM` センテンス |
 | `satellite_id`、`preamble` | 常に `None`（みちびき専用の項目） |
 | `message_type` | `'EWSS'` |
-
-`sentence` に格納されている8フレームは、`azarashi.decode(report.sentence, 'ublox')` で再度デコードできます。
 
 警報の内容を表すフィールドは [CAMF](camf.ja.md) を参照してください。EWSS では、A12 から A17 までのフィールドにも必ず値が入ります。
 

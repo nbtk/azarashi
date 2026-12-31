@@ -1,7 +1,6 @@
 """The CAMF fields A1 to A18, for the decoder of whatever message carries them.
 
-The 122 bits are the same in a QZSS DCX and a Galileo EWSS message. Where they are in the message
-is the carrier's, so its decoder gives extract_camf(), and what it adds to the CAMF stays there.
+Where the 122 bits are in the message is the carrier's, so its decoder gives extract_camf().
 """
 import datetime
 
@@ -66,7 +65,7 @@ from ...definitions.camf.d_fields import d36_typhoon_category
 _WEEKDAYS = ('MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY')
 
 
-#: the A fields as transmitted: (name, bits), in the order CAMF Issue 1.2 sends them
+#: (name, bits) of the A fields, in the order they are sent
 _A_FIELDS = (
     ('a1', 2), ('a2', 9), ('a3', 5), ('a4', 7), ('a5', 2), ('a6', 1), ('a7', 14), ('a8', 2), ('a9', 1),
     ('a10', 3), ('a11', 10), ('a12', 16), ('a13', 17), ('a14', 5), ('a15', 5), ('a16', 6), ('a17', 2), ('a18', 15),
@@ -124,7 +123,7 @@ class AlertDecoder:
         library = a11_library(camf.a9, camf.a2, camf.a10)
         if (library.name == 'international' and library.en is not None and library.identifier is not None
                 and library.en_b is not None and library.identifier_b is not None):
-            # DCX-004 Table 4.2-16: bits 1-5 are List A, bits 6-10 are List B.
+            # bits 1-5 are List A, bits 6-10 are List B
             list_a, list_b = camf.a11 >> 5, camf.a11 & 0x1f
             self.a11_international_library_a_code = library.identifier[list_a]
             self.a11_international_library_a = library.en[list_a]

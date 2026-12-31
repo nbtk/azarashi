@@ -76,7 +76,7 @@ def test_the_field_is_read_from_received_pages():
 
 
 def test_the_place_of_a_page_is_read_from_its_word():
-    # Table 40, whose first page starts at second 1; words 0, 5 and 6 give the time of week
+    # the first page starts at second 1; words 0, 5 and 6 give the time of week
     def place(word):
         part = part_of(page(SPARE, word=word.ljust(128, '0')))
         return part.page_of_week, part.pages_of_subframe
@@ -129,7 +129,7 @@ def test_the_builder_makes_pages_as_they_are_received():
 def test_the_builder_makes_the_lrc_the_icd_describes():
     bits = message(camf(**ITALY))
     assert len(bits) == 160 and bits[:4] == '0000' and bits[60:64] == '0101' and bits[150:] == '0' * 10
-    assert all(bits[column::20].count('1') % 2 == 0 for column in range(20))  # Table 68
+    assert all(bits[column::20].count('1') % 2 == 0 for column in range(20))
 
 
 # ---- the message and its report
@@ -232,7 +232,7 @@ def test_the_json_data_is_that_of_the_same_camf_from_qzss():
 
 
 def test_the_series_key_is_the_alert_identifier_of_the_camf():
-    # CAMF Issue 1.2, 3.4: A2, A3, A4, A6 and A7, which an update and an All Clear repeat as they were
+    # A2, A3, A4, A6 and A7, which an update and an All Clear repeat as they were
     def key(received, **fields):
         frames = b''.join(warning(**{**ITALY, **fields}))
         return azarashi.decode(frames, 'ublox', received).to_json_dict()['series']['key']

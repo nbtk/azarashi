@@ -13,7 +13,7 @@ DCX は、気象庁以外の機関が発表する情報です。L1S の Message 
 | 地方公共団体からの情報 | `dcx.MTInfo` | 地方公共団体から配信される情報 |
 | 国外の機関からの情報 | `dcx.OutsideJapan` | 日本国外の機関から配信される情報 |
 | 空メッセージ | `dcx.NullMsg` | CAMF フィールドが空のメッセージ。衛星指定マスクのみが含まれます。 |
-| 上記以外 | `dcx.Unknown` | 日本の未定義の機関から配信されたメッセージ。正確にデコードできない可能性が高いため、デバッグ以外の目的では無視してください。 |
+| 上記以外 | `dcx.Unknown` | 日本の、上記のいずれでもない発信元から配信されたメッセージ |
 
 すべてのクラスは `dcx.Base` を継承し、[共通フィールド](reports.ja.md#common-fields)を持ちます。`dcx.NullMsg` 以外のクラスは `dcx.AlertBase` も継承し、[CAMF](camf.ja.md) のフィールドと、DCX 独自の [EX Fields](#ex-fields) を持ちます。
 
@@ -79,6 +79,8 @@ C1 - Refined latitude of centre of main ellipse: 35.688258
 C2 - Refined longitude of centre of main ellipse: 139.690855
 C3 - Refined length of semi major axis: 10.933
 C4 - Refined length of semi minor axis: 5.979
+EX1 - Target area: Shinjuku City, Tokyo Metropolis
+EX1 - Target area (ja): 東京都新宿区
 ```
 `get_params()` メソッドで、すべてのフィールドを辞書として取得できます。
 ```python
@@ -102,7 +104,7 @@ C4 - Refined length of semi minor axis: 5.979
  'camf': CAMF(sdmt=0, sdm=96, a1=1, a2=111, a3=1, a4=74, a5=2, a6=0, a7=9421, a8=2, a9=1, a10=0, a11=773, a12=45761, a13=116395, a14=13, a15=11, a16=48, a17=0, a18=0, ex1=13104, ex2=0, ex3=0, ex4=0, ex5=0, ex6=0, ex7=0, ex8=0, ex9=7376896189632872448, ex10=0, vn=1, c1=0, c2=0, c3=0, c4=0),
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
- 'ignore_ex1': True,
+ 'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
  'satellite_designation_mask_type': 'MT44 is for Japan or for use outside '
@@ -144,6 +146,8 @@ C4 - Refined length of semi minor axis: 5.979
  'c2_refined_longitude_of_centre_of_main_ellipse': 139.690855,
  'c3_refined_length_of_semi_major_axis': 10.933,
  'c4_refined_length_of_semi_minor_axis': 5.979,
+ 'ex1_target_area': 'Shinjuku City, Tokyo Metropolis',
+ 'ex1_target_area_ja': '東京都新宿区',
  'dcx_version': 1}
 ```
 デコード前のビットフィールドの値は `report.camf` に格納されています。

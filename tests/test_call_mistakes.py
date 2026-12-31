@@ -1,10 +1,4 @@
-"""Mistakes in a call: refused with AzarashiFixTheCall, and before anything is read.
-
-A mistake in the call is decided by the arguments alone, so the same call can never succeed and a
-reading loop must not retry it. Every check runs before the stream is touched, so a message
-already waiting is still there for the next call made right. The one thing that cannot be known
-before reading is whether a stream gives text or bytes, which shows at its first read.
-"""
+"""Mistakes in a call: refused with AzarashiFixTheCall, and before anything is read."""
 import datetime
 import io
 from decimal import Decimal

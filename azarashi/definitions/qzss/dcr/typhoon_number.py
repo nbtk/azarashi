@@ -1,8 +1,3 @@
-"""Typhoon numbers of the JMA-DC Report (Typhoon), IS-QZSS-DCR-017.
-
-The English is azarashi's: the Japanese, with the unit spaced as JMA's multilingual dictionary of
-weather information terms writes Over 10 m.
-"""
 from ...code_table import CodeTable
 
 typhoon_number = CodeTable(

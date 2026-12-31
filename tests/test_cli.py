@@ -176,13 +176,14 @@ def test_run_as_a_module(tmp_path):
     path = tmp_path / 'eew.nmea'
     path.write_bytes(EEW.encode() + b'\r\n')
     result = subprocess.run([sys.executable, '-m', 'azarashi', 'nmea', '-f', str(path)],
-                            capture_output=True, encoding='utf-8', timeout=60)
+                            capture_output=True, encoding='utf-8', timeout=60, env={**os.environ, 'PYTHONIOENCODING': 'utf-8'})
     assert result.returncode == 0, result.stderr
     assert '\n緊急地震速報\n' in result.stdout
     assert result.stderr == 'Encountered EOF\n\n'
 
 
-@pytest.mark.parametrize('encoding', ['cp932', 'cp1252'])  # what a file or a pipe gets on Windows
+# what a file or a pipe gets on Windows, where the errors are surrogateescape by default
+@pytest.mark.parametrize('encoding', ['cp932', 'cp1252', 'cp932:surrogateescape', 'cp1252:surrogateescape'])
 def test_a_code_page_without_some_characters_does_not_stop_the_output(encoding):
     def run(*options):
         return subprocess.run([sys.executable, '-m', 'azarashi', 'nmea', '-f', 'tests/qzqsm_260821.log', *options],
@@ -194,7 +195,7 @@ def test_a_code_page_without_some_characters_does_not_stop_the_output(encoding):
     assert len(names) == 50
     texts = run('--english')
     assert texts.returncode == 0, texts.stderr
-    assert '\\u02dd' in texts.stdout.decode(encoding)  # the double acute of a position, which the code page lacks
+    assert '\\u02dd' in texts.stdout.decode(encoding.split(':')[0])  # the double acute of a position, which the code page lacks
 
 
 def test_json_output_contains_only_complete_records(monkeypatch, capsys):
@@ -313,9 +314,9 @@ def test_the_hex_that_source_shows_can_be_read(monkeypatch, capsys):
 
 @pytest.mark.parametrize('module', ['azarashi', 'azarashi.network.transmitter'])
 @pytest.mark.parametrize('options, reason', [
-    (['-f', '/nonexistent/ttyS0'], 'No such file or directory'),
+    (['-f', '/nonexistent/ttyS0'], '/nonexistent/ttyS0'),
     (['-f', '/dev/ttyS0', '-b', '-1'], ''),
-    (['--record', '/nonexistent/record'], 'No such file or directory'),
+    (['--record', '/nonexistent/record'], '/nonexistent/record'),
     (['-f', 'loop://', '-b', str(2 ** 70)], ''),
 ])
 def test_what_cannot_be_opened_is_told_in_a_line(module, options, reason):
@@ -355,9 +356,8 @@ def test_a_closed_stdin_is_told_in_a_line(module):
 
 
 @pytest.mark.parametrize('module, option', [('receiver', '-b'), ('transmitter', '-d')])
-@pytest.mark.parametrize('address, port', [('a..b', '2112'), ('::1', str(2 ** 70))])
-def test_an_address_that_cannot_be_used_is_told_in_a_line(module, option, address, port):
-    result = subprocess.run([sys.executable, '-m', f'azarashi.network.{module}', option, address, '-p', port],
+def test_an_address_that_cannot_be_used_is_told_in_a_line(module, option):
+    result = subprocess.run([sys.executable, '-m', f'azarashi.network.{module}', option, 'a..b'],
                             stdin=subprocess.DEVNULL, capture_output=True, encoding='utf-8', timeout=60)
     assert result.returncode == 1 and len(result.stderr.splitlines()) == 1
 

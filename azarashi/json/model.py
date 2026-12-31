@@ -1,7 +1,6 @@
 """Report JSON conversion. Field selection is explicit; arbitrary instance attributes are not exported.
 
-Every field of data has one of a few outer shapes: a code, a quantity, a time, a position or a
-group of values, each with a status that says whether the value can be used as it is.
+Every field of data is a code, a quantity, a time, a position or a group of values, each with a status.
 """
 
 import math
@@ -79,7 +78,7 @@ PROFILES: dict[str, Profile] = {
     "qzss.dcr.typhoon_maximum_gust_wind_speed": ({i: i for i in range(15, 106)}, {}, "m/s"),
     "qzss.dcr.expected_ash_fall_time": ({i: i for i in range(1, 7)}, {}, "h"),
     "qzss.dcr.typhoon_elapsed_time_from_reference_time": ({i: i for i in range(128)}, {}, "h"),
-    # CAMF Issue 1.2, 18.4.35: the B4 details that are numbers or numeric ranges, by the numbers the tables print
+    # the details of B4 that are numbers or ranges, by the numbers in their names
     "camf.d1_magnitude_on_richter_scale": ({}, _from(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0), "1"),
     "camf.d3_azimuth_from_centre_of_main_ellipse_to_epicentre": (
         d3_azimuth_from_centre_of_main_ellipse_to_epicentre_value,
@@ -91,7 +90,7 @@ PROFILES: dict[str, Profile] = {
         {},
         "1",
     ),
-    # CAMF Issue 1.2, 18.3: the second ellipse, made from the main one
+    # the second ellipse, made from the main one
     "camf.c7_shift_of_second_ellipse_centre": (c7_shift_of_second_ellipse_centre_value, {}, "1"),
     "camf.c8_homothetic_factor_of_second_ellipse": (c8_homothetic_factor_of_second_ellipse_value, {}, "1"),
     "camf.c9_bearing_angle_of_second_ellipse": (c9_bearing_angle_of_second_ellipse_value, {}, "deg"),
@@ -127,8 +126,8 @@ PROFILES: dict[str, Profile] = {
 RELATIVE_TO = {
     "camf.d4_vector_length_between_centre_of_main_ellipse_and_epicentre": "main_ellipse.semi_major_axis",
     "camf.c7_shift_of_second_ellipse_centre": "main_ellipse.semi_major_axis",
-    "camf.c8_homothetic_factor_of_second_ellipse": "main_ellipse",  # both of its semi-axes
-    "camf.c9_bearing_angle_of_second_ellipse": "main_ellipse.azimuth",  # turned from it
+    "camf.c8_homothetic_factor_of_second_ellipse": "main_ellipse",
+    "camf.c9_bearing_angle_of_second_ellipse": "main_ellipse.azimuth",
 }
 
 
@@ -485,8 +484,7 @@ XCODES = [
     ("duration", "a8", "a8_hazard_duration"),
 ]
 
-#: the version IS-QZSS-DCX-004 gives the messages of Japan; one from outside Japan is in its sender's
-#: own versions, and one of a kind DCX does not define has none the specification gives
+#: the version that the specification gives. A message from outside Japan has the version of its sender
 DCX_VERSION = {"LAlert": 1, "JAlert": 1, "MTInfo": 1}
 
 SETTINGS = ["refined_ellipse", "hazard_centre", "second_ellipse", "hazard_details"]
@@ -502,7 +500,7 @@ def _target_regions(report: Any) -> list[dict[str, Any]] | None:
     area = TABLES["qzss.dcx.ex1_target_area_code"]
     regions = None
     if not report.ignore_ex1:
-        regions = [] if c.ex1 == 0 else [area.code(c.ex1)]  # all 0: no target area
+        regions = [] if c.ex1 == 0 else [area.code(c.ex1)]
     if not report.ignore_ex8_to_ex9:
         if c.ex8 == 0:
             bits = TABLES["qzss.dcx.ex9_target_area_code_list"]
@@ -635,11 +633,11 @@ def series(name: str, report: Any) -> dict[str, Any]:
     c = report.camf
     if c.a1 != 0:
         result["lifecycle"] = LIFECYCLE_CAMF[c.a1]
-    if name in ("LAlert", "MTInfo"):  # IS-QZSS-DCX-004 4.2.3.1
+    if name in ("LAlert", "MTInfo"):
         result["key"] = f"{c.a2}.{c.a3}.{c.a4}.{c.ex1}"
     elif name == "JAlert":
         result["key"] = f"{c.a2}.{c.a3}.{c.a4}"
-    elif name == "EmergencyWarning":  # CAMF Issue 1.2, 3.4: an update has the A6 and A7 of the alert, whenever it is sent
+    elif name == "EmergencyWarning":  # an update has the A6 and A7 of the alert, whenever it is sent
         result["key"] = f"{c.a2}.{c.a3}.{c.a4}.{c.a6}.{c.a7}"
     return result
 

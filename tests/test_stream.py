@@ -111,8 +111,7 @@ def test_sentences_left_on_a_line_do_not_keep_the_stream_alive():
 
 
 def test_hex_from_a_text_stream():
-    # the documents recommend opening a file as bytes, but a text stream is what open() gives by
-    # default, and hex is the one format a caller is likely to have as text
+    # open() gives a text stream by default
     stream = io.StringIO(f'{EEW_HEX}\n{EEW_HEX}\n')
     assert azarashi.decode_stream(stream, 'hex') == azarashi.decode(EEW, 'nmea')
     assert azarashi.decode_stream(stream, 'hex') == azarashi.decode(EEW, 'nmea')

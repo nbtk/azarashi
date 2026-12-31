@@ -20,9 +20,7 @@ GROUPING = ('AzarashiException', 'AzarashiReadOn', 'AzarashiDecodeError',
 #: the names that existed before the classes were renamed
 EARLIER = (azarashi.QzssDcrDecoderException,
            azarashi.QzssDcrDecoderNotImplementedError)
-#: the failures that no earlier name catches. The released versions have no name of their own
-#: for a stream that failed, for the end of the data, or for a read timeout. A mistake in the call
-#: they did name as a decoder failure, and that is what a reading loop retried without end.
+#: the failures that no earlier name catches
 OUTSIDE_EARLIER = ('AzarashiDisconnectedError', 'AzarashiStreamClosedError', 'AzarashiNoMoreData',
                    'AzarashiTimeoutError', 'AzarashiUnsupportedFormatError', 'AzarashiArgumentTypeError')
 
@@ -62,29 +60,20 @@ def test_str_shows_the_sentence(cls, instance, text):
     assert error.args == ('Bad',)
 
 
-#: what a layer that knows nothing of azarashi has to conclude from each class
 STANDARD_BASES = {
     'AzarashiException': set(),
     'AzarashiReadOn': set(),
-    # bad data, which is what json.JSONDecodeError and UnicodeDecodeError are too
     'AzarashiDecodeError': {ValueError},
     'AzarashiInvalidMessageError': {ValueError},
-    # not NotImplementedError: that one, and the RuntimeError under it, mean code left unwritten
     'AzarashiNotImplementedError': {ValueError},
-    # nothing: not an EOFError, which would end a live stream, and not a TimeoutError, which is
-    # an OSError and would put it among the failures of the stream itself
     'AzarashiTimeoutError': set(),
     'AzarashiReopenStream': {OSError},
     'AzarashiDisconnectedError': {OSError},
     'AzarashiStreamClosedError': {OSError},
     'AzarashiStopReading': {EOFError},
     'AzarashiNoMoreData': {EOFError},
-    # nothing of its own: its two kinds of mistake are each the one Python names for them
     'AzarashiFixTheCall': set(),
-    # a value the call does not take, as int('x') raises
     'AzarashiUnsupportedFormatError': {ValueError},
-    # an argument of the wrong kind, as Python's own calls raise; not a ValueError, which a layer
-    # that knows nothing of azarashi would take for bad data to skip
     'AzarashiArgumentTypeError': {TypeError},
 }
 CANDIDATES = (OSError, EOFError, ValueError, TypeError, RuntimeError, NotImplementedError, TimeoutError,
@@ -94,7 +83,7 @@ CANDIDATES = (OSError, EOFError, ValueError, TypeError, RuntimeError, NotImpleme
 def test_hierarchy():
     for name, expected in STANDARD_BASES.items():
         cls = getattr(azarashi, name)
-        assert issubclass(cls, Exception), name  # never a bare BaseException, which would dodge 'except Exception'
+        assert issubclass(cls, Exception), name
         caught = {base for base in CANDIDATES if issubclass(cls, base)}
         assert caught == expected, name
 
@@ -109,14 +98,12 @@ def test_one_clause_catches_every_decode_failure():
     for cls in (azarashi.AzarashiInvalidMessageError, azarashi.AzarashiNotImplementedError):
         assert issubclass(cls, azarashi.AzarashiDecodeError)
     assert not issubclass(azarashi.AzarashiNotImplementedError, azarashi.AzarashiInvalidMessageError)
-    assert not issubclass(azarashi.AzarashiTimeoutError, azarashi.AzarashiDecodeError)  # nothing failed to decode
+    assert not issubclass(azarashi.AzarashiTimeoutError, azarashi.AzarashiDecodeError)
     for cls in (azarashi.AzarashiDecodeError, azarashi.AzarashiTimeoutError):
         assert issubclass(cls, azarashi.AzarashiReadOn)
 
 
 def test_every_exception_is_built_and_read_the_same_way():
-    # the hierarchy splits them, but the interface must not: the same constructor and the same
-    # attributes, so one handler can report any of them
     for name, cls in sorted(vars(exceptions).items()):
         if not (isinstance(cls, type) and issubclass(cls, BaseException)
                 and cls.__module__ == exceptions.__name__):
@@ -126,8 +113,6 @@ def test_every_exception_is_built_and_read_the_same_way():
 
 
 def test_one_clause_catches_everything_azarashi_raises():
-    # the base says only that azarashi is what failed, so it is safe to have every one under it:
-    # nothing reads on because it caught this one
     for name, cls in sorted(vars(exceptions).items()):
         if (isinstance(cls, type) and issubclass(cls, BaseException)
                 and cls.__module__ == exceptions.__name__ and cls is not azarashi.AzarashiException):
@@ -135,17 +120,13 @@ def test_one_clause_catches_everything_azarashi_raises():
 
 
 def test_a_broken_stream_is_outside_the_classes_that_mean_read_on_and_stop():
-    # AzarashiReadOn says the next message can be read, EOFError says the data ended. A broken
-    # stream is neither, and being outside both is what keeps any clause order from taking it
-    # for one of them.
     for cls in (azarashi.AzarashiReadOn, EOFError):
         assert not issubclass(azarashi.AzarashiReopenStream, cls)
-    assert issubclass(azarashi.AzarashiReopenStream, OSError)  # what the streams themselves raise
+    assert issubclass(azarashi.AzarashiReopenStream, OSError)
 
 
 def test_a_mistake_in_the_call_gets_past_every_reading_loop():
-    # a reading loop catches what says how to go on; a wrong call has no way on, so nothing it
-    # catches may take it, whatever the order of the clauses and whichever earlier name they use
+    # no clause of a reading loop may catch a wrong call, in whatever order they are
     for cls in (azarashi.AzarashiReadOn, azarashi.AzarashiReopenStream, azarashi.AzarashiStopReading,
                 EOFError, OSError, *EARLIER):
         assert not issubclass(azarashi.AzarashiFixTheCall, cls), cls
@@ -169,14 +150,12 @@ def test_everything_raised_is_caught_by_the_earlier_names():
 
 
 def test_a_stream_failure_reaches_the_earlier_names_as_an_os_error():
-    # the streams raise errors of their own, e.g. serial.SerialException, which are OSErrors:
-    # staying an OSError is what keeps the handling written for those working
+    # the streams raise OSErrors, e.g. serial.SerialException
     assert not issubclass(azarashi.AzarashiReopenStream, EARLIER)
     assert issubclass(azarashi.AzarashiReopenStream, OSError)
 
 
 def test_the_end_of_the_data_reaches_the_earlier_names_as_an_eof_error():
-    # staying an EOFError is what keeps 'except EOFError' working
     assert not issubclass(azarashi.AzarashiNoMoreData, EARLIER)
     assert issubclass(azarashi.AzarashiNoMoreData, EOFError)
 

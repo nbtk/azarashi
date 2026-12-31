@@ -1,1 +1,0 @@
-"""QZSS-specific protocol definitions."""

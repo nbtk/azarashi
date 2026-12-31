@@ -154,7 +154,7 @@ def test_ublox_rejects_inconsistent_declared_length(declared_length):
 
 
 @pytest.mark.parametrize('sv, satellite_prn', [
-    (1, 183), (2, 184), (3, 185), (4, 186), (7, 189),  # the PRN numbers of IS-QZSS-L1S-009
+    (1, 183), (2, 184), (3, 185), (4, 186), (7, 189),
     (0, None), (5, None), (6, None), (8, None), (255, None),  # no PRN is assigned to these svIds
 ])
 def test_ublox_satellite(sv, satellite_prn):
@@ -216,9 +216,7 @@ def test_extract_field_matches_the_bit_string():
                 assert decoder.extract_field(pos, size) == bits >> (250 - pos - size) & (1 << size) - 1, (pos, size)
 
 
-# The specifications are revised, and a revision adds codes. These guards catch a table that
-# gained a code the decoders were not taught, which is the shape such an update takes here. They
-# cannot fire while the tables and the decoders agree, so the tables are moved to make them.
+# a table that has gained a code which the decoders were not taught
 
 def test_a_message_type_the_table_knows_but_no_decoder_takes(monkeypatch):
     from azarashi.definitions.qzss.l1s import message_types

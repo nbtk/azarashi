@@ -1,8 +1,7 @@
 """The code tables a JSON record names in `table`, in one catalogue.
 
-A record takes the labels and the status of a code from here, and json_code_tables() writes the same
-catalogue out, so that the two cannot disagree. A table is named `<specification>.<table>`, and a
-table whose codes change with a country or a library version goes on with `.<qualifier>`.
+A table is named `<specification>.<table>`, and a table whose codes change with a country or a library
+version goes on with `.<qualifier>`.
 """
 import importlib
 import re
@@ -60,12 +59,7 @@ class Table:
 
 
 def _others(names: Mapping[int, Any] | None) -> set[int]:
-    """The codes a DCR table names その他, other: JMA sends one for a value its table has no code for.
-
-    IS-QZSS-DCR-017 notes it under the information serial code: "There is a case to transmit
-    undefined codes due to revise the JMA system. "15" is indicated in this case." A regional one,
-    as 北海道のその他の市町村, still says which prefecture or region.
-    """
+    """The codes a DCR table names その他, other: JMA sends one for a value its table has no code for."""
     return {code for code, text in (names or {}).items()
             if isinstance(text, str) and (text.startswith("その他") or "のその他の" in text)}
 
@@ -101,9 +95,9 @@ DCR_TABLES = [
     _dcr("tsunami_warning_code", "Table 4.1.2-22"),
     _dcr("tsunami_height", "Table 4.1.2-23", special=(13, 14)),
     _dcr("tsunami_forecast_region", "Table 4.1.2-24"),
-    _dcr("tsunamigenic_potential", "Table 4.1.2-27", special=(7,)),  # その他の津波発生の可能性有無
+    _dcr("tsunamigenic_potential", "Table 4.1.2-27", special=(7,)),
     _dcr("northwest_pacific_tsunami_height", "Table 4.1.2-27a", special=(511,)),
-    _dcr("coastal_region", "Table 4.1.2-28", special=(99, 100)),  # Unknown, Other region
+    _dcr("coastal_region", "Table 4.1.2-28", special=(99, 100)),
     _dcr("volcanic_warning_code", "Table 4.1.2-31"),
     _dcr("volcano_name", "Table 4.1.2-32"),
     _dcr("local_government", "Table 4.1.2-33"),
@@ -140,7 +134,7 @@ def _camf(name: str, source: str, special: tuple[int, ...] = ()) -> Table:
 B4_NAMES = sorted((n for n in vars(d_fields) if re.fullmatch(r"d\d+_[a-z0-9_]+", n) and not n.endswith("_value")),
                   key=lambda n: int(n.split("_")[0][1:]))
 
-B4_SPECIAL = {"d29_outage_estimated_duration": (13,), "d30_nuclear_event_scale": (0,)}  # Unknown
+B4_SPECIAL = {"d29_outage_estimated_duration": (13,), "d30_nuclear_event_scale": (0,)}
 
 CAMF_TABLES = [
     _camf("a1_message_type", "Annex C 1"),
@@ -165,8 +159,7 @@ CAMF_TABLES = [
 def prefecture_code(bit: int) -> int:
     """The code a record gives the EX9 prefecture of a bit, counted from the lowest bit as 0.
 
-    It is the prefecture's place in IS-QZSS-DCX-004 Table 4.2-25, counted from the top: Hokkaido,
-    the lowest bit, is 1 and Okinawa 47. These are the codes of IS-QZSS-DCR-017 Table 4.1.2-16.
+    It is 1 for Hokkaido to 47 for Okinawa, the prefecture code of DCR.
     """
     return bit + 1
 
@@ -191,18 +184,18 @@ def provider(country: int) -> Table:
     if providers is None:
         return Table(f"camf.a3_provider_identifier.country_{country}", None, None, None)
     return Table(f"camf.a3_provider_identifier.country_{country}", None, providers, f"{DCX} Table 4.2-6",
-                 frozenset([0]))  # not used
+                 frozenset([0]))
 
 
 def instruction(library: int, country: int, version: int, *, part: Literal['list_a', 'list_b'] = 'list_a') -> Table:
     """The A11 instructions of the library A9 chooses, in the version A10 gives."""
     tables = a11_library(library, country, version)
-    if library == 0:  # CAMF's own library, the same for every country
+    if library == 0:
         names = tables.en if part == 'list_a' else tables.en_b
         if names is None:
             return Table(f"camf.a11_instruction_library.international.version_{version}.{part}", None, None, None)
         return Table(f"camf.a11_instruction_library.international.version_{version}.{part}", None,
-                     {**names, 0: "No instruction"},  # CAMF Issue 1.2, 3.5.3: 00000 is the empty value of a list
+                     {**names, 0: "No instruction"},  # the empty value of a list
                      f"{CAMF} Annex C 11", frozenset([0]),
                      reserved=frozenset() if part == 'list_a' else frozenset([29, 30]))
     source = f"{DCX} Tables 4.2-14 and 4.2-15" if tables.en is not None else None

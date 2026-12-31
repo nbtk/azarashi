@@ -60,7 +60,7 @@ The report of an Earthquake Early Warning.
 | `depth_of_hypocenter_raw` | `int` | |
 | `magnitude` | `str` | the magnitude |
 | `magnitude_raw` | `int` | |
-| `assumptive` | `bool` | whether the hypocenter is assumptive. When it is `True`, the depth and the magnitude only stand in for the real values. |
+| `assumptive` | `bool` | whether the hypocenter is assumptive. When it is `True`, the depth and the magnitude are fixed values. |
 | `seismic_epicenter` | `str` | the place name of the epicenter |
 | `seismic_epicenter_raw` | `int` | |
 | `seismic_intensity_lower_limit` | `str` | the lower limit of the expected seismic intensity |

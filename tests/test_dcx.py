@@ -1,10 +1,4 @@
-"""DCX (MT44) decoding regression tests.
-
-These lock in behaviour that regressed in the 0.16.3 line:
-- EX9 J-Alert prefecture bitmask (must list the actual target prefectures)
-- B1 refined ellipse values computed at full precision, rounded once at the end
-- spec display precision (lat/lon 6dp, angle 5dp, distance 3dp)
-"""
+"""DCX (MT44) decoding tests."""
 import datetime
 import locale
 
@@ -12,6 +6,8 @@ import pytest
 
 import azarashi
 from azarashi.decoders import nmea
+from azarashi.decoders.camf.geometry import semi_axis
+from azarashi.reports import dcx
 from qzqsm import with_fields
 
 UTC = datetime.UTC
@@ -28,11 +24,11 @@ def test_l_alert_basic():
     p = azarashi.decode(L_ALERT, 'nmea').get_params()
     assert p['message_type'] == 'DCX'
     assert p['dcx_message_type'] == 'L-Alert'
-    assert p['a12_ellipse_centre_latitude'] == 35.688258      # lat, 6dp
-    assert p['a13_ellipse_centre_longitude'] == 139.690855    # lon, 6dp
-    assert p['a14_ellipse_semi_major_axis'] == 10.933         # km, 3dp
-    assert p['a15_ellipse_semi_minor_axis'] == 5.979          # km, 3dp
-    assert p['a16_ellipse_azimuth'] == 45.0                   # deg, 5dp
+    assert p['a12_ellipse_centre_latitude'] == 35.688258
+    assert p['a13_ellipse_centre_longitude'] == 139.690855
+    assert p['a14_ellipse_semi_major_axis'] == 10.933
+    assert p['a15_ellipse_semi_minor_axis'] == 5.979
+    assert p['a16_ellipse_azimuth'] == 45.0
 
 
 def test_l_alert_precision_matches_spec_digits():
@@ -48,9 +44,7 @@ def test_l_alert_precision_matches_spec_digits():
 
 
 def test_b1_refined_values_round_at_end():
-    # c1=c2=2, c3=c4=1. Refined values are computed from the unrounded grid
-    # position/length and rounded once at the end (not from the 3dp/6dp display
-    # values). These ground-truth values fail if intermediate rounding creeps back.
+    # c1=c2=2, c3=c4=1. The values are computed at full precision and rounded once at the end
     p = azarashi.decode(L_ALERT_B1, 'nmea').get_params()
     assert p['a17_type_of_specific_settings'].startswith('B1')
     assert p['c1_refined_latitude_of_centre_of_main_ellipse'] == -17.79881
@@ -69,8 +63,7 @@ def test_b1_no_refinement_equals_base():
 
 
 def test_jalert_ex9_prefecture_list():
-    # Regression for the EX9 prefecture bitmask: this J-Alert targets the seven
-    # Kyushu prefectures. A wrong bit alignment yields a different list or [].
+    # the seven Kyushu prefectures
     p = azarashi.decode(J_ALERT, 'nmea').get_params()
     assert p['dcx_message_type'] == 'J-Alert'
     assert p['ex8_target_area_list_type'] == 'Prefecture code'
@@ -117,7 +110,7 @@ def test_hazard_onset_is_written_in_utc_with_z():
 
 
 def test_hazard_onset_week_follows_the_reception_time():
-    received = datetime.datetime(2024, 6, 21, 15, 9, 5, tzinfo=UTC)  # the README example
+    received = datetime.datetime(2024, 6, 21, 6, 9, 5, tzinfo=UTC)  # the example of docs/dcx.md
     p = _decode_at(L_ALERT, received).get_params()
     assert p['a6a7_hazard_onset_datetime'] == datetime.datetime(2024, 6, 23, 13, 0, tzinfo=UTC)
     report = azarashi.decode(L_ALERT)  # with the default timestamp: the time of decoding
@@ -147,3 +140,39 @@ def test_hazard_onset_does_not_depend_on_the_locale():
     finally:
         locale.setlocale(locale.LC_TIME, saved)
     assert p['a7_hazard_onset_time_of_week'] == 'SUNDAY - 01:00 PM'
+
+
+# the ellipse of the main target area (A12 to A16), and the municipality (EX1)
+ELLIPSE = {(80, 16): 45761, (96, 17): 116395, (113, 5): 13, (118, 5): 11, (123, 6): 48}
+
+
+def _message(provider, ellipse, municipality):
+    """A message of Japan (A2) from a provider (A3), with an additional ellipse (EX2 to EX7)."""
+    fields = {(24, 2): 1, (26, 9): 111, (35, 5): provider, (40, 7): 68, (66, 1): 1, (146, 16): municipality,
+              (162, 1): 1, (163, 17): 91522, (180, 17): 68950, (197, 5): 13, (202, 5): 11, (207, 7): 96, (214, 6): 1}
+    fields |= {where: value if ellipse else 0 for where, value in ELLIPSE.items()}
+    return azarashi.decode(with_fields(L_ALERT, [(*where, value) for where, value in fields.items()]))
+
+
+@pytest.mark.parametrize('provider, report_type', [(1, dcx.LAlert), (4, dcx.MTInfo)])
+def test_without_an_ellipse_the_municipality_gives_the_area(provider, report_type):
+    report = _message(provider, False, 13104)
+    assert type(report) is report_type and report.ignore_a12_to_a16
+    assert report.a12_ellipse_centre_latitude is None and report.c1_refined_latitude_of_centre_of_main_ellipse is None
+    assert 'A12 - ' not in str(report) and 'main_ellipse' not in report.to_json_dict()['data']
+    assert report.ex1_target_area_ja == '東京都新宿区'
+
+
+@pytest.mark.parametrize('provider', [1, 4])
+def test_an_area_that_is_not_specified(provider):
+    report = _message(provider, False, 0)
+    assert (report.ex1_target_area, report.ex1_target_area_ja) == ('Not specified', '指定なし')
+    assert report.to_json_dict()['data']['target_regions'] == []
+
+
+def test_the_lengths_of_the_axes_are_those_of_the_table():
+    """The lengths of the table of A14."""
+    assert [round(semi_axis(code), 3) for code in range(32)] == [
+        0.216, 0.292, 0.395, 0.535, 0.723, 0.978, 1.322, 1.788, 2.418, 3.269, 4.421, 5.979, 8.085, 10.933, 14.784, 19.992,
+        27.035, 36.559, 49.439, 66.855, 90.407, 122.255, 165.324, 223.564, 302.322, 408.824, 552.846, 747.603, 1010.970,
+        1367.116, 1848.727, 2500.000]

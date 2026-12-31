@@ -1,8 +1,6 @@
 """The JSON v2 schema, built from the tables the conversion itself uses.
 
-azarashi/json/schemas/report-v2.schema.json is this schema as examples.generate writes it, and a
-test checks that the two agree: a change to the conversion's tables and a change to the schema
-cannot drift apart. The shapes that are not in those tables are written out here.
+The shapes that are not in those tables are written out here.
 """
 import json
 
@@ -376,13 +374,12 @@ defs['OutsideJapan'] = dcx_type('dcx_version_outside_japan', {'main_ellipse': re
 defs['LAlert'] = dcx_type('dcx_version_japan', {'main_ellipse': ref('main_ellipse'),
                                                 'specific_settings': ref('specific_settings'),
                                                 'target_regions': ref('dcx_target_regions')}, [])
-defs['LAlert']['oneOf'] = [{'required': ['main_ellipse'], 'not': {'required': ['target_regions']}},
-                           {'required': ['target_regions'], 'not': {'required': ['main_ellipse']}}]
+defs['LAlert']['anyOf'] = [{'required': ['target_regions']}, {'required': ['main_ellipse']}]  # up to 0.17.1, never both
 defs['JAlert'] = dcx_type('dcx_version_japan', {'target_regions': ref('dcx_target_regions')}, ['target_regions'])
 defs['MTInfo'] = dcx_type('dcx_version_japan', {'main_ellipse': ref('main_ellipse'),
                                                 'specific_settings': ref('specific_settings'),
                                                 'target_regions': ref('dcx_target_regions'),
-                                                'evacuation': ref('dcx_evacuation')}, ['main_ellipse', 'target_regions'])
+                                                'evacuation': ref('dcx_evacuation')}, ['target_regions'])
 defs['Unknown'] = dcx_type('dcx_version_unknown', {'main_ellipse': ref('main_ellipse'),
                                                  'specific_settings': ref('specific_settings')}, ['main_ellipse'])
 defs['NullMsg'] = obj({}, required=[])

@@ -5324,26 +5324,16 @@
         "onset",
         "instruction"
       ],
-      "oneOf": [
-        {
-          "required": [
-            "main_ellipse"
-          ],
-          "not": {
-            "required": [
-              "target_regions"
-            ]
-          }
-        },
+      "anyOf": [
         {
           "required": [
             "target_regions"
-          ],
-          "not": {
-            "required": [
-              "main_ellipse"
-            ]
-          }
+          ]
+        },
+        {
+          "required": [
+            "main_ellipse"
+          ]
         }
       ]
     },
@@ -5447,7 +5437,6 @@
         "hazard",
         "onset",
         "instruction",
-        "main_ellipse",
         "target_regions"
       ]
     },

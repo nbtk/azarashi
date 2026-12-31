@@ -42,11 +42,9 @@ class CodeTable(dict[_K, _V]):
         self.undefined = undefined
 
     def __missing__(self, key: _K) -> _V:
-        # for non-string undefined values, return as-is
         if self.undefined is not None and not isinstance(self.undefined, str):
             return self.undefined
 
-        # for string values, apply formatting
         value = None
 
         if self.prefix and self.prefix_extractor:

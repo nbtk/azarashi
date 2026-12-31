@@ -1,10 +1,3 @@
-"""Volcano names, IS-QZSS-DCR-017 Table 4.1.2-32.
-
-The English names are JMA's, from its multilingual dictionary of weather information terms
-(気象情報等に関する多言語辞書, updated 2026-03-26), matched by the code of the JMA XML code table PointVolcano,
-where the Japanese name is the same. Doubled or invisible spaces and full-width brackets are
-tidied; the words are the dictionary's. The English for the DCR's own name, 4000, is azarashi's.
-"""
 from ...code_table import CodeTable
 
 volcano_name = CodeTable(
@@ -130,7 +123,6 @@ volcano_name = CodeTable(
         901: "その他の活火山",
         902: "新たな活火山",
         4000: "その他の火山",
-        # "NNNN*": "火山(コード番号：NNNN)",
     },
     undefined="火山(コード番号：%d)"
 )

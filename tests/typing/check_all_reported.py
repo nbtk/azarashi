@@ -14,7 +14,7 @@ import pathlib
 import re
 import sys
 
-#: 二つの検査器は同じ誤りを違う名前で呼ぶ
+#: the two checkers name the same mistake differently
 PYRIGHT = {'reportArgumentType': {'arg-type'},
            'reportCallIssue': {'arg-type', 'call-arg'},
            'reportAssignmentType': {'assignment'},

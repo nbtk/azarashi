@@ -1,10 +1,3 @@
-"""Upper limits of the long-period ground motion class of the EEW, IS-QZSS-DCR-017.
-
-Unknown is the dictionary's word for 不明 wherever it appears. 0 is the specification's case of no data, in the
-words 該当情報なし and No data the specification uses for it elsewhere. The English for 1, 2, 3, 4, 5 and 6 is
-azarashi's, in the dictionary's wording where it has one; Less than is how JMA's map of tsunami
-information writes 未満.
-"""
 from ...code_table import CodeTable
 
 long_period_ground_motion_upper_limit = CodeTable(

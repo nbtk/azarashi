@@ -60,11 +60,12 @@ def test_message_types(camf, report_type, dcx_message_type):
 
 @pytest.mark.parametrize('camf, ignored', [
     ({'a2': 10, 'a3': 2}, {'ex1', 'ex2_to_ex7', 'ex8_to_ex9'}),
-    ({'a2': 111, 'a3': 1, 'a14': 1}, {'ex1', 'ex2_to_ex7', 'ex8_to_ex9'}),  # L-Alert with an ellipse
+    ({'a2': 111, 'a3': 1, 'a14': 1}, {'ex2_to_ex7', 'ex8_to_ex9'}),  # L-Alert with an ellipse
     ({'a2': 111, 'a3': 1, 'ex1': 1100}, {'a12_to_a16', 'ex2_to_ex7', 'ex8_to_ex9'}),  # L-Alert with a target area
     ({'a2': 111, 'a3': 2}, {'a12_to_a16', 'a17_to_a18', 'ex1', 'ex2_to_ex7'}),
-    ({'a2': 111, 'a3': 4, 'ex5': 1}, {'ex8_to_ex9'}),  # with an additional ellipse
-    ({'a2': 111, 'a3': 4}, {'ex2_to_ex7', 'ex8_to_ex9'}),
+    ({'a2': 111, 'a3': 4, 'a14': 1, 'ex5': 1}, {'ex8_to_ex9'}),  # with an additional ellipse
+    ({'a2': 111, 'a3': 4, 'a14': 1}, {'ex2_to_ex7', 'ex8_to_ex9'}),
+    ({'a2': 111, 'a3': 4}, {'a12_to_a16', 'ex2_to_ex7', 'ex8_to_ex9'}),
     ({'a2': 111, 'a3': 5}, {'ex1', 'ex2_to_ex7', 'ex8_to_ex9'}),
 ])
 def test_ignored_field_groups(camf, ignored):
@@ -77,7 +78,7 @@ FOR_JAPAN, FOR_OUTSIDE = 'For Japan', 'For use outside Japan'
 STOPPED, SENDING = 'Transmission stopped', 'Transmission in progress'
 
 
-@pytest.mark.parametrize('sdmt, sdm, mask', [  # the examples of IS-QZSS-DCX-004 5.6.1, then Bit1 alone
+@pytest.mark.parametrize('sdmt, sdm, mask', [  # the examples of the specification, then Bit1 alone
     (0, 0b010000100,
      [FOR_JAPAN, FOR_OUTSIDE, FOR_JAPAN, FOR_JAPAN, FOR_JAPAN, FOR_JAPAN, FOR_OUTSIDE, FOR_JAPAN, FOR_JAPAN]),
     (1, 0b011100100, [STOPPED, SENDING, SENDING, SENDING, STOPPED, STOPPED, SENDING, STOPPED, STOPPED]),
@@ -148,7 +149,7 @@ def test_japanese_library():
     {'a9': 1, 'a10': 1, 'a11': 126},  # the same for a country library
 ], ids=['international', 'country'])
 def test_a_library_version_azarashi_has_not_got_is_told_instead_of_an_instruction(camf):
-    # CAMF 3.5.2: the user is told that the library is another one. A11 is given as it came
+    # the user is told that the library is another one. A11 is given as it came
     report = _decode(dcx(**JAPAN, a3=2, **camf))
     assert report.a10_library_version == 'Unsupported Library Version (Code: 1)'
     line = f"A11 - Instruction: Unsupported library (A9: {camf['a9']}, A10: 1, A11: {camf['a11']})"
@@ -164,12 +165,12 @@ def test_a_country_library_that_is_not_the_japanese_one():
     assert report.a11_japanese_library is None and report.a11_japanese_library_ja is None
     assert report.a11_international_library is None  # the international one was not selected
     assert report.a2_country_region_name == 'Australia'  # everything else is decoded as usual
-    # CAMF 3.5.1: no instruction, and the user is told why
+    # no instruction, and the user is told why
     assert 'A11 - Instruction: Unsupported library (A9: 1, A10: 0, A11: 126)\n' in str(report)
 
 
 def test_japanese_library_without_instruction():
-    report = _decode(dcx(**JAPAN, a3=2, a9=1, a11=0))  # all bits 0: no instruction (IS-QZSS-DCX-004)
+    report = _decode(dcx(**JAPAN, a3=2, a9=1, a11=0))  # all bits 0: no instruction
     assert report.a11_japanese_library == 'No instruction'
     assert 'A11 - Instruction: No instruction\n' in str(report)
     assert 'A11 - Instruction (ja): 指示なし\n' in str(report)
@@ -217,7 +218,7 @@ def test_b1_refines_by_an_eighth_of_a_grid_step(code):
 
 
 def test_b1_longitude_is_refined_by_a_longitude_step():
-    # EWSS CAMF Issue 1.2, 3.6.2 and 3.7.1.2: Refined longitude(i) = Longitude(k) + i * IntervalLongitude / 2^3,
+    # Refined longitude(i) = Longitude(k) + i * IntervalLongitude / 2^3,
     # where IntervalLongitude = 360 / (2^17 - 1), k is the A13 code and i the C2 code
     report = _decode(dcx([(134, 3, 7)], a1=1, a2=10, a3=2, a13=2, a14=1, a17=0))
     interval = 360 / (2 ** 17 - 1)
@@ -256,7 +257,7 @@ def test_b3_secondary_ellipse():
 
 
 def test_the_instruction_of_the_second_ellipse_is_not_read_from_another_version():
-    # CAMF 3.5.2: the version A10 gives applies to every library, so list C of #1 may not say what was meant
+    # the version A10 gives applies to every library, so list C of #1 may not say what was meant
     report = _decode(dcx([(131, 2, 3), (133, 3, 7), (136, 5, 8), (141, 5, 7)], **{**ELLIPSE, 'a10': 1}, a17=2))
     assert report.camf.c10 == 7
     assert report.c10_instruction_library_for_second_ellipse_code is None
@@ -360,7 +361,7 @@ def test_b4_lower_level_fields(a4, fields):
 
 @pytest.mark.parametrize('hazards, fields', B4_FIELDS)
 def test_b4_lower_level_fields_follow_each_other(hazards, fields):
-    # EWSS CAMF Issue 1.2, 3.7.4: the fields are packed from the first bit of A18 (bit 131 of the message)
+    # the fields are packed from the first bit of A18 (bit 131 of the message)
     assert [pos for _, pos, _, _ in fields] == [131 + sum(size for _, _, size, _ in fields[:i]) for i in range(len(fields))]
     assert sum(size for _, _, size, _ in fields) <= 15
 
@@ -374,7 +375,7 @@ def test_b4_tables_fit_their_fields(table, codes):
 
 
 def test_an_outage_of_unknown_duration():
-    # EWSS CAMF Issue 1.2, 18.4.35.29: 01101 is Unknown, and the codes after it are reserved
+    # 01101 is Unknown, and the codes after it are reserved
     unknown, reserved = (_decode(dcx([(131, 5, code)], **ELLIPSE, a4=55, a17=3)) for code in (13, 14))
     assert unknown.d29_outage_estimated_duration == 'Unknown'
     assert reserved.d29_outage_estimated_duration == 'Undefined outage estimated duration (Code: 14)'
@@ -485,3 +486,11 @@ C8 - Homothetic factor of second ellipse: 0.25
 C9 - Bearing angle of second ellipse: 0.0
 C10 - Instruction library for second ellipse code: IC-C-01
 C10 - Instruction library for second ellipse: No instruction''' % report.a4_hazard_definition
+
+
+def test_an_l_alert_with_an_ellipse_names_its_municipality():
+    report = _decode(dcx(**JAPAN, a3=1, a12=45761, a13=116395, a14=13, a15=11, ex1=13104, vn=1))
+    assert report.a12_ellipse_centre_latitude == 35.688258 and report.ex1_target_area_ja == '東京都新宿区'
+    assert 'EX1 - Target area (ja): 東京都新宿区' in str(report)
+    data = report.to_json_dict()['data']
+    assert data.keys() >= {'main_ellipse', 'target_regions'} and [region['code'] for region in data['target_regions']] == ['13104']

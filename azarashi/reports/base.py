@@ -111,12 +111,12 @@ class MessagePartial(Base):
         self.message_header = message_header
         self.satellite_id = satellite_id
         self.satellite_prn = satellite_prn
-        self.satellite_svid = satellite_svid  # the number a u-blox receiver gives the satellite
+        self.satellite_svid = satellite_svid
         self.raw = self._content()
 
     def _content(self) -> bytes:
         """The message without what differs from one satellite or copy to another: what == compares."""
-        # a DCX message starts from the camf, without the pab, mt and sd fields
+        # DCX from the CAMF on, without the preamble, the message type and the designation mask
         start = 3 if self.message[1] >> 2 == 44 else 1
         return self.message[start:27] + bytes((self.message[27] & 0xF0,))
 

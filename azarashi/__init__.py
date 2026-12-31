@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING
 
 from . import reports
-from ._legacy import *  # compatibility aliases for earlier public names
+from ._legacy import *  # the names of earlier versions
 from .api import decode
 from .api import decode_stream
 from .api import reset_reading_state
@@ -27,22 +27,17 @@ if not TYPE_CHECKING:  # a type checker would take a package with __getattr__ to
 del TYPE_CHECKING
 
 __all__ = [
-    # the decoding and reading-state entry points
     'decode',
     'decode_stream',
     'reset_reading_state',
 
-    # JSON output, its schema and the code tables its records name
     'json_schema',
     'json_code_tables',
     'JsonValue',
 
-    # the report classes, and the type of what the entry points return
     'reports',
     'Report',
 
-    # every exception azarashi defines, in the order of the hierarchy: the four that say what
-    # to do next, and under each the ones that say what happened
     'AzarashiException',
     'AzarashiReadOn',
     'AzarashiDecodeError',
@@ -58,7 +53,6 @@ __all__ = [
     'AzarashiUnsupportedFormatError',
     'AzarashiArgumentTypeError',
 
-    # the names of earlier versions, defined in _legacy/
     'qzss_dc_report',
     'QzssDcrDecoderException',
     'QzssDcrDecoderNotImplementedError',

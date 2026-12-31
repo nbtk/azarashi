@@ -31,12 +31,9 @@ from .exceptions import AzarashiUnsupportedFormatError
 from ._legacy.arguments import takes_msg_type
 from .reports import Report
 
-#: the forms a stream can carry
 StreamFormat: TypeAlias = Literal['nmea', 'hex', 'ublox', 'l1s']
-#: the forms decode() takes one message in: 'net' carries one datagram, not a stream, and a record
-#: of 'l1s' means nothing without the archive's PRN, which only its stream gives
+#: 'net' carries one datagram and not a stream, and a record of 'l1s' needs the PRN at the head of its archive
 MessageFormat: TypeAlias = Literal['nmea', 'hex', 'ublox', 'net']
-#: the kinds of messages that a stream can be asked for, as in message_type of the reports
 MessageName: TypeAlias = Literal['DCR', 'DCX', 'EWSS']
 MESSAGES: tuple[MessageName, ...] = ('DCR', 'DCX', 'EWSS')
 
@@ -59,14 +56,13 @@ class SupportsRead(Protocol):
     def read(self, size: int, /) -> bytes | None: ...
 
 
-QzssDcrStream: TypeAlias = SupportsReadline | SupportsRead1 | SupportsRead  # what decode_stream() reads
+QzssDcrStream: TypeAlias = SupportsReadline | SupportsRead1 | SupportsRead
 
 _ReportKey: TypeAlias = tuple[type[Report], Hashable]
 caches: StreamKeyedDict[dict[_ReportKey, datetime]] = StreamKeyedDict()
 deliveries: StreamKeyedDict[set[_ReportKey]] = StreamKeyedDict()
 cache_size = 256
-#: seconds that unique=True stands for. A DCX message has a day of the week and no date, so the same warning a week later is
-#: the same message, and one that is remembered for ever would hide it
+#: seconds for unique=True. A DCX message has a day of the week and no date, so the same warning a week later is the same message
 UNIQUE_PERIOD = 24 * 60 * 60
 
 
@@ -97,13 +93,13 @@ def _check_callback(callback: object, callback_args: object, callback_kwargs: ob
     if callback is not None and not callable(callback):
         raise AzarashiArgumentTypeError(f'callback must be callable, not {type(callback).__name__}')
     try:
-        iter(cast(Iterable[Any], callback_args))  # without taking anything from it
+        iter(cast(Iterable[Any], callback_args))  # raises for what cannot be iterated
     except TypeError:
         raise AzarashiArgumentTypeError(
             f'callback_args must be a sequence, not {type(callback_args).__name__}') from None
     if callback_kwargs is None:
         return
-    keys = getattr(callback_kwargs, 'keys', None)  # what ** takes a mapping by
+    keys = getattr(callback_kwargs, 'keys', None)  # ** asks for this method
     if not callable(keys) or not all(isinstance(key, str) for key in cast(Iterable[object], keys())):
         raise AzarashiArgumentTypeError(
             f'callback_kwargs must map names to values, not {type(callback_kwargs).__name__}')
@@ -133,7 +129,7 @@ def select_messages(messages: Messages | None, msg_format: str,
         raise AzarashiArgumentTypeError('messages cannot be combined with ignore_dcr or ignore_dcx, which are deprecated')
     warnings.warn('ignore_dcr and ignore_dcx are deprecated and will be removed in 2.0.0; use messages',
                   DeprecationWarning, stacklevel=stacklevel + 1)
-    # what 0.17.1 gave: DCX only when it was asked for, and never EWSS
+    # DCX only when it is asked for, and never EWSS
     ignored = {'DCR': bool(ignore_dcr), 'DCX': ignore_dcx is None or bool(ignore_dcx), 'EWSS': True}
     return tuple(name for name in MESSAGES if not ignored[name])
 
@@ -156,7 +152,7 @@ def _check_messages(messages: object) -> tuple[MessageName, ...]:
 @takes_msg_type
 def decode(msg: str | bytes, msg_format: MessageFormat = 'nmea', timestamp: datetime | None = None) -> Report:
     _check_message(msg)
-    if cast(str, msg_format) == 'l1s':  # the annotation leaves l1s out, and a caller may still pass it
+    if cast(str, msg_format) == 'l1s':  # a caller can pass it in spite of the annotation
         raise AzarashiUnsupportedFormatError(
             'Message Format l1s is read as a stream, which gives the PRN; use decode_stream()')
     _check_format(msg_format, ('nmea', 'hex', 'ublox', 'net'))
@@ -194,7 +190,7 @@ def _select_reader(stream: QzssDcrStream, msg_format: str) -> tuple[
         extractor = hex_qzss_dcr_message_extractor if msg_format == 'hex' else nmea_qzss_dcr_message_extractor
         reader = readline
         reader_args = ()
-    else:  # ublox, l1s: binary streams
+    else:
         extractor = l1s_qzss_dcr_message_extractor if msg_format == 'l1s' else ublox_qzss_dcr_message_extractor
         if callable(read1 := getattr(stream, 'read1', None)):
             reader = read1
@@ -218,10 +214,9 @@ def data_time(stream: QzssDcrStream, msg_format: str) -> datetime | None:
 
 @takes_msg_type
 def reset_reading_state(stream: QzssDcrStream, msg_format: StreamFormat = 'nmea') -> None:
-    """Discard this reader owner's partial and pending data, keeping duplicate history.
+    """Throw away the data that has been received only in part. What unique remembers is kept.
 
-    Stop all reads and callbacks sharing the owner before calling. This neither cancels
-    an active read nor changes the underlying I/O buffers, position or open/closed state.
+    End every decode_stream() and callback that uses the stream before you call this.
     """
     _, reader, _ = _select_reader(stream, msg_format)
     with stream_lock(stream), _reader_lock(reader):
@@ -260,7 +255,7 @@ def decode_stream(stream: QzssDcrStream,
     if 'EWSS' in chosen:
         if 'EWSS' not in carried_messages(msg_format):
             raise AzarashiUnsupportedFormatError(f'Message Format {msg_format} carries no EWSS message')
-        if msg_format != 'hex':  # which has nothing to pass over
+        if msg_format != 'hex':
             extractor = partial(extractor, ewss=True)
 
     lock = stream_lock(stream)
@@ -281,8 +276,7 @@ def decode_stream(stream: QzssDcrStream,
                 # another thread may be delivering an equal report now
                 keys = [key for key in keys if key not in (deliveries.get(stream) or set())]
                 if not any(key not in cache
-                           # a copy is news again once the last one is that old, or that far ahead, which only a
-                           # wrong time can be: it would hide every later copy
+                           # also when the last one is that far ahead: its time was wrong, and would hide every later one
                            or abs((received - cache[key]).total_seconds()) > period for key in keys):
                     caches[stream] = _cached(cache, keys, received)
                     continue

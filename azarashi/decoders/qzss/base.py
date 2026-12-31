@@ -35,7 +35,7 @@ class ContextDecoder(Generic[_Context]):
 
     @property
     def nmea(self) -> str:
-        return self.context.nmea if isinstance(self.context, Message) else ''  # a DCR or DCX message only
+        return self.context.nmea if isinstance(self.context, Message) else ''
 
     def extract_field(self, slider: int, size: int) -> int:
         field = bytearray(self.context.message[slider >> 3:(slider + size >> 3) + 1])
@@ -48,6 +48,6 @@ class ContextDecoder(Generic[_Context]):
         return self.context.message[start:27] + bytes((self.context.message[27] & 0xF0,))
 
     def get_params(self) -> dict[str, Any]:
-        # Sparse keyword fields preserve the public DCX constructor's optional attributes.
+        # only the fields that the decoder has set
         return {**self.context.params(),
                 **{key: value for key, value in self.__dict__.items() if key != 'context'}}

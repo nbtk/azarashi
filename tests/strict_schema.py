@@ -1,9 +1,4 @@
-"""The published schema as the tests check azarashi's own output: no key and no report type it does not define.
-
-The published schema lets a later release add keys and report types within the same version, and
-the reader ignores what it does not know. azarashi itself must add nothing it has not defined, so
-the tests close every object that lists its properties, and name the report types of this version.
-"""
+"""The published schema as the tests check azarashi's own output: no key and no report type it does not define."""
 import copy
 
 from azarashi.json.model import TYPE_NAMES

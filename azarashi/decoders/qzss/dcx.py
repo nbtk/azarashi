@@ -14,8 +14,7 @@ from ...definitions.qzss.dcx.message_type import message_type
 
 CAMF_START = 24  # the bit of the L1S message at which the 122 bits of the CAMF begin
 
-# Fields that must all be zero for a message to be classified as a NULL message.
-# (A2 country code is excluded: it stays "Japan" even in NULL messages.)
+# the fields that are 0 in a null message. A2 is not among them, as it is Japan there too
 _NULL_MSG_FIELDS = (
     'a1', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9', 'a10', 'a11',
     'a12', 'a13', 'a14', 'a15', 'a16', 'a17', 'a18',
@@ -73,7 +72,7 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
         if camf.sdmt == 0:
             self.satellite_designation_mask_type = 'MT44 is for Japan or for use outside Japan'
             sd_list = ['For Japan', 'For use outside Japan']
-        else:  # sdmt should be 1.
+        else:
             self.satellite_designation_mask_type = 'MT44 transmission status'
             sd_list = ['Transmission stopped', 'Transmission in progress']
 
@@ -83,34 +82,31 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
     def _detect_message_type(self, camf: dcx.CAMF) -> MessageType:
         if all(getattr(camf, field) == 0 for field in _NULL_MSG_FIELDS):
             return MessageType.NULL_MSG
-        elif camf.a2 == 111:  # japan
-            if camf.a3 == 1:  # fmmc
+        elif camf.a2 == 111:  # Japan
+            if camf.a3 == 1:  # the Foundation for MultiMedia Communications
                 return MessageType.L_ALERT
-            elif camf.a3 == 2 or camf.a3 == 3:  # fdma or related ministries
+            elif camf.a3 == 2 or camf.a3 == 3:  # the Fire and Disaster Management Agency, and the related ministries
                 return MessageType.J_ALERT
-            elif camf.a3 == 4:  # information from local government
+            elif camf.a3 == 4:  # local governments
                 return MessageType.LOCAL_GOV
             else:
                 return MessageType.UNKNOWN
-        else:  # outside japan
+        else:  # outside Japan
             return MessageType.OUTSIDE_JAPAN
 
     def _set_field_flags(self, dcx_message_type: MessageType, camf: dcx.CAMF) -> None:
-        # setting flags to ignore fields
         self.ignore_a12_to_a16 = False
         self.ignore_a17_to_a18 = False
         self.ignore_ex1 = False
         self.ignore_ex2_to_ex7 = False
         self.ignore_ex8_to_ex9 = False
+        no_ellipse = camf.a12 == camf.a13 == camf.a14 == camf.a15 == camf.a16 == 0
         if dcx_message_type == MessageType.OUTSIDE_JAPAN:
             self.ignore_ex1 = True
             self.ignore_ex2_to_ex7 = True
             self.ignore_ex8_to_ex9 = True
         elif dcx_message_type == MessageType.L_ALERT:
-            if camf.a12 == camf.a13 == camf.a14 == camf.a15 == camf.a16 == 0:
-                self.ignore_a12_to_a16 = True
-            else:
-                self.ignore_ex1 = True
+            self.ignore_a12_to_a16 = no_ellipse
             self.ignore_ex2_to_ex7 = True
             self.ignore_ex8_to_ex9 = True
         elif dcx_message_type == MessageType.J_ALERT:
@@ -119,6 +115,7 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
             self.ignore_ex1 = True
             self.ignore_ex2_to_ex7 = True
         elif dcx_message_type == MessageType.LOCAL_GOV:
+            self.ignore_a12_to_a16 = no_ellipse
             if camf.ex3 == camf.ex4 == camf.ex5 == camf.ex6 == camf.ex7 == 0:
                 self.ignore_ex2_to_ex7 = True
             self.ignore_ex8_to_ex9 = True
@@ -128,12 +125,16 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
             self.ignore_ex1 = True
             self.ignore_ex2_to_ex7 = True
             self.ignore_ex8_to_ex9 = True
-        else:  # has to be an unknown message
+        else:
             self.ignore_ex1 = True
             self.ignore_ex2_to_ex7 = True
             self.ignore_ex8_to_ex9 = True
 
     def _decode_ex1(self, camf: dcx.CAMF) -> None:
+        if camf.ex1 == 0:
+            self.ex1_target_area = 'Not specified'
+            self.ex1_target_area_ja = '指定なし'
+            return
         self.ex1_target_area = ex1_target_area_code_en[camf.ex1]
         self.ex1_target_area_ja = ex1_target_area_code_ja[camf.ex1]
 
@@ -152,13 +153,13 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
             self.ex8_target_area_list_type = 'Cities, towns and villages code'
         self.ex9_target_area_list: list[str] = []
         self.ex9_target_area_list_ja: list[str] = []
-        if camf.ex8 == 0:  # prefecture code
+        if camf.ex8 == 0:  # prefectures
             for bit in range(EX9_PREFECTURE_BITS):  # the bits' own order, not the order of the table
                 key = 1 << bit
                 if key & camf.ex9 >> 17:
                     self.ex9_target_area_list.append(ex9_target_area_code_en[key])
                     self.ex9_target_area_list_ja.append(ex9_target_area_code_ja[key])
-        else:  # cities, towns and villages code
+        else:  # municipalities
             for i in range(4):
                 key = self.extract_field(147 + i * 16, 16)
                 if key != 0:
@@ -174,5 +175,5 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
             return dcx.JAlert(**self.get_params())
         elif dcx_message_type == MessageType.LOCAL_GOV:
             return dcx.MTInfo(**self.get_params())
-        else:  # has to be an unknown message
+        else:
             return dcx.Unknown(**self.get_params())

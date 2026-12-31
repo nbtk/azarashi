@@ -16,7 +16,7 @@ azarashi は、測位衛星が放送する災害・緊急警報をデコード�
 - **DCX**: DCR を拡張したメッセージです。ミサイル発射情報などの J-Alert や、避難指示などの L-Alert が含まれます。日本国外の機関からの情報にも対応したフォーマットです。
 - **EWSS**: 欧州の Emergency Warning Satellite Service の警報です。実験的なサポートのため、インタフェースは安定していません。
 
-DCR と DCX は、準天頂衛星みちびきの「災害・危機管理通報サービス」（災危通報）で放送されています。日本のほか、東南アジアとオセアニアでも受信できます。EWSS は欧州の測位衛星 Galileo が放送するサービスで、世界中で受信できます。2026年12月時点では、まだ正式に開始されていません。
+DCR と DCX は、準天頂衛星みちびきの「災害・危機管理通報サービス」（災危通報）で放送されています。EWSS は、欧州の測位衛星 Galileo で放送されています。
 
 u-blox の受信機の出力、NMEA センテンス、16進数文字列、L1S アーカイブを入力できます。
 
@@ -176,7 +176,7 @@ with serial.Serial('/dev/ttyS0', 38400) as ser:
 | DCR（北西太平洋津波情報） | 英語 | なし |
 | DCX、EWSS | 英語 | なし |
 
-DCR を英語で表示するには、コマンドでは `--english` オプションを、プログラムでは `get_text('en')` を使います。英訳には気象庁の公式訳を使用し、公式訳がないものは azarashi が独自に翻訳しています。独自訳の一覧は [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) にあります。日本語と英語で内容が異なる場合は、日本語が優先されます。
+DCR を英語で表示するには、コマンドでは `--english` オプションを、プログラムでは `get_text('en')` を使います。英訳には気象庁の公式訳を使用し、公式訳がないものは azarashi が独自に翻訳しています。独自訳の一覧は [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md) にあります。原文は日本語です。
 
 - 南海トラフ地震に関連する情報には英訳がありません。`--english` を指定しても日本語で表示され、`get_text('en')` は `None` を返します。
 - DCX のテキストでは、指示文と対象地域に日本語がある場合、`(ja)` の行に日本語も表示されます。
@@ -192,7 +192,7 @@ DCR を英語で表示するには、コマンドでは `--english` オプショ
 - [Reports](https://github.com/nbtk/azarashi/blob/main/docs/reports.ja.md): レポートの使い方と共通フィールド
   - [DCR](https://github.com/nbtk/azarashi/blob/main/docs/dcr.ja.md): DCR のクラスとフィールド、デコード例
   - [DCX](https://github.com/nbtk/azarashi/blob/main/docs/dcx.ja.md): DCX のクラスとフィールド、デコード例
-  - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.ja.md): EWSS の受信方法、クラスとフィールド、デコード例
+  - [EWSS](https://github.com/nbtk/azarashi/blob/main/docs/ewss.ja.md): EWSS のクラスとフィールド、デコード例
   - [CAMF](https://github.com/nbtk/azarashi/blob/main/docs/camf.ja.md): DCX と EWSS に共通のフィールド
 - [Network](https://github.com/nbtk/azarashi/blob/main/docs/network.ja.md): UDP によるメッセージの転送
 - [Tips](https://github.com/nbtk/azarashi/blob/main/docs/tips.ja.md): トラブルシューティング

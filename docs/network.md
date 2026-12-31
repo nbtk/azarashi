@@ -4,7 +4,7 @@ English | [日本語](network.ja.md)
 
 # Network
 
-azarashi has a transmitter, which sends received messages to another machine over UDP, and a receiver, which shows them there. Use them when the antenna and the machine that uses the messages are apart. Both work with IPv4 and IPv6.
+An antenna has to be outdoors or by a window, which is not always near the machine that uses the messages. azarashi has a transmitter, which sends received messages to another machine over UDP, and a receiver, which shows them there. Both work with IPv4 and IPv6.
 
 ## Transmitter
 
