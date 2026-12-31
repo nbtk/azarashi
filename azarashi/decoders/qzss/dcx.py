@@ -7,7 +7,7 @@ from ...definitions.camf.a2_country_region_name import JAPAN
 from ...definitions.qzss.dcx.ex1_target_area_code import ex1_target_area_code_en
 from ...definitions.qzss.dcx.ex1_target_area_code import ex1_target_area_code_ja
 from ...definitions.qzss.dcx.ex2_evacuate_direction_type import ex2_evacuate_direction_type
-from ...definitions.qzss.dcx.ex9_target_area_code import EX9_PREFECTURE_BITS
+from ...definitions.qzss.dcx.ex9_target_area_code import ex9_prefectures
 from ...definitions.qzss.dcx.ex9_target_area_code import ex9_target_area_code_en
 from ...definitions.qzss.dcx.ex9_target_area_code import ex9_target_area_code_ja
 from ...definitions.qzss.dcx.message_type import MessageType
@@ -139,7 +139,7 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
     def _decode_ex8_to_ex9(self, camf: dcx.CAMF) -> None:
         if camf.ex8 == 0:
             self.ex8_target_area_list_type = 'Prefecture code'
-            keys = [1 << bit for bit in range(EX9_PREFECTURE_BITS) if camf.ex9 >> 17 & 1 << bit]
+            keys = [1 << bit for bit in ex9_prefectures(camf.ex9)]
             en, ja = ex9_target_area_code_en, ex9_target_area_code_ja
         else:
             self.ex8_target_area_list_type = 'Cities, towns and villages code'

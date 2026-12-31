@@ -21,7 +21,7 @@ Of [the fields that every report has](reports.md#common-fields), these differ fr
 | `sentence` | the UBX-RXM-SFRBX frames of the eight pages, joined, or the `$GARLM` sentence or the hexadecimal digits that were given |
 | `message` | 20 bytes that hold the 160 bits of the message |
 | `raw` | 16 bytes that hold the 122 bits of the CAMF |
-| `satellite_prn`, `satellite_svid` | the number of the Galileo satellite, from 1 to 36, or `None` when the message came as a `$GARLM` sentence or as hexadecimal digits |
+| `satellite_prn`, `satellite_svid` | the number of the Galileo satellite, from 1 to 36, or `None` when the message came as a `$GARLM` sentence, as hexadecimal digits, or from the [transmitter](network.md#transmitter) |
 | `nmea` | the `$GARLM` sentence that azarashi made |
 | `satellite_id`, `preamble` | `None`. Only QZSS has them. |
 | `message_type` | `'EWSS'` |

@@ -1,7 +1,8 @@
 """The prefecture that DCX assigns to each bit of EX9."""
 from ...code_table import CodeTable
 
-#: the bits EX9 gives the prefectures; the field's width, not the number of names below
+EX9_BITS = 64
+#: when EX8 says that EX9 lists prefectures, they are its upper bits
 EX9_PREFECTURE_BITS: int = 47
 
 ex9_target_area_code_en = CodeTable(
@@ -110,3 +111,9 @@ ex9_target_area_code_ja = CodeTable(
     },
     undefined = '都道府県(コード番号: %d)'
 )
+
+
+def ex9_prefectures(ex9: int) -> list[int]:
+    """The bits of the prefectures that EX9 names, counted from the lowest of the prefecture bits as 0."""
+    prefectures = ex9 >> EX9_BITS - EX9_PREFECTURE_BITS
+    return [bit for bit in range(EX9_PREFECTURE_BITS) if prefectures >> bit & 1]

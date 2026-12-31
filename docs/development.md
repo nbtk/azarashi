@@ -5,7 +5,7 @@
 Get the repository and install the development tools to run the tests and the static analysis. GitHub Actions runs the same checks, but for the coverage, at every pull request and every push to `main`.
 ```shell
 $ pip install -e . pytest pytest-cov 'jsonschema[format]' ruff mypy 'pyright[nodejs]' types-pyserial
-$ python -m pytest tests        # CI runs them on Python 3.11 to 3.14
+$ python -m pytest tests        # CI runs them on Python 3.11 to 3.14 on Linux, and on 3.14 on Windows and macOS
 $ python -m pytest --cov=azarashi tests  # with the coverage; settings: [tool.coverage] in pyproject.toml
 $ ruff check .                  # rules: [tool.ruff] in pyproject.toml
 $ mypy --strict azarashi/       # type check
@@ -82,6 +82,7 @@ The other parts of the package are the following.
 | `reports/` | The classes of the reports, and their text |
 | `json/` | The JSON of a report, its schema and the code tables |
 | `__main__.py`, `network/` | The commands. `_options.py` and `input_stream.py` have what they share |
+| `exceptions.py` | The exceptions |
 | `_legacy/` | The names and arguments that are deprecated |
 
 A code table goes where **the field that looks it up** belongs. A table that a CAMF field looks up goes to
@@ -127,7 +128,7 @@ The bit layout of a message is in `definitions/galileo/ewss.py`, as the Galileo 
 The tests use messages that `tests/ewss.py` builds from the ICD.
 
 `tests/test_definition_values.py` compares the values of the code tables and the wording for undefined values with a reference snapshot.
-The snapshot has a SHA-256 digest for each table, and a test that fails shows the digest of the table as it is. When you update a table, look through your change, and put the new digest in `tests/definition_values.json`.
+The snapshot has a SHA-256 digest for each table, and a test that fails shows the digest of the table as it is. When you update a table, look through your change, and put the new digest in `tests/definition_values.json`. Add a line there for a new table.
 
 The English of the DCR tables is in each module, next to the Japanese. When you change the English, correct the expected values in `tests/definition_values.json`, and make the JSON examples again with `PYTHONPATH=.:tests python -m examples.generate`.
 The [English Translation Policy](english-translation-policy.md) gives the rules for the English, its sources, and what azarashi has translated.
@@ -147,7 +148,7 @@ Something that is to go is deprecated first: it still works, with a warning. It 
 
 What is kept compatible is what [API](api.md), [CLI](cli.md), [Reports](reports.md), [DCR](dcr.md), [DCX](dcx.md), [CAMF](camf.md) and [JSON](json.md) describe. [EWSS](ewss.md) is experimental and can change in any version.
 The README has a table of the editions of the specifications that azarashi supports. Give them in the release notes too.
-When azarashi supports a new edition, change that table and the names in `azarashi/json/tables.py`, from which `source` of the code tables is made. Comments and the other documents name a specification without its edition, and a test makes sure of it.
+When azarashi supports a new edition, change that table and the names in `azarashi/json/tables.py`, from which `source` of the code tables is made. Then make `docs/json/code-tables-v2.json` again with `PYTHONPATH=.:tests python -m examples.generate`. Comments and the other documents name a specification without its edition, and a test makes sure of it.
 In 0.15.1 to 0.17 the second part was the edition of IS-QZSS-DCR.
 
 The name of the tag is the version number with `v` before it, such as `v1.0.0`. The title of the release is the same as the tag.

@@ -172,5 +172,6 @@
   ["camf.c9_bearing_angle_of_second_ellipse", "c9_bearing_angle_of_second_ellipse", "d266a15111e638851eb5f6aa6baf15695ecd72a4f8f6ec63da9e7c01e7386ff8"],
   ["camf.c9_bearing_angle_of_second_ellipse", "c9_bearing_angle_of_second_ellipse_value", "16bccb595b662854727bd1f0dc4d15d2bc2342028404fa57eb01df4e5d5ce7ac"],
   ["camf.d_fields", "d3_azimuth_from_centre_of_main_ellipse_to_epicentre_value", "e7c85d63091d2e7967aa9dafade916ed4e004f89bbcad4e55a990f0059a46d9d"],
-  ["camf.d_fields", "d4_vector_length_between_centre_of_main_ellipse_and_epicentre_value", "8194653ad46e9c051424d07c7f2ef6766a7ecce52365781bc20b3164c2b282b3"]
+  ["camf.d_fields", "d4_vector_length_between_centre_of_main_ellipse_and_epicentre_value", "8194653ad46e9c051424d07c7f2ef6766a7ecce52365781bc20b3164c2b282b3"],
+  ["qzss.dcx.ex2_evacuate_direction_type", "ex2_evacuate_direction_type", "758a1b4ef7d25e3d48eabd0d1a4d0bdbaf244eec64aa76881449578b26071cf7"]
 ]

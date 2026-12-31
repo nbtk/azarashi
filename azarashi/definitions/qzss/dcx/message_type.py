@@ -1,4 +1,4 @@
-"""The DCX message types, L-Alert, J-Alert and the rest: DCX's own classification of a Japanese alert."""
+"""The kinds of DCX message: a null message, one from outside Japan, and those of Japan by their provider (A3)."""
 import enum
 
 

@@ -19,7 +19,7 @@ from ..definitions.camf.d_fields import d3_azimuth_from_centre_of_main_ellipse_t
 from ..definitions.camf.d_fields import d4_vector_length_between_centre_of_main_ellipse_and_epicentre_value
 from ..definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_kind, has_arrived, is_no_data
 from ..definitions.qzss.dcr.latitude_and_longitude import is_position
-from ..definitions.qzss.dcx.ex9_target_area_code import EX9_PREFECTURE_BITS
+from ..definitions.qzss.dcx.ex9_target_area_code import ex9_prefectures
 from ..exceptions import AzarashiArgumentTypeError
 from ..reports.base import Coordinates, DayHourMinute
 from .tables import B4_NAMES, TABLES, Table, instruction, prefecture_code, provider, second_ellipse_instruction
@@ -480,7 +480,7 @@ def _target_regions(report: Any) -> list[dict[str, Any]] | None:
     if not report.ignore_ex8_to_ex9:
         if c.ex8 == 0:
             bits = TABLES["qzss.dcx.ex9_target_area_code_list"]
-            regions = [bits.code(prefecture_code(bit)) for bit in range(EX9_PREFECTURE_BITS) if c.ex9 & 1 << bit + 17]
+            regions = [bits.code(prefecture_code(bit)) for bit in ex9_prefectures(c.ex9)]
         else:
             regions = [area.code(n) for shift in (48, 32, 16, 0) if (n := (c.ex9 >> shift & 65535))]
     return regions

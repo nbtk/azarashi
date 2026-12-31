@@ -3,8 +3,12 @@ import hashlib
 import importlib
 import json
 import pathlib
+import pkgutil
 
 import pytest
+
+from azarashi import definitions
+from azarashi.definitions.code_table import CodeTable
 
 
 VALUES = json.loads(pathlib.Path(__file__).with_name('definition_values.json').read_text(encoding='utf-8'))
@@ -27,3 +31,11 @@ def test_definition_values(module_name, name, digest):
     value = getattr(module, name)
     actual = hashlib.sha256(json.dumps(_normalize(value), ensure_ascii=False).encode()).hexdigest()
     assert actual == digest
+
+
+def test_every_code_table_is_in_the_snapshot():
+    modules = [importlib.import_module(info.name)
+               for info in pkgutil.walk_packages(definitions.__path__, definitions.__name__ + '.')]
+    tables = {(module.__name__.removeprefix(definitions.__name__ + '.'), name)
+              for module in modules for name, value in vars(module).items() if isinstance(value, CodeTable)}
+    assert tables - {(module_name, name) for module_name, name, _ in VALUES} == set()

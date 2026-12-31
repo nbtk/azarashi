@@ -9,8 +9,9 @@ from .camf import CAMF, AlertFields, set_fields
 class EmergencyWarning(MessageBase, AlertFields):
     """One Emergency Warning Message, which eight I/NAV pages of a satellite carry together.
 
-    sentence is the frames of the eight pages joined, message the 160 bits they carry, and raw the
-    122 bits of the CAMF, so that the reports of one warning from several satellites are equal.
+    sentence is what was read: the frames of the eight pages joined, a $GARLM sentence or hexadecimal digits.
+    message is the 160 bits of the message, and raw the 122 bits of the CAMF, so that the reports of one warning
+    from several satellites are equal.
     nmea is the $GARLM sentence that azarashi made of the message. satellite_id and preamble are of the L1S signal
     of QZSS, so they are None.
     """

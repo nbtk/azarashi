@@ -44,7 +44,7 @@ CAMF, the Common Alert Message Format, is the format of warnings that [DCX](dcx.
 
 A12 to A16 give the main ellipse.
 
-A11 is an instruction that says what to do in the disaster. In the international library, one instruction comes from List A and one from List B. In the Japanese library there is one instruction.
+A11 is an instruction that says what to do in the disaster. In the international library, one instruction comes from List A and one from List B. In the Japanese library there is one instruction. When there is no instruction from a list of the international library, the identifier is `IC-A-01` or `IC-B-01` and the instruction is an empty string. When there is none from either, `a11_international_library` is an empty string too.
 
 azarashi supports #1 of the international library and #1 of the Japanese library. For A11 of another library, every field that begins with `a11_` is `None`. `str(report)` then shows the numbers as received, as in `A11 - Instruction: Unsupported library (A9: 0, A10: 1, A11: 97)`.
 

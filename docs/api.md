@@ -39,7 +39,7 @@ A message that is not DCR, DCX or EWSS raises [AzarashiInvalidMessageError](#aza
 ```python
 azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, messages=None)
 ```
-- `stream`: the stream to decode. Open a serial device with pySerial, and a file with `open(path, 'rb')`.
+- `stream`: the stream to decode. Open a serial device with pySerial, and a file with `open(path, 'rb')`. Give the pySerial port itself, not one wrapped in `io.BufferedReader` or `io.TextIOWrapper`. Through a wrapper, a timeout looks like the end of the data.
 - `msg_format`: the format of the stream, one of those in the table below. The default is `nmea`.
 - `callback`: a function that takes a report. With it, `decode_stream()` calls `callback(report, *callback_args, **callback_kwargs)` for each report, until an exception is raised. Without it, `decode_stream()` returns the first report and ends.
 - `callback_args`, `callback_kwargs`: the arguments to give to `callback`.
@@ -74,8 +74,9 @@ Duplicates are judged by these rules.
 
 - Received messages are remembered for each stream object. When the same message comes on two streams, it is received once on each.
 - Only the latest 256 messages are remembered.
+- An update of a DCX or EWSS warning can say the same as an earlier one, for example when the severity is raised, lowered and raised again. With `True`, the later one is ignored when it comes within 24 hours of the earlier one. To receive it, give a number of seconds that is longer than the interval at which the message is repeated.
 - A report for which `callback` raised an exception is not remembered. The next time the same message comes, `callback` is called again.
-- The time is measured by the `timestamp` of the reports. If you give `timestamp` to `decode_stream()`, that time stands still, so the same message is never received again.
+- The time is measured by the `timestamp` of the reports. If you give `timestamp` to `decode_stream()`, that time stands still, so the same message is not received again however long the gap is.
 - When a page on another stream completes the [Nankai Trough earthquake information](dcr.md#dcrnankaitroughearthquake), a page that has come before is received once more.
 
 ### Reception Time
@@ -86,7 +87,7 @@ The reception time is in `timestamp` of a report. The years and days that the da
 2. The date and time in the stream. They come from the RMC sentence with `nmea`, from the RMC sentence or the UBX-NAV-PVT frame with `ublox`, and from the GPS time of each record with `l1s`.
 3. The current time. It is also used until the first date and time have come.
 
-Give `timestamp` when you replay a [recording](cli.md#record-and-replay) that has no date and time in it. Every report then has the same time, so do not give it for live reception. It cannot be given with `l1s`.
+Give `timestamp` when you replay a [recording](cli.md#record-and-replay) that has no date and time in it. EWSS cannot be received from such a recording with `ublox`, even with `timestamp`. Every report then has the same time, so do not give it for live reception. It cannot be given with `l1s`.
 
 ### Example
 
@@ -184,6 +185,7 @@ AzarashiInvalidMessageError is raised for a message that is not valid.
 - The version or the kind of disaster of DCR is one that azarashi does not support
 - The report time of DCR is not a valid time
 - The eight frames of an EWSS message are not pages in a row, or the receiver gave no time for them
+- A part of an L1S archive is damaged, or the time of a record does not follow that of the records before it
 
 A value that is not in a code table does not raise it by itself. Such a value is in the report under a name such as `火山(コード番号：999)`, volcano (code number: 999).
 

@@ -48,7 +48,7 @@ options:
 
 By default the command shows DCR, DCX and [EWSS](ewss.md). To show only some of them, give `--messages` one or more of `dcr`, `dcx` and `ewss`, separated by commas, such as `--messages ewss` or `--messages dcr,dcx`. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 
-Satellites send the same message many times. While there is no DCX alert, they also keep sending null messages of DCX. Give `-u` to show the same message only once. It is shown again when it comes after a gap of more than 24 hours.
+Satellites send the same message many times. While there is no DCX alert, they also keep sending null messages of DCX. Give `-u` to show the same message only once. It is shown again when it comes after a gap of more than 24 hours. An update of a warning that says the same as an earlier update is not shown either when it comes within 24 hours of it.
 
 The format of the input is one of `ublox`, `nmea`, `hex` and `l1s`.
 
@@ -105,7 +105,7 @@ $ azarashi ublox -f qzss.ubx
 ```
 The dates and times in messages are not complete. Those of DCR have no year, and those of DCX and EWSS have only a day of the week and a time. The rest comes from the reception time.
 
-The reception time is [the date and time that the receiver outputs](api.md#reception-time). When the data has them, dates are right whenever you replay it. When it does not, the current time is used. To replay a file recorded in an earlier week or year, give the time of the recording with `--time`.
+The reception time is [the date and time that the receiver outputs](api.md#reception-time). When the data has them, dates are right whenever you replay it. When it does not, the current time is used. To replay a file recorded in an earlier week or year, give the time of the recording with `--time`. EWSS cannot be received from data without the date and time, even with `--time`.
 ```shell
 $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 ```
