@@ -1,16 +1,5 @@
 from ..code_table import CodeTable
 
-satellite_prn = CodeTable(
-    {
-        55: "PRN183",
-        56: "PRN184",
-        57: "PRN185",
-        58: "PRN186",
-        61: "PRN189",
-    },
-    undefined="Undefined PRN (Code: %d)"
-)
-
 preambles = CodeTable(
     {
         0x53: "A",

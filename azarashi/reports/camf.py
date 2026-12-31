@@ -95,8 +95,7 @@ class CAMF:
 class AlertFields:
     """The fields of an alert, and the lines of text they make.
 
-    The fields below the blank line are set only when the message and its A17 specific settings
-    carry them, so they are None otherwise.
+    A field with None as its default is set only when the message carries it.
     """
     a1_message_type: str
     a2_country_region_name: str

@@ -32,9 +32,8 @@ class _Archive:
     in_step: bool = True
 
 
-buffers: ReaderStore[bytearray] = ReaderStore(bytearray)  # unread bytes per reader; retention follows ReaderStore
+buffers: ReaderStore[bytearray] = ReaderStore(bytearray)  # the bytes not read yet
 archives: ReaderStore[_Archive] = ReaderStore(_Archive)  # what is read of the archive so far
-
 
 
 def l1s_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],

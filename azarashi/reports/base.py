@@ -37,7 +37,6 @@ class DayHourMinute(TypedDict):
     minute: int
 
 
-
 class Base:
     def __init__(self,
                  sentence: str | bytes,
@@ -119,6 +118,7 @@ class MessagePartial(Base):
         # DCX from the CAMF on, without the preamble, the message type and the designation mask
         start = 3 if self.message[1] >> 2 == 44 else 1
         return self.message[start:27] + bytes((self.message[27] & 0xF0,))
+
 
 class MessageBase(MessagePartial):
     preamble: str | None  # None but for the L1S messages of QZSS, whose reports have a str

@@ -58,12 +58,11 @@ class Base(MessageBase):
         return {'en': str(self)}
 
 
-
 class AlertBase(Base, AlertFields):
     """A DCX message that carries an alert: everything but a null message.
 
-    The fields below the blank line are set only when the message and its A17 specific settings
-    carry them, so they are None otherwise. The ignore_* flags say which groups were read.
+    A field with None as its default is set only when the message carries it. The ignore_* flags say
+    which groups were read.
     """
     dcx_version: int
 
@@ -89,7 +88,7 @@ class AlertBase(Base, AlertFields):
         """The report in English, with the Japanese of the fields that have it when japanese is set."""
         header = f"### DCX Message - {self.dcx_message_type} ###\n"
         if self.camf.a1 == 0:
-                header += "*** This is a test message ***\n"
+            header += "*** This is a test message ***\n"
 
         report = header + self.text_of_a1_to_a11(self.camf, japanese)
         if self.ignore_a12_to_a16 is False:

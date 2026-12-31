@@ -34,7 +34,6 @@
   ["qzss.dcr.typhoon_elapsed_time_from_reference_time", "typhoon_elapsed_time_from_reference_time_en", "372a62ca53f0c5f50ee44fa31652f3b948b597cfba9f08ebef26477119f405bf"],
   ["camf.a2_country_region_name", "a2_country_region_name", "f4a20c53b119ecc8ad9be57df6f5e5935eabc9fd00a476c3389f010fbf2a6f39"],
   ["camf.a1_message_type", "a1_message_type", "57a49d8877e1af3fb13d7d96e7796391db27510a70a158b3f0fa4067c6a2a74a"],
-  ["qzss.l1s", "satellite_prn", "c37b938c12f54bdcbb23841fe57ece7ec7ee1171e728a275615490a2e6b6de7f"],
   ["camf.a10_library_version", "a10_library_version", "056873d4b5a1e4d908d2cf3cb9757d082bf70db2f27b785a6c9f6e326559acbc"],
   ["qzss.dcr.marine_warning_code", "marine_warning_code", "545ce22fbd8c1f55b721ec64f8d11d965fd93eab311fcc48345591e657f2b390"],
   ["qzss.dcr.marine_warning_code", "marine_warning_code_en", "b95ee115a72e279155457ec61eef816ed3201cb4cdff79dbcc00ebaab17a9755"],

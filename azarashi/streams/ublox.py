@@ -15,13 +15,12 @@ from ..definitions.qzss.ubx import L1S_SIGNAL_ID
 from ..definitions.ubx import RXM_SFRBX_HEADER
 from ..definitions.ubx import is_checksum_valid
 
-buffers: ReaderStore[bytearray] = ReaderStore(bytearray)  # unread bytes per reader; retention follows ReaderStore
+buffers: ReaderStore[bytearray] = ReaderStore(bytearray)  # the bytes not read yet
 #: a read that did not deliver: what was read is kept, so a later call resumes from it. A stream
 #: that failed is not here, because the bytes it gave are half of a frame that can never arrive.
 INCOMPLETE = (AzarashiTimeoutError, AzarashiStopReading)
 #: bytes between two frames that are kept to look for the time in them
 LONGEST_PASSED_OVER = 65536
-
 
 
 def _is_sfrbx_payload_length(length: int) -> bool:

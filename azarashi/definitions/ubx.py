@@ -1,5 +1,4 @@
-RXM_SFRBX_HEADER: bytes = b'\xB5\x62\x02\x13'
-# the two sync chars, the message class RXM and the message ID SFRBX
+RXM_SFRBX_HEADER: bytes = b'\xB5\x62\x02\x13'  # the two sync chars, the message class RXM and the message ID SFRBX
 
 
 def is_checksum_valid(frame: bytes) -> bool:

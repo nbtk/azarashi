@@ -178,6 +178,7 @@ DCX_TABLES = [
 
 JAPAN = 111
 
+
 def provider(country: int) -> Table:
     """The A3 providers a country assigns, empty for a country azarashi has none of."""
     providers = a3_provider_identifier_map.get(country)
