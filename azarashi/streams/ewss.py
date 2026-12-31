@@ -6,7 +6,7 @@ from typing import TypeAlias
 
 from .data_time import LONGEST_STEP, DataClock
 from .state import ReaderStore
-from ..decoders.galileo.inav import PAGES_OF_SUBFRAME, PAGES_OF_WEEK, Part, is_e1b, part_of
+from ..decoders.galileo.inav import PAGES_OF_SUBFRAME, PAGES_OF_WEEK, Part, are_in_a_row, is_e1b, part_of
 from ..definitions.galileo.ewss import MESSAGE_CODE, MESSAGE_CODE_PART, PART_BITS, PARTS
 from ..definitions.gps import gps_seconds
 from ..exceptions import AzarashiInvalidMessageError
@@ -62,9 +62,12 @@ def _has_message_code(part: Part) -> bool:
 
 
 def _message_of(svid: int, pages: list[_Page]) -> _Message | None:
-    """What tells a message from the same one sent again, or None when no word of its pages has a time."""
+    """What tells a message from the same one sent again, or None when no word of its pages has a time.
+
+    It is None too for pages that are not in a row, which the decoder refuses.
+    """
     parts = [part for part, _ in pages]
-    if all(part.page_of_week is None for part in parts):
+    if all(part.page_of_week is None for part in parts) or not are_in_a_row(parts):
         return None
     return svid, tuple((part.data, part.page_of_week) for part in parts)
 
@@ -91,7 +94,8 @@ def _pages_around(place: _Place) -> tuple[int, list[_Page]] | None:
         else:
             return None
         pages = [page for i in range(PARTS) if (page := _shared.get((svid, first + i))) is not None]
-    if len(pages) < PARTS or any(part.starts for part, _ in pages[1:]) or not _has_message_code(pages[MESSAGE_CODE_PART][0]):
+    if (len(pages) < PARTS or any(part.starts for part, _ in pages[1:])
+            or not _has_message_code(pages[MESSAGE_CODE_PART][0])):
         return None
     return first, pages
 
@@ -180,9 +184,6 @@ class Gatherer:
             self._times_set = times_set
             self._is_time_right = False
             self._unproven.clear()
-        if last is not None and (last - now).total_seconds() > LONGEST_STEP:  # a file that is read again
-            self._waiting.clear()
-            self._given.clear()
         if self._is_time_right:
             for place, page in self._unproven:
                 _share(place, page)
@@ -190,6 +191,9 @@ class Gatherer:
             self._unproven.clear()
         if last is not None:
             self._give_completed(_last_sent(last), now)
+            if (last - now).total_seconds() > LONGEST_STEP:  # a file is read again, or the time was wrong
+                self._waiting.clear()
+                self._given.clear()
         self._given = {message: given for message, given in self._given.items()
                        if abs((now - given).total_seconds()) <= MESSAGE_KEPT}
 

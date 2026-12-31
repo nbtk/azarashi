@@ -1140,6 +1140,23 @@ def test_a_wrong_page_in_between_does_not_cost_the_message():
     assert len(one.given) == 1
 
 
+def test_a_damaged_pattern_does_not_cost_the_message_that_others_complete():
+    # the CRC does not cover the pattern, by which the word of the last page has its place
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    bits = message(camf(**ITALY))
+    damaged = page('01' + bits[140:160], word=word_of(7), sync=SYNC_PATTERNS[2])
+    other.comes(timed(frames), _later(18))
+    one.comes(timed([*frames[:7], damaged]), _later(18, 19))
+    assert len(one.given) == 1
+
+
+def test_a_message_that_is_whole_when_the_time_goes_back_is_given():
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    other.comes(timed(frames), _later(18))
+    one.comes(timed([*frames[:3], *frames[4:]]), _later(8, 9))
+    assert len(one.given) == 1
+
+
 def test_a_page_that_only_the_pattern_places_has_no_number():
     dummy = page(SPARE, word=f'{63:06b}'.ljust(128, '0'))
     assert ewss_stream._number_of(part_of(dummy), WEEK_BEGAN + datetime.timedelta(seconds=18)) is None
