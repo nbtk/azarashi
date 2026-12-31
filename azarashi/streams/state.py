@@ -1,3 +1,4 @@
+import errno
 import threading
 import weakref
 from collections.abc import Callable
@@ -142,9 +143,14 @@ def _has_read_timeout(reader: Callable[..., Any]) -> bool:
 
 def _is_closed_port(stream: object) -> bool:
     """Whether this is a pySerial port that the program closed, e.g. while another thread was reading it."""
-    # close() wakes the read before it says that the port is not open, but after dropping the fd
+    # close() wakes the read before it says that the port is not open, but on Linux after dropping the fd
     is_open: object = getattr(stream, 'is_open', None)
     return is_open is not None and (not is_open or getattr(stream, 'fd', 0) is None)
+
+
+def _is_of_closed_fd(error: Exception) -> bool:
+    causes = (error, error.__context__)  # pySerial raises its own error for that of the system
+    return any(isinstance(cause, OSError) and cause.errno == errno.EBADF for cause in causes)
 
 
 def _empty_read_error(reader: Callable[..., Any]) -> AzarashiTimeoutError | AzarashiReopenStream | AzarashiNoMoreData:
@@ -174,11 +180,15 @@ def _read_stream(reader: Callable[..., _T], reader_args: tuple[Any, ...] = ()) -
     # read instead of raising, and that is the read timeout AzarashiTimeoutError is for.
     except Exception as e:
         owner = getattr(reader, '__self__', None)
+        closed = getattr(owner, 'closed', False) is True
         # an io object raises ValueError once it is closed, and a pySerial port PortNotOpenError, or TypeError or
-        # AttributeError when it is closed amid the read
-        if _is_closed_port(owner) or isinstance(e, ValueError) and getattr(owner, 'closed', False):
+        # AttributeError when it is closed amid the read. On macOS that read fails as one of a closed fd
+        if _is_closed_port(owner) or closed and isinstance(e, ValueError) or _is_of_closed_fd(e):
             raise AzarashiStreamClosedError(f'{type(e).__name__}: {e}') from e
-        if isinstance(e, OSError):  # e.g. serial.SerialException once the device is unplugged
+        # e.g. serial.SerialException once the device is unplugged. An HTTP response that breaks off raises an error of its
+        # library: that of http.client has a class of its own, and urllib3 closes the response
+        from http.client import HTTPException  # here, since it is slow to import
+        if closed or isinstance(e, (OSError, HTTPException)):
             raise AzarashiDisconnectedError(f'{type(e).__name__}: {e}') from e
         raise  # an error from somewhere else is not the stream failing
 

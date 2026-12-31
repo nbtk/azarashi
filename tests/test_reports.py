@@ -132,6 +132,8 @@ def test_report_subclasses_keep_methods_and_concrete_type_equality():
 def local_time_is_tokyo(monkeypatch):
     """Pin the local time zone, which a time without one is read in."""
     import time
+    if not hasattr(time, 'tzset'):
+        pytest.skip('the time zone of a process cannot be set on Windows')
     monkeypatch.setenv('TZ', 'Asia/Tokyo')
     time.tzset()
     yield

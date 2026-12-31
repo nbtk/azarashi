@@ -8,7 +8,7 @@ from enum import Enum
 import pytest
 
 
-VALUES = json.loads(pathlib.Path(__file__).with_name('definition_values.json').read_text())
+VALUES = json.loads(pathlib.Path(__file__).with_name('definition_values.json').read_text(encoding='utf-8'))
 
 
 def _normalize(value):
