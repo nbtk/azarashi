@@ -8,6 +8,7 @@ from pprint import pformat
 from azarashi import AzarashiReadOn
 from azarashi import decode_stream
 from azarashi._options import add_ignore_flags
+from azarashi._options import add_input
 from azarashi._options import add_messages
 from azarashi._options import chosen_messages
 from azarashi._options import quiet_on_interrupt
@@ -31,9 +32,7 @@ def _reader_has_gone(error: Exception) -> bool:
 def _arguments() -> tuple[argparse.Namespace, Messages]:
     parser = argparse.ArgumentParser(description='azarashi CLI', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('msg_format', help='message format', type=str, choices=['hex', 'nmea', 'ublox', 'l1s'])
-    parser.add_argument('-f', '--input', help='input serial device, file or pySerial URL', type=str, default='stdin')
-    parser.add_argument('-b', '--baudrate', help='baud rate of the serial device', type=int, default=9600)
-    parser.add_argument('--record', help='append the raw input to this file', type=str, default=None)
+    add_input(parser)
     parser.add_argument('--time', help='time the input was received, e.g. 2026-09-01T12:00:00Z',
                         type=datetime.datetime.fromisoformat, default=None)
     parser.add_argument('-s', '--source', help='output the source messages', action='store_true')

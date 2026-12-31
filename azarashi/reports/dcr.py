@@ -1,14 +1,14 @@
 """The reports of a JMA-DC Report message (MT43)."""
-import importlib
 import threading
 from collections.abc import Hashable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Any, ClassVar, TypeAlias, cast
+from typing import Any, ClassVar, TypeAlias
 
 from .base import Coordinates, DayHourMinute, MessageBase, as_utc
 from ..definitions.qzss.dcr.day_hour_minute import activity_time_undefined
 from ..definitions.qzss.dcr.day_hour_minute import activity_time_undefined_en
+from ..definitions.qzss.dcr.day_hour_minute import day_hour_minute_code
 from ..definitions.qzss.dcr.day_hour_minute import occurrence_time_of_earthquake_undefined
 from ..definitions.qzss.dcr.day_hour_minute import occurrence_time_of_earthquake_undefined_en
 from ..definitions.qzss.dcr.latitude_and_longitude import is_position
@@ -19,20 +19,45 @@ from ..definitions.qzss.dcr.page_number_and_total_page import page_numbers
 from ..definitions.qzss.dcr.page_number_and_total_page import total_pages
 from ..definitions.qzss.dcr.day_hour_minute import typhoon_reference_time_undefined
 from ..definitions.qzss.dcr.day_hour_minute import typhoon_reference_time_undefined_en
+from ..definitions.qzss.dcr.ash_fall_warning_code import ash_fall_warning_code_en
+from ..definitions.qzss.dcr.ash_fall_warning_type import ash_fall_warning_type_en
+from ..definitions.qzss.dcr.depth_of_hypocenter import depth_of_hypocenter_en
+from ..definitions.qzss.dcr.eew_forecast_region import eew_forecast_region_en
+from ..definitions.qzss.dcr.eew_magnitude import eew_magnitude_en
+from ..definitions.qzss.dcr.epicenter_and_hypocenter import epicenter_and_hypocenter_en
+from ..definitions.qzss.dcr.expected_ash_fall_time import expected_ash_fall_time_en
+from ..definitions.qzss.dcr.flood_forecast_region import flood_forecast_region_en
+from ..definitions.qzss.dcr.flood_warning_level import flood_warning_level_en
+from ..definitions.qzss.dcr.hypocenter_magnitude import hypocenter_magnitude_en
+from ..definitions.qzss.dcr.local_government import local_government_en
+from ..definitions.qzss.dcr.long_period_ground_motion_lower_limit import long_period_ground_motion_lower_limit_en
+from ..definitions.qzss.dcr.long_period_ground_motion_upper_limit import long_period_ground_motion_upper_limit_en
+from ..definitions.qzss.dcr.marine_forecast_region import marine_forecast_region_en
+from ..definitions.qzss.dcr.marine_warning_code import marine_warning_code_en
+from ..definitions.qzss.dcr.notification_on_disaster_prevention import notification_on_disaster_prevention_en
+from ..definitions.qzss.dcr.prefecture import prefecture_en
+from ..definitions.qzss.dcr.seismic_intensity import seismic_intensity_en
+from ..definitions.qzss.dcr.seismic_intensity_lower_limit import seismic_intensity_lower_limit_en
+from ..definitions.qzss.dcr.seismic_intensity_upper_limit import seismic_intensity_upper_limit_en
+from ..definitions.qzss.dcr.tsunami_forecast_region import tsunami_forecast_region_en
+from ..definitions.qzss.dcr.tsunami_height import tsunami_height_en
+from ..definitions.qzss.dcr.tsunami_warning_code import tsunami_warning_code_en
+from ..definitions.qzss.dcr.typhoon_central_pressure import typhoon_central_pressure_en
+from ..definitions.qzss.dcr.typhoon_elapsed_time_from_reference_time import typhoon_elapsed_time_from_reference_time_en
+from ..definitions.qzss.dcr.typhoon_intensity_category import typhoon_intensity_category_en
+from ..definitions.qzss.dcr.typhoon_maximum_gust_wind_speed import typhoon_maximum_gust_wind_speed_en
+from ..definitions.qzss.dcr.typhoon_maximum_wind_speed import typhoon_maximum_wind_speed_en
+from ..definitions.qzss.dcr.typhoon_number import typhoon_number_en
+from ..definitions.qzss.dcr.typhoon_reference_time_type import typhoon_reference_time_type_en
+from ..definitions.qzss.dcr.typhoon_scale_category import typhoon_scale_category_en
+from ..definitions.qzss.dcr.volcanic_warning_code import volcanic_warning_code_en
+from ..definitions.qzss.dcr.volcano_name import volcano_name_en
+from ..definitions.qzss.dcr.weather_forecast_region import weather_forecast_region_en
+from ..definitions.qzss.dcr.weather_related_disaster_sub_category import weather_related_disaster_sub_category_en
+from ..definitions.qzss.dcr.weather_warning_state import weather_warning_state_en
 from ..exceptions import AzarashiInvalidMessageError
 
 _MONTHS_EN = ('Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'Jun.', 'Jul.', 'Aug.', 'Sep.', 'Oct.', 'Nov.', 'Dec.')
-
-
-def _en(table: str, code: int) -> str:
-    """The English of a code in the DCR table of that name."""
-    tables = importlib.import_module(f'..definitions.qzss.dcr.{table}', __package__)
-    return cast(str, getattr(tables, table + '_en')[code])
-
-
-def _day_hour_minute_code(raw: DayHourMinute) -> int:
-    """A time field of 16 bits (day 5, hour 5 and minute 6) as one number."""
-    return raw['day'] << 11 | raw['hour'] << 6 | raw['minute']
 
 
 class Base(MessageBase):
@@ -115,7 +140,7 @@ class Base(MessageBase):
 
     @classmethod
     def _convert_time_to_str(cls, dt: datetime | None, raw: DayHourMinute, undefined: str) -> str:
-        return cls.convert_dt_to_str(dt) if dt is not None else undefined % _day_hour_minute_code(raw)
+        return cls.convert_dt_to_str(dt) if dt is not None else undefined % day_hour_minute_code(raw)
 
     @staticmethod
     def convert_dt_to_str_en(dt: datetime) -> str:
@@ -125,7 +150,7 @@ class Base(MessageBase):
 
     @classmethod
     def _convert_time_to_str_en(cls, dt: datetime | None, raw: DayHourMinute, undefined: str) -> str:
-        return cls.convert_dt_to_str_en(dt) if dt is not None else undefined % _day_hour_minute_code(raw)
+        return cls.convert_dt_to_str_en(dt) if dt is not None else undefined % day_hour_minute_code(raw)
 
     @staticmethod
     def convert_dt_to_str_iso(dt: datetime) -> str:
@@ -262,22 +287,22 @@ class EarthquakeEarlyWarning(Base):
                                                 occurrence_time_of_earthquake_undefined_en)
         assumptive_str = ' (assumptive hypocenter)' if self.assumptive else ''
         heading = [self.get_header_en(), 'Earthquake Early Warning (EEW)',
-                   *(_en('notification_on_disaster_prevention', co) for co in self.notifications_on_disaster_prevention_raw)]
-        details = [f'Place name of epicenter: {_en("epicenter_and_hypocenter", self.seismic_epicenter_raw)}',
+                   *(notification_on_disaster_prevention_en[co] for co in self.notifications_on_disaster_prevention_raw)]
+        details = [f'Place name of epicenter: {epicenter_and_hypocenter_en[self.seismic_epicenter_raw]}',
                    f'Occurrence time of earthquake: {occurred}',
-                   f'Depth: {_en("depth_of_hypocenter", self.depth_of_hypocenter_raw)}{assumptive_str}',
-                   f'Magnitude: {_en("eew_magnitude", self.magnitude_raw)}{assumptive_str}',
+                   f'Depth: {depth_of_hypocenter_en[self.depth_of_hypocenter_raw]}{assumptive_str}',
+                   f'Magnitude: {eew_magnitude_en[self.magnitude_raw]}{assumptive_str}',
                    'Seismic intensity lower limit: ' +
-                   f'{_en("seismic_intensity_lower_limit", self.seismic_intensity_lower_limit_raw)}',
+                   f'{seismic_intensity_lower_limit_en[self.seismic_intensity_lower_limit_raw]}',
                    'Seismic intensity upper limit: ' +
-                   f'{_en("seismic_intensity_upper_limit", self.seismic_intensity_upper_limit_raw)}']
+                   f'{seismic_intensity_upper_limit_en[self.seismic_intensity_upper_limit_raw]}']
         if self.long_period_ground_motion_lower_limit is not None:
             details.append('Maximum expected Long-Period Ground Motion lower limit: ' +
-                           f'{_en("long_period_ground_motion_lower_limit", self.long_period_ground_motion_lower_limit_raw)}')
+                           f'{long_period_ground_motion_lower_limit_en[self.long_period_ground_motion_lower_limit_raw]}')
         if self.long_period_ground_motion_upper_limit is not None:
             details.append('Maximum expected Long-Period Ground Motion upper limit: ' +
-                           f'{_en("long_period_ground_motion_upper_limit", self.long_period_ground_motion_upper_limit_raw)}')
-        details.append(', '.join(_en('eew_forecast_region', region) for region in self.eew_forecast_regions_raw))
+                           f'{long_period_ground_motion_upper_limit_en[self.long_period_ground_motion_upper_limit_raw]}')
+        details.append(', '.join(eew_forecast_region_en[region] for region in self.eew_forecast_regions_raw))
         return self._join_paragraphs(heading, [f'Report time: {self.get_report_time_str_en()}'], details)
 
 
@@ -326,11 +351,11 @@ class Hypocenter(Base):
                                                 self.occurrence_time_of_earthquake_raw,
                                                 occurrence_time_of_earthquake_undefined_en)
         heading = [self.get_header_en(), f'Occurred at {occurred}',
-                   *(_en('notification_on_disaster_prevention', co) for co in self.notifications_on_disaster_prevention_raw)]
-        details = [f'Place name of epicenter: {_en("epicenter_and_hypocenter", self.seismic_epicenter_raw)}',
+                   *(notification_on_disaster_prevention_en[co] for co in self.notifications_on_disaster_prevention_raw)]
+        details = [f'Place name of epicenter: {epicenter_and_hypocenter_en[self.seismic_epicenter_raw]}',
                    f'Latitude and longitude: {self.convert_lat_lon_to_str_en(self.coordinates_of_hypocenter_raw)}',
-                   f'Depth: {_en("depth_of_hypocenter", self.depth_of_hypocenter_raw)}',
-                   f'Magnitude: {_en("hypocenter_magnitude", self.magnitude_raw)}']
+                   f'Depth: {depth_of_hypocenter_en[self.depth_of_hypocenter_raw]}',
+                   f'Magnitude: {hypocenter_magnitude_en[self.magnitude_raw]}']
         return self._join_paragraphs(heading, [f'Report time: {self.get_report_time_str_en()}'], details)
 
 
@@ -364,7 +389,7 @@ class SeismicIntensity(Base):
         occurred = self._convert_time_to_str_en(self.occurrence_time_of_earthquake,
                                                 self.occurrence_time_of_earthquake_raw,
                                                 occurrence_time_of_earthquake_undefined_en)
-        intensities = [[f'Seismic intensity: {_en("seismic_intensity", intensity)}', _en('prefecture', prefecture)]
+        intensities = [[f'Seismic intensity: {seismic_intensity_en[intensity]}', prefecture_en[prefecture]]
                        for intensity, prefecture in zip(self.seismic_intensities_raw, self.prefectures_raw, strict=True)]
         return self._join_paragraphs([self.get_header_en()],
                                      [f'Report time: {self.get_report_time_str_en()}'],
@@ -534,16 +559,16 @@ class Tsunami(Base):
 
     def _text_en(self) -> str:
         heading = [self.get_header_en(),
-                   f'Warning code: {_en("tsunami_warning_code", self.tsunami_warning_code_raw)}',
-                   *(_en('notification_on_disaster_prevention', co) for co in self.notifications_on_disaster_prevention_raw)]
+                   f'Warning code: {tsunami_warning_code_en[self.tsunami_warning_code_raw]}',
+                   *(notification_on_disaster_prevention_en[co] for co in self.notifications_on_disaster_prevention_raw)]
         forecasts: list[list[str]] = []
         for arrival_time, arrival_type, height, region in zip(
                 self.expected_tsunami_arrival_times, self.expected_tsunami_arrival_time_types_en,
                 self.tsunami_heights_raw, self.tsunami_forecast_regions_raw, strict=True):
             ta = arrival_type if arrival_time is None else self.convert_dt_to_str_en(arrival_time)
             forecasts.append([f'Estimated initial tsunami arrival time: {ta}',
-                              f'Estimated maximum tsunami height: {_en("tsunami_height", height)}',
-                              _en('tsunami_forecast_region', region)])
+                              f'Estimated maximum tsunami height: {tsunami_height_en[height]}',
+                              tsunami_forecast_region_en[region]])
         return self._join_paragraphs(heading, [f'Report time: {self.get_report_time_str_en()}'], *forecasts)
 
 
@@ -617,7 +642,7 @@ class Volcano(Base):
             if self.activity_time is not None:
                 activity_time = self.convert_dt_to_ambiguous_time_str(self.activity_time, du)
             else:
-                activity_time = activity_time_undefined % _day_hour_minute_code(self.activity_time_raw)
+                activity_time = activity_time_undefined % day_hour_minute_code(self.activity_time_raw)
             details.append(f'日時: {activity_time}')
         details.append(f'現象: {self.volcanic_warning_code}')
         return self._join_paragraphs([self.get_header(), '火山に関連する情報をお知らせします。'],
@@ -626,19 +651,19 @@ class Volcano(Base):
                                      ['、'.join(self.local_governments)])
 
     def _text_en(self) -> str:
-        details = [f'Volcano: {_en("volcano_name", self.volcano_name_raw)}']
+        details = [f'Volcano: {volcano_name_en[self.volcano_name_raw]}']
         du = self.ambiguity_of_activity_time_no
         if du < 6:  # an approximate month or year leaves no part of the activity time to show
             if self.activity_time is not None:
                 activity_time = self.convert_dt_to_ambiguous_time_str_en(self.activity_time, du)
             else:
-                activity_time = activity_time_undefined_en % _day_hour_minute_code(self.activity_time_raw)
+                activity_time = activity_time_undefined_en % day_hour_minute_code(self.activity_time_raw)
             details.append(f'Activity time: {activity_time}')
-        details.append(f'Warning code: {_en("volcanic_warning_code", self.volcanic_warning_code_raw)}')
+        details.append(f'Warning code: {volcanic_warning_code_en[self.volcanic_warning_code_raw]}')
         return self._join_paragraphs([self.get_header_en()],
                                      [f'Report time: {self.get_report_time_str_en()}'],
                                      details,
-                                     [', '.join(_en('local_government', region) for region in self.local_governments_raw)])
+                                     [', '.join(local_government_en[region] for region in self.local_governments_raw)])
 
 
 class AshFall(Base):
@@ -686,15 +711,15 @@ class AshFall(Base):
     def _text_en(self) -> str:
         activity_time = self._convert_time_to_str_en(self.activity_time, self.activity_time_raw,
                                                      activity_time_undefined_en)
-        forecasts = [[f'Expected ash fall time: {_en("expected_ash_fall_time", time)}',
-                      f'Warning code: {_en("ash_fall_warning_code", code)}',
-                      _en('local_government', region)]
+        forecasts = [[f'Expected ash fall time: {expected_ash_fall_time_en[time]}',
+                      f'Warning code: {ash_fall_warning_code_en[code]}',
+                      local_government_en[region]]
                      for time, code, region in zip(self.expected_ash_fall_times_raw, self.ash_fall_warning_codes_raw,
                                                    self.local_governments_raw, strict=True)]
         return self._join_paragraphs([self.get_header_en()],
                                      [f'Report time: {self.get_report_time_str_en()}'],
-                                     [_en('ash_fall_warning_type', self.ash_fall_warning_type_raw),
-                                      f'Volcano: {_en("volcano_name", self.volcano_name_raw)}',
+                                     [ash_fall_warning_type_en[self.ash_fall_warning_type_raw],
+                                      f'Volcano: {volcano_name_en[self.volcano_name_raw]}',
                                       f'Activity time: {activity_time}'],
                                      *forecasts)
 
@@ -725,10 +750,10 @@ class Weather(Base):
                                      *warnings)
 
     def _text_en(self) -> str:
-        state = _en('weather_warning_state', self.weather_warning_state_raw)
+        state = weather_warning_state_en[self.weather_warning_state_raw]
         warnings = [['Disaster sub-category: ' +
-                     f'{_en("weather_related_disaster_sub_category", sub_category)} ({state})',
-                     _en('weather_forecast_region', region)]
+                     f'{weather_related_disaster_sub_category_en[sub_category]} ({state})',
+                     weather_forecast_region_en[region]]
                     for sub_category, region in zip(self.weather_related_disaster_sub_categories_raw,
                                                     self.weather_forecast_regions_raw, strict=True)]
         return self._join_paragraphs([self.get_header_en()],
@@ -757,7 +782,7 @@ class Flood(Base):
                                      *levels)
 
     def _text_en(self) -> str:
-        levels = [[f'Warning level: {_en("flood_warning_level", level)}', _en('flood_forecast_region', region)]
+        levels = [[f'Warning level: {flood_warning_level_en[level]}', flood_forecast_region_en[region]]
                   for level, region in zip(self.flood_warning_levels_raw, self.flood_forecast_regions_raw, strict=True)]
         return self._join_paragraphs([self.get_header_en()],
                                      [f'Report time: {self.get_report_time_str_en()}'],
@@ -785,7 +810,7 @@ class Marine(Base):
                                      *warnings)
 
     def _text_en(self) -> str:
-        warnings = [[f'Warning code: {_en("marine_warning_code", code)}', _en('marine_forecast_region', region)]
+        warnings = [[f'Warning code: {marine_warning_code_en[code]}', marine_forecast_region_en[region]]
                     for code, region in zip(self.marine_warning_codes_raw, self.marine_forecast_regions_raw, strict=True)]
         return self._join_paragraphs([self.get_header_en()],
                                      [f'Report time: {self.get_report_time_str_en()}'],
@@ -859,15 +884,15 @@ class Typhoon(Base):
         return self._join_paragraphs(
             [self.get_header_en()],
             [f'Report time: {self.get_report_time_str_en()}'],
-            [f'Typhoon number: {_en("typhoon_number", self.typhoon_number_raw)}',
+            [f'Typhoon number: {typhoon_number_en[self.typhoon_number_raw]}',
              f'Reference time: {reference_time}',
-             f'Type of reference time: {_en("typhoon_reference_time_type", self.reference_time_type_raw)}',
+             f'Type of reference time: {typhoon_reference_time_type_en[self.reference_time_type_raw]}',
              'Elapsed time: ' +
-             f'{_en("typhoon_elapsed_time_from_reference_time", self.elapsed_time_from_reference_time_raw)}',
-             f'Scale: {_en("typhoon_scale_category", self.typhoon_scale_category_raw)}',
-             f'Intensity: {_en("typhoon_intensity_category", self.typhoon_intensity_category_raw)}',
+             f'{typhoon_elapsed_time_from_reference_time_en[self.elapsed_time_from_reference_time_raw]}',
+             f'Scale: {typhoon_scale_category_en[self.typhoon_scale_category_raw]}',
+             f'Intensity: {typhoon_intensity_category_en[self.typhoon_intensity_category_raw]}',
              f'Latitude and longitude: {self.convert_lat_lon_to_str_en(self.coordinates_of_typhoon_raw)}',
-             f'Central pressure: {_en("typhoon_central_pressure", self.central_pressure_raw)}',
-             f'Maximum wind speed: {_en("typhoon_maximum_wind_speed", self.maximum_wind_speed_raw)}',
+             f'Central pressure: {typhoon_central_pressure_en[self.central_pressure_raw]}',
+             f'Maximum wind speed: {typhoon_maximum_wind_speed_en[self.maximum_wind_speed_raw]}',
              'Maximum wind gust speed: ' +
-             f'{_en("typhoon_maximum_gust_wind_speed", self.maximum_gust_wind_speed_raw)}'])
+             f'{typhoon_maximum_gust_wind_speed_en[self.maximum_gust_wind_speed_raw]}'])

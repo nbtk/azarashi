@@ -1,7 +1,6 @@
 import warnings
 from collections.abc import Callable
 from collections.abc import Mapping
-from typing import Any
 from typing import TypeVar
 from typing import cast
 
@@ -10,29 +9,18 @@ _V = TypeVar('_V')
 
 
 class CodeTable(dict[_K, _V]):
-    prefix: dict[int, str] | None
-    prefix_extractor: Callable[[_K], int] | None
-    undefined: _V | None
+    """The names of codes. One that is not in the table is named after its group by prefix, or else by undefined."""
 
     def __init__(self,
                  default: Mapping[_K, _V],
                  prefix: dict[int, str] | None = None,
                  prefix_extractor: Callable[[_K], int] | None = None,
-                 undefined: _V | None = None,
-                 *args: Any,
-                 **kwargs: Any) -> None:
-        super().__init__(default, *args, **kwargs)
+                 undefined: str | None = None) -> None:
+        super().__init__(default)
 
         if (prefix is None) != (prefix_extractor is None):
             warnings.warn(
                 "prefix and prefix_extractor should be both set or both None",
-                RuntimeWarning,
-                stacklevel=2
-            )
-
-        if undefined is not None and not isinstance(undefined, str) and prefix is not None:
-            warnings.warn(
-                "prefix is ignored when undefined is not a string",
                 RuntimeWarning,
                 stacklevel=2
             )
@@ -42,20 +30,9 @@ class CodeTable(dict[_K, _V]):
         self.undefined = undefined
 
     def __missing__(self, key: _K) -> _V:
-        if self.undefined is not None and not isinstance(self.undefined, str):
-            return self.undefined
-
-        value = None
-
+        name = self.undefined
         if self.prefix and self.prefix_extractor:
-            value = self.prefix.get(self.prefix_extractor(key))
-            if value is not None:
-                value = value % key
-
-        if value is None and self.undefined is not None:
-            value = self.undefined % key
-
-        if value is None:
+            name = self.prefix.get(self.prefix_extractor(key), name)
+        if name is None:
             raise KeyError(key)
-
-        return cast(_V, value)  # a formatted string: the tables that name undefined codes hold strings
+        return cast(_V, name % key)  # the tables that name undefined codes hold strings

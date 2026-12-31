@@ -6,6 +6,7 @@ import sys
 from ..reports import Report
 from ..reports.ewss import EmergencyWarning
 from .log import configure_logging
+from ..definitions.qzss.l1s import UNKNOWN_SATELLITE_ID
 from ..input_stream import open_streams
 from ..exceptions import AzarashiReadOn
 from ..exceptions import AzarashiReopenStream
@@ -14,6 +15,7 @@ from ..api import StreamFormat
 from ..api import QzssDcrStream
 from ..api import decode_stream
 from .._legacy.arguments import takes_msg_type
+from .._options import add_input
 from .._options import add_messages
 from .._options import chosen_messages
 from .._options import quiet_on_interrupt
@@ -35,7 +37,7 @@ class Transmitter:
             if isinstance(report, EmergencyWarning):
                 packet = report.nmea.encode()
             else:
-                packet = (report.satellite_id or 55).to_bytes(1, 'big') + report.message  # PRN183, as in the sentence
+                packet = (report.satellite_id or UNKNOWN_SATELLITE_ID).to_bytes(1, 'big') + report.message
             sock.sendto(packet, self.addr_info[-1])
 
     @takes_msg_type
@@ -58,9 +60,7 @@ def main() -> int:
                         default='nmea')
     parser.add_argument('--msg-type', dest='msg_format', help=argparse.SUPPRESS, type=str,
                         choices=['hex', 'nmea', 'ublox'], default=argparse.SUPPRESS)
-    parser.add_argument('-f', '--input', help='input serial device, file or pySerial URL', type=str, default='stdin')
-    parser.add_argument('-b', '--baudrate', help='baud rate of the serial device', type=int, default=9600)
-    parser.add_argument('--record', help='append the raw input to this file', type=str, default=None)
+    add_input(parser)
     parser.add_argument('-u', '--unique', help='suppress duplicate messages', action='store_true')
     add_messages(parser, 'send')
     args = parser.parse_args()

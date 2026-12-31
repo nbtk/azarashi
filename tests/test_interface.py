@@ -322,3 +322,11 @@ def test_wrong_messages_are_refused_before_anything_is_read(messages, error, rea
             call(stream, messages=messages)
         assert str(excinfo.value) == reason
     assert stream.tell() == 0
+
+
+def test_every_message_gets_the_arguments_of_an_iterator():
+    given = []
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(io.StringIO(f'{EEW}\n{EEW}\n'), callback=lambda report, *args: given.append(args),
+                               callback_args=iter((1, 2)))
+    assert given == [(1, 2), (1, 2)]

@@ -72,6 +72,10 @@ PROFILES: dict[str, Profile] = {
     "qzss.dcr.typhoon_maximum_gust_wind_speed": ({i: i for i in range(15, 106)}, {}, "m/s"),
     "qzss.dcr.expected_ash_fall_time": ({i: i for i in range(1, 7)}, {}, "h"),
     "qzss.dcr.typhoon_elapsed_time_from_reference_time": ({i: i for i in range(128)}, {}, "h"),
+    # the second ellipse, made from the main one
+    "camf.c7_shift_of_second_ellipse_centre": (c7_shift_of_second_ellipse_centre_value, {}, "1"),
+    "camf.c8_homothetic_factor_of_second_ellipse": (c8_homothetic_factor_of_second_ellipse_value, {}, "1"),
+    "camf.c9_bearing_angle_of_second_ellipse": (c9_bearing_angle_of_second_ellipse_value, {}, "deg"),
     # the details of B4 that are numbers or ranges, by the numbers in their names
     "camf.d1_magnitude_on_richter_scale": ({}, _from(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0), "1"),
     "camf.d3_azimuth_from_centre_of_main_ellipse_to_epicentre": (
@@ -84,10 +88,6 @@ PROFILES: dict[str, Profile] = {
         {},
         "1",
     ),
-    # the second ellipse, made from the main one
-    "camf.c7_shift_of_second_ellipse_centre": (c7_shift_of_second_ellipse_centre_value, {}, "1"),
-    "camf.c8_homothetic_factor_of_second_ellipse": (c8_homothetic_factor_of_second_ellipse_value, {}, "1"),
-    "camf.c9_bearing_angle_of_second_ellipse": (c9_bearing_angle_of_second_ellipse_value, {}, "deg"),
     "camf.d5_wave_height": ({}, _up_to(0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0), "m"),
     "camf.d6_temperature_range": ({}, _up_to(*range(-30, 36, 5), 45), "Cel"),
     "camf.d8_wind_speed": ({}, _up_to(1, 6, 12, 20, 31, 40, 51, 62, 75, 89, 103, 118, floor=0), "km/h"),
@@ -222,6 +222,7 @@ def _dcr(table: str, n: int, assumed: bool = False) -> dict[str, Any]:
     return quantity(t, n, assumed) if t.name in PROFILES else t.code(n)
 
 
+#: (the key in data, the attribute of the report, the code table)
 COMMON = [
     ("report_classification", "report_classification_no", "report_classification"),
     ("information_type", "information_type_no", "information_type"),
@@ -272,7 +273,7 @@ SINGLES = {
         ("elapsed_time", "elapsed_time_from_reference_time_raw", "typhoon_elapsed_time_from_reference_time"),
     ],
 }
-LISTS = {
+LISTS = {  # the key in data, and the columns of its rows
     "SeismicIntensity": (
         "observations",
         [("region", "prefectures_raw", "prefecture"), ("intensity", "seismic_intensities_raw", "seismic_intensity")],
@@ -452,6 +453,7 @@ def _ellipse(report: Any, which: str) -> dict[str, Any]:
     }
 
 
+#: (the key in data, the field of the CAMF, the code table)
 XCODES = [
     ("message_type", "a1", "a1_message_type"),
     ("country", "a2", "a2_country_region_name"),
@@ -624,11 +626,6 @@ def message_id(name: str, report: Any) -> str:
     """The same for every copy of one message: its system and format, and the content no satellite changes."""
     raw: bytes = report.raw
     return ".".join(TYPE_NAMES[name].split(".")[:2]) + ":" + raw.hex()
-
-
-def texts(report: Any) -> dict[str, str]:
-    result: dict[str, str] = report.get_texts()
-    return result
 
 
 def copy_json(value: Any) -> JsonValue:

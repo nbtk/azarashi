@@ -19,8 +19,6 @@ from ..definitions.gps import SECONDS_PER_WEEK
 from ..definitions.qzss.l1s import message_types
 from ..exceptions import AzarashiInvalidMessageError
 
-__all__ = ['l1s_qzss_dcr_message_extractor']
-
 RECORD = 4 + 32  # GPS time + message
 STEP = 24 * 3600  # the longest step from a record to the next: an archive holds a day
 
@@ -59,5 +57,5 @@ def l1s_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
             archive.in_step = True
         if second < SECONDS_PER_WEEK:  # the decoder reports a second past the week
             archive.time = week * SECONDS_PER_WEEK + second
-        if record[5] >> 2 in message_types.keys():  # the message type, after the 8-bit preamble
+        if record[5] >> 2 in message_types:  # the message type, after the 8-bit preamble
             return bytes((archive.prn,)) + record

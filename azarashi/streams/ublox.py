@@ -1,9 +1,9 @@
-import struct
 from collections.abc import Callable
 from typing import Any
 
 from .state import ReaderStore
 from .state import pop_bytes
+from .data_time import DataClock
 from .data_time import data_clocks
 from .ewss import add_frame
 from .ewss import pending_frames
@@ -12,6 +12,7 @@ from ..exceptions import AzarashiTimeoutError
 from ..definitions.qzss.l1s import message_types
 from ..definitions.qzss.ubx import GNSS_ID
 from ..definitions.qzss.ubx import L1S_SIGNAL_ID
+from ..definitions.ubx import DATA_AT, ENVELOPE, FIXED_PART, GNSS_ID_AT, SIG_ID_AT
 from ..definitions.ubx import RXM_SFRBX_HEADER
 from ..definitions.ubx import is_checksum_valid
 
@@ -24,7 +25,51 @@ LONGEST_PASSED_OVER = 65536
 
 
 def _is_sfrbx_payload_length(length: int) -> bool:
-    return 8 <= length <= 8 + 4 * 255 and length % 4 == 0  # fixed part + numWords (U1) data words
+    return FIXED_PART <= length <= FIXED_PART + 4 * 255 and length % 4 == 0  # numWords is a U1
+
+
+def _find_header(buf: bytearray, reader: Callable[..., bytes | None], reader_args: tuple[Any, ...],
+                 clock: DataClock) -> None:
+    """Read up to the end of the next header of an SFRBX frame, and give what comes before it to the clock."""
+    header = RXM_SFRBX_HEADER
+    matched = 0
+    while matched < len(header):
+        try:
+            byte = pop_bytes(1, buf, reader, reader_args, 'ublox')[0]
+        except INCOMPLETE:
+            buf[:0] = header[:matched]  # a later call resumes from the partial header
+            raise
+        if byte == header[matched]:
+            matched += 1
+            continue
+        clock.passed_over += header[:matched]
+        if byte == header[0]:  # the mismatched byte may start a new header
+            matched = 1
+        else:
+            matched = 0
+            clock.passed_over.append(byte)
+        if len(clock.passed_over) >= LONGEST_PASSED_OVER:
+            clock.read(clock.passed_over)
+            clock.passed_over.clear()
+
+
+def _read_frame(buf: bytearray, reader: Callable[..., bytes | None], reader_args: tuple[Any, ...]) -> bytes | None:
+    """The frame that goes on after its header, or None after a false header: the bytes after it are then left in buf."""
+    length = b''
+    try:
+        length = pop_bytes(2, buf, reader, reader_args, 'ublox')
+        payload_length = int.from_bytes(length, 'little')
+        if not _is_sfrbx_payload_length(payload_length):
+            buf[:0] = length
+            return None
+        payload = pop_bytes(payload_length + 2, buf, reader, reader_args, 'ublox')  # with CK_A and CK_B
+    except INCOMPLETE:
+        if length and RXM_SFRBX_HEADER in length + buf:  # another header follows: this one was a false header
+            buf[:0] = length
+            return None
+        buf[:0] = RXM_SFRBX_HEADER + length  # a later call resumes this frame
+        raise
+    return RXM_SFRBX_HEADER + length + payload
 
 
 def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
@@ -32,70 +77,27 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
                                      ewss: bool = False) -> bytes:
     """The next frame that carries a DCR or DCX message, or with ewss the frames of a Galileo EWSS message, joined."""
     clock = data_clocks.get(reader)
-    passed_over = clock.passed_over
-    header = RXM_SFRBX_HEADER
     buf = buffers.get(reader)
-    match_count = 0
     while True:
-        try:
-            byte = pop_bytes(1, buf, reader, reader_args, 'ublox')[0]
-        except INCOMPLETE:
-            buf[:0] = header[:match_count]  # a later call resumes from the partial header
-            raise
-        passed_over.append(byte)
-        if len(passed_over) == LONGEST_PASSED_OVER:
-            clock.read(passed_over)
-            passed_over.clear()
-        if header[match_count] == byte:
-            match_count += 1
-        elif header[0] == byte:  # the mismatched byte may start a new header
-            match_count = 1
-        else:
-            match_count = 0
+        _find_header(buf, reader, reader_args, clock)
+        frame = _read_frame(buf, reader, reader_args)
+        if frame is None:
+            clock.passed_over += RXM_SFRBX_HEADER
+            continue
 
-        if match_count == len(header):
-            match_count = 0
-            try:
-                message_length_bytes = pop_bytes(2, buf, reader, reader_args, 'ublox')
-            except INCOMPLETE:
-                buf[:0] = header
-                raise
-            message_length = struct.unpack('<H', message_length_bytes)[0]
-            if not _is_sfrbx_payload_length(message_length):  # a false header: rescan the bytes after it
-                buf[:0] = message_length_bytes
-                continue
+        clock.read(clock.passed_over)
+        clock.passed_over.clear()
+        intact = is_checksum_valid(frame)
+        if not intact:
+            # the length itself may be corrupted: rescan these bytes rather than dropping what follows.
+            # a frame that still looks like one of a DCR message is returned so that the decoder reports it.
+            buf[:0] = frame[len(RXM_SFRBX_HEADER):]
 
-            try:
-                payload = pop_bytes(message_length + 2,  # payload + CK_A + CK_B
-                                    buf, reader, reader_args, 'ublox')
-            except INCOMPLETE:
-                if header in message_length_bytes + buf:  # another header follows: this one was a false header
-                    buf[:0] = message_length_bytes
-                    continue
-                buf[:0] = header + message_length_bytes  # a later call resumes this message
-                raise
-            message = header + message_length_bytes + payload
-
-            clock.read(passed_over)
-            passed_over.clear()
-            intact = is_checksum_valid(message)
-            if not intact:
-                # the length itself may be corrupted: rescan these bytes rather than dropping what follows.
-                # a message that still looks like a DCR message is returned so that the decoder reports it.
-                buf[:0] = message[len(header):]
-
-            if message_length < 12:  # no data word
-                continue
-
-            if message[6] != GNSS_ID:
-                if ewss and intact and (frames := add_frame(pending_frames.get(reader), clock.utc, message)) is not None:
-                    return frames
-                continue
-
-            if message[8] != L1S_SIGNAL_ID:
-                continue
-
-            if message[16] >> 2 not in message_types.keys():
-                continue
-
-            return message
+        if len(frame) == ENVELOPE + FIXED_PART:  # no data word
+            continue
+        if frame[GNSS_ID_AT] == GNSS_ID:
+            # the message type is in the second byte of the first data word, which is little-endian
+            if frame[SIG_ID_AT] == L1S_SIGNAL_ID and frame[DATA_AT + 2] >> 2 in message_types:
+                return frame
+        elif ewss and intact and (frames := add_frame(pending_frames.get(reader), clock.utc, frame)) is not None:
+            return frames

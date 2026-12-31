@@ -18,6 +18,11 @@ expected_tsunami_arrival_time_undefined = "津波到達予想時刻(コード番
 expected_tsunami_arrival_time_undefined_en = "Undefined Expected Tsunami Arrival Time (Code: %d)"
 
 
+def day_hour_minute_code(raw: 'DayHourMinute') -> int:
+    """A whole time field as one number: an hour of 5 bits and a minute of 6 after the day."""
+    return raw['day'] << 11 | raw['hour'] << 6 | raw['minute']
+
+
 def expected_tsunami_arrival_time_kind(raw: 'DayHourMinute', is_time: bool) -> tuple[str, str]:
     """What an expected tsunami arrival time is, in Japanese and English, given whether it is a time."""
     if (raw['hour'], raw['minute']) == (31, 63):  # has arrived (estimated or observed)
@@ -25,6 +30,6 @@ def expected_tsunami_arrival_time_kind(raw: 'DayHourMinute', is_time: bool) -> t
     if (raw['day'], raw['hour'], raw['minute']) == (0, 30, 62):  # no data
         return '該当情報なし', 'No data'
     if not is_time:
-        code = raw['day'] << 11 | raw['hour'] << 6 | raw['minute']  # the whole field (12 bits)
+        code = day_hour_minute_code(raw)
         return expected_tsunami_arrival_time_undefined % code, expected_tsunami_arrival_time_undefined_en % code
     return '津波の到達予想時刻', 'Estimated initial tsunami arrival time'

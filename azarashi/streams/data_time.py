@@ -19,7 +19,7 @@ class DataClock:
     """The time of a stream, by the date and time that the receiver reports in its data."""
 
     def __init__(self) -> None:
-        self.passed_over = bytearray()  # what was read since the last frame: the time is there
+        self.passed_over = bytearray()  # what was read since the last SFRBX frame: the time is there
         self.utc: datetime | None = None  # the last one
         self._read = 0.0  # when it was read
 

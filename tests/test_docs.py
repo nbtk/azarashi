@@ -294,8 +294,8 @@ def test_the_network_example_prints_what_it_receives(monkeypatch, capsys):
         def bind(self, address):
             pass
 
-        def recvfrom(self, size):
-            return datagrams.pop(0), ('::1', 2112)  # and nothing after them, which ends the example
+        def recv(self, size):
+            return datagrams.pop(0)  # and nothing after them, which ends the example
 
     monkeypatch.setattr('azarashi.network.receiver.socket.socket', lambda *args: Socket())
     with pytest.raises(IndexError):

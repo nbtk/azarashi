@@ -11,11 +11,11 @@ from dataclasses import dataclass
 
 from ..crc24q import crc24q
 from ...definitions.galileo.ubx import E1B_SIGNAL_ID, GNSS_ID, SVIDS
+from ...definitions.ubx import DATA_AT, GNSS_ID_AT, NUM_WORDS_AT, SIG_ID_AT, SV_ID_AT
 
 PAGE_WORDS = 8
 PAGES_OF_SUBFRAME = 15
 PAGES_OF_WEEK = 7 * 24 * 3600 // 2
-_DATA_OFFSET = 14  # header, length, and the fixed part of the payload
 #: the kinds of word that give their time, and the bit its 20 bits begin at
 _TIME_OF_WEEK = {0: 108, 5: 85, 6: 105}
 #: the pages of a sub-frame, from 0, that a word of another kind is sent in
@@ -47,8 +47,9 @@ def are_in_a_row(parts: list[Part]) -> bool:
 
 def is_e1b(frame: bytes) -> bool:
     """Whether a UBX-RXM-SFRBX frame holds a page of the Galileo E1-B signal."""
-    return (len(frame) >= _DATA_OFFSET + PAGE_WORDS * 4 + 2
-            and frame[6] == GNSS_ID and frame[7] in SVIDS and frame[8] == E1B_SIGNAL_ID and frame[10] >= PAGE_WORDS)
+    return (len(frame) >= DATA_AT + PAGE_WORDS * 4 + 2
+            and frame[GNSS_ID_AT] == GNSS_ID and frame[SV_ID_AT] in SVIDS
+            and frame[SIG_ID_AT] == E1B_SIGNAL_ID and frame[NUM_WORDS_AT] >= PAGE_WORDS)
 
 
 def _place(word: int, pattern: int) -> tuple[int | None, tuple[int, ...]]:
@@ -64,7 +65,7 @@ def _place(word: int, pattern: int) -> tuple[int | None, tuple[int, ...]]:
 
 def part_of(frame: bytes) -> Part | None:
     """The part an E1-B frame carries; None for an alert page, which has none, and a damaged page."""
-    words = [int.from_bytes(frame[_DATA_OFFSET + i * 4:_DATA_OFFSET + i * 4 + 4], 'little') for i in range(PAGE_WORDS)]
+    words = [int.from_bytes(frame[i:i + 4], 'little') for i in range(DATA_AT, DATA_AT + PAGE_WORDS * 4, 4)]
     even = words[0] << 96 | words[1] << 64 | words[2] << 32 | words[3]
     odd = words[4] << 96 | words[5] << 64 | words[6] << 32 | words[7]
     if even >> 126 != 0b00 or odd >> 126 != 0b10:  # the even or odd bit, then the page type: 1 is an alert page

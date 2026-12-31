@@ -38,6 +38,12 @@ def quiet_on_interrupt(main: Callable[[], int]) -> Callable[[], int]:
     return wrapper
 
 
+def add_input(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument('-f', '--input', help='input serial device, file or pySerial URL', type=str, default='stdin')
+    parser.add_argument('-b', '--baudrate', help='baud rate of the serial device', type=int, default=9600)
+    parser.add_argument('--record', help='append the raw input to this file', type=str, default=None)
+
+
 def add_messages(parser: argparse.ArgumentParser, purpose: str) -> None:
     # without a default, so that chosen_messages() can tell whether it was given
     parser.add_argument('-m', '--messages', type=_names, action='extend', default=argparse.SUPPRESS,

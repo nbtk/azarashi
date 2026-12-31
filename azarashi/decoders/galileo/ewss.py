@@ -5,14 +5,13 @@ from typing import Any
 
 from ...definitions.galileo import ewss as layout
 from ...definitions.nmea import GARLM_HEADER, checksum
-from ...definitions.ubx import RXM_SFRBX_HEADER, is_checksum_valid
+from ...definitions.ubx import ENVELOPE, RXM_SFRBX_HEADER, SV_ID_AT, is_checksum_valid
 from ...exceptions import AzarashiInvalidMessageError
 from ...reports.camf import CAMF
 from ...reports.ewss import EmergencyWarning
 from ..camf.alert import AlertDecoder
 from .inav import Part, are_in_a_row, is_e1b, part_of
 
-_ENVELOPE = len(RXM_SFRBX_HEADER) + 2 + 2  # the header, the length and the checksum around a payload
 #: the 160 bits of a message in a sentence: 60 in the field of the beacon, 4 in that of the code, and 96 in the body
 _BEACON_DIGITS, _BODY_DIGITS = 15, 24
 HEX_DIGITS = layout.MESSAGE_BITS // 4
@@ -106,7 +105,7 @@ class Decoder(_MessageDecoder):
     def decode(self) -> EmergencyWarning:
         frames = self._frames()
         message = reduce(lambda bits, part: bits << layout.PART_BITS | part.data, self._parts(frames), 0)
-        svid = frames[0][7]
+        svid = frames[0][SV_ID_AT]
         return self._report(message, _time_of_day(self.timestamp), message_header=RXM_SFRBX_HEADER, satellite_prn=svid, satellite_svid=svid)
 
     def _frames(self) -> list[bytes]:
@@ -114,14 +113,14 @@ class Decoder(_MessageDecoder):
         start = 0
         while start < len(self.sentence):
             # the length is that of an empty payload when it is cut short
-            end = start + _ENVELOPE + int.from_bytes(self.sentence[start + 4:start + 6], 'little')
+            end = start + ENVELOPE + int.from_bytes(self.sentence[start + 4:start + 6], 'little')
             frames.append(self.sentence[start:end])
             start = end
         if len(frames) != layout.PARTS:
             raise AzarashiInvalidMessageError(
                 f'An EWSS Message is {layout.PARTS} Galileo frames joined, but got {len(frames)}', self)
         for number, frame in enumerate(frames, 1):
-            if (not frame.startswith(RXM_SFRBX_HEADER) or not is_e1b(frame) or frame[7] != frames[0][7]
+            if (not frame.startswith(RXM_SFRBX_HEADER) or not is_e1b(frame) or frame[SV_ID_AT] != frames[0][SV_ID_AT]
                     or not is_checksum_valid(frame)):
                 raise AzarashiInvalidMessageError(
                     f'Frame {number} is not an E1-B Frame of the Same Satellite with a Right Checksum', self)

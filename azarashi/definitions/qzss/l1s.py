@@ -18,6 +18,9 @@ message_types = CodeTable(
 )
 
 
+UNKNOWN_SATELLITE_ID = 55  # PRN183, for a sentence or a datagram when the satellite is not known
+
+
 def content_of(message: bytes) -> bytes:
     """What a message says, without what differs from one satellite or copy to another.
 

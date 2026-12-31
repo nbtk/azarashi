@@ -4,12 +4,14 @@ from datetime import datetime
 from .state import ReaderStore
 from ..decoders.galileo.inav import is_e1b, part_of
 from ..definitions.galileo.ewss import MESSAGE_CODE, MESSAGE_CODE_PART, PART_BITS, PARTS
+from ..definitions.ubx import SV_ID_AT
 from ..exceptions import AzarashiInvalidMessageError
 
 #: seconds from the first page of a message to the last, by the time that the receiver reports. They are 14, and with a
-#: loss that the decoder cannot see 28 or more. A receiver need not report the time every second, and so the limits are
-#: halfway to 28 and to 0, which a clock that stands still gives
+#: loss that the decoder cannot see (add_frame) 28 or more. A receiver need not report the time every second, and so the
+#: limits are halfway to 28 and to 0, which a clock that stands still gives
 SHORTEST_MESSAGE, LONGEST_MESSAGE = 7, 21
+_NO_TIME = 'No Time from the Receiver: EWSS needs the NMEA sentence RMC or UBX-NAV-PVT'
 
 #: by the svId of the satellite, the time of the first page of its message and the frames so far
 pending_frames: ReaderStore[dict[int, tuple[datetime | None, list[bytes]]]] = ReaderStore(dict)
@@ -25,13 +27,15 @@ def add_frame(pending: dict[int, tuple[datetime | None, list[bytes]]], now: date
     because their pages are not in a row.
 
     The decoder cannot see a loss of just 15 pages, or a multiple of it, that falls where no word
-    gives the time. The time that the receiver reports shows it, so there has to be one.
+    gives the time. Nor can it see one of 7 pages after a page with word 16 and no synchronisation
+    pattern, as that word is sent in two pages of a sub-frame, 7 apart. The time that the receiver
+    reports shows both, so there has to be one.
 
     A SAR message of eight parts has another message code and is dropped here.
     """
     if not is_e1b(frame):
         return None
-    svid = frame[7]
+    svid = frame[SV_ID_AT]
     part = part_of(frame)
     began, frames = pending.pop(svid, (None, []))
     if part is None or not part.is_long:
@@ -46,9 +50,11 @@ def add_frame(pending: dict[int, tuple[datetime | None, list[bytes]]], now: date
     if len(frames) < PARTS:
         pending[svid] = began, frames
         return None
-    if began is None and now is not None:
+    if now is None:
+        raise AzarashiInvalidMessageError(_NO_TIME)
+    if began is None:
         return None  # the message began before the first time came, as where a stream begins
-    took = 0.0 if began is None or now is None else abs((now - began).total_seconds())
+    took = abs((now - began).total_seconds())
     if took < SHORTEST_MESSAGE:
-        raise AzarashiInvalidMessageError('No Time from the Receiver: EWSS needs the NMEA sentence RMC or UBX-NAV-PVT')
+        raise AzarashiInvalidMessageError(_NO_TIME)
     return b''.join(frames) if took <= LONGEST_MESSAGE else None

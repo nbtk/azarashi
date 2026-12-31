@@ -112,6 +112,13 @@ def test_net_carries_the_satellite():
     assert report.nmea == with_fields(EEW.replace(',55,', ',58,'), [])  # with the checksum recomputed
 
 
+@pytest.mark.parametrize('satellite_id', [9, 32])
+def test_a_satellite_id_can_be_the_byte_of_white_space(satellite_id):
+    report = azarashi.decode(bytes((satellite_id,)) + azarashi.decode(EEW).message, 'net')
+    assert report.satellite_id == satellite_id
+    assert azarashi.decode(report.nmea).nmea == report.nmea
+
+
 # u-blox
 
 def _sfrbx_payload(frame):

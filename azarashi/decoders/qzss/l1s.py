@@ -6,6 +6,7 @@ from .context import Frame, Message
 from . import dcr
 from . import dcx
 from ..crc24q import crc24q
+from ...definitions.qzss.l1s import UNKNOWN_SATELLITE_ID
 from ...definitions.qzss.l1s import message_types
 from ...definitions.qzss.l1s import preambles
 from ...definitions.nmea import QZQSM_HEADER, checksum
@@ -56,7 +57,7 @@ class Decoder(ContextDecoder[Frame]):
     def _nmea(self) -> str:
         sat_id = self.context.satellite_id
         if sat_id is None:
-            sat_id = 55  # PRN183, when the satellite is not known
+            sat_id = UNKNOWN_SATELLITE_ID
 
-        sentence = f'{QZQSM_HEADER},{sat_id},{self.context.message.hex()[:-1].upper()}'
+        sentence = f'{QZQSM_HEADER},{sat_id:02d},{self.context.message.hex()[:-1].upper()}'
         return f'{sentence}*{checksum(sentence[1:]):02X}'

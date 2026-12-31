@@ -9,17 +9,17 @@ from typing import Any, Literal, Protocol, TypeAlias, cast
 from .streams import hex_qzss_dcr_message_extractor
 from .streams import nmea_qzss_dcr_message_extractor
 from .streams import l1s_qzss_dcr_message_extractor
-from .streams import StreamKeyedDict
-from .streams import stream_lock
-from .streams import reader_lock as _reader_lock
+from .streams import ublox_qzss_dcr_message_extractor
+from .streams.state import StreamKeyedDict
+from .streams.state import reader_lock as _reader_lock
 from .streams.state import reset_partial_lines
+from .streams.state import stream_lock
 from .streams.nmea import reset_pending_sentences
 from .streams.ublox import buffers as _ublox_buffers
 from .streams.data_time import data_clocks
 from .streams.ewss import pending_frames as _ewss_frames
 from .streams.l1s import archives as _l1s_archives
 from .streams.l1s import buffers as _l1s_buffers
-from .streams import ublox_qzss_dcr_message_extractor
 from .decoders import hex as hex_decoder
 from .decoders import net as net_decoder
 from .decoders import nmea as nmea_decoder
@@ -95,10 +95,10 @@ class _History:
         # one that is far ahead is not recent: its time was wrong, and would hide every later one
         return seen is not None and abs((received - seen).total_seconds()) <= self._period
 
-    def end(self, keys: list[_ReportKey], received: datetime | None) -> None:
-        """Finish a delivery. received is None when it failed, and then the next copy is delivered."""
-        if received is not None:
-            caches[self._stream] = _cached(caches.get(self._stream) or {}, keys, received)
+    def end(self, keys: list[_ReportKey], delivered: datetime | None) -> None:
+        """Finish a delivery: of a report received at that time, or None when it failed, so that the next copy is delivered."""
+        if delivered is not None:
+            caches[self._stream] = _cached(caches.get(self._stream) or {}, keys, delivered)
         deliveries[self._stream] = (deliveries.get(self._stream) or set()) - set(keys)
 
 
@@ -279,6 +279,7 @@ def decode_stream(stream: QzssDcrStream,
         raise AzarashiUnsupportedFormatError(
             'Message Format l1s gives the time of every message; do not give a timestamp')
     chosen = select_messages(messages, msg_format, ignore_dcr, ignore_dcx, stacklevel=3)  # the caller of the decorated function
+    callback_args = tuple(callback_args)  # an iterator would be empty at the second message
     if callback_kwargs is None:
         callback_kwargs = {}
     history = _History(stream, UNIQUE_PERIOD if unique is True else unique) if unique else None
@@ -306,17 +307,15 @@ def decode_stream(stream: QzssDcrStream,
                 if not keys:
                     continue
 
+        delivered = None
         try:  # the callback runs without the lock, so it cannot block or deadlock the other readers
             if callback is not None:
                 callback(report, *callback_args, **callback_kwargs)
-        except BaseException:
+            delivered = received
+        finally:
             if history is not None:
                 with lock:
-                    history.end(keys, None)
-            raise
+                    history.end(keys, delivered)
 
-        if history is not None:
-            with lock:
-                history.end(keys, received)
         if callback is None:
             return report

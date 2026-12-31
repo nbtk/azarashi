@@ -15,7 +15,6 @@ class InputDecoder:
 
     def __init__(self, sentence: str | bytes, *, timestamp: datetime | None = None) -> None:
         self.sentence = sentence
-        self.raw = b''
         self.timestamp = (datetime.now(UTC) if timestamp is None else timestamp).astimezone(UTC)
 
     def check_length(self, expected: int, unit: str, *, shorter: str = '') -> None:

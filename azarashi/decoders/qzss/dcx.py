@@ -21,8 +21,8 @@ _NULL_MSG_FIELDS = (
     'ex1', 'ex2', 'ex3', 'ex4', 'ex5', 'ex6', 'ex7', 'vn',
 )
 
+#: NULL_MSG is not here, as its report has no alert to decode
 _REPORTS: dict[MessageType, type[dcx.Base]] = {
-    MessageType.NULL_MSG: dcx.NullMsg,
     MessageType.OUTSIDE_JAPAN: dcx.OutsideJapan,
     MessageType.L_ALERT: dcx.LAlert,
     MessageType.J_ALERT: dcx.JAlert,

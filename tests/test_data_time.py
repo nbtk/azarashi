@@ -54,6 +54,29 @@ def test_the_reception_time_is_that_of_the_data(utc):
     assert received(rmc(utc, status='V'), FRAME) == received(pvt(utc), FRAME) == utc  # without a position too
 
 
+@pytest.mark.parametrize('inside', [b'\xb5', b'\xb5\x62\x02', b'\xb5\x62\x02\x13\xff\xff'], ids=['1', '3', 'whole header'])
+def test_a_timeout_amid_what_looks_like_a_header_keeps_the_time(inside):
+    class Port:
+        """A port with a read timeout, which every second read runs into."""
+        timeout = 0
+
+        def __init__(self, data):
+            self.reads = [part for i in range(len(data)) for part in (data[i:i + 1], b'')]
+
+        def read(self, size):
+            return self.reads.pop(0)
+
+    date = pvt(RECEIVED)[6:-2]
+    port = Port(ubx(b'\x01\x07', date[:24] + inside + date[24 + len(inside):]) + FRAME)
+    while True:
+        try:
+            report = azarashi.decode_stream(port, 'ublox')
+        except azarashi.AzarashiTimeoutError:
+            continue
+        assert report.timestamp == RECEIVED
+        break
+
+
 def test_the_missing_parts_of_a_date_come_from_it():
     # an earthquake early warning of 10 March: seven months before, the computer would take the year for another
     report = azarashi.decode_stream(io.BytesIO(rmc(datetime.datetime(2024, 3, 10, 1, 0, 8, tzinfo=UTC)) + FRAME), 'ublox')

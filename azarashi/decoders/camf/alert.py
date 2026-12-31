@@ -193,24 +193,27 @@ class AlertDecoder:
         self.a4_hazard_type = a4_hazard_type[camf.a4]
         self.a4_hazard_definition = a4_hazard_definition[camf.a4]
         self.a5_severity = a5_severity[camf.a5]
-        self.a6_hazard_onset_week = a6_hazard_onset_week[camf.a6]
-        # the week (Monday 00:00 to Sunday 23:59 UTC) is the one in which the message was received
-        today = received.astimezone(datetime.UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-        hazard_onset = today + datetime.timedelta(weeks=camf.a6, days=-today.weekday(), minutes=camf.a7 - 1)
-        if 1 <= camf.a7 <= 10080:
-            # hours are written 00-11 with AM/PM as in the spec, and in English whatever the locale
-            self.a7_hazard_onset_time_of_week = '%s - %02d:%02d %s' % (_WEEKDAYS[hazard_onset.weekday()],
-                                                                     hazard_onset.hour % 12,
-                                                                     hazard_onset.minute,
-                                                                     'AM' if hazard_onset.hour < 12 else 'PM')
-            self.a6a7_hazard_onset_datetime: datetime.datetime | None = hazard_onset
-        elif camf.a7 == 0:
-            self.a7_hazard_onset_time_of_week = 'NOT USED'
-            self.a6a7_hazard_onset_datetime = None
-        else:
-            self.a7_hazard_onset_time_of_week = 'RESERVED (Code: %d)' % camf.a7
-            self.a6a7_hazard_onset_datetime = None
+        self._decode_onset(camf, received)
         self.a8_hazard_duration = a8_hazard_duration[camf.a8]
+        self._decode_instruction(camf)
+
+    def _decode_onset(self, camf: CAMF, received: datetime.datetime) -> None:
+        self.a6_hazard_onset_week = a6_hazard_onset_week[camf.a6]
+        onset = None
+        if camf.a7 == 0:
+            self.a7_hazard_onset_time_of_week = 'NOT USED'
+        elif camf.a7 > 7 * 24 * 60:
+            self.a7_hazard_onset_time_of_week = 'RESERVED (Code: %d)' % camf.a7
+        else:
+            # the week (Monday 00:00 to Sunday 23:59 UTC) is the one in which the message was received
+            today = received.astimezone(datetime.UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+            onset = today + datetime.timedelta(weeks=camf.a6, days=-today.weekday(), minutes=camf.a7 - 1)
+            # hours are written 00-11 with AM/PM as in the spec, and in English whatever the locale
+            self.a7_hazard_onset_time_of_week = '%s - %02d:%02d %s' % (
+                _WEEKDAYS[onset.weekday()], onset.hour % 12, onset.minute, 'AM' if onset.hour < 12 else 'PM')
+        self.a6a7_hazard_onset_datetime = onset
+
+    def _decode_instruction(self, camf: CAMF) -> None:
         self.a9_type_of_library = a9_type_of_library[camf.a9]
         self.a10_library_version = a10_library_version[camf.a10]
         library = a11_library(camf.a9, camf.a2, camf.a10)

@@ -111,7 +111,7 @@ class Decoder(ContextDecoder[Message]):
         )).decode()
 
     def _extract_report_time(self) -> datetime:
-        """The report time, with the year that brings it closest to the reception time."""
+        """The report time, with the year that puts its month within six months of the reception."""
         month = self.extract_field(21, 4)
         day = self.extract_field(25, 5)
         hour = self.extract_field(30, 5)
