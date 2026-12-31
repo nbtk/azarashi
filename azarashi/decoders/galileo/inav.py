@@ -8,8 +8,10 @@ A page takes two seconds, and a sub-frame is 15 pages, which begin at the same s
 minute. The navigation word of a page tells which of the 15 it is, by its time or by its kind.
 """
 from dataclasses import dataclass
+from datetime import datetime
 
 from ...definitions.galileo.ubx import E1B_SIGNAL_ID, GNSS_ID, SVIDS
+from ...definitions.gps import gps_seconds
 
 PAGE_WORDS = 8
 PAGES_OF_SUBFRAME = 15
@@ -42,6 +44,21 @@ def are_in_a_row(parts: list[Part]) -> bool:
     return len(starts) <= 1 and any(
         all((first + i) % PAGES_OF_SUBFRAME in part.pages_of_subframe for i, part in enumerate(parts))
         for first in range(PAGES_OF_SUBFRAME))
+
+
+def last_page(now: datetime) -> int:
+    """The number, from the beginning of GPS time, of the last page that has ended by a time."""
+    return int((gps_seconds(now) - 3) // 2)
+
+
+def page_number(part: Part, since: datetime, until: datetime) -> int | None:
+    """The number of the page that a part came in, or None when its word does not tell which of those between two times it is."""
+    if len(part.pages_of_subframe) > 2:  # only the pattern tells them, and the same one comes again after 6 seconds
+        return None
+    found = [number for number in range(last_page(since) + 1, last_page(until) + 1)
+             if (number % PAGES_OF_SUBFRAME in part.pages_of_subframe if part.page_of_week is None
+                 else number % PAGES_OF_WEEK == part.page_of_week)]
+    return found[0] if len(found) == 1 else None
 
 
 def is_e1b(frame: bytes) -> bool:

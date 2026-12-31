@@ -12,8 +12,8 @@ _REPORTED = re.compile(rb'\$[A-Z]{2}RMC,(\d\d)(\d\d)(\d\d)(?:\.\d*)?,(?:[^,*]*,)
                        rb'|\xb5\x62\x01\x07\x5c\x00.{94}', re.DOTALL)
 #: seconds without a new time after which the clock of the computer goes on from the last one
 LONGEST_SILENCE = 10
-#: seconds from one time that a receiver reports to the next. After a longer step, or one back, its clock counts as set:
-#: data can be missing in between too
+#: seconds from one time that a receiver reports to the next, by its clock and by that of the computer. After a longer step,
+#: or one back, its clock counts as set: data can be missing in between too
 LONGEST_STEP = 6
 
 
@@ -37,7 +37,8 @@ class DataClock:
         for match in _REPORTED.finditer(data):
             utc = _sentence_time(match) if match[1] else _frame_time(match[0])
             if utc is not None and utc.year >= 2017:  # a receiver can begin with a date long past
-                if self.utc is None or not 0 <= (utc - self.utc).total_seconds() <= LONGEST_STEP:
+                if (self.utc is None or not 0 <= (utc - self.utc).total_seconds() <= LONGEST_STEP
+                        or time.monotonic() - self._read > LONGEST_STEP):
                     self.times_set += 1
                 self.utc = utc
                 self._read = time.monotonic()

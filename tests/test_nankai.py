@@ -18,7 +18,6 @@ from azarashi import api
 from azarashi.reports import dcr
 from azarashi.reports.dcr import NankaiTroughEarthquake as Nankai
 from qzqsm import sfrbx
-from qzqsm import ubx
 from qzqsm import with_fields
 from samples import EEW
 from samples import FRAME
@@ -409,20 +408,13 @@ def test_a_stream_that_has_no_page_is_not_told():
         azarashi.decode_stream(stream)
 
 
-OTHER_SIGNAL = ubx(b'\x02\x13', bytes((0, 5, 0, 0, 10, 0, 2, 0)) + bytes(40))  # GPS L1 C/A
-
-
-def _record(second, message):
-    return ((2438 << 20) + second).to_bytes(4, 'big') + message
-
-
-@pytest.mark.parametrize('msg_format, page, more', [
-    ('ublox', sfrbx, OTHER_SIGNAL),
-    ('nmea', lambda sentence: f'{sentence}\n'.encode(), f'{RMC}\n'.encode()),
-    ('l1s', lambda sentence: b'\xb7' + _record(1, azarashi.decode(sentence).message), _record(2, b'\x53' + bytes((50 << 2,)) + bytes(30))),
+@pytest.mark.parametrize('msg_format, data', [('ublox', sfrbx), ('nmea', lambda sentence: f'{sentence}\n'.encode())])
+@pytest.mark.parametrize('other, messages, expected', [
+    (EEW, None, [False, None, True]),
+    (L_ALERT, 'DCR', [False, True]),  # a message that is not asked for is enough
 ])
-def test_a_stream_that_is_being_read_is_told_with_its_next_data(msg_format, page, more):
-    first = page(_page(1, 1))
+def test_a_stream_that_is_being_read_is_told_after_its_next_message(msg_format, data, other, messages, expected):
+    first = data(_page(1, 1))
     Nankai._announcements.clear()
 
     class Stream(io.BytesIO):
@@ -444,8 +436,9 @@ def test_a_stream_that_is_being_read_is_told_with_its_next_data(msg_format, page
 
     told = []
     with pytest.raises(azarashi.AzarashiNoMoreData):
-        azarashi.decode_stream(Stream(first + more), msg_format, lambda report: told.append(report.completed))
-    assert told == [False, True]
+        azarashi.decode_stream(Stream(first + data(other)), msg_format,
+                               lambda report: told.append(getattr(report, 'completed', None)), messages=messages)
+    assert told == expected
 
 
 def test_a_completed_text_waits_for_a_call_that_asks_for_dcr():

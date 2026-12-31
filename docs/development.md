@@ -104,11 +104,11 @@ The conversion of the coordinates and semi-axes of A12 to A15 is in `decoders/ca
 Transmission and bit positions are dealt with in each system.
 
 An EWSS message is spread over eight I/NAV pages that one satellite sends one after another. `streams/ewss.py` gathers the frames of the receiver
-by satellite, and returns them joined when there are eight. A message that took too long, by the time that the receiver reports, has a page missing and is dropped here. `streams/data_time.py` reads that time. The reception time of a report comes from there too.
-A page that one stream has missed is taken from the other streams of the process. For that, azarashi numbers the pages from the beginning of GPS time. The number comes from
+by satellite, and returns them when there are eight. A message that took too long, by the time that the receiver reports, has a page missing and is dropped here. `streams/data_time.py` reads that time. The reception time of a report comes from there too.
+A page that one stream has missed is taken from the other streams of the process, in `streams/ewss_sharing.py`. For that, azarashi numbers the pages from the beginning of GPS time. The number comes from
 the kind of the word in the page and the time that the receiver reported last. The same kind of word comes again after half a minute, so a wrong time would give the number of another page.
-A page is therefore shared only when the clock of the receiver has agreed with the time in a word, and when the next time that it reports is a few seconds later at most.
-A stream waits for its own data, and so it hands on a message that was completed elsewhere when a frame comes with a new time. `decode_stream()` does the same with the Nankai Trough earthquake information at the next data of any kind.
+A page is therefore shared only when the clock of the receiver has agreed with the time in a word, and when the next time that it reports is a few seconds later at most, by the clock of the computer too.
+A stream waits for its own data, and so it hands on a message that was completed elsewhere when a frame comes with a new time. `decode_stream()` does the same with the Nankai Trough earthquake information at its next message of DCR or DCX.
 `decoders/galileo/inav.py` takes the field of 22 bits out of a page.
 The pages carry no number, and the LRC is right in any order of the eight parts. With nothing more, a page that was missed could
 lead to a warning with another content. So the decoder works out which page of the 30 seconds each one is by the kind and time of the word in it,

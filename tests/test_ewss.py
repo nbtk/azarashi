@@ -1,4 +1,5 @@
 """Galileo EWSS messages: the pages of a receiver, the message they make, and its report."""
+import dataclasses
 import datetime
 import functools
 import io
@@ -15,7 +16,7 @@ import azarashi
 from azarashi.decoders.galileo.inav import Part, are_in_a_row, part_of
 from azarashi.network.transmitter import Transmitter
 from azarashi.reports import ewss as reports
-from azarashi.streams import ewss as ewss_stream
+from azarashi.streams import data_time, ewss_sharing
 from azarashi.streams.data_time import DataClock
 from ewss import A_SIZES
 from ewss import BROADCAST_2026_12_01
@@ -53,12 +54,12 @@ RECEIVED_PAGES = [bytes.fromhex(frame) for frame in (
 
 @pytest.fixture(autouse=True)
 def _no_pages_of_another_test(monkeypatch):
-    monkeypatch.setattr(ewss_stream, '_shared', {})
+    monkeypatch.setattr(ewss_sharing.shared, '_pages', {})
 
 
 def _read(frames, **options):
     """The reports of a recording, and the errors decode_stream() raised between them."""
-    ewss_stream._shared.clear()  # another recording of the same time would supply the pages that are missing
+    ewss_sharing.shared._pages.clear()  # another recording of the same time would supply the pages that are missing
     stream, reports_, errors = io.BytesIO(timed(frames)), [], []
     while True:
         try:
@@ -572,7 +573,7 @@ def _clock(utc):
 
 @pytest.mark.parametrize('took, read', [(14, True), (7, True), (21, True), (22, False), (44, False), (-14, True), (-3600, False)])
 def test_a_message_that_took_too_long_has_a_page_missing(took, read):
-    gatherer, frames = ewss_stream.Gatherer(), warning(**ITALY)
+    gatherer, frames = ewss_sharing.Gatherer(), warning(**ITALY)
     for i, frame in enumerate(frames):
         assert not gatherer.messages
         gatherer.add(_clock(BEGAN + datetime.timedelta(seconds=took * i / 7)), frame)
@@ -581,7 +582,7 @@ def test_a_message_that_took_too_long_has_a_page_missing(took, read):
 
 @pytest.mark.parametrize('times', [[None] * 8, [BEGAN] * 8, [BEGAN] * 7 + [BEGAN + datetime.timedelta(seconds=6)]])
 def test_without_a_time_that_goes_on_no_message_is_read(times):
-    gatherer, frames = ewss_stream.Gatherer(), warning(**ITALY)
+    gatherer, frames = ewss_sharing.Gatherer(), warning(**ITALY)
     for time, frame in zip(times[:7], frames, strict=False):
         gatherer.add(_clock(time), frame)
     with pytest.raises(azarashi.AzarashiInvalidMessageError, match='No Time from the Receiver'):
@@ -593,7 +594,7 @@ def test_a_message_that_began_before_the_first_time_is_passed_over():
     # the receiver reports the time each second, and the stream begins between two of them
     first, second = warning(first=1000, **ITALY), warning(first=1008, **ITALY)
     assert len(_read([*first, *second])[0]) == 2
-    ewss_stream._shared.clear()
+    ewss_sharing.shared._pages.clear()
     stream = io.BytesIO(first[0] + timed([*first[1:], *second]))
     assert azarashi.decode_stream(stream, 'ublox', messages=('DCR', 'EWSS')).message_type == 'EWSS'
     with pytest.raises(azarashi.AzarashiNoMoreData):
@@ -840,6 +841,13 @@ TIMED_PAGE = page(SPARE, svid=36, word=word_of(302398))
 _NUMBERS = int((WEEK_BEGAN - datetime.datetime(1980, 1, 6, tzinfo=datetime.UTC)).total_seconds() + 18) // 2
 
 
+def _number_of(part, now):
+    """The number that a page gets when the receiver reported a time last, or None."""
+    numbered = ewss_sharing._NumberedPages()
+    numbered.add(now, 5, (dataclasses.replace(part, is_long=True), b''))
+    return numbered._pages[0][0][1] if numbered._pages else None
+
+
 class _Receiver(io.BytesIO):
     """A receiver whose data comes bit by bit, and what decode_stream() gives of it."""
 
@@ -869,7 +877,7 @@ def _later(*seconds):
 
 def _receive(received, count=2, last=None, **options):
     """Receivers that receive at the same time, each the pages for which received(receiver, page) is true."""
-    ewss_stream._shared.clear()
+    ewss_sharing.shared._pages.clear()
     receivers = [_Receiver(**options) for _ in range(count)]
     for second in range(2, (last or max(number for _, number in received)) * 2 + 8):
         for i, receiver in enumerate(receivers):
@@ -932,9 +940,41 @@ def test_a_page_that_another_receives_later_completes_the_message(late):
 
 def test_a_page_that_comes_too_late_does_not():
     frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
-    one.comes(timed([*frames[:2], *frames[3:]]), _later(*range(18, 52)))
+    one.comes(timed([*frames[:2], *frames[3:]]), _later(*range(18, 53)))
     other.comes(timed(frames[:3]), _later(8))
-    one.comes(_later(52, 53))
+    one.comes(_later(53, 54))
+    assert one.given == []
+
+
+@pytest.mark.parametrize('silence', [10, 40, 300])
+def test_a_receiver_without_data_is_given_the_message_when_its_data_comes_again(silence):
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    one.comes(timed(frames[:3]))
+    other.comes(timed(frames), _later(*range(18, 18 + silence)))
+    one.comes(_later(*range(18 + silence, 22 + silence)))
+    assert len(one.given) == 1
+
+
+@pytest.mark.parametrize('before', [True, False])  # whether a page comes before the time of its end
+def test_a_message_is_given_once_when_the_data_breaks_off_after_it(before):
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    one.comes(rmc(2), *(part for i, frame in enumerate(frames) for part in ((frame, rmc(i * 2 + 3)) if before else (rmc(i * 2 + 3), frame))))
+    assert len(one.given) == 1
+    other.comes(timed(frames), _later(18))
+    one.comes(_later(*range(300, 310)))
+    assert len(one.given) == 1
+
+
+def test_a_break_that_only_the_clock_of_the_computer_shows_is_seen(monkeypatch):
+    # the clock of the other is set back by the half minute for which its data is missing
+    old, new = warning(first=5, **ITALY), warning(first=20, **FLOOD)
+    one, other, now = _Receiver(), _Receiver(), [0.0]
+    monkeypatch.setattr(data_time.time, 'monotonic', lambda: now[0])
+    other.comes(rmc(19), page(SPARE, svid=36, word=word_of(8)), _later(20))
+    now[0] += 31
+    other.comes(rmc(21), new[4], rmc(23), new[5], _later(24, 25))
+    one.comes(*(part for i in range(8) if i not in (4, 5) for part in (rmc(13 + i * 2), old[i])), _later(28, 29))
+    assert not {(5, _NUMBERS + 9), (5, _NUMBERS + 10)} & ewss_sharing.shared._pages.keys()
     assert one.given == []
 
 
@@ -961,7 +1001,7 @@ def test_messages_of_other_times_do_not_supply_a_page():
     # an update that has the other pages in common, and the same message half a minute later
     alert, update = {**ITALY, 'a1': 1}, {**ITALY, 'a1': 2}
     for fields, first in ((update, 8), (alert, 15), (alert, 30), (alert, 302400 * 2)):
-        ewss_stream._shared.clear()
+        ewss_sharing.shared._pages.clear()
         given = _receive({**_by({i: {0} for i in range(8)}, first=first % 302400 or 45, **fields), **_by({2: {0, 1}}, **alert)})
         assert given[0] == [], first
 
@@ -1017,17 +1057,17 @@ def test_a_word_that_shows_a_wrong_clock_is_against_the_pages_before_it():
 def test_the_number_of_a_page_is_known_by_its_word_and_the_time(lag):
     for number, frame in enumerate(warning(first=302395, copies=3, **ITALY), 302395):
         now = WEEK_BEGAN + datetime.timedelta(seconds=number * 2 + 3 + lag)
-        assert ewss_stream._number_of(part_of(frame), now) % 302400 == number % 302400
+        assert _number_of(part_of(frame), now) % 302400 == number % 302400
         # of the satellites that send no patterns the word alone tells it
         without_pattern = page(SPARE, word=word_of(number), sync='11111101')
-        assert ewss_stream._number_of(part_of(without_pattern), now) % 302400 == number % 302400
+        assert _number_of(part_of(without_pattern), now) % 302400 == number % 302400
 
 
 @pytest.mark.parametrize('lag', [-8, -7, 3, 4, 7, 8])
 def test_a_page_that_is_far_from_the_time_has_no_number(lag):
     for number, frame in enumerate(warning(first=302395, copies=3, **ITALY), 302395):
         if part_of(frame).page_of_week is not None:
-            assert ewss_stream._number_of(part_of(frame), WEEK_BEGAN + datetime.timedelta(seconds=number * 2 + 3 + lag)) is None
+            assert _number_of(part_of(frame), WEEK_BEGAN + datetime.timedelta(seconds=number * 2 + 3 + lag)) is None
 
 
 def test_receivers_that_report_the_time_every_five_seconds_complete_a_message():
@@ -1058,7 +1098,7 @@ def test_pages_that_come_before_the_time_after_a_gap_are_not_taken_for_earlier_o
     other.comes(rmc(13), old[0], new[1], new[2], _later(48), rmc(49), page(SPARE, svid=36, word=word_of(23)), _later(50))
     one.comes(*(part for i in range(3, 8) for part in (rmc(13 + i * 2), old[i])), _later(28, 29))
     assert one.given == other.given == []
-    assert not {(5, _NUMBERS + 6), (5, _NUMBERS + 7)} & ewss_stream._shared.keys()
+    assert not {(5, _NUMBERS + 6), (5, _NUMBERS + 7)} & ewss_sharing.shared._pages.keys()
 
 
 @pytest.mark.parametrize('reported', [
@@ -1159,13 +1199,13 @@ def test_a_message_that_is_whole_when_the_time_goes_back_is_given():
 
 def test_a_page_that_only_the_pattern_places_has_no_number():
     dummy = page(SPARE, word=f'{63:06b}'.ljust(128, '0'))
-    assert ewss_stream._number_of(part_of(dummy), WEEK_BEGAN + datetime.timedelta(seconds=18)) is None
+    assert _number_of(part_of(dummy), WEEK_BEGAN + datetime.timedelta(seconds=18)) is None
 
 
 def test_the_first_second_of_the_first_leap_second_offset_can_be_the_time():
     clock = DataClock()
     clock.utc = datetime.datetime(2017, 1, 1, tzinfo=datetime.UTC)
-    ewss_stream.Gatherer().add(clock, page(SPARE, word=word_of(0)))
+    ewss_sharing.Gatherer().add(clock, page(SPARE, word=word_of(0)))
 
 
 def test_a_message_is_given_once_when_the_clock_is_set():
@@ -1238,9 +1278,9 @@ def test_eight_pages_of_shorter_messages_do_not_make_one():
 
 
 def test_the_pages_kept_for_other_receivers_are_limited(monkeypatch):
-    monkeypatch.setattr(ewss_stream, 'PAGES_KEPT', 20)
+    monkeypatch.setattr(ewss_sharing, 'PAGES_KEPT', 20)
     _Receiver().comes(timed(warning(first=0, copies=10, **ITALY)), _later(162))
-    assert sorted(number % 302400 for _, number in ewss_stream._shared) == list(range(60, 80))
+    assert sorted(number % 302400 for _, number in ewss_sharing.shared._pages) == list(range(60, 80))
 
 
 def test_messages_completed_together_are_given_one_after_another():

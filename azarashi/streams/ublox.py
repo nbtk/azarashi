@@ -3,10 +3,9 @@ from collections.abc import Callable
 from typing import Any
 
 from .state import ReaderStore
-from .state import never
 from .state import pop_bytes
 from .data_time import data_clocks
-from .ewss import gatherers
+from .ewss_sharing import gatherers
 from ..exceptions import AzarashiStopReading
 from ..exceptions import AzarashiTimeoutError
 from ..definitions.qzss.l1s import message_types
@@ -30,12 +29,8 @@ def _is_sfrbx_payload_length(length: int) -> bool:
 
 def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
                                      reader_args: tuple[Any, ...] | None = None,
-                                     ewss: bool = False,
-                                     is_due: Callable[[], bool] = never) -> bytes | None:
-    """The next frame that carries a DCR or DCX message, or with ewss the frames of a Galileo EWSS message, joined.
-
-    It is None when is_due is true after another frame.
-    """
+                                     ewss: bool = False) -> bytes:
+    """The next frame that carries a DCR or DCX message, or with ewss the frames of a Galileo EWSS message, joined."""
     reader_args = reader_args or ()
     gatherer = gatherers.get(reader) if ewss else None
     if gatherer is None:
@@ -106,6 +101,3 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
 
             if gatherer is not None and gatherer.messages:
                 return gatherer.messages.popleft()
-
-            if is_due():
-                return None

@@ -16,7 +16,7 @@ from .streams.state import reset_partial_lines
 from .streams.nmea import reset_pending_sentences
 from .streams.ublox import buffers as _ublox_buffers
 from .streams.data_time import data_clocks
-from .streams.ewss import gatherers as _ewss_gatherers
+from .streams.ewss_sharing import gatherers as _ewss_gatherers
 from .streams.l1s import archives as _l1s_archives
 from .streams.l1s import buffers as _l1s_buffers
 from .streams import ublox_qzss_dcr_message_extractor
@@ -195,8 +195,8 @@ def _decode(msg: str | bytes, msg_format: str, timestamp: datetime | None) -> Re
 
 
 def _select_reader(stream: QzssDcrStream, msg_format: str) -> tuple[
-        Callable[..., str | bytes | None], Callable[..., Any], tuple[Any, ...]]:
-    extractor: Callable[..., str | bytes | None]
+        Callable[..., str | bytes], Callable[..., Any], tuple[Any, ...]]:
+    extractor: Callable[..., str | bytes]
     reader: Callable[..., Any]
     reader_args: tuple[Any, ...]
     if msg_format == 'net':
@@ -287,9 +287,7 @@ def decode_stream(stream: QzssDcrStream,
                 report = (incomplete.get(stream) or {}).pop(announcement)
             else:
                 with reading_lock:  # shared buffers must yield one complete frame at a time
-                    msg = extractor(reader, reader_args=reader_args, is_due=lambda: _completed_since(stream, chosen) is not None)
-                if msg is None:
-                    continue
+                    msg = extractor(reader, reader_args=reader_args)
                 report = _decode(msg, msg_format, timestamp or data_clocks.get(reader).now())
 
             if report.message_type not in chosen:
