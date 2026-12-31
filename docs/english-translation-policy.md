@@ -48,7 +48,8 @@ The English that is azarashi's own keeps to these conditions.
    and full-width brackets are fixed. JMA writes the marine forecast regions and the marine
    warnings in capitals (SEA OFF ABASHIRI, GALE WARNING); they begin each word with a capital here
    (Sea off Abashiri), as every other table does, with of, and, off and around in lower case after
-   the first word. The specification of DCR writes the tsunamigenic potentials in capitals too. Where azarashi arranges JMA's words, it says so below.
+   the first word. The specification of DCR writes the tsunamigenic potentials in capitals too. Where
+   azarashi arranges JMA's words, it says so below.
    The same Japanese can have a different English in different sections, and each table keeps the
    word its own section uses: JMA translates 解除 as Lifted for tsunamis and volcanoes and as Cancel
    for weather warnings, and 発表 as Issue or Announcement. The tables do not differ by mistake.
@@ -371,9 +372,10 @@ space, as Japanese text does. Unknown is the dictionary's word for 不明.
 ## DCX Areas
 
 The DCX names its target areas by Japan's codes: EX1 a municipality, EX9 a prefecture. The Japanese
-names of the municipalities are those of the list of local government codes that the Ministry of
-Internal Affairs and Communications published on 2024-01-01. The English is written as the DCR tables
-write it, so that a place reads the same in a DCR and in a DCX report.
+names of the municipalities are those of the list of local government codes of the Ministry of
+Internal Affairs and Communications, as updated on 2024-01-01. The table also has 15 wards since
+abolished, which are not in that list. The English is written as the DCR tables write it, so that a
+place reads the same in a DCR and in a DCX report.
 
 - A municipality, a prefecture and a ward of Tokyo take the English of the DCR `local_government`
   or `prefecture` entry of the same code or Japanese name: 1,742 municipalities and 47 prefectures.

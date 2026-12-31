@@ -110,7 +110,7 @@ def test_hazard_onset_is_written_in_utc_with_z():
 
 
 def test_hazard_onset_week_follows_the_reception_time():
-    received = datetime.datetime(2024, 6, 21, 15, 9, 5, tzinfo=UTC)  # the example of docs/dcx.md
+    received = datetime.datetime(2024, 6, 21, 6, 9, 5, tzinfo=UTC)  # the example of docs/dcx.md
     p = _decode_at(L_ALERT, received).get_params()
     assert p['a6a7_hazard_onset_datetime'] == datetime.datetime(2024, 6, 23, 13, 0, tzinfo=UTC)
     report = azarashi.decode(L_ALERT)  # with the default timestamp: the time of decoding

@@ -112,7 +112,8 @@ def test_the_earlier_report_module_gives_the_report_modules_of_today():
 
 def test_the_editions_of_the_specifications_are_in_one_place():
     """They are in the README and in the source of the code tables; a comment does not have to follow a new edition."""
-    edition = re.compile(r'(DCR|DCX|L1S|PNT)[-_]0\d\d|(Issue|ICD|CAMF)\W{0,2}v?\d+\.\d|\b(Tables?|Figures?|Annex) (\d|[A-Z]\b)', re.I)
+    edition = re.compile(r'(?i:(DCR|DCX|L1S|PNT)[-_ ]0\d\d|(Issue|ICD|CAMF)\W{0,2}v?\d+\.\d)'
+                         r'|\b([Tt]ables?|[Ff]igures?|[Ss]ections?) \d+\.\d|\bAnnex [A-Z]\b')
     places = ['*', '.github/**/*', 'azarashi/**/*', 'docs/*', 'tests/**/*']
     paths = {path for place in places for path in ROOT.glob(place)
              if path.suffix in {'.md', '.py', '.toml', '.yml', '.yaml', '.sh', '.cfg', '.in'}}

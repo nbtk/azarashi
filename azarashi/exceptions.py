@@ -34,7 +34,7 @@ class AzarashiInvalidMessageError(AzarashiDecodeError):
 
 
 class AzarashiNotImplementedError(AzarashiDecodeError):
-    """azarashi has no decoder for the message."""
+    """azarashi has no decoder for the message yet. The present version does not raise it."""
 
 
 class AzarashiTimeoutError(AzarashiReadOn):
