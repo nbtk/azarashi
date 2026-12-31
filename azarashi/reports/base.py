@@ -64,6 +64,14 @@ class Base:
         """What the report tells, by which decode_stream() knows with unique whether it was told before."""
         return (self.raw,)
 
+    def _get_part_of(self) -> Hashable | None:
+        """What tells the announcement that the report has one page of, or None when it is an announcement by itself."""
+        return None
+
+    def _is_whole(self) -> bool:
+        """Whether no page of the announcement is missing."""
+        return True
+
     def __str__(self) -> str:
         return str(self.__dict__)
 

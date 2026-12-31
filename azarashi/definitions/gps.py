@@ -8,3 +8,9 @@ SECONDS_PER_WEEK = 7 * 24 * 3600
 GPS_UTC_OFFSETS: tuple[tuple[datetime, int], ...] = (
     (datetime(2017, 1, 1, tzinfo=UTC), 18),
 )
+
+
+def gps_seconds(utc: datetime) -> float:
+    """The seconds from the beginning of GPS time to a UTC instant that GPS_UTC_OFFSETS covers."""
+    offset = next(offset for since, offset in reversed(GPS_UTC_OFFSETS) if utc >= since)
+    return (utc - GPS_EPOCH).total_seconds() + offset

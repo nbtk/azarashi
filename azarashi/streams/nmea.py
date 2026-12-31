@@ -4,6 +4,7 @@ from typing import Any
 
 from .data_time import data_clocks
 from .state import ReaderStore
+from .state import never
 from .state import read_line
 from ..definitions.galileo.ewss import MESSAGE_CODE
 from ..definitions.nmea import GARLM_HEADER
@@ -20,8 +21,12 @@ _pending_sentences: ReaderStore[list[str]] = ReaderStore(list)  # the sentences 
 
 def nmea_qzss_dcr_message_extractor(reader: Callable[..., str | bytes],
                                     reader_args: tuple[Any, ...] | None = None,
-                                    ewss: bool = False) -> str:
-    """The next sentence that carries a DCR or DCX message, or with ewss a Galileo EWSS message too."""
+                                    ewss: bool = False,
+                                    is_due: Callable[[], bool] = never) -> str | None:
+    """The next sentence that carries a DCR or DCX message, or with ewss a Galileo EWSS message too.
+
+    It is None when is_due is true after another line.
+    """
     if reader_args is None:
         reader_args = ()
     pending = _pending_sentences.get(reader)
@@ -33,6 +38,8 @@ def nmea_qzss_dcr_message_extractor(reader: Callable[..., str | bytes],
         if isinstance(msg, (bytes, bytearray)):
             msg = msg.decode(errors='replace')  # line noise must not stop the stream; the checksum rejects it
         pending.extend(part for part in _BEGINNING.split(msg) if _QZQSM.match(part) or ewss and _EWSS.match(part))
+        if not pending and is_due():
+            return None
     return pending.pop(0)
 
 

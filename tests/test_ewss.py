@@ -6,6 +6,8 @@ import itertools
 import operator
 import random
 import socket
+import threading
+from time import sleep
 
 import pytest
 
@@ -14,11 +16,13 @@ from azarashi.decoders.galileo.inav import Part, are_in_a_row, part_of
 from azarashi.network.transmitter import Transmitter
 from azarashi.reports import ewss as reports
 from azarashi.streams import ewss as ewss_stream
+from azarashi.streams.data_time import DataClock
 from ewss import A_SIZES
 from ewss import BROADCAST_2026_12_01
 from ewss import ITALY
 from ewss import SPARE
 from ewss import SYNC_PATTERNS
+from ewss import WEEK_BEGAN
 from ewss import camf
 from ewss import crc24q
 from ewss import message
@@ -47,8 +51,14 @@ RECEIVED_PAGES = [bytes.fromhex(frame) for frame in (
     'b56202132800020701000831020038dcd910abe7ce6f6185429c00c0fe07a509c0bb0f0080f4f356026e00c30bbbc5df')]
 
 
+@pytest.fixture(autouse=True)
+def _no_pages_of_another_test(monkeypatch):
+    monkeypatch.setattr(ewss_stream, '_shared', {})
+
+
 def _read(frames, **options):
     """The reports of a recording, and the errors decode_stream() raised between them."""
+    ewss_stream._shared.clear()  # another recording of the same time would supply the pages that are missing
     stream, reports_, errors = io.BytesIO(timed(frames)), [], []
     while True:
         try:
@@ -554,25 +564,36 @@ def test_a_message_is_read_wherever_it_starts():
 BEGAN = datetime.datetime(2026, 12, 1, 9, tzinfo=datetime.UTC)
 
 
+def _clock(utc):
+    clock = DataClock()
+    clock.utc = utc
+    return clock
+
+
 @pytest.mark.parametrize('took, read', [(14, True), (7, True), (21, True), (22, False), (44, False), (-14, True), (-3600, False)])
 def test_a_message_that_took_too_long_has_a_page_missing(took, read):
-    pending, frames = {}, warning(**ITALY)
-    joined = [ewss_stream.add_frame(pending, BEGAN + datetime.timedelta(seconds=took * i / 7), frame) for i, frame in enumerate(frames)]
-    assert joined == [None] * 7 + [b''.join(frames) if read else None] and pending == {}
+    gatherer, frames = ewss_stream.Gatherer(), warning(**ITALY)
+    for i, frame in enumerate(frames):
+        assert not gatherer.messages
+        gatherer.add(_clock(BEGAN + datetime.timedelta(seconds=took * i / 7)), frame)
+    assert list(gatherer.messages) == ([b''.join(frames)] if read else [])
 
 
 @pytest.mark.parametrize('times', [[None] * 8, [BEGAN] * 8, [BEGAN] * 7 + [BEGAN + datetime.timedelta(seconds=6)]])
 def test_without_a_time_that_goes_on_no_message_is_read(times):
-    pending, frames = {}, warning(**ITALY)
-    assert [ewss_stream.add_frame(pending, *each) for each in zip(times[:7], frames, strict=False)] == [None] * 7
+    gatherer, frames = ewss_stream.Gatherer(), warning(**ITALY)
+    for time, frame in zip(times[:7], frames, strict=False):
+        gatherer.add(_clock(time), frame)
     with pytest.raises(azarashi.AzarashiInvalidMessageError, match='No Time from the Receiver'):
-        ewss_stream.add_frame(pending, times[7], frames[7])
+        gatherer.add(_clock(times[7]), frames[7])
+    assert not gatherer.messages
 
 
 def test_a_message_that_began_before_the_first_time_is_passed_over():
     # the receiver reports the time each second, and the stream begins between two of them
     first, second = warning(first=1000, **ITALY), warning(first=1008, **ITALY)
     assert len(_read([*first, *second])[0]) == 2
+    ewss_stream._shared.clear()
     stream = io.BytesIO(first[0] + timed([*first[1:], *second]))
     assert azarashi.decode_stream(stream, 'ublox', messages=('DCR', 'EWSS')).message_type == 'EWSS'
     with pytest.raises(azarashi.AzarashiNoMoreData):
@@ -807,3 +828,271 @@ def test_pages_are_kept_over_a_read_timeout_and_dropped_by_a_reset():
 def test_qzss_is_read_the_same_beside_galileo():
     frames = [FRAME, sfrbx(L_ALERT)]
     assert _read(frames, messages=('DCR', 'DCX', 'EWSS'))[0] == _read(frames, messages=('DCR', 'DCX'))[0]
+
+
+# ---- several receivers
+
+#: a page just before the week begins, whose word has the time. It shows that the clock of a receiver is right
+TIMED_PAGE = page(SPARE, svid=36, word=word_of(302398))
+
+
+class _Receiver(io.BytesIO):
+    """A receiver whose data comes bit by bit, and what decode_stream() gives of it."""
+
+    def __init__(self, *begins, **options):
+        super().__init__()
+        self.given, self.options = [], {'messages': 'EWSS', **options}
+        self.comes(*(begins or (rmc(-1), TIMED_PAGE)))
+
+    def comes(self, *frames):
+        at = self.tell()
+        self.seek(0, io.SEEK_END)
+        self.write(b''.join(frames))
+        self.seek(at)
+        while True:
+            try:
+                azarashi.decode_stream(self, 'ublox', self.given.append, **self.options)
+            except azarashi.AzarashiInvalidMessageError as e:
+                assert e.message == 'The Frames are not Eight Pages in a Row'
+            except azarashi.AzarashiNoMoreData:
+                return
+
+
+def _receive(received, count=2, last=None, **options):
+    """Receivers that receive at the same time, each the pages for which received(receiver, page) is true."""
+    ewss_stream._shared.clear()
+    receivers = [_Receiver(**options) for _ in range(count)]
+    for second in range(2, (last or max(number for _, number in received)) * 2 + 8):
+        for i, receiver in enumerate(receivers):
+            frames = [frame for (satellite, number), (frame, by) in received.items() if number * 2 + 3 == second and i in by]
+            receiver.comes(rmc(second), *frames, FRAME)
+    return [receiver.given for receiver in receivers]
+
+
+def _by(lost, *, count=2, svid=5, first=0, copies=1, **fields):
+    """The pages of a message and who receives them: every receiver but those that lost says for the page."""
+    frames = warning(svid=svid, first=first, copies=copies, **(fields or ITALY))
+    return {(svid, first + i): (frame, set(range(count)) - lost.get(i, set())) for i, frame in enumerate(frames)}
+
+
+def test_receivers_complete_a_message_that_none_has_whole():
+    one, other = _receive(_by({2: {0}, 7: {1}}))
+    sent, = _read(warning(first=0, **ITALY))[0]
+    assert one == other == [sent]
+    assert one[0].sentence == other[0].sentence == sent.sentence
+
+
+@pytest.mark.parametrize('lost', range(8))
+def test_every_receiver_of_a_part_is_given_the_message_once(lost):
+    # the second has it whole, and the third has one page of it
+    given = _receive(_by({i: ({0} if i == lost else set()) | ({2} if i != 3 else set()) for i in range(8)}, count=3), count=3)
+    assert [len(reports_) for reports_ in given] == [1, 1, 1]
+
+
+def test_a_receiver_without_any_part_is_not_given_the_message():
+    other = _by({i: {0, 1} - {0} for i in range(8)}, svid=9)
+    given = _receive({**_by({i: {1} for i in range(8)}), **other})
+    assert [[report.satellite_prn for report in reports_] for reports_ in given] == [[5, 9], []]
+
+
+def test_a_receiver_that_has_missed_the_last_page_is_given_the_message_with_its_next_data():
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    for i, frame in enumerate(frames[:7]):
+        for receiver in (one, other):
+            receiver.comes(rmc(i * 2 + 3), frame)
+    other.comes(rmc(17), frames[7])
+    assert (len(one.given), len(other.given)) == (0, 1)
+    one.comes(rmc(17))
+    assert len(one.given) == 0  # the time alone is no frame
+    one.comes(FRAME)
+    assert one.given == other.given and one.given[0].timestamp == other.given[0].timestamp
+
+
+@pytest.mark.parametrize('late', [1, 5, 20])
+def test_a_page_that_another_receives_later_completes_the_message(late):
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    one.comes(timed([*frames[:2], *frames[3:]]))
+    for second in range(18, 18 + late):
+        one.comes(rmc(second), FRAME)
+    assert one.given == []
+    other.comes(rmc(3), frames[0], rmc(5), frames[1], rmc(7), frames[2])
+    one.comes(rmc(18 + late), FRAME)
+    assert len(one.given) == 1 and other.given == []
+
+
+def test_a_page_that_comes_too_late_does_not():
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    one.comes(timed([*frames[:2], *frames[3:]]), rmc(60), FRAME)
+    other.comes(timed(frames[:3]))
+    one.comes(rmc(61), FRAME)
+    assert one.given == []
+
+
+def test_a_last_page_that_comes_late_does_not_give_the_message_again():
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver())
+    other.comes(timed(frames))
+    one.comes(timed(frames[:7]), rmc(18), FRAME)
+    assert len(one.given) == 1
+    one.comes(frames[7], FRAME)
+    assert len(one.given) == 1
+
+
+def test_messages_of_other_times_do_not_supply_a_page():
+    # an update that has the other pages in common, and the same message half a minute later
+    alert, update = {**ITALY, 'a1': 1}, {**ITALY, 'a1': 2}
+    for fields, first in ((update, 8), (alert, 15), (alert, 30), (alert, 302400 * 2)):
+        ewss_stream._shared.clear()
+        given = _receive({**_by({i: {0} for i in range(8)}, first=first % 302400 or 45, **fields), **_by({2: {0, 1}}, **alert)})
+        assert given[0] == [], first
+
+
+def test_the_same_page_received_differently_is_not_supplied():
+    frames, others = warning(first=0, **ITALY), warning(first=0, **{**ITALY, 'a5': 3})
+    one, other, third = _Receiver(), _Receiver(), _Receiver()
+    third.comes(timed(others))
+    other.comes(timed(frames))
+    one.comes(timed([*frames[:1], *frames[2:]]), rmc(18), FRAME)
+    assert len(other.given) == len(third.given) == 1 and one.given == []
+
+
+@pytest.mark.parametrize('ahead', [-300, -45, -30, -14, 14, 30, 45, 300])
+def test_a_receiver_whose_clock_is_wrong_supplies_no_page(ahead):
+    frames, (one, other) = warning(first=20, **ITALY), (_Receiver(), _Receiver(rmc(0)))
+    other.comes(*(part for i, frame in enumerate(frames) for part in (rmc(43 + i * 2 + ahead), frame)))
+    one.comes(timed([*frames[:2], *frames[3:]]), rmc(58), FRAME)
+    assert len(other.given) == 1 and one.given == []
+
+
+@pytest.mark.parametrize('received', [(0, 1, 2, 3), (3, 4, 5)])  # up to the word with a time, and from it on
+def test_pages_numbered_by_a_wrong_clock_do_not_get_into_another_message(received):
+    # half a minute later the words have the same places, and only those with a time show that the clock is ahead
+    old, new = warning(first=5, **FLOOD), warning(first=20, **ITALY)
+    one, other = _Receiver(), _Receiver(rmc(0))
+    other.comes(*(part for i in received for part in (rmc(13 + i * 2 + 30), old[i])))
+    other.comes(rmc(30), page(SPARE, svid=36, word=word_of(13)))  # the clock is right again
+    one.comes(timed([frame for i, frame in enumerate(new) if i not in received or i == 3]), rmc(58), FRAME)
+    assert one.given == []
+
+
+def test_a_clock_that_is_set_wrong_supplies_no_page_until_a_word_shows_it():
+    old, new = warning(first=5, **FLOOD), warning(first=20, **ITALY)
+    one, other = _Receiver(), _Receiver()
+    other.comes(*(part for i in (4, 5) for part in (rmc(13 + i * 2 + 30), old[i])))
+    one.comes(timed(new[:4] + new[6:]), rmc(58), FRAME)
+    assert one.given == []
+
+
+@pytest.mark.parametrize('lag', range(-6, 7))
+def test_the_number_of_a_page_is_known_by_its_word_and_the_time(lag):
+    for number, frame in enumerate(warning(first=302395, copies=3, **ITALY), 302395):
+        now = WEEK_BEGAN + datetime.timedelta(seconds=number * 2 + 3 + lag)
+        assert ewss_stream._number_of(part_of(frame), now) % 302400 == number % 302400
+        # of the satellites that send no patterns the word alone tells it
+        without_pattern = page(SPARE, word=word_of(number), sync='11111101')
+        assert ewss_stream._number_of(part_of(without_pattern), now) % 302400 == number % 302400
+
+
+def test_receivers_that_report_the_time_every_five_seconds_complete_a_message():
+    frames, receivers = _by({2: {0}, 7: {1}}, first=5), [_Receiver(), _Receiver()]
+    for second in range(2, 40):
+        for i, receiver in enumerate(receivers):
+            receiver.comes(rmc(second) if second % 5 == 0 else b'', FRAME,
+                           *(frame for (_, number), (frame, by) in frames.items() if number * 2 + 3 == second and i in by))
+    assert [len(receiver.given) for receiver in receivers] == [1, 1]
+
+
+def test_a_message_broken_off_by_another_does_not_make_one_with_it():
+    frames = warning(first=0, **ITALY)[:4] + warning(first=4, **FLOOD)
+    assert _read(frames) == (_read(warning(first=4, **FLOOD))[0], [])
+
+
+def test_pages_that_are_not_in_a_row_do_not_cost_the_message_that_others_complete():
+    # the first receives the pages 0 to 6 of the one message and 1 of the next, which are eight
+    lost = {i: {0} for i in (7, 8, *range(10, 16))}
+    assert [len(reports_) for reports_ in _receive(_by(lost, copies=2))] == [2, 2]
+
+
+def test_a_recording_that_is_read_again_gives_the_same():
+    frames, other = warning(first=0, copies=3, **ITALY), _Receiver()
+    other.comes(timed(frames))
+    stream = io.BytesIO(rmc(-1) + TIMED_PAGE + timed(frames[:2] + frames[3:]) + FRAME)
+    for _ in range(3):
+        stream.seek(0)
+        given = []
+        with pytest.raises(azarashi.AzarashiNoMoreData):
+            azarashi.decode_stream(stream, 'ublox', given.append, messages='EWSS')
+        assert len(given) == 3
+
+
+def test_a_program_that_does_not_ask_for_ewss_supplies_no_page():
+    frames, (one, other) = warning(first=0, **ITALY), (_Receiver(), _Receiver(messages='DCR'))
+    other.comes(timed(frames))
+    one.comes(timed(frames[1:]), rmc(18), FRAME)
+    assert one.given == []
+
+
+def test_the_pages_kept_for_other_receivers_are_limited(monkeypatch):
+    monkeypatch.setattr(ewss_stream, 'PAGES_KEPT', 20)
+    _Receiver().comes(timed(warning(first=0, copies=10, **ITALY)))
+    assert sorted(number % 302400 for _, number in ewss_stream._shared) == list(range(60, 80))
+
+
+def test_messages_completed_together_are_given_one_after_another():
+    # several satellites, each of which has a page missing on the one and another page on the other
+    satellites = {place: page_ for svid in range(1, 11) for place, page_ in _by({svid % 8: {0}, (svid + 3) % 8: {1}}, svid=svid).items()}
+    for reports_ in _receive(satellites):
+        assert sorted(report.satellite_prn for report in reports_) == list(range(1, 11))
+
+
+def test_unique_passes_a_completed_message_on_once():
+    lost = {i: {i // 8 % 2} for i in range(3, 80, 8)}
+    for reports_ in _receive(_by(lost, copies=10), unique=True):
+        assert len(reports_) == 1
+
+
+def test_receivers_with_losses_are_given_what_they_receive_together():
+    rnd = random.Random(7)
+    for _ in range(30):
+        first, sent = rnd.randrange(15), {}
+        for svid in rnd.sample(range(1, 37), 3):
+            place, frames = first, {}
+            for i in range(4):
+                fields = {**ITALY, 'a5': i % 4, 'a11': rnd.randrange(1024)}
+                for j, frame in enumerate(warning(svid=svid, first=place, **fields)):
+                    frames[svid, place + j] = (frame, {k for k in range(2) if rnd.random() > 0.15})
+                place += 8
+            sent |= frames
+        given = _receive(sent)
+        for i, reports_ in enumerate(given):
+            expected = []
+            for svid, start in sorted((svid, number) for svid, number in sent if (number - first) % 8 == 0):
+                pages_ = [sent[svid, start + j] for j in range(8)]
+                if all(by for _, by in pages_) and any(i in by for _, by in pages_):
+                    expected.append(azarashi.decode(b''.join(frame for frame, _ in pages_), 'ublox').message)
+            assert sorted(report.message for report in reports_) == sorted(expected)
+
+
+def test_receivers_read_by_threads_complete_a_message():
+    frames = warning(first=0, copies=20, **ITALY)
+    given, ends = [[], []], [socket.socketpair() for _ in range(2)]
+
+    def receive(i):
+        with ends[i][0].makefile('rb') as stream, pytest.raises(azarashi.AzarashiNoMoreData):
+            azarashi.decode_stream(stream, 'ublox', given[i].append, messages='EWSS')
+
+    threads = [threading.Thread(target=receive, args=(i,)) for i in range(2)]
+    for thread in threads:
+        thread.start()
+    for number, frame in enumerate(frames):
+        for i, (_, end) in enumerate(ends):
+            end.sendall(rmc(number * 2 + 3) + (frame if number % 8 != 2 + 3 * i else b''))
+        sleep(0.002)
+    for second in range(323, 328):
+        for _, end in ends:
+            end.sendall(rmc(second) + FRAME)
+        sleep(0.05)
+    for _, end in ends:
+        end.close()
+    for thread in threads:
+        thread.join(10)
+    assert [len(reports_) for reports_ in given] == [20, 20]

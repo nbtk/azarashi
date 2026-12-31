@@ -3,10 +3,10 @@ from collections.abc import Callable
 from typing import Any
 
 from .state import ReaderStore
+from .state import never
 from .state import pop_bytes
 from .data_time import data_clocks
-from .ewss import add_frame
-from .ewss import pending_frames
+from .ewss import gatherers
 from ..exceptions import AzarashiStopReading
 from ..exceptions import AzarashiTimeoutError
 from ..definitions.qzss.l1s import message_types
@@ -30,9 +30,16 @@ def _is_sfrbx_payload_length(length: int) -> bool:
 
 def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
                                      reader_args: tuple[Any, ...] | None = None,
-                                     ewss: bool = False) -> bytes:
-    """The next frame that carries a DCR or DCX message, or with ewss the frames of a Galileo EWSS message, joined."""
+                                     ewss: bool = False,
+                                     is_due: Callable[[], bool] = never) -> bytes | None:
+    """The next frame that carries a DCR or DCX message, or with ewss the frames of a Galileo EWSS message, joined.
+
+    It is None when is_due is true after another frame.
+    """
     reader_args = reader_args or ()
+    gatherer = gatherers.get(reader) if ewss else None
+    if gatherer is not None and gatherer.messages:
+        return gatherer.messages.popleft()
     clock = data_clocks.get(reader)
     passed_over = clock.passed_over
     header = RXM_SFRBX_HEADER
@@ -89,15 +96,14 @@ def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
             if message_length < 12:  # no data word
                 continue
 
-            if message[6] != GNSS_ID:
-                if ewss and intact and (frames := add_frame(pending_frames.get(reader), clock.utc, message)) is not None:
-                    return frames
-                continue
+            if gatherer is not None and intact:
+                gatherer.add(clock, message)
 
-            if message[8] != L1S_SIGNAL_ID:
-                continue
+            if message[6] == GNSS_ID and message[8] == L1S_SIGNAL_ID and message[16] >> 2 in message_types.keys():
+                return message
 
-            if message[16] >> 2 not in message_types.keys():
-                continue
+            if gatherer is not None and gatherer.messages:
+                return gatherer.messages.popleft()
 
-            return message
+            if is_due():
+                return None

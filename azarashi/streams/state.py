@@ -14,6 +14,11 @@ from ..exceptions import AzarashiTimeoutError
 _T = TypeVar('_T')
 
 
+def never() -> bool:
+    """What an extractor asks by default, whether something else is to be told before the next message."""
+    return False
+
+
 class StreamKeyedDict(Generic[_T]):
     """Values keyed by stream identity, with weak references where supported.
 

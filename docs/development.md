@@ -105,6 +105,9 @@ Transmission and bit positions are dealt with in each system.
 
 An EWSS message is spread over eight I/NAV pages that one satellite sends one after another. `streams/ewss.py` gathers the frames of the receiver
 by satellite, and returns them joined when there are eight. A message that took too long, by the time that the receiver reports, has a page missing and is dropped here. `streams/data_time.py` reads that time. The reception time of a report comes from there too.
+A page that one stream has missed is taken from the other streams of the process. For that, a page has a number, counted from the beginning of GPS time. It comes from
+the kind of its word and the time that the receiver reports. That time has to agree with the time in a word first, as a clock that is wrong by half a minute would give the number of another page.
+A stream hands a message on that was completed elsewhere when its next frame comes, since it waits for its own data until then. `decode_stream()` does the same with the Nankai Trough earthquake information.
 `decoders/galileo/inav.py` takes the field of 22 bits out of a page.
 The pages have no number, and the LRC is right in any order of the eight parts. With nothing more, a page that was missed could
 lead to a warning with another content. So the decoder works out which page of the 30 seconds each one is by the kind and time of the word in it,

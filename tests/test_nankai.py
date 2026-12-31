@@ -18,8 +18,11 @@ from azarashi import api
 from azarashi.reports import dcr
 from azarashi.reports.dcr import NankaiTroughEarthquake as Nankai
 from qzqsm import sfrbx
+from qzqsm import ubx
 from qzqsm import with_fields
+from samples import EEW
 from samples import FRAME
+from samples import L_ALERT
 
 TESTS = os.path.dirname(os.path.realpath(__file__))
 LOG = os.path.join(TESTS, 'qzqsm_260924.log')
@@ -181,7 +184,7 @@ def test_the_documented_example_reads_several_receivers(monkeypatch, capsys):
     assert sorted(noted.split()[1] for noted in noted.splitlines()) == ['/dev/ttyUSB0', '/dev/ttyUSB1']
 
 
-@pytest.mark.parametrize('unique, again', [(False, [True] * 52), (True, [True]), (3600, [True])])
+@pytest.mark.parametrize('unique, again', [(False, [True] * 53), (True, [True]), (3600, [True])])
 def test_a_stream_is_told_of_a_text_that_another_completed(unique, again):
     # each stream has a callback of its own, and the first never receives the last page
     a = _announcement_a()
@@ -363,7 +366,94 @@ def test_each_text_that_another_stream_completed_is_told_once():
     azarashi.decode(_page(1, 3))
     azarashi.decode(_page(2, 3))
     stream.come(_page(1, 1), _page(2, 1), _page(1, 2), _page(2, 2))
-    assert stream.told(unique=True) == [(1, 1, True), (2, 1, True)]
+    assert stream.told(unique=True) == [(1, 2, True), (2, 2, True)]
+
+
+RMC = '$GNRMC,013500.00,A,3539.51,N,13944.72,E,0.01,,210826,,,A*77'
+
+
+@pytest.mark.parametrize('data', [RMC, 'noise', EEW, L_ALERT])
+@pytest.mark.parametrize('unique', [False, True])
+def test_a_text_that_another_stream_completes_is_told_with_the_next_data(data, unique):
+    stream = _Stream(_page(1, 1), _page(1, 2))
+    assert stream.told(unique=unique, messages='DCR') == [(1, 1, False), (1, 2, False)]
+    azarashi.decode(_page(1, 3))
+    stream.come(data)
+    told, others = [], []
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(stream, callback=lambda report: (told if isinstance(report, Nankai) else others).append(report),
+                               unique=unique, messages='DCR')
+    assert [(report.page_number, report.completed) for report in told] == [(2, True)] and len(others) == (data == EEW)
+    stream.come(data)
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(stream, callback=told.append, unique=True, messages='DCR')
+    assert [report for report in told if isinstance(report, Nankai)] == told[:1]
+
+
+def test_a_text_that_another_stream_completes_is_returned_without_a_callback():
+    stream = _Stream(_page(1, 1), RMC, EEW)
+    assert not azarashi.decode_stream(stream).completed
+    azarashi.decode(_page(1, 2))
+    azarashi.decode(_page(1, 3))
+    assert azarashi.decode_stream(stream).completed
+    assert azarashi.decode_stream(stream).disaster_category_no == 1
+
+
+def test_a_stream_that_has_no_page_is_not_told():
+    stream = _Stream(EEW, RMC)
+    for page in (1, 2, 3):
+        azarashi.decode(_page(1, page))
+    assert [type(azarashi.decode_stream(stream)).__name__] == ['EarthquakeEarlyWarning']
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(stream)
+
+
+OTHER_SIGNAL = ubx(b'\x02\x13', bytes((0, 5, 0, 0, 10, 0, 2, 0)) + bytes(40))  # GPS L1 C/A
+
+
+def _record(second, message):
+    return ((2438 << 20) + second).to_bytes(4, 'big') + message
+
+
+@pytest.mark.parametrize('msg_format, page, more', [
+    ('ublox', sfrbx, OTHER_SIGNAL),
+    ('nmea', lambda sentence: f'{sentence}\n'.encode(), f'{RMC}\n'.encode()),
+    ('l1s', lambda sentence: b'\xb7' + _record(1, azarashi.decode(sentence).message), _record(2, b'\x53' + bytes((50 << 2,)) + bytes(30))),
+])
+def test_a_stream_that_is_being_read_is_told_with_its_next_data(msg_format, page, more):
+    first = page(_page(1, 1))
+    Nankai._announcements.clear()
+
+    class Stream(io.BytesIO):
+        """The other pages come elsewhere once this stream has given its first one."""
+        read1 = None
+
+        def _wait(self):
+            if self.tell() == len(first):
+                for number in (2, 3):
+                    azarashi.decode(_page(1, number))
+
+        def read(self, size=-1):
+            self._wait()
+            return super().read(1)
+
+        def readline(self, size=-1):
+            self._wait()
+            return super().readline()
+
+    told = []
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(Stream(first + more), msg_format, lambda report: told.append(report.completed))
+    assert told == [False, True]
+
+
+def test_a_completed_text_waits_for_a_call_that_asks_for_dcr():
+    stream = _Stream(_page(1, 1), RMC, L_ALERT, RMC)
+    assert not azarashi.decode_stream(stream).completed
+    azarashi.decode(_page(1, 2))
+    azarashi.decode(_page(1, 3))
+    assert azarashi.decode_stream(stream, messages='DCX').message_type == 'DCX'
+    assert azarashi.decode_stream(stream).completed
 
 
 def test_another_text_under_the_same_announcement_is_told():

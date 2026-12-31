@@ -16,7 +16,7 @@ from .streams.state import reset_partial_lines
 from .streams.nmea import reset_pending_sentences
 from .streams.ublox import buffers as _ublox_buffers
 from .streams.data_time import data_clocks
-from .streams.ewss import pending_frames as _ewss_frames
+from .streams.ewss import gatherers as _ewss_gatherers
 from .streams.l1s import archives as _l1s_archives
 from .streams.l1s import buffers as _l1s_buffers
 from .streams import ublox_qzss_dcr_message_extractor
@@ -61,6 +61,9 @@ QzssDcrStream: TypeAlias = SupportsReadline | SupportsRead1 | SupportsRead
 _ReportKey: TypeAlias = tuple[type[Report], Hashable]
 caches: StreamKeyedDict[dict[_ReportKey, datetime]] = StreamKeyedDict()
 deliveries: StreamKeyedDict[set[_ReportKey]] = StreamKeyedDict()
+#: the last report of each announcement that a stream has received a page of, until every page is there
+incomplete: StreamKeyedDict[dict[Hashable, Report]] = StreamKeyedDict()
+INCOMPLETE_KEPT = 8
 cache_size = 256
 #: seconds for unique=True. A DCX message has a day of the week and no date, so the same warning a week later is the same message
 UNIQUE_PERIOD = 24 * 60 * 60
@@ -70,6 +73,22 @@ def _cached(cache: dict[_ReportKey, datetime], keys: Collection[_ReportKey], rec
     updated = {k: stamp for k, stamp in cache.items() if k not in keys}
     updated.update(dict.fromkeys(keys, received))
     return dict(list(updated.items())[-cache_size:])
+
+
+def _completed_since(stream: object, chosen: Collection[str]) -> Report | None:
+    """A report that the stream has given without the whole text, once another stream has completed it."""
+    return next((report for report in (incomplete.get(stream) or {}).values()
+                 if report.message_type in chosen and report._is_whole()), None)  # pyright: ignore[reportPrivateUsage]
+
+
+def _await_others(stream: object, report: Report) -> None:
+    """Remember a report of which pages are missing, in place of an earlier one of the same announcement."""
+    announcement = report._get_part_of()  # pyright: ignore[reportPrivateUsage]
+    if announcement is not None:
+        awaiting = {known: other for known, other in (incomplete.get(stream) or {}).items() if known != announcement}
+        if not report._is_whole():  # pyright: ignore[reportPrivateUsage]
+            awaiting[announcement] = report
+        incomplete[stream] = dict(list(awaiting.items())[-INCOMPLETE_KEPT:])
 
 
 def _check_format(msg_format: object, formats: tuple[str, ...]) -> None:
@@ -176,8 +195,8 @@ def _decode(msg: str | bytes, msg_format: str, timestamp: datetime | None) -> Re
 
 
 def _select_reader(stream: QzssDcrStream, msg_format: str) -> tuple[
-        Callable[..., str | bytes], Callable[..., Any], tuple[Any, ...]]:
-    extractor: Callable[..., str | bytes]
+        Callable[..., str | bytes | None], Callable[..., Any], tuple[Any, ...]]:
+    extractor: Callable[..., str | bytes | None]
     reader: Callable[..., Any]
     reader_args: tuple[Any, ...]
     if msg_format == 'net':
@@ -223,7 +242,7 @@ def reset_reading_state(stream: QzssDcrStream, msg_format: StreamFormat = 'nmea'
         reset_partial_lines(reader)
         reset_pending_sentences(reader)
         _ublox_buffers.discard(reader)
-        _ewss_frames.discard(reader)
+        _ewss_gatherers.discard(reader)
         data_clocks.discard(reader)
         _l1s_buffers.discard(reader)
         _l1s_archives.discard(reader)  # reading again starts from the archive's PRN
@@ -262,12 +281,17 @@ def decode_stream(stream: QzssDcrStream,
     reading_lock = _reader_lock(reader)
     while True:
         with lock:  # the state of a stream belongs to one thread at a time, message by message
-            with reading_lock:  # shared buffers must yield one complete frame at a time
-                msg = extractor(reader, reader_args=reader_args)
-            report = _decode(msg, msg_format, timestamp or data_clocks.get(reader).now())
+            report = _completed_since(stream, chosen)
+            if report is None:
+                with reading_lock:  # shared buffers must yield one complete frame at a time
+                    msg = extractor(reader, reader_args=reader_args, is_due=lambda: _completed_since(stream, chosen) is not None)
+                if msg is None:
+                    continue
+                report = _decode(msg, msg_format, timestamp or data_clocks.get(reader).now())
 
             if report.message_type not in chosen:
                 continue
+            _await_others(stream, report)
 
             keys = [(type(report), news) for news in report._news()]  # pyright: ignore[reportPrivateUsage]
             received = report.timestamp

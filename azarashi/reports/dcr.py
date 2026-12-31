@@ -434,6 +434,12 @@ class NankaiTroughEarthquake(Base):
         # can come under the same announcement, and is news too
         return (self.raw, (self._get_announcement(), self.extract_text_information())) if self.completed else (self.raw,)
 
+    def _get_part_of(self) -> Hashable | None:
+        return self._get_announcement() if self._has_page_position() else None
+
+    def _is_whole(self) -> bool:
+        return self.completed
+
     def __getstate__(self) -> tuple[dict[str, Any], dict[int, bytes]]:
         with _assembly_lock:  # another thread may add a page while they are copied
             return self.__dict__, dict(self._pages)

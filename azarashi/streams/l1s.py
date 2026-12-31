@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .state import ReaderStore
+from .state import never
 from .state import pop_bytes
 from ..definitions.gps import SECONDS_PER_WEEK
 from ..definitions.qzss.l1s import message_types
@@ -38,8 +39,12 @@ archives: ReaderStore[_Archive] = ReaderStore(_Archive)  # what is read of the a
 
 
 def l1s_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
-                                   reader_args: tuple[Any, ...] | None = None) -> bytes:
-    """The next record that carries a DCR or DCX message, after the archive's PRN."""
+                                   reader_args: tuple[Any, ...] | None = None,
+                                   is_due: Callable[[], bool] = never) -> bytes | None:
+    """The next record that carries a DCR or DCX message, after the archive's PRN.
+
+    It is None when is_due is true after another record.
+    """
     if reader_args is None:
         reader_args = ()
 
@@ -65,3 +70,5 @@ def l1s_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
             archive.time = week * SECONDS_PER_WEEK + second
         if record[5] >> 2 in message_types.keys():  # the message type, after the 8-bit preamble
             return bytes((archive.prn,)) + record
+        if is_due():
+            return None

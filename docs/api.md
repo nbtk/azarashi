@@ -76,7 +76,7 @@ Duplicates are judged by these rules.
 - Only the latest 256 messages are remembered.
 - A report for which `callback` raised an exception is not remembered. The next time the same message comes, `callback` is called again.
 - The time is measured by the `timestamp` of the reports. If you give `timestamp` to `decode_stream()`, that time stands still, so the same message is never received again.
-- When a page on another stream completes the [Nankai Trough earthquake information](dcr.md#dcrnankaitroughearthquake), a page that has come before is received once more.
+- When a page on another stream completes the [Nankai Trough earthquake information](dcr.md#dcrnankaitroughearthquake), the page that came last is received once more.
 
 ### Reception Time
 
@@ -470,7 +470,7 @@ This example receives with two receivers at once. A message that one of them cou
 - `callback` is called from the threads at the same time. This example uses a lock to handle one report after another.
 - When both receive the same message, `callback` is called twice, because `unique` ignores duplicates only within a stream. This example leaves out the second one with `shown`.
 
-The Nankai Trough earthquake information comes in several pages. The receivers [make up for each other's missing pages](dcr.md#dcrnankaitroughearthquake).
+The [Nankai Trough earthquake information](dcr.md#dcrnankaitroughearthquake) and the messages of EWSS come in several pages. A page that one receiver has missed is taken from the others. Once all pages are there, `callback` is called on every stream that has received one of them.
 ```python
 import azarashi
 import sys
