@@ -189,7 +189,6 @@ RUN = [('docs/api.md', 'def handler(report: azarashi.Report)'),
        ('docs/reports.md', 'report.get_texts()'),
        ('docs/json.md', 'report.to_json_dict()'),
        ('docs/dcr.md', 'for forecast in report.forecasts:'),
-       ('docs/ewss.md', "messages='EWSS')"),
        ('docs/network.md', 'Receiver().start('),
        ('docs/development.md', 'from qzqsm import jma, sfrbx'),
        ('docs/development.md', 'from ewss import ITALY, warning')]
@@ -286,14 +285,6 @@ def test_the_json_example_gives_a_record_the_schema_and_the_tables(capsys):
     assert names['record']['type'] == 'qzss.dcr.earthquake_early_warning'
     assert capsys.readouterr().out == names['report'].to_ndjson()
     assert names['schema']['$id'] == 'urn:azarashi:report:2' and names['tables']['tables']
-
-
-def test_the_ewss_example_prints_a_warning(capsys):
-    from ewss import ITALY, timed, warning
-    stream = io.BytesIO(timed(warning(**ITALY)))
-    with pytest.raises(azarashi.AzarashiNoMoreData):
-        _run('docs/ewss.md', "messages='EWSS')", {'azarashi': azarashi, 'stream': stream})
-    assert capsys.readouterr().out.startswith('### EWSS Message ###\n')
 
 
 def test_the_network_example_prints_what_it_receives(monkeypatch, capsys):

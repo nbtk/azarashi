@@ -4,47 +4,9 @@ English | [日本語](ewss.ja.md)
 
 # Galileo EWSS
 
-EWSS, the Emergency Warning Satellite Service, broadcasts warnings from Galileo, the European navigation satellite system. As of December 2026 the service has not officially started. The warnings are written in [CAMF](camf.md), the format that EWSS shares with DCX. There is one report class, `ewss.EmergencyWarning`.
+EWSS, the Emergency Warning Satellite Service, broadcasts warnings from Galileo, the European navigation satellite system. The messages are on the E1 signal, and the Galileo OS SIS ICD is their specification. The warnings are written in [CAMF](camf.md), the format that EWSS shares with DCX. There is one report class, `ewss.EmergencyWarning`.
 
 **The support for EWSS is experimental, and its interface is not stable.** The arguments and options, the names and values of the fields, and the form of the JSON can change in any version.
-
-The messages of the test broadcasts until 1 December 2026 have another layout and cannot be decoded. They give the error `LRC Mismatch`.
-
-## Receiving
-
-Receive EWSS with a u-blox receiver. Set it up to do these three things. [Preparation](preparation.md) shows how.
-
-- Receive the Galileo E1 signal. It can be received in Japan too.
-- Output UBX-RXM-SFRBX frames.
-- Output the date and time, with the NMEA sentence RMC or the UBX-NAV-PVT frame, on the same port.
-
-The azarashi command shows EWSS together with DCR and DCX. To show only EWSS, give `--messages ewss`.
-```shell
-$ azarashi ublox -f /dev/ttyS0 -b 38400 --messages ewss
-```
-`decode_stream()` receives EWSS together with DCR and DCX too. To receive only EWSS, give `messages='EWSS'`.
-```python
-azarashi.decode_stream(stream, 'ublox', callback=print, messages='EWSS')
-```
-
-## Pages
-
-A message comes in eight pages, which one satellite sends two seconds apart. Receiving all of them takes 16 seconds. azarashi gathers the pages of each satellite, and makes a report when there are eight. It drops a message that lacks even one page.
-
-It makes sure that no page is missing by the navigation data in the pages and by the time that the receiver outputs. When one of these errors comes, look at the settings of the receiver again.
-
-- `The Frames are not Eight Pages in a Row`: a page is missing. If this comes again and again, the baud rate may be too low for the amount of data that the receiver outputs.
-- `No Time from the Receiver`: the receiver does not output the date and time.
-
-## GARLM Sentences
-
-`nmea` of a report has the message as an NMEA `$GARLM` sentence. If you save it, you can decode it later.
-```shell
-$ echo '$GARLM,00D848E8835808C,111015.00,5,BF27865C1CCF02A706F60000*07' | azarashi nmea
-```
-`$GARLM` is originally the sentence for return link messages of search and rescue. The command and `decode_stream()` pass over those messages, and `decode()` raises AzarashiInvalidMessageError for them.
-
-Neither a `$GARLM` sentence nor a hexadecimal string tells which satellite sent the message. In a report made from them, `satellite_prn` and `satellite_svid` are `None`.
 
 ## Fields
 
@@ -54,13 +16,11 @@ Of [the fields that every report has](reports.md#common-fields), these differ fr
 |---|---|
 | `sentence` | the UBX-RXM-SFRBX frames of the eight pages, joined, or the `$GARLM` sentence or the hexadecimal digits that were given |
 | `message` | 20 bytes that hold the 160 bits of the message |
-| `raw` | 16 bytes that hold the 122 bits of the CAMF. They are the same whichever satellite sent them. |
-| `satellite_prn`, `satellite_svid` | the number of the Galileo satellite, from 1 to 36 |
+| `raw` | 16 bytes that hold the 122 bits of the CAMF |
+| `satellite_prn`, `satellite_svid` | the number of the Galileo satellite, from 1 to 36, or `None` when the message came as a `$GARLM` sentence or as hexadecimal digits |
 | `nmea` | the `$GARLM` sentence that azarashi made |
 | `satellite_id`, `preamble` | `None`. Only QZSS has them. |
 | `message_type` | `'EWSS'` |
-
-The eight frames in `sentence` can be decoded again with `azarashi.decode(report.sentence, 'ublox')`.
 
 The fields of the warning are in [CAMF](camf.md). Those from A12 to A17 always have a value too.
 

@@ -17,7 +17,7 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
 
 | `msg_format` | `msg` | Type |
 |---|---|---|
-| `nmea` | an NMEA QZQSM sentence, or a [GARLM sentence](ewss.md#garlm-sentences) of EWSS | `str` or `bytes` |
+| `nmea` | an NMEA QZQSM sentence, or a GARLM sentence of EWSS | `str` or `bytes` |
 | `hex` | the message alone in hexadecimal: 63 digits for DCR and DCX, 40 for EWSS | `str` or `bytes` |
 | `ublox` | a UBX-RXM-SFRBX frame. For EWSS, the frames of the eight pages, joined. | `bytes` |
 | `net` | a UDP packet that the [transmitter](network.md#transmitter) sends | `bytes` |
@@ -470,7 +470,7 @@ This example receives with two receivers at once. A message that one of them cou
 - `callback` is called from the threads at the same time. This example uses a lock to handle one report after another.
 - When both receive the same message, `callback` is called twice, because `unique` ignores duplicates only within a stream. This example leaves out the second one with `shown`.
 
-The Nankai Trough earthquake information comes in several pages. The receivers [make up for each other's missing pages](dcr.md#dcrnankaitroughearthquake). An EWSS message comes in eight pages too, but for those they do not.
+The Nankai Trough earthquake information comes in several pages. The receivers [make up for each other's missing pages](dcr.md#dcrnankaitroughearthquake).
 ```python
 import azarashi
 import sys

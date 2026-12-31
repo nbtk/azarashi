@@ -2,9 +2,6 @@
 
 A message is eight parts of 20 bits, sent in eight I/NAV pages in a row. The parts joined are 160
 bits: the CAMF in three pieces, the message code, the LRC, and spare bits. Positions count from 0.
-
-The test broadcasts until 1 December 2026 had another layout and no LRC. Read with this one, an
-Alert among them can become an All Clear.
 """
 PARTS = 8
 PART_BITS = 20
