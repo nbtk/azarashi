@@ -36,9 +36,9 @@ azarashi は、Galileo OS SIS ICD が定めるメッセージのレイアウト�
 
 - 主楕円は A12〜A16 で表されます。C1〜C4 に値がある場合は、中心と軸の長さに C1〜C4 を、方位角に A16 を使用してください。
 - [第二楕円](camf.ja.md#c-fields)に `IC-C-01` 以外の指示文がある場合は、A2 の国・地域のうち第二楕円の範囲内にいる人も対象になります。第二楕円の範囲だけにいる人は、A11 ではなく C10 の指示に従います。
-- A2 の `EU Organisations`、`UN Organisations`、`International` は、場所を表す値ではありません。azarashi が対応していないコードでは、`a2_country_region_name` が `Undefined Country/Region (Code: 300)` のような文字列に、JSON の `status` が `undefined` になります。これらの場合は、楕円の範囲だけで判断してください。
+- A2 の `EU Organisations`、`UN Organisations`、`International` は、場所を表す値ではありません。azarashi が対応していないコードでは、`a2_country_region_name` が `Undefined Country/Region (Code: 300)` のような文字列に、JSON の `issuer.country.state` が `unrecognized` になります。これらの場合は、楕円の範囲だけで判断してください。
 
-更新や解除のメッセージでは、`report.camf` の `a2`、`a3`、`a4`、`a6`、`a7` が、対象の警報と同じ値になります。JSON では [`series`](json.ja.md#series) の `key` に当たります。
+更新や解除のメッセージでは、`report.camf` の `a2`、`a3`、`a4`、`a6`、`a7` が、対象の警報と同じ値になります。JSON の [`series`](json.ja.md#series) は、これらを連結した値です。
 
 解除のメッセージが送信されないまま終わる警報もあります。`a8_hazard_duration` が `Unknown` 以外の場合は、発生日時から継続時間の上限が過ぎた時点で、警報が終わったものとして扱ってください。`Unknown` の場合は、終わるときに解除のメッセージが送信されます。警報が終わったら、保存した値と発生日時を破棄してください。後の週の別の警報が、同じ5つの値になることがあります。
 

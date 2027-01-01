@@ -96,12 +96,22 @@ in the extended field. The kinds of DCX message are an enum beside them, `Messag
 The keys of `a3_provider_identifier_map` are the country codes of A2, not the names of the countries. A message carries
 the code, and the code stays when a country changes its name.
 
-The code of the JSON output is in `azarashi/json/`. `__init__.py` has the public functions and the conversion that `to_json_dict()` and `to_ndjson()` of a report use.
-`model.py` has the mapping from reports to JSON, `tables.py` the list of the code tables that records refer to, and `schemas/` the schema that is distributed.
+The code of the JSON output is in `azarashi/json/`.
+
+| Module | Content |
+|---|---|
+| `__init__.py` | the public functions, and the line that `to_ndjson()` of a report gives |
+| `model.py` | the record of a report: the keys that every record has, and the `type` of each class |
+| `dcr.py`, `camf.py` | what a record says of a DCR message, and of a warning in the CAMF, which DCX and EWSS carry |
+| `tables.py` | the code tables: the names of each code, its `state`, and how the code is spelled |
+| `quantities.py`, `hazard_types.py` | the numbers that codes stand for, and the words of `event.type` |
+| `values.py` | times, positions and ellipses |
+| `schemas/` | the schema that is distributed |
+
 `json_code_tables()` makes the code tables from `tables.py` when it is called, so the package does not have a file of them.
-`docs/json/code-tables-v2.json` is made from `tables.py` too. When you change the name of a code or what is `special`, make it again with
+`docs/json/code-tables-v3.json` is made from `tables.py` too. When you change the name of a code or its `state`, make it again with
 `PYTHONPATH=.:tests python -m examples.generate`. A test makes sure that the file and `json_code_tables()` agree.
-`tests/examples/schema.py` makes the schema from the tables of the conversion, such as `PROFILES` in `model.py`. To change the schema, change
+`tests/examples/schema.py` makes the schema from these tables. To change the schema, change
 `tests/examples/schema.py` and make it again with the same command. A test makes sure that the schema made and the one distributed agree.
 The schema is part of the package, so `package_data` in `setup.py` has it under `azarashi.json`.
 
@@ -148,7 +158,7 @@ Something that is to go is deprecated first: it still works, with a warning. It 
 
 What is kept compatible is what [API](api.md), [CLI](cli.md), [Reports](reports.md), [DCR](dcr.md), [DCX](dcx.md), [CAMF](camf.md) and [JSON](json.md) describe. [EWSS](ewss.md) is experimental and can change in any version.
 The README has a table of the editions of the specifications that azarashi supports. Give them in the release notes too.
-When azarashi supports a new edition, change that table and the names in `azarashi/json/tables.py`, from which `source` of the code tables is made. Then make `docs/json/code-tables-v2.json` again with `PYTHONPATH=.:tests python -m examples.generate`. Comments and the other documents name a specification without its edition, and a test makes sure of it.
+When azarashi supports a new edition, change that table and the names in `azarashi/json/tables.py`, from which `source` of the code tables is made. Then make `docs/json/code-tables-v3.json` again with `PYTHONPATH=.:tests python -m examples.generate`. Comments and the other documents name a specification without its edition, and a test makes sure of it.
 In 0.15.1 to 0.17 the second part was the edition of IS-QZSS-DCR.
 
 The name of the tag is the version number with `v` before it, such as `v1.0.0`. The title of the release is the same as the tag.

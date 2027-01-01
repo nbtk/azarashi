@@ -59,17 +59,17 @@ if __name__ == '__main__':
     from azarashi import json_code_tables
     from examples.schema import schema_text
     root = Path(__file__).resolve().parents[2]
-    (root / 'azarashi/json/schemas/report-v2.schema.json').write_text(schema_text(), encoding='utf-8')
-    (root / 'docs/json/code-tables-v2.json').write_text(code_tables_text(json_code_tables()), encoding='utf-8')
+    (root / 'azarashi/json/schemas/report-v3.schema.json').write_text(schema_text(), encoding='utf-8')
+    (root / 'docs/json/code-tables-v3.json').write_text(code_tables_text(json_code_tables()), encoding='utf-8')
     validator = Draft202012Validator(strict(json_schema()), format_checker=FormatChecker())
     chosen = fixtures()
     for r in chosen:
         validator.validate(r.to_json_dict())
     folder = root / 'docs/json'
     records = [r.to_json_dict() for r in chosen]
-    (folder / 'report-v2.examples.ndjson').write_text(''.join(
+    (folder / 'report-v3.examples.ndjson').write_text(''.join(
         json.dumps(r, ensure_ascii=False, allow_nan=False, separators=(',', ':')) + '\n'
         for r in records), encoding='utf-8')
-    (folder / 'report-v2.examples.pretty.json').write_text(
+    (folder / 'report-v3.examples.pretty.json').write_text(
         json.dumps(records, ensure_ascii=False, allow_nan=False, indent=2) + '\n', encoding='utf-8')
     print(f'Wrote the schema, the code tables, {len(TYPE_NAMES)} report variants and {len(chosen)} complete examples.')

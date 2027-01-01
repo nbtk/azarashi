@@ -183,7 +183,7 @@ To show DCR in English, give `--english` to the command, or use `get_text('en')`
 
 - The Nankai Trough earthquake information is shown in Japanese even with `--english`. `get_text('en')` returns `None` for it.
 - When the instructions and target areas of a DCX text also have Japanese, lines marked `(ja)` show it.
-- In a DCR report, string attributes without `_en` in their names are mostly in Japanese. For English names of places and codes, use `labels.en` in the [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md).
+- In a DCR report, string attributes without `_en` in their names are mostly in Japanese. For English names of places and codes, use `en` in the [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md).
 
 ## Documentation
 

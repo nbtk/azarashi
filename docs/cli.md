@@ -94,7 +94,7 @@ The English is the wording that JMA publishes. Where JMA has none, azarashi has 
 
 - The Nankai Trough earthquake information has no English, so it is shown in Japanese.
 - DCX, EWSS and the Northwest Pacific Tsunami information are in English even without `--english`. With it, the Japanese lines marked "(ja)" are left out.
-- It cannot be used with `--json` or `--verbose`. In JSON, `texts` always has the text in every language.
+- It cannot be used with `--json` or `--verbose`. JSON has the names in both Japanese and English.
 
 ## Record and Replay
 

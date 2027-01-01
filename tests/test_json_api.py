@@ -17,19 +17,18 @@ def test_ndjson_is_one_line_and_round_trips():
     assert line.endswith('\n') and line.count('\n') == 1
     value = json.loads(line)
     assert value == report.to_json_dict()
-    assert value['texts']['ja'] == str(report)
-    assert '\n' in value['texts']['ja'] and '緊急地震速報' in line
+    assert '緊急地震速報' in line
 
 
 def test_json_values_are_detached_in_both_directions():
     report = copy.deepcopy(next(r for r in REPORTS if type(r) is reports.dcr.Hypocenter))
     original = report.to_json_dict()
     output = report.to_json_dict()
-    output['data']['position']['source']['latitude_degrees'] = 88
-    output['data']['notifications'].clear()
+    output['event']['place']['position']['latitude'] = 88
+    output['instructions'].clear()
     assert report.to_json_dict() == original
     report.coordinates_of_hypocenter_raw['lat_d'] = 12
-    assert original['data']['position']['source']['latitude_degrees'] != 12
+    assert int(original['event']['place']['position']['latitude']) != 12
 
 
 def test_schema_is_a_fresh_copy():
@@ -63,7 +62,7 @@ def test_naive_datetime_is_rejected():
 @pytest.mark.parametrize('bad', [float('nan'), float('inf'), -float('inf')])
 def test_nonfinite_numbers_are_rejected_by_both_apis(bad):
     report = copy.deepcopy(next(r for r in REPORTS if type(r) is reports.dcx.OutsideJapan))
-    report.a12_ellipse_centre_latitude = bad
+    report.a16_ellipse_azimuth = bad
     for convert in (report.to_json_dict, report.to_ndjson):
         with pytest.raises(ValueError, match='finite'):
             convert()
@@ -80,7 +79,7 @@ def test_quantity_profiles_agree_with_the_code_tables():
     """The numeric profiles live beside the code tables they interpret, so tie them together."""
     import re
 
-    from azarashi.json.model import PROFILES
+    from azarashi.json.quantities import PROFILES
     from azarashi.json.tables import TABLES
 
     for name, (scalar, ranges, _unit) in PROFILES.items():
@@ -91,35 +90,15 @@ def test_quantity_profiles_agree_with_the_code_tables():
             undefined = [code for code in group if code not in table.codes]
             assert undefined == [], f'{name}: {undefined} carry a meaning no code table defines'
         for code, number in scalar.items():
-            label = next(iter(table.labels(code).values()))
+            label = next(iter(table.names(code).values()))
             shown = re.match(r'(\d+(?:\.\d+)?)', label)
             assert shown is not None, f'{name}[{code}]: {label!r} names no number'
             assert float(shown.group(1)) == float(number), f'{name}[{code}]: {label!r} is not {number}'
         for code, (lower, upper) in ranges.items():
-            labels = ' '.join(table.labels(code).values())
+            labels = ' '.join(table.names(code).values())
             edges = [edge for edge in (lower, upper) if edge is not None]
             assert any(re.search(rf'(?<![\d.]){edge:g}(?![\d])', labels) for edge in edges), \
                 f'{name}[{code}]: {labels!r} names none of {edges}'
-
-
-def test_a_code_defined_without_a_name_carries_no_label():
-    from azarashi.json.tables import Table
-
-    assert Table('x.y', {0: ''}, None, None).code(0) == {'status': 'valid', 'code': '0', 'table': 'x.y', 'labels': {}}
-
-
-def test_an_ex9_prefecture_has_the_code_of_its_place_in_the_table():
-    # the prefecture codes of DCR
-    from azarashi.json.tables import TABLES, Table, _prefecture_names
-
-    ex9, dcr = TABLES['qzss.dcx.ex9_target_area_code_list'], TABLES['qzss.dcr.prefecture']
-    assert ex9.codes == dcr.codes == tuple(range(1, 48))
-    assert all(ex9.labels(code) == dcr.labels(code) for code in ex9.codes)
-    assert ex9.code(1)['labels'] == {'ja': '北海道', 'en': 'Hokkaido Prefecture'}
-    assert ex9.code(13)['labels'] == {'ja': '東京都', 'en': 'Tokyo Metropolis'}
-    assert ex9.code(47)['labels'] == {'ja': '沖縄県', 'en': 'Okinawa Prefecture'}
-    unnamed = Table('qzss.dcx.ex9_target_area_code_list', _prefecture_names({}), _prefecture_names({}), None).code(13)
-    assert unnamed == {'status': 'undefined', 'code': '13', 'table': 'qzss.dcx.ex9_target_area_code_list', 'labels': {}}
 
 
 def _printed_numbers(field, label):
@@ -145,7 +124,7 @@ def test_camf_profiles_are_transcribed_from_their_tables():
     from itertools import pairwise
 
     from azarashi.definitions.camf import d_fields
-    from azarashi.json.model import PROFILES
+    from azarashi.json.quantities import PROFILES
     from azarashi.json.tables import TABLES
 
     for name, (scalar, ranges, _unit) in PROFILES.items():
@@ -153,10 +132,8 @@ def test_camf_profiles_are_transcribed_from_their_tables():
             continue
         field = name.removeprefix('camf.')
         table = getattr(d_fields, field)
-        numbers = set(table) - TABLES[name].special  # an unknown one has no number
+        numbers = set(table) - set(TABLES[name].states)  # an unknown one has no number
         assert set(scalar) | set(ranges) == numbers, f'{field}: not one row per defined code'
-        if scalar:  # the numbers are the definition's own, and its names print them
-            assert scalar is getattr(d_fields, field + '_value'), field
         rows = [ranges[code] for code in sorted(ranges)]
         for code, (lower, upper) in zip(sorted(ranges), rows, strict=True):
             edge = lower if lower is not None else upper

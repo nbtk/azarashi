@@ -159,7 +159,7 @@ def test_without_an_ellipse_the_municipality_gives_the_area(provider, report_typ
     report = _message(provider, False, 13104)
     assert type(report) is report_type and report.ignore_a12_to_a16
     assert report.a12_ellipse_centre_latitude is None and report.c1_refined_latitude_of_centre_of_main_ellipse is None
-    assert 'A12 - ' not in str(report) and 'main_ellipse' not in report.to_json_dict()['data']
+    assert 'A12 - ' not in str(report) and report.to_json_dict()['ellipses'] == []
     assert report.ex1_target_area_ja == '東京都新宿区'
 
 
@@ -167,7 +167,7 @@ def test_without_an_ellipse_the_municipality_gives_the_area(provider, report_typ
 def test_an_area_that_is_not_specified(provider):
     report = _message(provider, False, 0)
     assert (report.ex1_target_area, report.ex1_target_area_ja) == ('Not specified', '指定なし')
-    assert report.to_json_dict()['data']['target_regions'] == []
+    assert report.to_json_dict()['areas'] == []
 
 
 def test_the_lengths_of_the_axes_are_those_of_the_table():

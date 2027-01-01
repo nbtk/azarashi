@@ -1,19 +1,27 @@
 """Validate JSON output and saved examples against the bundled wire contract and code tables."""
 import copy
+import datetime
 import json
 import re
 from pathlib import Path
 
 import pytest
 
+from azarashi import decode, json_code_tables, json_schema
 from azarashi.decoders import nmea
-
-from azarashi import json_code_tables, json_schema
-from azarashi.json.model import PROFILES, TYPE_NAMES
-from azarashi.json.tables import DCX, TABLES, code_tables as built_code_tables
+from azarashi.json.camf import RELEASES
+from azarashi.json.hazard_types import CAMF_HAZARD_TYPES, DCR_EVENT_TYPES
+from azarashi.json.model import DCR_TYPES, TYPE_NAMES
+from azarashi.json.quantities import PROFILES
+from azarashi.json.tables import DCX, DETAIL_TABLES, DETAILS, TABLES
+from azarashi.json.tables import code_tables as built_code_tables
 from examples.generate import code_tables_text, fixtures
+from qzqsm import nmea_checksum, with_fields
 from strict_schema import strict
-from test_declared_types import REPORTS
+from test_dcr import EEW, NWP, TSUNAMI, _with_arrival_time
+from test_dcx_fields import B4_FIELDS, ELLIPSE, JAPAN, _decode, dcx
+from test_declared_types import REPORTS, _declared
+from test_english import VOLCANO
 from test_golden import LOGS, TESTS
 
 # skip this file alone, rather than stopping the whole suite at collection
@@ -28,28 +36,54 @@ VALIDATOR = Draft202012Validator(SCHEMA, format_checker=FormatChecker())
 CODE_TABLES = json_code_tables()['tables']
 
 
+def record(name):
+    return next(r for r in REPORTS if type(r).__name__ == name).to_json_dict()
+
+
+def _put(row, path, value):
+    """Set the value at a path that the record has up to its last step."""
+    for step in path[:-1]:
+        row = row[step]
+    row[path[-1]] = value
+
+
+# ---------------------------------------------------------------- the schema and the saved files
+
 def test_schema_is_valid_and_reproducible():
     Draft202012Validator.check_schema(PUBLISHED)
     Draft202012Validator.check_schema(SCHEMA)
     assert json_schema() == PUBLISHED
 
 
+def test_the_bundled_schema_is_the_one_the_conversion_tables_build():
+    from examples.schema import schema_text
+    assert (ROOT / 'azarashi/json/schemas/report-v3.schema.json').read_text(encoding='utf-8') == schema_text()
+
+
 def test_the_published_schema_takes_keys_and_report_types_added_later():
     published = Draft202012Validator(PUBLISHED, format_checker=FormatChecker())
     row = record('Tsunami')
-    row['added_later'] = 1
-    row['data']['added_later'] = 1
-    row['data']['forecasts'][0]['region']['added_later'] = 1
-    assert published.is_valid(row)
-    assert not VALIDATOR.is_valid(row)
-    later = {**record('Tsunami'), 'type': 'galileo.ews.alert', 'message_id': 'galileo.ews:00', 'data': {'anything': 1}}
+    for path in [('added_later',), ('event', 'added_later'), ('areas', 0, 'added_later'),
+                 ('areas', 0, 'wave_height', 'added_later')]:
+        changed = copy.deepcopy(row)
+        _put(changed, path, 1)
+        assert published.is_valid(changed), path
+        assert not VALIDATOR.is_valid(changed), path
+    later = {**record('NullMsg'), 'type': 'galileo.ews.alert', 'message_id': 'galileo.ews:00', 'anything': 1}
+    later['reception'] = record('EmergencyWarning')['reception']
     assert published.is_valid(later)
     assert not VALIDATOR.is_valid(later)
     assert not published.is_valid({**later, 'type': 'Not A Type'})
 
 
 def test_the_published_schema_closes_no_object():
-    assert '"additionalProperties": false' not in json.dumps(PUBLISHED)
+    text = json.dumps(PUBLISHED)
+    assert 'additionalProperties' not in text and 'unevaluatedProperties' not in text
+
+
+def test_every_definition_of_the_schema_is_used():
+    text = json.dumps(PUBLISHED)
+    assert [name for name in PUBLISHED['$defs'] if f'"#/$defs/{name}"' not in text] == []
 
 
 @pytest.mark.parametrize('report', REPORTS)
@@ -58,59 +92,163 @@ def test_real_and_crafted_reports_conform(report):
 
 
 def test_saved_examples_are_complete_reproducible_and_cover_all_types():
-    rows = [json.loads(line) for line in (FOLDER / 'report-v2.examples.ndjson').read_text(encoding='utf-8').splitlines()]
-    assert rows == json.loads((FOLDER / 'report-v2.examples.pretty.json').read_text(encoding='utf-8'))
+    rows = [json.loads(line) for line in (FOLDER / 'report-v3.examples.ndjson').read_text(encoding='utf-8').splitlines()]
+    assert rows == json.loads((FOLDER / 'report-v3.examples.pretty.json').read_text(encoding='utf-8'))
     assert rows == [r.to_json_dict() for r in fixtures()]
     assert {r['type'] for r in rows} == set(TYPE_NAMES.values())
     for row in rows:
         VALIDATOR.validate(row)
 
 
-def record(name):
-    return next(r for r in REPORTS if type(r).__name__ == name).to_json_dict()
+def _nulls(node):
+    if isinstance(node, dict):
+        return sum(map(_nulls, node.values()))
+    return sum(map(_nulls, node)) if isinstance(node, list) else node is None
 
 
-@pytest.mark.parametrize('field', ['schema_version', 'type', 'is_test', 'message_id', 'reception', 'texts', 'data'])
-def test_envelope_fields_are_required(field):
+def test_no_value_is_null():
+    for report in REPORTS:
+        assert _nulls(report.to_json_dict()) == 0
+
+
+def _parts(node):
+    yield node
+    for value in node.values() if isinstance(node, dict) else node if isinstance(node, list) else ():
+        yield from _parts(value)
+
+
+@pytest.mark.parametrize('document', ['json.md', 'json.ja.md'])
+def test_every_example_in_the_document_is_what_a_record_gives(document):
+    records = [report.to_json_dict() for report in [*fixtures(), *REPORTS]]
+    records += [decode(with_fields(VOLCANO, [(50, 3, du)])).to_json_dict() for du in range(8)]
+    given = [part for row in records for part in _parts(row)]
+    examples = [json.loads(body) for body in
+                re.findall(r'```json\n(.*?)```', (ROOT / 'docs' / document).read_text(encoding='utf-8'), re.S)]
+    assert len(examples) == 10
+    for example in examples:
+        if 'tables' in example:
+            for name, table in example['tables'].items():
+                assert table['codes'] == CODE_TABLES[name]['codes']
+        else:
+            assert example in given, example
+
+
+def test_the_document_names_every_key_and_state():
+    text = (ROOT / 'docs/json.md').read_text(encoding='utf-8')
+    words = {word for report in REPORTS for part in _parts(report.to_json_dict()) if isinstance(part, dict)
+             for word in [*part, *([part['state']] if 'state' in part else []), part.get('action', 'action')]}
+    assert sorted(word for word in words | set(TYPE_NAMES.values()) | set(DETAILS.values())
+                  if f'`{word}`' not in text and f'"{word}"' not in text) == []
+
+
+# ---------------------------------------------------------------- what every record has
+
+@pytest.mark.parametrize('field', ['schema_version', 'type', 'message_id', 'is_test', 'action', 'title', 'issuer',
+                                   'issued_at', 'priority', 'warning', 'event', 'areas', 'instructions', 'reception'])
+def test_the_keys_of_a_type_are_required(field):
     row = record('Tsunami')
+    row.update(is_test=False, priority={'code': '1', 'ja': '最優先', 'en': 'Maximum Priority'})
+    VALIDATOR.validate(row)
     del row[field]
     assert not VALIDATOR.is_valid(row)
 
 
 @pytest.mark.parametrize('path,value', [
-    (('schema_version',), 1), (('is_test',), 'yes'), (('unknown',), 1),
+    (('schema_version',), 2), (('is_test',), 'yes'), (('unknown',), 1),
     (('message_id',), 'qzss.dcr:AF'), (('message_id',), 'qzss.dcr:a'), (('message_id',), 'af89'),
     (('reception', 'nmea'), ''), (('reception', 'nmea'), '$QZQSM,55,broken*00'),
     (('reception', 'at'), '2026-02-30T01:00:00.000Z'), (('reception', 'at'), '2026-03-01T01:00:00+09:00'),
-    (('reception', 'at'), '2026-03-01T01:00:00Z'),
-    (('reception', 'satellite'), {'system': 'qzss', 'prn': None}),
-    (('texts', 'en'), 1), (('texts', 'ja'), ''), (('texts',), {}),
+    (('reception', 'satellite_prn'), None), (('reception', 'satellite_prn'), '55'),
+    (('title', 'en'), 1), (('title', 'ja'), ''), (('title',), {}),
+    (('action',), 'update'), (('action',), 'test'), (('series',), '111.1'), (('ellipses',), []),
+    (('event', 'type'), 'earthquake'), (('event', 'time'), {'at': '2026-03-01T01:00:00Z'}),
+    (('areas', 0, 'type'), 'prefecture'),
+    (('areas', 0, 'wave_height'), {'value': 3, 'unit': 'm'}),  # the height is a range, never one number
+    (('areas', 0, 'wave_height', 'unit'), 'km'), (('areas', 0, 'wave_height', 'state'), 'lifted'),
+    (('areas', 0, 'arrival'), {}), (('areas', 0, 'arrival'), {'at': '2026-03-01T01:00:00Z', 'state': 'arrived'}),
+    (('warning', 'state'), 'unrecognized'),  # which has no name
 ])
-def test_invalid_envelope_rejected(path, value):
+def test_a_value_a_record_cannot_have_is_rejected(path, value):
     row = record('Tsunami')
-    node = row
-    for step in path[:-1]:
-        node = node[step]
-    node[path[-1]] = value
+    VALIDATOR.validate(row)
+    _put(row, path, value)
     assert not VALIDATOR.is_valid(row)
 
 
-@pytest.mark.parametrize('name,language', [('Tsunami', 'ja'), ('NankaiTroughEarthquake', 'ja'),
-                                           ('NorthwestPacificTsunami', 'en'), ('LAlert', 'en'), ('NullMsg', 'en')])
-def test_the_language_a_report_is_written_in_is_always_there(name, language):
+@pytest.mark.parametrize('name,path,value', [
+    ('LAlert', ('severity', 'level'), 'great'),
+    ('LAlert', ('severity',), {'code': '9', 'state': 'unrecognized', 'en': 'x'}),
+    ('LAlert', ('event', 'type'), 'party'),
+    ('LAlert', ('event', 'duration', 'unit'), 'min'),
+    ('LAlert', ('series',), '111.1.36'),
+    ('LAlert', ('issued_at',), '2026-03-01T01:00:00Z'),
+    ('LAlert', ('action',), 'cancellation'),
+    ('JAlert', ('ellipses',), []),
+    ('OutsideJapan', ('areas',), []),
+    ('OutsideJapan', ('series',), '111.1.36.0'),
+    ('EmergencyWarning', ('areas',), []),
+    ('OutsideJapan', ('ellipses', 0, 'latitude'), 500),
+    ('OutsideJapan', ('ellipses', 0, 'longitude'), 200),
+    ('OutsideJapan', ('ellipses', 0, 'semi_major_axis_km'), -1),
+    ('OutsideJapan', ('ellipses', 0, 'semi_minor_axis_km'), 0),
+    ('OutsideJapan', ('ellipses', 0, 'bearing_deg'), 180),
+    ('NankaiTroughEarthquake', ('page', 'number'), 64),
+    ('NankaiTroughEarthquake', ('page', 'total'), -1),
+    ('Hypocenter', ('event', 'depth'), {'value': 10, 'unit': 'm'}),
+    ('Hypocenter', ('event', 'depth'), {'value': 10, 'unit': 'km', 'min': 1}),
+    ('Hypocenter', ('event', 'time', 'precision'), 'day'),
+    ('NullMsg', ('is_test',), True),
+    ('NullMsg', ('areas',), []),
+    ('NullMsg', ('action',), 'issue'),
+])
+def test_a_value_its_type_cannot_have_is_rejected(name, path, value):
     row = record(name)
-    assert language in row['texts']
-    del row['texts'][language]
-    row['texts'].setdefault('xx', 'text')
+    VALIDATOR.validate(row)
+    _put(row, path, value)
     assert not VALIDATOR.is_valid(row)
 
 
-def test_the_texts_are_the_texts_of_the_report():
+def test_an_area_keeps_what_the_message_says_of_it():
+    for field in ('type', 'code', 'wave_height', 'arrival'):
+        row = record('Tsunami')
+        del row['areas'][0][field]
+        assert not VALIDATOR.is_valid(row)
+    row = record('OutsideJapan')
+    del row['ellipses'][0]['semi_minor_axis_km']
+    assert not VALIDATOR.is_valid(row)
+
+
+def test_a_wrong_report_type_is_rejected():
+    assert not VALIDATOR.is_valid({**record('Tsunami'), 'type': 'qzss.dcr.hypocenter'})
+
+
+#: the keys that a type can use, beside those that every warning has
+LISTS = {
+    'EarthquakeEarlyWarning': {'areas', 'instructions'}, 'Hypocenter': {'instructions'}, 'SeismicIntensity': {'areas'},
+    'NankaiTroughEarthquake': set(), 'Tsunami': {'areas', 'instructions'}, 'NorthwestPacificTsunami': {'areas'},
+    'Volcano': {'areas'}, 'AshFall': {'areas'}, 'Weather': {'areas'}, 'Flood': {'areas'}, 'Typhoon': set(),
+    'Marine': {'areas'}, 'NullMsg': set(), 'OutsideJapan': {'ellipses', 'instructions'},
+    'LAlert': {'areas', 'ellipses', 'instructions'}, 'JAlert': {'areas', 'instructions'},
+    'MTInfo': {'areas', 'ellipses', 'instructions'}, 'Unknown': {'ellipses', 'instructions'},
+    'EmergencyWarning': {'ellipses', 'instructions'},
+}
+
+
+def test_a_list_is_there_where_the_type_can_use_it_and_nowhere_else():
+    assert set(LISTS) == set(TYPE_NAMES)
     for report in REPORTS:
-        texts = report.to_json_dict()['texts']
-        assert texts == {language: report.get_text(language) for language in ('ja', 'en')
-                         if report.get_text(language) is not None}
-        assert report.get_text() in texts.values()
+        row = report.to_json_dict()
+        assert row.keys() & {'areas', 'ellipses', 'instructions'} == LISTS[type(report).__name__], row['type']
+
+
+def test_no_target_area_is_an_empty_list():
+    row = _decode(dcx(**JAPAN, a3=1, ex1=0)).to_json_dict()
+    assert row['areas'] == []
+    VALIDATOR.validate(row)
+
+
+def test_the_null_message_has_no_warning():
+    assert list(record('NullMsg')) == ['schema_version', 'type', 'message_id', 'is_test', 'reception']
 
 
 def test_the_message_id_names_the_message_and_not_its_reception():
@@ -120,287 +258,247 @@ def test_the_message_id_names_the_message_and_not_its_reception():
         assert system == '.'.join(row['type'].split('.')[:2])
         assert content == report.raw.hex()
     # the same message from another satellite, received at another time
-    import datetime
-    from qzqsm import nmea_checksum
-    from test_dcx_fields import JAPAN, dcx
     sentence = dcx(**JAPAN, a3=1, a14=1)
     body = sentence[1:].split('*')[0].replace('QZQSM,55,', 'QZQSM,57,')
     received = datetime.datetime(2026, 3, 7, 6, 0, tzinfo=datetime.UTC)
     one = nmea.Decoder(sentence, timestamp=received).decode().to_json_dict()
     other = nmea.Decoder(f'${body}*{nmea_checksum(body)}',
-                                        timestamp=received + datetime.timedelta(minutes=5)).decode().to_json_dict()
+                         timestamp=received + datetime.timedelta(minutes=5)).decode().to_json_dict()
     assert one['reception'] != other['reception']
     assert one['message_id'] == other['message_id']
 
 
 def test_the_message_id_is_the_same_whatever_the_preamble_and_the_satellite_designation():
-    from test_dcx_fields import JAPAN, _decode, dcx
     ids = {_decode(dcx([(0, 8, preamble)], **JAPAN, a3=1, a14=1, sdmt=1, sdm=mask)).to_json_dict()['message_id']
            for preamble, mask in [(0x9A, 0), (0x53, 0x1ff), (0xC6, 0x0f0)]}
     assert len(ids) == 1
 
 
-@pytest.mark.parametrize('name,lifecycle,key', [
-    ('Tsunami', 'issue', None),
-    ('NankaiTroughEarthquake', 'issue', r'\d{4}-\d\d-\d\dT\d\d:\d\dZ\.7\.0\.\d+\.\d+'),
-    ('LAlert', 'all_clear', r'111\.1\.\d+\.\d+'),
-    ('JAlert', None, r'111\.2\.\d+'),
+def test_the_sentence_of_a_record_gives_the_same_record():
+    for report in REPORTS:
+        row = report.to_json_dict()
+        if row['type'] == 'galileo.ewss.emergency_warning':
+            continue  # test_ewss.py
+        again = decode(row['reception']['nmea'], 'nmea', timestamp=report.timestamp).to_json_dict()
+        row.pop('text', None)  # an assembled text depends on what came before
+        again.pop('text', None)
+        assert again == row
+
+
+# ---------------------------------------------------------------- what the message does
+
+@pytest.mark.parametrize('name,series', [
+    ('Tsunami', None), ('NankaiTroughEarthquake', None), ('OutsideJapan', None), ('Unknown', None),
+    ('LAlert', r'111\.1\.\d+\.\d+'), ('JAlert', r'111\.2\.\d+'), ('MTInfo', r'111\.\d+\.\d+\.\d+'),
+    ('EmergencyWarning', r'\d+\.\d+\.\d+\.[01]\.\d+'),
 ])
-def test_the_series_of_a_report(name, lifecycle, key):
-    series = record(name).get('series', {})
-    assert series.get('lifecycle') == lifecycle
-    assert (key is None and 'key' not in series) or re.fullmatch(key, series['key'])
+def test_a_series_where_the_specification_says_what_belongs_together(name, series):
+    row = record(name)
+    assert ('series' in row) is (series is not None)
+    assert series is None or re.fullmatch(series, row['series'])
 
 
-def test_the_pages_of_one_nankai_announcement_are_one_series_of_messages():
+def test_an_alert_and_its_all_clear_are_one_series_and_another_area_another():
+    # A2, A3, A4 and EX1 name an L-Alert
+    def row(a1, ex1):
+        return _decode(dcx(a1=a1, a2=111, a3=1, a4=36, ex1=ex1)).to_json_dict()
+    alert, all_clear, elsewhere = row(1, 43213), row(3, 43213), row(1, 43214)
+    assert (alert['action'], all_clear['action']) == ('issue', 'all_clear')
+    assert alert['series'] == all_clear['series'] != elsewhere['series']
+    assert alert['message_id'] != all_clear['message_id']
+
+
+def test_the_pages_of_one_nankai_announcement_have_its_name():
     pages = {}
     for report in REPORTS:
         if type(report).__name__ == 'NankaiTroughEarthquake':
             row = report.to_json_dict()
-            pages.setdefault(row['series']['key'], {})[report.page_number] = row['message_id']
+            pages.setdefault(row['page']['announcement'], {})[row['page']['number']] = row['message_id']
+            assert ('text' in row) is report.completed
     announcement = max(pages.values(), key=len)
     assert len(announcement) > 1  # the pages of one announcement, or the test proves nothing
     assert len(set(announcement.values())) == len(announcement)  # each page its own message
 
 
-def test_an_alert_and_its_all_clear_are_one_series_and_another_area_another():
-    # A2, A3, A4 and EX1 name an L-Alert
-    from test_dcx_fields import _decode, dcx
-    def row(a1, ex1):
-        return _decode(dcx(a1=a1, a2=111, a3=1, a4=36, ex1=ex1)).to_json_dict()
-    alert, all_clear, elsewhere = row(1, 43213), row(3, 43213), row(1, 43214)
-    assert (alert['series']['lifecycle'], all_clear['series']['lifecycle']) == ('issue', 'all_clear')
-    assert alert['series']['key'] == all_clear['series']['key'] != elsewhere['series']['key']
-    assert alert['message_id'] != all_clear['message_id']
-
-
-def test_a_dcr_information_type_outside_the_table_has_a_null_lifecycle():
-    from qzqsm import with_fields
-    from test_dcr import TSUNAMI
-    from azarashi import decode
-    row = decode(with_fields(TSUNAMI, [(41, 2, 3)])).to_json_dict()
-    assert row['series']['lifecycle'] is None
+def test_a_page_that_is_not_one_of_the_text_is_unrecognized():
+    report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == 'NankaiTroughEarthquake'))
+    report.page_number = 0
+    row = report.to_json_dict()
+    assert row['page']['state'] == 'unrecognized' and 'announcement' not in row['page'] and 'text' not in row
     VALIDATOR.validate(row)
 
 
-@pytest.mark.parametrize('name,lifecycle', [('Tsunami', 'update'), ('LAlert', 'cancellation'), ('LAlert', 'nothing')])
-def test_a_lifecycle_word_belongs_to_one_family(name, lifecycle):
-    row = record(name)
-    row.setdefault('series', {})['lifecycle'] = lifecycle
-    row['is_test'] = False
-    assert not VALIDATOR.is_valid(row)
+@pytest.mark.parametrize('a1,action', list(enumerate(['test', 'issue', 'update', 'all_clear'])))
+def test_the_action_of_a_camf_warning(a1, action):
+    row = _decode(dcx(a1=a1, a2=111, a3=1, a4=36, ex1=43213)).to_json_dict()
+    assert (row['action'], row['is_test']) == (action, a1 == 0)
+    VALIDATOR.validate(row)
 
 
-def test_a_test_message_has_no_lifecycle_and_an_alert_has_one():
-    row = record('OutsideJapan')
-    assert row['is_test'] is True and 'series' not in row
-    row['series'] = {'lifecycle': 'issue'}
-    assert not VALIDATOR.is_valid(row)
-    row = record('LAlert')
-    assert row['is_test'] is False
-    del row['series']['lifecycle']
-    assert not VALIDATOR.is_valid(row)
+@pytest.mark.parametrize('code,action', [(0, 'issue'), (1, 'correction'), (2, 'cancellation'), (3, 'unrecognized')])
+def test_the_action_of_a_dcr_report(code, action):
+    row = decode(with_fields(TSUNAMI, [(41, 2, code)])).to_json_dict()
+    assert row['action'] == action
+    VALIDATOR.validate(row)
 
 
-@pytest.mark.parametrize('name', ['Tsunami', 'OutsideJapan', 'Unknown'])
-def test_a_key_only_where_the_specification_says_what_belongs_together(name):
-    row = record(name)
-    row.setdefault('series', {})['key'] = 'anything'
-    assert not VALIDATOR.is_valid(row)
+def test_a_dcr_report_that_only_lifts_warnings_is_an_all_clear():
+    def changed(name, **fields):
+        report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == name and r.information_type_no == 0))
+        for field, value in fields.items():
+            given = getattr(report, field)
+            setattr(report, field, [value(i, v) for i, v in enumerate(given)] if callable(value) else value)
+        row = report.to_json_dict()
+        VALIDATOR.validate(row)
+        return row
+
+    assert changed('Weather', weather_warning_state_raw=1)['action'] == 'issue'
+    row = changed('Weather', weather_warning_state_raw=2)
+    assert row['action'] == 'all_clear'
+    assert all(area['warning']['state'] == 'lifted' and area['warning']['ja'] for area in row['areas'])
+    assert changed('Weather', weather_warning_state_raw=0)['action'] == 'unrecognized'
+    assert changed('Tsunami', tsunami_warning_code_raw=2)['action'] == 'all_clear'
+    assert changed('Flood', flood_warning_levels_raw=lambda i, v: 1)['action'] == 'all_clear'
+    assert changed('Marine', marine_warning_codes_raw=lambda i, v: 0)['action'] == 'all_clear'
+    mixed = changed('Marine', marine_warning_codes_raw=lambda i, v: 0 if i else 20)
+    assert mixed['action'] == ('issue' if len(mixed['areas']) else 'all_clear')
+    assert mixed['areas'][0]['warning'].get('state') is None
 
 
-def test_the_null_message_has_no_series_and_no_test():
-    row = record('NullMsg')
-    assert row['data'] == {} and 'series' not in row and row['is_test'] is False
-    for change in ({'series': {}}, {'is_test': True}, {'data': {'onset': None}}):
-        assert not VALIDATOR.is_valid({**row, **change})
+def test_a_mixed_report_lifts_only_some_of_its_warnings():
+    report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == 'Marine' and len(r.marine_warning_codes_raw) > 1))
+    report.marine_warning_codes_raw = [0] + [20] * (len(report.marine_warning_codes_raw) - 1)
+    row = report.to_json_dict()
+    assert row['action'] == 'issue'
+    assert [area['warning'].get('state') for area in row['areas'][:2]] == ['lifted', None]
 
 
-def test_forecast_cannot_lose_its_region_or_height():
-    for field in ('region', 'arrival', 'height'):
-        row = record('Tsunami')
-        del row['data']['forecasts'][0][field]
-        assert not VALIDATOR.is_valid(row)
-
-
-def test_tsunami_height_is_the_announced_range():
-    height = record('Tsunami')['data']['forecasts'][0]['height']
-    assert height['status'] == 'valid' and height['range'] == {'lower': 1, 'upper': 3} and height['unit'] == 'm'
-    assert height['labels']['ja'] == '3m'
-
-
-@pytest.mark.parametrize('table,code,expected', [
-    ('qzss.dcr.depth_of_hypocenter', 10, {'status': 'valid', 'value': 10, 'unit': 'km'}),
-    ('qzss.dcr.depth_of_hypocenter', 501, {'status': 'valid', 'range': {'lower': 500, 'upper': None}, 'unit': 'km'}),
-    ('qzss.dcr.depth_of_hypocenter', 511, {'status': 'special', 'value': None}),
-    ('qzss.dcr.depth_of_hypocenter', 502, {'status': 'undefined', 'value': None}),
-    ('qzss.dcr.hypocenter_magnitude', 126, {'status': 'special', 'range': {'lower': 8, 'upper': None}, 'unit': '1'}),
-    ('qzss.dcr.tsunami_height', 15, {'status': 'special', 'value': None}),  # その他: a height the table has no code for
-    ('qzss.dcr.northwest_pacific_tsunami_height', 508,
-     {'status': 'valid', 'range': {'lower': 10, 'upper': None}, 'unit': 'm'}),
-    ('qzss.dcr.northwest_pacific_tsunami_height', 509, {'status': 'valid'}),
-    ('qzss.dcr.northwest_pacific_tsunami_height', 511, {'status': 'special', 'value': None}),
+@pytest.mark.parametrize('a3,a11,action', [
+    (2, 129, 'all_clear'), (2, 130, 'all_clear'), (2, 131, 'all_clear'), (2, 135, 'all_clear'), (2, 128, 'issue'),
+    (1, 129, 'issue'),  # an L-Alert ends with A1
 ])
-def test_a_quantity_says_what_number_its_code_stands_for(table, code, expected):
-    from azarashi.json.model import quantity
-    result = quantity(TABLES[table], code)
-    assert {k: v for k, v in result.items() if k not in ('code', 'table', 'labels')} == expected
+def test_a_j_alert_that_cancels_the_call_for_evacuation_is_an_all_clear(a3, a11, action):
+    row = _decode(dcx(a1=1, a2=111, a3=a3, a4=8, a9=1, a11=a11, ex1=0, ex8=0, ex9=0)).to_json_dict()
+    assert row['action'] == action
 
 
-def test_an_assumed_hypocenter_marks_its_depth_and_magnitude():
-    from azarashi import decode
-    from test_dcr import EEW
-    report = decode(EEW)
-    report.assumptive = True
-    data = report.to_json_dict()['data']
-    assert data['depth']['status'] == data['magnitude']['status'] == 'assumed'
-    assert data['epicenter']['status'] == 'valid'
+def test_the_instructions_that_cancel_the_call_for_evacuation_say_so():
+    from azarashi.definitions.camf.a11_japanese_library import a11_japanese_library_ja
+    assert {code for code, text in a11_japanese_library_ja.items() if '避難の呼びかけを解除します' in text} == RELEASES
 
 
-def test_jalert_forbids_camf_and_ellipse_fields():
-    for key in ('camf', 'main_ellipse', 'specific_settings', 'evacuation'):
-        row = record('JAlert')
-        row['data'][key] = {}
-        assert not VALIDATOR.is_valid(row)
+def test_the_test_flag_of_every_logged_report():
+    seen = set()
+    for log, received in LOGS.items():
+        for line in open(f'{TESTS}/{log}', encoding='utf-8'):
+            if not line.startswith('$QZQSM'):
+                continue
+            report = nmea.Decoder(line.strip(), timestamp=received).decode()
+            row = report.to_json_dict()
+            if row['type'].startswith('qzss.dcr.'):
+                expected = report.report_classification_no == 7
+                assert ('priority' in row) is not expected
+            else:
+                expected = row.get('action') == 'test'
+            assert row['is_test'] is expected
+            seen.add((row['type'].split('.')[1], row['is_test']))
+    assert seen == {('dcr', True), ('dcr', False), ('dcx', True), ('dcx', False)}
 
 
-def test_ellipse_is_an_atomic_group():
-    row = record('OutsideJapan')
-    del row['data']['main_ellipse']['value']['semi_minor_axis_km']
-    assert not VALIDATOR.is_valid(row)
-
-
-def test_quantity_rejects_empty_ranges_and_wrong_units():
-    for change in ({'range': {'lower': None, 'upper': None}}, {'unit': 'km'}, {'value': 3}):
-        row = record('Tsunami')
-        row['data']['forecasts'][0]['height'].update(change)
-        assert not VALIDATOR.is_valid(row)
-
-
-def test_no_input_report_is_mutated():
-    r = next(r for r in REPORTS if type(r).__name__ == 'Tsunami')
-    before = copy.deepcopy(r.get_params())
-    r.to_json_dict()
-    assert r.get_params() == before
-
-
-def test_every_dcr_source_field_has_a_mapping_or_explicit_omission():
-    from azarashi.json.model import COMMON, DCR_TYPES, LISTS, SINGLES, TIMES
-    from test_declared_types import _declared
-    envelope = {'sentence', 'raw', 'timestamp', 'message', 'nmea', 'message_header', 'satellite_id',
-                'satellite_prn', 'satellite_svid', 'preamble', 'message_type'}
-    common = {'version', 'report_time', 'disaster_category', 'disaster_category_en', 'disaster_category_no'}
-    for name in DCR_TYPES:
-        r = next(r for r in REPORTS if type(r).__name__ == name)
-        used = {src for _, src, _ in COMMON + SINGLES.get(name, [])}
-        if name in LISTS:
-            used.update(src for _, src, _ in LISTS[name][1])
-        if name in TIMES:
-            used.update([TIMES[name][1], TIMES[name][1] + '_raw'])
-        used.update({'notifications_on_disaster_prevention_raw', 'eew_forecast_regions_raw', 'local_governments_raw',
-                     'coordinates_of_hypocenter_raw', 'coordinates_of_typhoon_raw', 'expected_tsunami_arrival_times',
-                     'expected_tsunami_arrival_times_raw', 'expected_tsunami_arrival_time_types',
-                     'expected_tsunami_arrival_time_types_en', 'assumptive', 'ambiguity_of_activity_time_no',
-                     'text_information', 'page_number', 'total_page'})
-        # Display attributes are represented by labels from the same code table.
-        for field in list(used):
-            stem = field.removesuffix('_raw').removesuffix('_no')
-            used.update([stem, stem + '_en'])
-        assert set(_declared(type(r))) <= used | common | envelope, name
-
-
-def test_every_ellipse_keeps_the_codes_it_was_built_from():
-    report = next(r for r in REPORTS if type(r).__name__ == 'OutsideJapan')
-    camf, groups = report.camf, {'main_ellipse': ('a12', 'a13', 'a14', 'a15', 'a16')}
-    settings = report.to_json_dict()['data']['specific_settings']
-    assert settings['type']['code'] == '0'
-    groups['refined_ellipse'] = ('c1', 'c2', 'c3', 'c4', 'a16')
-    keys = ('centre_latitude', 'centre_longitude', 'semi_major_axis', 'semi_minor_axis', 'azimuth')
-    for where, fields in groups.items():
-        source = (report.to_json_dict()['data'] if where == 'main_ellipse' else settings)[where]['source']
-        assert source == {key: getattr(camf, field) for key, field in zip(keys, fields, strict=True)}, where
-
-
-@pytest.mark.parametrize('key', ['centre_latitude', 'semi_major_axis', 'azimuth'])
-def test_an_ellipse_may_not_drop_a_transmitted_code(key):
-    row = record('OutsideJapan')
-    del row['data']['main_ellipse']['source'][key]
-    assert not VALIDATOR.is_valid(row)
-
-
-SETTINGS_TYPES = ['OutsideJapan', 'LAlert', 'MTInfo', 'Unknown']
-SETTINGS = ['refined_ellipse', 'hazard_centre', 'second_ellipse', 'hazard_details']
-
-
-@pytest.mark.parametrize('name', SETTINGS_TYPES)
-def test_specific_settings_is_defined_once_for_every_type_that_carries_it(name):
-    # one definition, so that a change cannot reach some report types and miss others
-    assert SCHEMA['$defs'][name]['properties']['specific_settings'] == {'$ref': '#/$defs/specific_settings'}
-
-
-@pytest.mark.parametrize('name', SETTINGS_TYPES)
-@pytest.mark.parametrize('kind', ['hazard_centre', 'second_ellipse'])
-def test_every_kind_of_specific_settings_is_accepted_under_every_type(name, kind):
-    settings = next(s for r in REPORTS if hasattr(r, 'camf')
-                    if (s := r.to_json_dict()['data'].get('specific_settings')) and kind in s)
-    row = record(name)
-    row['data']['specific_settings'] = settings
+@pytest.mark.parametrize('name,version,given', [
+    ('LAlert', 1, False), ('JAlert', 0, True), ('MTInfo', 2, True), ('OutsideJapan', 0, False),
+    ('OutsideJapan', 5, False), ('Unknown', 1, False), ('Tsunami', 1, False), ('Tsunami', 2, True),
+])
+def test_a_format_version_is_given_where_azarashi_does_not_know_it(name, version, given):
+    report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == name))
+    setattr(report, 'version' if name == 'Tsunami' else 'dcx_version', version)
+    row = report.to_json_dict()
+    assert row.get('format_version') == ({'code': str(version), 'state': 'unrecognized'} if given else None)
     VALIDATOR.validate(row)
 
 
-def test_the_type_of_specific_settings_names_the_group_it_carries():
-    row = record('OutsideJapan')
-    row['data']['specific_settings']['type']['code'] = '1'
-    assert not VALIDATOR.is_valid(row)
+# ---------------------------------------------------------------- named values and the code tables
+
+def _tables(node, path=()):
+    """The code tables of the fields of a definition, by path, as the schema names them in its descriptions."""
+    if '$ref' in node:
+        node = {**SCHEMA['$defs'][node['$ref'].rsplit('/', 1)[1]], **{k: v for k, v in node.items() if k != '$ref'}}
+    found = {}
+    for option in [node, *node.get('oneOf', []), *node.get('anyOf', [])]:
+        match = re.search(r'A code of (?:the|a) table (?:that begins with )?([a-z0-9_.]+?)\.?( of the country\.)?$',
+                          option.get('description', '').split(': ')[-1].replace('a code', 'A code'))
+        if match:
+            found.setdefault(path, set()).add(match[1])
+    for part in [*node.get('allOf', []), *(o for key in ('oneOf', 'anyOf') for o in node.get(key, []))]:
+        for key, tables in _tables(part, path).items():
+            found.setdefault(key, set()).update(tables)
+    for key, value in node.get('properties', {}).items():
+        for where, tables in _tables(value, (*path, key)).items():
+            found.setdefault(where, set()).update(tables)
+    if 'items' in node:
+        for where, tables in _tables(node['items'], path).items():
+            found.setdefault(where, set()).update(tables)
+    return found
 
 
-def _codes(node):
-    """Every code object and quantity in a record."""
+def _coded(node, path=()):
+    """Every code in a record with its path, and what the record says beside it."""
     if isinstance(node, dict):
-        if {'status', 'code', 'table', 'labels'} <= set(node):
-            yield node
-        for value in node.values():
-            yield from _codes(value)
+        if 'code' in node:
+            yield path, node
+        for key, value in node.items():
+            yield from _coded(value, (*path, key))
     elif isinstance(node, list):
         for value in node:
-            yield from _codes(value)
+            yield from _coded(value, path)
 
 
-def test_the_bundled_schema_is_the_one_the_conversion_tables_build():
-    from examples.schema import schema_text
-    assert (ROOT / 'azarashi/json/schemas/report-v2.schema.json').read_text(encoding='utf-8') == schema_text()
-
-
-def test_the_code_tables_are_the_catalogue_and_the_docs_file_is_the_same():
-    assert json_code_tables() == built_code_tables()
-    assert (FOLDER / 'code-tables-v2.json').read_text(encoding='utf-8') == code_tables_text(json_code_tables())
-    assert json.loads((FOLDER / 'code-tables-v2.json').read_text(encoding='utf-8')) == json_code_tables()
-
-
-def test_every_code_a_record_carries_is_in_the_code_tables_as_the_record_gives_it():
-    checked = 0
+def test_every_code_in_a_record_is_in_the_code_table_that_the_schema_names():
+    checked, names = 0, {name: _tables(SCHEMA['$defs'][name]) for name in TYPE_NAMES}
     for report in REPORTS:
-        for code in _codes(report.to_json_dict()):
-            table = CODE_TABLES.get(code['table'])
-            entry = None if table is None else table['codes'].get(code['code'])
-            if code['status'] == 'undefined':
-                assert entry is None, code
+        name = type(report).__name__
+        for path, value in _coded(report.to_json_dict()):
+            if path in (('format_version',), ('event',)):  # the event is checked below
                 continue
-            assert entry is not None, code
-            assert code['labels'] == entry['labels'], code
-            assert code['status'] in (entry['status'], 'assumed'), code
+            tables = names[name][path]
+            entries = [table['codes'][value['code']] for key, table in CODE_TABLES.items()
+                       if any(key == t or key.startswith(t + '.') for t in tables) and value['code'] in table['codes']]
+            if value.get('state') == 'unrecognized':
+                assert set(value) - {'type', 'position', 'country', 'warning', 'wave_height', 'arrival', 'after',
+                                     'intensity'} == {'code', 'state'}, value
+                continue
+            assert entries, (path, value)
+            said = {key: value[key] for key in value if key in
+                    {'state', 'min', 'max', 'unit', 'grade', 'level', 'ja', 'en'}}
+            if value.get('state') == 'assumed' or value.get('state') == 'lifted' and name == 'Weather':
+                del said['state']  # which another field of the message gives
+            assert said in entries, (path, value)
             checked += 1
     assert checked > 1000, checked
 
 
-def test_a_code_table_gives_what_the_specification_does_and_no_order_of_its_own():
+def test_the_code_tables_are_the_catalogue_and_the_docs_file_is_the_same():
+    assert json_code_tables() == built_code_tables()
+    assert (FOLDER / 'code-tables-v3.json').read_text(encoding='utf-8') == code_tables_text(json_code_tables())
+    assert json.loads((FOLDER / 'code-tables-v3.json').read_text(encoding='utf-8')) == json_code_tables()
+
+
+def test_a_code_table_gives_what_a_record_says_beside_the_code():
+    allowed = {'state', 'type', 'category', 'definition', 'grade', 'level', 'min', 'max', 'unit', 'ja', 'en'}
     for name, table in CODE_TABLES.items():
-        assert set(table) == {'source', 'codes'}, name  # no order: no specification says a table is a scale
+        assert set(table) == {'source', 'codes'}, name
         for code, entry in table['codes'].items():
-            assert set(entry) == {'status', 'labels'}, (name, code)
-            assert entry['status'] in ('valid', 'special'), (name, code)  # a code the table lists is defined
-            if entry['status'] == 'special':
-                assert entry['labels'], (name, code)  # what a special value means is in its labels
+            assert entry and set(entry) <= allowed, (name, code)
+            assert entry.keys() & {'ja', 'en'}, (name, code)
+            assert '' not in entry.values() and None not in entry.values(), (name, code)
+            assert entry.get('state') != 'unrecognized', (name, code)  # a code the table lists has a name
+
+
+def test_no_two_codes_of_a_table_are_spelled_alike():
+    for table in TABLES.values():
+        exact = PROFILES[table.name][0] if table.name in PROFILES else {}
+        named = [code for code in table.codes if code not in exact]
+        assert len({table.spell(code) for code in named}) == len(named), table.name
 
 
 def test_a_table_names_the_specification_that_defines_it():
@@ -411,317 +509,37 @@ def test_a_table_names_the_specification_that_defines_it():
         assert source.startswith(spec) or (prefix == 'camf' and source.startswith('IS-QZSS-DCX')), name
 
 
-def test_every_code_table_a_record_names_is_in_the_file_or_one_azarashi_has_no_codes_of():
-    names = {code['table'] for report in REPORTS for code in _codes(report.to_json_dict())}
-    assert names - set(CODE_TABLES) <= {n for n in names if n.startswith(('camf.a3_', 'camf.a11_'))}
-    assert set(PROFILES) <= set(CODE_TABLES)
+def test_every_provider_table_is_that_of_dcx():
+    providers = {name: table for name, table in CODE_TABLES.items() if name.startswith('camf.a3_provider_identifier.')}
+    assert set(providers) == {f'camf.a3_provider_identifier.country_{n}' for n in (10, 71, 111, 219)}
+    assert all(table['source'].startswith(DCX) for table in providers.values())
 
 
-def test_a_code_of_a_table_the_file_lacks_is_undefined_and_unnamed():
-    # a country or library version azarashi has no codes of: nothing to look up, and no need to
-    missing = [code for report in REPORTS for code in _codes(report.to_json_dict()) if code['table'] not in CODE_TABLES]
-    assert {code['table'] for code in missing} >= {'camf.a3_provider_identifier.country_103'}
-    assert all(code['status'] == 'undefined' and code['labels'] == {} for code in missing), missing
+def test_a_place_has_one_code_whichever_service_names_it():
+    dcr_towns, dcx_areas = (CODE_TABLES[name]['codes'] for name in
+                            ('qzss.dcr.local_government', 'qzss.dcx.ex1_target_area_code'))
+    shared = dcr_towns.keys() & dcx_areas.keys()
+    assert len(shared) > 1700
+    assert [code for code in shared if dcr_towns[code] != dcx_areas[code]] == ['39405']  # 檮原町 and 梼原町
+    prefectures = CODE_TABLES['qzss.dcr.prefecture']['codes']
+    assert list(prefectures) == [f'{n:02}' for n in range(1, 48)]
+    assert all(dcx_areas[code] == entry for code, entry in prefectures.items())
 
 
-def test_the_international_library_has_two_lists_shared_by_every_country():
-    international = {code['table'] for report in REPORTS for code in _codes(report.to_json_dict())
-                     if code['table'].startswith('camf.a11_') and '.international.' in code['table']}
-    assert international == {'camf.a11_instruction_library.international.version_0.' + part
-                             for part in ('list_a', 'list_b')}
+def test_the_codes_of_places_have_the_digits_of_their_standard():
+    for name, digits in {'prefecture': {2}, 'local_government': {5, 7}, 'weather_forecast_region': {6},
+                         'flood_forecast_region': {12}}.items():
+        assert {len(code) for code in CODE_TABLES['qzss.dcr.' + name]['codes']} == digits, name
+    assert {len(code) for code in CODE_TABLES['qzss.dcx.ex1_target_area_code']['codes']} == {2, 5}
 
 
-def test_the_envelope_is_defined_once_and_every_type_requires_its_nmea():
-    assert SCHEMA['$ref'] == '#/$defs/envelope'
-    assert len(SCHEMA['allOf']) == len(TYPE_NAMES) + 1  # one data definition chosen per report type
-    row = record('Tsunami')
-    del row['reception']['nmea']
-    assert not VALIDATOR.is_valid(row)  # every type of this version has a QZQSM sentence
-    envelope = Draft202012Validator({'$ref': '#/$defs/envelope', '$defs': SCHEMA['$defs']},
-                                    format_checker=FormatChecker())
-    assert envelope.is_valid(row)  # but the shared envelope leaves room for a carrier without one
-    assert not envelope.is_valid({**row, 'unknown': 1})
-
-
-def test_a_label_is_never_an_empty_string():
-    row = record('LAlert')
-    row['data']['severity']['labels']['en'] = ''
-    assert not VALIDATOR.is_valid(row)  # a defined code with no name carries no label at all
-
-
-def test_an_undefined_code_has_no_label():
-    row = record('LAlert')
-    row['data']['severity']['status'] = 'undefined'
-    assert not VALIDATOR.is_valid(row)
-
-
-@pytest.mark.parametrize('name,field,state', [
-    # each time field takes only the states its own decoding can reach
-    ('Hypocenter', 'report_time', {'status': 'special', 'value': None, 'labels': {'en': 'x'},
-                                   'source': {'month': 1, 'day': 1, 'hour': 1, 'minute': 1}}),
-    ('Hypocenter', 'report_time', {'status': 'undefined', 'value': None,
-                                   'source': {'month': 1, 'day': 1, 'hour': 1, 'minute': 1}}),
-    ('LAlert', 'onset', {'status': 'special', 'value': None, 'source': {'week': 0, 'minute_of_week': 0}}),
-    ('LAlert', 'onset', {'status': 'assumed', 'value': None, 'source': {'week': 0, 'minute_of_week': 1}}),
-    ('LAlert', 'onset', {'status': 'undefined', 'value': None, 'source': {'day': 1, 'hour': 1, 'minute': 1}}),
-    ('Hypocenter', 'occurrence_time', {'status': 'special', 'value': None, 'labels': {'en': 'x'},
-                                       'source': {'day': 1, 'hour': 1, 'minute': 1}}),
-    ('Hypocenter', 'occurrence_time', {'status': 'undefined', 'value': None, 'source': {'week': 0, 'minute_of_week': 0}}),
-    ('Hypocenter', 'occurrence_time', {'status': 'valid', 'value': '2026-01-01T00:00:00Z', 'precision': 'day',
-                                       'source': {'day': 1, 'hour': 1, 'minute': 1}}),
-    ('Hypocenter', 'occurrence_time', {'status': 'valid', 'value': None, 'precision': 'minute',
-                                       'source': {'day': 1, 'hour': 1, 'minute': 1}}),
-    ('Hypocenter', 'occurrence_time', {'status': 'undefined', 'value': None, 'precision': 'minute',
-                                       'source': {'day': 1, 'hour': 1, 'minute': 1}}),
-])
-def test_a_time_field_refuses_a_state_it_cannot_reach(name, field, state):
-    row = record(name)
-    assert field in row['data']  # a key the record has, or the test proves nothing
-    row['data'][field] = state
-    assert not VALIDATOR.is_valid(row)
-
-
-@pytest.mark.parametrize('hour,minute,day,labels', [
-    (31, 63, 0, {'ja': '津波到達中と推測', 'en': 'Tsunami arrival expected'}),
-    (30, 62, 0, {'ja': '該当情報なし', 'en': 'No data'}),
-])
-def test_a_tsunami_arrival_that_is_not_a_time_says_what_it_is(hour, minute, day, labels):
-    from azarashi import decode
-    from test_dcr import TSUNAMI, _with_arrival_time
-    arrival = decode(_with_arrival_time(TSUNAMI, 0, day, hour, minute)).to_json_dict()['data']['forecasts'][0]['arrival']
-    assert arrival == {'status': 'special', 'value': None, 'labels': labels,
-                       'source': {'day': day, 'hour': hour, 'minute': minute}}
-
-
-def test_a_northwest_pacific_arrival_that_is_not_a_time_is_arrived_or_unknown():
-    from azarashi import decode
-    from qzqsm import with_fields
-    from test_dcr import NWP
-    row = decode(with_fields(NWP, [(57, 5, 31), (62, 6, 63)])).to_json_dict()
-    assert row['data']['forecasts'][0]['arrival'] == {'status': 'special', 'value': None,
-                                                      'labels': {'en': 'Arrived or Unknown'},
-                                                      'source': {'day': 0, 'hour': 31, 'minute': 63}}
-    VALIDATOR.validate(row)
-
-
-@pytest.mark.parametrize('du,expected', [
-    (0, ('valid', 'minute')), (4, ('valid', 'hour')), (5, ('valid', 'day')), (6, ('special', None)),
-    (7, ('special', None)),
-])
-def test_a_volcano_activity_time_is_as_precise_as_its_ambiguity(du, expected):
-    from azarashi import decode
-    from qzqsm import with_fields
-    from test_english import VOLCANO
-    row = decode(with_fields(VOLCANO, [(50, 3, du)])).to_json_dict()
-    activity = row['data']['activity_time']
-    assert (activity['status'], activity.get('precision')) == expected
-    assert (activity['value'] is None) is (expected[0] != 'valid')
-    if expected[0] == 'special':  # the day, hour and minute are not valid, as the ambiguity says
-        assert activity['labels'] == row['data']['activity_time_ambiguity']['labels']
-    VALIDATOR.validate(row)
-
-
-def test_a_wrong_report_type_points_at_the_field_that_is_wrong():
-    row = record('Tsunami')
-    row['type'] = 'qzss.dcr.hypocenter'  # the data belongs to another type
-    errors = [e for e in VALIDATOR.iter_errors(row) if list(e.absolute_path)[:1] == ['data']]
-    assert errors and any('depth' in e.message for e in errors)
-
-
-DCX_SHARED = ['message_type', 'country', 'provider', 'hazard', 'severity', 'duration', 'onset', 'instruction']
-
-
-@pytest.mark.parametrize('name', ['OutsideJapan', 'LAlert', 'JAlert', 'MTInfo', 'Unknown'])
-def test_the_dcx_alert_fields_are_defined_once(name):
-    # one definition per field, so a constraint cannot reach some report types and miss others
-    for field in DCX_SHARED:
-        assert SCHEMA['$defs'][name]['properties'][field] == {'$ref': f'#/$defs/dcx_{field}'}, field
-
-
-@pytest.mark.parametrize('name,version,status', [
-    ('LAlert', 1, 'valid'), ('JAlert', 0, 'undefined'), ('MTInfo', 2, 'undefined'), ('OutsideJapan', 0, 'valid'),
-    ('OutsideJapan', 5, 'valid'), ('Unknown', 1, 'undefined'), ('Unknown', 0, 'undefined'), ('Tsunami', 1, 'valid'),
-    ('Tsunami', 2, 'undefined'),
-])
-def test_a_version_is_valid_where_it_is_the_one_the_specification_gives(name, version, status):
-    # 1 for the messages of Japan, the sender's own outside Japan, and none for a kind that is not defined
-    report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == name))
-    setattr(report, 'version' if name == 'Tsunami' else 'dcx_version', version)
-    row = report.to_json_dict()
-    assert row['data']['version'] == {'status': status, 'value': version}
-    VALIDATOR.validate(row)
-    row['data']['version'] = {'status': 'valid' if status == 'undefined' else 'undefined', 'value': version}
-    assert not VALIDATOR.is_valid(row)
-
-
-@pytest.mark.parametrize('name,path,value', [
-    ('JAlert', ('target_regions', 0, 'table'), 'anything'),
-    ('LAlert', ('provider', 'table'), 'qzss.dcr.tsunami_height'),
-    ('LAlert', ('hazard', 'type', 'table'), 'qzss.dcr.tsunami_height'),
-    ('LAlert', ('hazard', 'category', 'table'), 'camf.a4_hazard_type'),
-    ('LAlert', ('hazard', 'definition', 'labels'), {'en': ''}),
-    ('LAlert', ('instruction', 'library', 'table'), 'camf.a5_severity'),
-    ('LAlert', ('instruction', 'content', 'table'), 'qzss.dcx.instruction.oops'),
-    ('LAlert', ('version', 'value'), -5),
-    ('LAlert', ('severity', 'code'), '07'),
-])
-def test_a_dcx_field_is_as_tightly_bound_as_a_dcr_one(name, path, value):
-    row = record(name)
-    node = row['data']
-    for step in path[:-1]:
-        node = node[step]
-    assert path[-1] in node  # a key the record has, or the test proves nothing
-    node[path[-1]] = value
-    assert not VALIDATOR.is_valid(row)
-
-
-def test_only_the_international_library_names_its_instruction():
-    row = record('LAlert')
-    assert row['data']['instruction']['library']['code'] == '1' and 'identifier' not in row['data']['instruction']
-    row['data']['instruction']['identifier'] = 'IC-A-02'
-    assert not VALIDATOR.is_valid(row)
-    row = record('OutsideJapan')
-    assert row['data']['instruction']['library']['code'] == '0'
-    del row['data']['instruction']['content']['list_a']['identifier']
-    assert not VALIDATOR.is_valid(row)
-    row = record('OutsideJapan')
-    del row['data']['instruction']['content']['list_b']['identifier']
-    assert not VALIDATOR.is_valid(row)
-
-
-@pytest.mark.parametrize('path,value', [
-    (('main_ellipse', 'value', 'centre', 'latitude_deg'), 500),
-    (('main_ellipse', 'value', 'centre', 'longitude_deg'), 200),
-    (('main_ellipse', 'value', 'semi_major_axis_km'), -1),
-    (('main_ellipse', 'value', 'semi_minor_axis_km'), 0),
-    (('main_ellipse', 'value', 'azimuth_deg'), 200),
-])
-def test_an_ellipse_number_stays_in_range(path, value):
-    row = record('OutsideJapan')
-    node = row['data']
-    for step in path[:-1]:
-        node = node[step]
-    assert path[-1] in node  # a key the record has, or the test proves nothing
-    node[path[-1]] = value
-    assert not VALIDATOR.is_valid(row)
-
-
-def test_an_ellipse_keeps_the_range_of_its_own_group():
-    # a refinement can pass the pole, and the evacuation ellipse counts longitude from 45 east
-    def centre(name):
-        return SCHEMA['$defs'][name]['properties']['value']['properties']['centre']['properties']
-    assert centre('refined_ellipse')['latitude_deg']['maximum'] > 90
-    assert (centre('additional_ellipse')['longitude_deg']['minimum'],
-            centre('additional_ellipse')['longitude_deg']['maximum']) == (45, 225)
-    hazard = SCHEMA['$defs']['specific_settings']['properties']['hazard_centre']['properties']['value']['properties']
-    assert hazard['latitude_deg']['maximum'] == 100  # C5 offsets the main centre by up to ten degrees
-
-
-@pytest.mark.parametrize('page', [{'number': 64}, {'number': -1}, {'total': 64}])
-def test_a_nankai_page_number_is_a_six_bit_field(page):
-    row = record('NankaiTroughEarthquake')
-    row['data']['page'].update(page)
-    assert not VALIDATOR.is_valid(row)
-
-
-def test_a_quantity_takes_only_the_shapes_its_own_field_can_produce():
-    row = record('Tsunami')
-    height = row['data']['forecasts'][0]['height']
-    del height['range']
-    height['value'] = 3
-    assert not VALIDATOR.is_valid(row)  # a tsunami height is a range, never one number
-    row = record('Hypocenter')
-    row['data']['depth']['range'] = {'lower': 1, 'upper': 2}
-    assert not VALIDATOR.is_valid(row)  # a value and a range at once
-    row = record('Hypocenter')
-    row['data']['depth']['relative_to'] = 'main_ellipse.semi_major_axis'
-    assert not VALIDATOR.is_valid(row)  # only D4 and C7 to C9 are measured against the main ellipse
-
-
-@pytest.mark.parametrize('field,table', [
-    ('provider', 'qzss.dcx.provider.country_111'),              # the carrier is not part of the code system
-    ('provider', 'camf.a3_provider_identifier.111'),
-    ('content', 'camf.a11_instruction_library.version_0'),       # a national library belongs to a country
-    ('content', 'camf.a11_instruction_library.international.country_111.version_0'),
-    ('content', 'qzss.dcx.a11_instruction_library.country_111.version_0'),
-])
-def test_a_country_scoped_table_keeps_its_shape(field, table):
-    row = record('LAlert')
-    target = row['data']['provider'] if field == 'provider' else row['data']['instruction']['content']
-    target['table'] = table
-    assert not VALIDATOR.is_valid(row)
-
-
-def test_every_code_a_numeric_b4_field_can_carry_converts_to_a_valid_record():
-    # decode each field at every value its width allows, defined or not, and validate the JSON
-    from test_dcx_fields import B4_FIELDS, ELLIPSE, _decode, dcx
-
-    numeric = {name.removeprefix('camf.') for name in PROFILES if name.startswith('camf.d')}
-    checked = set()
-    for hazards, fields in B4_FIELDS:
-        for name, position, size, _table in fields:
-            if name not in numeric or name in checked:
-                continue
-            checked.add(name)
-            for code in range(1 << size):
-                others = [(p, s, 0) for n, p, s, _ in fields if n != name]
-                row = _decode(dcx([(position, size, code), *others], **ELLIPSE, a4=hazards[0], a17=3)).to_json_dict()
-                details = row['data']['specific_settings']['hazard_details']
-                assert details[name.split('_', 1)[1]]['code'] == str(code)
-                VALIDATOR.validate(row)
-    assert checked == numeric
-
-
-@pytest.mark.parametrize('a4, status', [(0, 'special'), (44, 'valid'), (127, 'undefined')])
-def test_the_hazard_is_three_codes_of_one_value(a4, status):
-    # type, category and definition are three tables of A4, and an undefined code has no text in any
-    from test_dcx_fields import JAPAN, _decode, dcx
-    hazard = _decode(dcx(**JAPAN, a3=1, a4=a4, a14=1)).to_json_dict()['data']['hazard']
-    assert list(hazard) == ['type', 'category', 'definition']
-    for part, code in hazard.items():
-        assert code['table'] == 'camf.a4_hazard_' + part and code['code'] == str(a4)
-        assert code['status'] == status and bool(code['labels']) is (status != 'undefined')
-
-
-def test_no_target_area_is_an_empty_list():
-    from test_dcx_fields import JAPAN, _decode, dcx
-    row = _decode(dcx(**JAPAN, a3=1, ex1=0)).to_json_dict()
-    assert row['data']['target_regions'] == []
-    VALIDATOR.validate(row)
-
-
-AMERICAN = re.compile(r'center|[a-z]{3}iz(e|es|ed|ing|ation)(\b|_)|yze|meter|liter|color|behavior|gray|catalog|defense')
-BRITISH = re.compile(r'centre|[a-z]{3}is(e|es|ed|ing|ation)(\b|_)|yse|metre|litre|colour|behaviour|grey|catalogue|defence')
-CHOSEN = ('type', 'status', 'precision', 'lifecycle', 'unit', 'relative_to')  # values azarashi names
-
-
-def _record_words(node):
-    """The keys of a record and the values azarashi names; not the text of a code table or a table name."""
-    if isinstance(node, dict):
-        for key, value in node.items():
-            yield key
-            if key in CHOSEN and isinstance(value, str):
-                yield value
-            elif key not in ('labels', 'table'):
-                yield from _record_words(value)
-    elif isinstance(node, list):
-        for value in node:
-            yield from _record_words(value)
-
-
-def test_a_name_is_spelled_as_its_specification_spells_it():
-    # the JMA reports write American English and CAMF British; the names both share keep one spelling
-    rows = [r.to_json_dict() for r in fixtures()]
-    rows += [{'type': 'qzss.dcx.unknown', 'data': {'specific_settings': {
-        'hazard_details': dict.fromkeys(SCHEMA['$defs']['hazard_details']['properties'])}}}]  # every B4 detail
-    words = {service: {w for row in rows if row['type'].startswith(f'qzss.{service}.')
-                       for w in _record_words({'type': row['type'], 'data': row['data']})}
-             for service in ('dcr', 'dcx')}
-    jma, camf = words['dcr'] - words['dcx'], words['dcx'] - words['dcr']
-    assert {'epicenter', 'qzss.dcr.hypocenter'} <= jma and {'centre', 'hazard_centre'} <= camf
-    assert 'status' in words['dcr'] & words['dcx']
-    assert not sorted(w for w in jma if BRITISH.search(w))
-    assert not sorted(w for w in camf if AMERICAN.search(w))
+def test_a_code_jma_sends_for_a_value_its_table_lacks_is_other():
+    for table, code in [('tsunami_warning_code', '15'), ('information_serial_code', '15'),
+                        ('local_government', '0199999'), ('flood_forecast_region', '829999999999'),
+                        ('tsunamigenic_potential', '7'), ('coastal_region', '100')]:
+        assert CODE_TABLES['qzss.dcr.' + table]['codes'][code]['state'] == 'other', (table, code)
+    # a text that only uses the word
+    assert 'state' not in CODE_TABLES['qzss.dcr.information_serial_code']['codes']['3']
 
 
 def test_the_sentences_azarashi_translated_say_so():
@@ -734,102 +552,307 @@ def test_the_sentences_azarashi_translated_say_so():
              for code, text in getattr(importlib.import_module(f'{dcr.__name__}.{name.name}'),
                                         name.name + '_en', {}).items() if note in text}
     assert noted == {('notification_on_disaster_prevention', c) for c in (101, 102, 110, 112, 113, 114, 115, 216)}
-    labels = TABLES['qzss.dcr.notification_on_disaster_prevention'].labels(115)
-    assert labels['en'].endswith(note) and note not in labels['ja']
+    value = TABLES['qzss.dcr.notification_on_disaster_prevention'].value(115)
+    assert value['en'].endswith(note) and note not in value['ja']
 
 
-def test_the_test_flag_of_every_logged_report():
-    seen = set()
-    for log, received in LOGS.items():
-        for line in open(f'{TESTS}/{log}', encoding='utf-8'):
-            if not line.startswith('$QZQSM'):
+# ---------------------------------------------------------------- numbers, times and places
+
+@pytest.mark.parametrize('table,code,expected', [
+    ('qzss.dcr.depth_of_hypocenter', 10, {'value': 10, 'unit': 'km'}),
+    ('qzss.dcr.depth_of_hypocenter', 501, {'code': '501', 'min': 500, 'unit': 'km'}),
+    ('qzss.dcr.depth_of_hypocenter', 511, {'code': '511', 'state': 'unknown'}),
+    ('qzss.dcr.depth_of_hypocenter', 502, {'code': '502', 'state': 'unrecognized'}),
+    ('qzss.dcr.eew_magnitude', 72, {'value': 7.2}),
+    ('qzss.dcr.hypocenter_magnitude', 126, {'code': '126', 'min': 8}),
+    ('qzss.dcr.tsunami_height', 3, {'code': '3', 'min': 1, 'max': 3, 'unit': 'm'}),
+    ('qzss.dcr.tsunami_height', 15, {'code': '15', 'state': 'other'}),
+    ('qzss.dcr.northwest_pacific_tsunami_height', 508, {'code': '508', 'min': 10, 'unit': 'm'}),
+    ('qzss.dcr.northwest_pacific_tsunami_height', 509, {'code': '509'}),
+    ('qzss.dcr.northwest_pacific_tsunami_height', 511, {'code': '511', 'state': 'unknown'}),
+    ('qzss.dcr.seismic_intensity_lower_limit', 8, {'code': '8', 'grade': '6-'}),
+    ('qzss.dcr.seismic_intensity_upper_limit', 11, {'code': '11', 'state': 'or_greater'}),
+    ('qzss.dcr.seismic_intensity', 1, {'code': '1', 'grade': '<4'}),
+    ('qzss.dcr.long_period_ground_motion_lower_limit', 5, {'code': '5', 'grade': '4'}),
+])
+def test_a_value_says_what_its_code_stands_for(table, code, expected):
+    value = TABLES[table].value(code)
+    names = {key for key in ('ja', 'en') if key in value}
+    assert {k: v for k, v in value.items() if k not in names} == expected
+    assert bool(names) is (expected.get('state') != 'unrecognized' and 'value' not in expected)
+
+
+def test_a_grade_is_the_one_its_name_gives():
+    words = {'5弱': '5-', '5強': '5+', '6弱': '6-', '6強': '6+', '5 weak': '5-', '5 strong': '5+', '6 weak': '6-',
+             '6 strong': '6+'}
+    checked = 0
+    for table in TABLES.values():
+        for code, said in table.more.items():
+            if 'grade' not in said:
                 continue
-            report = nmea.Decoder(line.strip(), timestamp=received).decode()
-            record = report.to_json_dict()
-            data = record['data']
-            if record['type'].startswith('qzss.dcr.'):
-                expected = data['report_classification']['code'] == '7'
-            elif record['type'] == 'qzss.dcx.null':
-                expected = False
-            else:
-                expected = data['message_type']['code'] == '0'
-            assert record['is_test'] is expected
-            seen.add((record['type'].split('.')[1], record['is_test']))
-    assert seen == {('dcr', True), ('dcr', False), ('dcx', True), ('dcx', False)}
+            name = next(iter(table.names(code).values())).removeprefix('震度').removeprefix('長周期地震動階級')
+            number = name.removesuffix('未満')
+            assert said['grade'] == ('<' if name != number else '') + words.get(number, number), (table.name, code)
+            checked += 1
+    assert checked == 10 + 10 + 7 + 5 + 5 + 8
 
 
-def test_the_second_ellipse_gives_each_transform_in_the_terms_of_the_main_one():
-    from test_dcx_fields import ELLIPSE, _decode, dcx
-    report = _decode(dcx([(131, 2, 3), (133, 3, 7), (136, 5, 8), (141, 5, 0)], **ELLIPSE, a17=2))
+def test_every_code_a_numeric_b4_field_can_carry_converts_to_a_valid_record():
+    # decode each field at every value its width allows, defined or not, and validate the JSON
+    numeric = {name.removeprefix('camf.') for name in PROFILES if name.startswith('camf.d')}
+    checked = set()
+    for hazards, fields in B4_FIELDS:
+        for name, position, size, _table in fields:
+            if name not in numeric or name in checked:
+                continue
+            checked.add(name)
+            for code in range(1 << size):
+                others = [(p, s, 0) for n, p, s, _ in fields if n != name]
+                row = _decode(dcx([(position, size, code), *others], **ELLIPSE, a4=hazards[0], a17=3)).to_json_dict()
+                assert row['event'][DETAILS[name.split('_')[0]]]['code'] == str(code)
+                VALIDATOR.validate(row)
+    assert checked == numeric
+
+
+def test_every_detail_of_a_hazard_has_a_key_and_a_table():
+    from azarashi.definitions.camf.d_fields import D_FIELDS
+    assert set(DETAILS) == set(D_FIELDS) - {'d3', 'd4'}  # which give the place of the epicentre
+    assert len(set(DETAILS.values())) == len(DETAILS)
+    assert set(DETAIL_TABLES) == set(DETAILS)
+    assert not set(DETAILS.values()) & {'type', 'code', 'state', 'category', 'time', 'duration', 'place'}
+
+
+def test_the_place_of_an_epicentre_is_given_from_the_ellipse():
+    fields = next(fields for hazards, fields in B4_FIELDS if any(f[0].startswith('d3_') for f in fields))
+    hazard = next(hazards[0] for hazards, f in B4_FIELDS if f is fields)
+    codes = {'d3': 4, 'd4': 4}
+    report = _decode(dcx([(p, s, codes.get(n.split('_')[0], 0)) for n, p, s, _ in fields], **ELLIPSE, a4=hazard, a17=3))
     row = report.to_json_dict()
-    second = row['data']['specific_settings']['second_ellipse']
-    assert list(second) == ['shift', 'scale_factor', 'bearing', 'instruction']
-    assert {key: (value['value'], value['unit'], value['relative_to'], value['labels'])
-            for key, value in second.items() if key != 'instruction'} == {
-        'shift': (3, '1', 'main_ellipse.semi_major_axis', {'en': '3'}),
-        'scale_factor': (2.0, '1', 'main_ellipse', {'en': '2'}),  # both semi-axes
-        'bearing': (90.0, 'deg', 'main_ellipse.azimuth', {'en': '90°'}),  # turned from the azimuth
-    }
-    assert (second['scale_factor']['value'], second['bearing']['value']) == (
-        report.c8_homothetic_factor_of_second_ellipse, report.c9_bearing_angle_of_second_ellipse)
-    assert second['instruction'] == {'status': 'special', 'code': '0',
-                                     'table': 'camf.c10_instruction_library_for_second_ellipse',
-                                     'labels': {'en': 'No instruction'}}  # the empty field
+    assert row['event']['place'] == {'type': 'epicenter', 'offset': {
+        'azimuth_deg': 90.0, 'distance_km': round(2 * report.a14_ellipse_semi_major_axis, 3)}}
+    VALIDATOR.validate(row)
+
+
+def test_an_assumed_hypocenter_gives_no_number():
+    report = decode(EEW)
+    report.assumptive = True
+    row = report.to_json_dict()
+    assert row['event']['depth'] == row['event']['magnitude'] == {'state': 'assumed'}
+    assert row['event']['place']['state'] == 'assumed' and row['event']['place']['ja']
+    VALIDATOR.validate(row)
+
+
+@pytest.mark.parametrize('hour,minute,expected', [
+    (31, 63, {'state': 'arrived', 'ja': '津波到達中と推測', 'en': 'Tsunami arrival expected'}),
+    (30, 62, {'state': 'no_data', 'ja': '該当情報なし', 'en': 'No data'}),
+    (25, 0, {'state': 'unrecognized'}),
+])
+def test_a_tsunami_arrival_that_is_not_a_time_says_what_it_is(hour, minute, expected):
+    row = decode(_with_arrival_time(TSUNAMI, 0, 0, hour, minute)).to_json_dict()
+    assert row['areas'][0]['arrival'] == expected
+    VALIDATOR.validate(row)
+
+
+def test_a_northwest_pacific_arrival_that_is_not_a_time_is_arrived_or_unknown():
+    row = decode(with_fields(NWP, [(57, 5, 31), (62, 6, 63)])).to_json_dict()
+    assert row['areas'][0]['arrival'] == {'state': 'arrived_or_unknown', 'en': 'Arrived or Unknown'}
+    VALIDATOR.validate(row)
+
+
+@pytest.mark.parametrize('du,precision', [(0, None), (1, None), (2, None), (3, None), (4, 'hour'), (5, 'day'),
+                                          (6, 'month'), (7, 'year')])
+def test_a_volcano_activity_time_is_as_precise_as_its_ambiguity(du, precision):
+    row = decode(with_fields(VOLCANO, [(50, 3, du)])).to_json_dict()
+    activity = row['event']['time']
+    assert activity.get('precision') == precision
+    assert activity.get('approximate', False) is (du != 0)
+    assert activity.get('state') == ('unknown' if du >= 6 else None)
+    assert ('at' in activity) is (du < 6)
+    VALIDATOR.validate(row)
+
+
+def test_the_time_of_a_typhoon_is_that_of_its_position():
+    report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == 'Typhoon'))
+    report.elapsed_time_from_reference_time_raw = 24
+    event = report.to_json_dict()['event']
+    at = report.reference_time + datetime.timedelta(hours=24)
+    assert event['time'] == {'at': f'{at:%Y-%m-%dT%H:%M:%SZ}'} and event['lead'] == {'value': 24, 'unit': 'h'}
+
+
+@pytest.mark.parametrize('a7,expected', [(0, None), (1, True), (10081, {'state': 'unrecognized'})])
+def test_an_onset_that_is_not_given_is_left_out(a7, expected):
+    event = _decode(dcx(a1=1, a2=10, a3=2, a4=44, a7=a7, a14=1)).to_json_dict()['event']
+    if expected is True:
+        assert list(event['time']) == ['at']
+    else:
+        assert event.get('time') == expected
+
+
+# ---------------------------------------------------------------- hazards, ellipses and instructions
+
+@pytest.mark.parametrize('a4', [0, 44, 127])
+def test_the_hazard_of_an_alert(a4):
+    row = _decode(dcx(**JAPAN, a3=1, a4=a4, a14=1)).to_json_dict()
+    event = {key: row['event'].get(key) for key in ('type', 'code', 'state', 'category')}
+    assert (event, row.get('title')) == {
+        0: ({'type': None, 'code': '0', 'state': 'none', 'category': None}, None),
+        44: ({'type': 'tsunami', 'code': '44', 'state': None, 'category': 'GEO'}, {'en': 'Tsunami'}),
+        127: ({'type': None, 'code': '127', 'state': 'unrecognized', 'category': None}, None),
+    }[a4]
+    VALIDATOR.validate(row)
+
+
+def test_every_hazard_has_a_word_and_dcr_shares_those_of_the_same_kind():
+    table = TABLES['camf.a4_hazard_type']
+    assert set(CAMF_HAZARD_TYPES) == set(table.codes) - {0}
+    words = list(CAMF_HAZARD_TYPES.values())
+    assert len(set(words)) == len(words) and all(re.fullmatch('[a-z]+(_[a-z]+)*', word) for word in words)
+    assert set(DCR_EVENT_TYPES) == set(DCR_TYPES)
+    assert set(DCR_EVENT_TYPES.values()) - set(words) == {'weather', 'marine'}  # which the CAMF does not have
+
+
+def _ellipse_parts(row):
+    return {key: [{k: v for k, v in e.items() if k != 'instructions'} for e in row.get(key, [])]
+            for key in ('ellipses', 'evacuate_to')}
+
+
+def test_the_refined_ellipse_takes_the_place_of_the_main_one():
+    report = next(r for r in REPORTS if type(r).__name__ == 'OutsideJapan' and r.camf.a17 == 0)
+    [ellipse] = report.to_json_dict()['ellipses']
+    assert ellipse['semi_major_axis_km'] == report.c3_refined_length_of_semi_major_axis
+    assert ellipse['latitude'] == round(report.c1_refined_latitude_of_centre_of_main_ellipse, 6)
+    assert ellipse['bearing_deg'] == (90 - report.a16_ellipse_azimuth) % 180
+
+
+@pytest.mark.parametrize('c9,bearing,direction', [(0, 90.0, 'east'), (8, 0.0, 'north'), (16, 90.0, 'west'), (24, 0.0, 'south')])
+def test_the_second_ellipse_is_where_the_main_one_puts_it(c9, bearing, direction):
+    azimuth = next(code for code in range(64) if _decode(dcx(**{**ELLIPSE, 'a16': code})).a16_ellipse_azimuth == 0)
+    fields = {**ELLIPSE, 'a12': 32768, 'a13': 65536, 'a14': 12, 'a15': 10, 'a16': azimuth}  # near 0, 0
+    report = _decode(dcx([(131, 2, 3), (133, 3, 7), (136, 5, c9), (141, 5, 7)], **fields, a17=2))
+    row = report.to_json_dict()
+    main, second = row['ellipses']
+    assert second['bearing_deg'] == bearing
+    for axis in ('semi_major_axis_km', 'semi_minor_axis_km'):
+        assert second[axis] == pytest.approx(2 * main[axis], abs=0.001)
+    moved = {key: (second[key] - main[key]) * 111.195 for key in ('latitude', 'longitude')}
+    key, sign = {'east': ('longitude', 1), 'north': ('latitude', 1), 'west': ('longitude', -1),
+                 'south': ('latitude', -1)}[direction]
+    assert moved.pop(key) == pytest.approx(sign * 3 * main['semi_major_axis_km'], rel=0.001)
+    assert next(iter(moved.values())) == pytest.approx(0, abs=0.01)
+    assert second['instructions'] == [{'code': 'IC-C-08', 'en': 'Avoid the danger area.'}] and 'evacuate_to' not in row
+    VALIDATOR.validate(row)
+
+
+def test_a_second_ellipse_without_an_instruction_is_where_to_go():
+    row = _decode(dcx([(131, 2, 3), (133, 3, 7), (136, 5, 8), (141, 5, 0)], **ELLIPSE, a17=2)).to_json_dict()
+    assert len(row['ellipses']) == 1 and len(row['evacuate_to']) == 1
+    assert 'instructions' not in row['evacuate_to'][0]
     VALIDATOR.validate(row)
 
 
 @pytest.mark.parametrize('version', range(1, 8))
-def test_the_instruction_of_the_second_ellipse_is_undefined_in_another_version(version):
-    from test_dcx_fields import ELLIPSE, _decode, dcx
+def test_the_instruction_of_the_second_ellipse_is_unrecognized_in_another_version(version):
     for code in (0, 7):  # 0 is no instruction in #1 only
         row = _decode(dcx([(141, 5, code)], **ELLIPSE, a10=version, a17=2)).to_json_dict()
-        table = f'camf.c10_instruction_library_for_second_ellipse.version_{version}'
-        assert row['data']['specific_settings']['second_ellipse']['instruction'] == {
-            'status': 'undefined', 'code': str(code), 'table': table, 'labels': {}}
-        assert table not in CODE_TABLES
+        assert row['ellipses'][1]['instructions'] == [{'code': str(code), 'state': 'unrecognized'}]
         VALIDATOR.validate(row)
 
 
-def test_a_value_dcx_calls_not_used_is_special_and_says_so():
-    # a value assigned to say there is none
-    from test_dcx_fields import _decode, dcx
-    data = _decode(dcx(a1=1, a2=10, a3=0, a4=0, a14=1)).to_json_dict()['data']
-    for code in (data['provider'], *data['hazard'].values()):
-        assert (code['status'], code['code'], code['labels']) == ('special', '0', {'en': 'Not used'})
-    assert (data['onset']['status'], data['onset']['labels']) == ('special', {'en': 'Not used'})
+@pytest.mark.parametrize('ex2,key', [(0, 'ellipses'), (1, 'evacuate_to')])
+def test_the_additional_ellipse_is_to_be_left_or_to_go_to(ex2, key):
+    report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == 'MTInfo' and not r.ignore_ex2_to_ex7))
+    report.camf.ex2 = ex2
+    row = report.to_json_dict()
+    ellipse = row[key][-1]
+    assert ellipse['semi_major_axis_km'] == report.ex5_additional_ellipse_semi_major_axis
+    assert [i['code'] for i in ellipse['instructions']] == [str(ex2)]
+    VALIDATOR.validate(row)
 
 
-def test_the_empty_international_instruction_is_special_and_a_reserved_one_undefined():
-    # 00000 is the empty value of either list, as code 0 of C10 is
-    from test_dcx_fields import _decode, dcx
-    data = _decode(dcx(a1=1, a2=10, a3=2, a9=0, a11=0, a14=1)).to_json_dict()['data']
-    for part, identifier in [('list_a', 'IC-A-01'), ('list_b', 'IC-B-01')]:
-        table = 'camf.a11_instruction_library.international.version_0.' + part
-        assert data['instruction']['content'][part] == {'status': 'special', 'code': '0', 'table': table,
-                                                        'labels': {'en': 'No instruction'}, 'identifier': identifier}
-        assert CODE_TABLES[table]['codes']['0']['status'] == 'special'
-    # a value not assigned yet, which a later edition may give a meaning
-    data = _decode(dcx(a1=1, a2=10, a3=2, a9=0, a11=29, a14=1)).to_json_dict()['data']
-    table = 'camf.a11_instruction_library.international.version_0.list_b'
-    assert data['instruction']['content']['list_b'] == {'status': 'undefined', 'code': '29', 'table': table,
-                                                        'labels': {}, 'identifier': 'IC-B-30'}
-    assert '29' not in CODE_TABLES[table]['codes']
+def test_a_position_over_a_pole_or_the_180th_meridian_is_on_the_globe():
+    from azarashi.json.values import moved, position
+    assert position(91, 10) == {'latitude': 89, 'longitude': -170}
+    assert position(-91, -10) == {'latitude': -89, 'longitude': 170}
+    assert position(0, 225) == {'latitude': 0, 'longitude': -135}
+    assert position(0, 180) == {'latitude': 0, 'longitude': 180}
+    assert position(0, -180.5) == {'latitude': 0, 'longitude': 179.5}
+    assert moved(0, 0, 90, 111.19508) == pytest.approx((0, 1), abs=1e-6)
+    assert moved(0, 0, 0, 111.19508) == pytest.approx((1, 0), abs=1e-6)
 
 
-def test_every_provider_table_is_that_of_dcx():
-    providers = {name: table for name, table in CODE_TABLES.items() if name.startswith('camf.a3_provider_identifier.')}
-    assert set(providers) == {f'camf.a3_provider_identifier.country_{n}' for n in (10, 71, 111, 219)}
-    assert all(table['source'].startswith(DCX) for table in providers.values())
+def test_the_instructions_of_each_library():
+    def given(**fields):
+        row = _decode(dcx(a1=1, a14=1, **fields)).to_json_dict()
+        VALIDATOR.validate(row)
+        return [(i['code'], i.get('state')) for i in row['instructions']]
+    assert given(a2=10, a3=2, a9=0, a11=3 << 5 | 1) == [('IC-A-04', None), ('IC-B-02', None)]
+    assert given(a2=10, a3=2, a9=0, a11=3 << 5) == [('IC-A-04', None)]
+    assert given(a2=10, a3=2, a9=0, a11=0) == []
+    assert given(a2=10, a3=2, a9=0, a11=29) == [('IC-B-30', 'unrecognized')]  # not assigned yet
+    assert given(a2=10, a3=2, a9=0, a10=1, a11=97) == [('97', 'unrecognized')]  # another version
+    assert given(a2=10, a3=2, a9=1, a11=5) == [('5', 'unrecognized')]  # a country library azarashi does not have
+    assert given(a2=111, a3=1, a9=1, a11=1) == [('1', None)]
+    assert given(a2=111, a3=1, a9=1, a11=0) == []
 
 
-def test_a_code_jma_sends_for_a_value_its_table_lacks_is_special():
-    # the code that JMA sends for a value the table has no code for
-    expected = {('qzss.dcr.tsunami_warning_code', '15'), ('qzss.dcr.information_serial_code', '15'),
-                ('qzss.dcr.local_government', '199999'), ('qzss.dcr.flood_forecast_region', '829999999999'),
-                ('qzss.dcr.tsunamigenic_potential', '7'), ('qzss.dcr.coastal_region', '100')}
-    for table, code in expected:
-        assert CODE_TABLES[table]['codes'][code]['status'] == 'special', (table, code)
-    assert CODE_TABLES['qzss.dcr.local_government']['codes']['199999']['labels']['ja'] == '北海道のその他の市町村'
-    # a text that only uses the word, and CAMF's category named OTHER, are values of their own
-    assert CODE_TABLES['qzss.dcr.information_serial_code']['codes']['3']['status'] == 'valid'
-    assert CODE_TABLES['camf.a4_hazard_category']['codes']['113']['status'] == 'valid'
+def test_an_identifier_is_that_of_the_specification():
+    from azarashi.definitions.camf import a11_international_library as a11
+    from azarashi.definitions.camf import c10_instruction_library_for_second_ellipse as c10
+    for table, codes in [('camf.a11_instruction_library.international.list_a', a11.a11_international_library_code),
+                         ('camf.a11_instruction_library.international.list_b', a11.a11_international_library_b_code),
+                         ('camf.c10_instruction_library_for_second_ellipse',
+                          c10.c10_instruction_library_for_second_ellipse_code)]:
+        assert set(CODE_TABLES[table]['codes']) <= set(codes.values()), table
+
+
+# ---------------------------------------------------------------- the whole
+
+def test_no_input_report_is_mutated():
+    for name in TYPE_NAMES:
+        report = next(r for r in REPORTS if type(r).__name__ == name)
+        before = copy.deepcopy(report.get_params())
+        report.to_json_dict()
+        after = report.get_params()
+        assert {**after, 'camf': None} == {**before, 'camf': None}
+        if 'camf' in before:
+            assert vars(after['camf']) == vars(before['camf'])
+
+
+class _Watched:
+    """A report that remembers which of its fields were read."""
+
+    def __init__(self, report):
+        self._report, self.read = report, set()
+
+    def __getattr__(self, name):
+        self.read.add(name)
+        return getattr(self._report, name)
+
+
+def test_every_dcr_source_field_has_a_mapping():
+    from azarashi.json.dcr import dcr_parts
+    of_the_reception = {'sentence', 'raw', 'timestamp', 'message', 'nmea', 'message_header', 'satellite_id',
+                        'satellite_prn', 'satellite_svid', 'preamble', 'message_type'}
+    for name in DCR_TYPES:
+        report = next(r for r in REPORTS if type(r).__name__ == name)
+        watched = _Watched(report)
+        dcr_parts(name, watched)
+        # names are given from the code, and a time from what was decoded
+        used = {re.sub('(_raw|_no)$', '', field) for field in watched.read}
+        declared = {re.sub('(_raw|_no|_en)$', '', field) for field in _declared(type(report))}
+        assert declared - of_the_reception <= used | {'disaster_category', 'expected_tsunami_arrival_time_types'}, name
+
+
+def test_a_key_is_spelled_in_american_english():
+    british = re.compile(r'centre|[a-z]{3}is(e|es|ed|ing|ation)(\b|_)|yse|metre|litre|colour|behaviour|grey|catalogue')
+
+    def keys(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                yield key
+                yield from keys(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from keys(value)
+    words = {key for report in REPORTS for key in keys(report.to_json_dict())} | set(DETAILS.values())
+    assert sorted(word for word in words if british.search(word)) == []

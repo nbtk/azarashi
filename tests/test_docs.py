@@ -284,7 +284,7 @@ def test_the_json_example_gives_a_record_the_schema_and_the_tables(capsys):
     names = _run('docs/json.md', 'report.to_json_dict()', {'sentence': EEW})
     assert names['record']['type'] == 'qzss.dcr.earthquake_early_warning'
     assert capsys.readouterr().out == names['report'].to_ndjson()
-    assert names['schema']['$id'] == 'urn:azarashi:report:2' and names['tables']['tables']
+    assert names['schema']['$id'] == 'urn:azarashi:report:3' and names['tables']['tables']
 
 
 def test_the_network_example_prints_what_it_receives(monkeypatch, capsys):

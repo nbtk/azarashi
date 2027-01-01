@@ -3,7 +3,7 @@
 # English Translation Policy
 
 Every code table of the JMA-DC Report (DCR) but one has English beside its Japanese. The JSON
-output gives it as `labels.en`. The exception is the Nankai Trough information, described below.
+output gives it as `en`. The exception is the Nankai Trough information, described below.
 This page names a table as the JSON code tables do, without `qzss.dcr.`: `local_government` is
 the table `qzss.dcr.local_government`.
 `str(report)` stays Japanese; `get_text('en')` gives the report in English, as described under
@@ -20,7 +20,7 @@ The English that is azarashi's own keeps to these conditions.
 |---|---|
 | It must not say less than the Japanese. | What the Japanese states as certain stays certain in English, and おそれ becomes "may", as JMA translates it. |
 | It must not say more than the Japanese. | Nothing is added: no advice, no urgency and no detail the Japanese does not give. |
-| The Japanese must stay at hand. | The JSON gives `labels.ja` and the code beside `labels.en`. The Japanese is the original. The Northwest Pacific tsunami tables are in English, and the Japanese of the one code azarashi translated there is listed on this page. |
+| The Japanese must stay at hand. | The JSON gives `ja` and the code beside `en`. The Japanese is the original. The Northwest Pacific tsunami tables are in English, and the Japanese of the one code azarashi translated there is listed on this page. |
 | It must not pass for JMA's. | The sentences end in (Translated by azarashi), and this page lists every English that is azarashi's. |
 
 ## Rules
@@ -63,7 +63,7 @@ The English that is azarashi's own keeps to these conditions.
    goes wherever the sentence goes. The short labels azarashi translated, such as Swell Warning
    and Other Volcano, carry no note; they are listed on this page. An English without the note is
    therefore not necessarily JMA's.
-7. **The Japanese is what JMA sent.** The JSON gives `labels.ja` beside `labels.en`, and the
+7. **The Japanese is what JMA sent.** The JSON gives `ja` beside `en`, and the
    Japanese is the original.
 8. **azarashi's English stands in until JMA gives its own.** When JMA publishes English for an
    entry, JMA's English replaces azarashi's, the notifications first.
@@ -71,7 +71,7 @@ The English that is azarashi's own keeps to these conditions.
 ## The Nankai Trough Information
 
 The JMA-DC Report (Nankai Trough Earthquake) is an exception. It carries JMA's own Japanese text,
-sent in pages; the JSON gives each page as `page.content_hex`, and `str(report)` shows the text once
+sent in pages; the JSON gives each page as `page.data`, and `str(report)` shows the text once
 the pages are put together. azarashi does not translate that text.
 
 Its information serial codes (`information_serial_code`) are left in Japanese with it, and their
@@ -390,8 +390,7 @@ it, so that a place reads the same in a DCR and in a DCX report.
 
 ## The English Text
 
-`report.get_text('en')`, `texts.en` in the JSON output and `azarashi --english` give a report as
-English text, built from the `*_en` tables, for every DCR report but the Nankai Trough
+`report.get_text('en')` and `azarashi --english` give a report as English text, built from the `*_en` tables, for every DCR report but the Nankai Trough
 information. The JMA-DC Report (Northwest Pacific Tsunami) and the DCX messages are shown in
 English already, and give that text; a DCX message leaves out its Japanese lines, marked (ja).
 

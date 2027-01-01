@@ -47,7 +47,7 @@ def _arguments() -> tuple[argparse.Namespace, Messages]:
     if args.json and (args.verbose or args.source):
         parser.error('--json cannot be combined with --verbose or --source')
     if args.english and (args.json or args.verbose):
-        parser.error('--english cannot be combined with --json, which gives the texts in every language, or --verbose')
+        parser.error('--english cannot be combined with --json, which gives the names in both languages, or --verbose')
     messages = chosen_messages(parser, args, args.msg_format)
     if args.msg_format == 'l1s' and args.time is not None:
         parser.error('--time cannot be used with l1s, which gives the time of every message')

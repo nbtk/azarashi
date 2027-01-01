@@ -90,14 +90,14 @@ def test_pages_of_different_announcements_are_not_mixed():
     assert report.extract_text_information() == '受信中 (27) [17/27]'
 
 
-def test_issue_and_cancellation_pages_have_separate_keys_and_are_not_assembled_together():
+def test_issue_and_cancellation_pages_have_separate_names_and_are_not_assembled_together():
     pages = _announcement_a()
     for page in range(1, 27):
         issued = azarashi.decode(with_fields(pages[page], [(41, 2, 0)]))
-    issue_key = issued.to_json_dict()['series']['key']
     cancelled = azarashi.decode(with_fields(pages[27], [(41, 2, 2)]))
-    cancellation = cancelled.to_json_dict()['series']
-    assert cancellation['lifecycle'] == 'cancellation' and cancellation['key'] != issue_key
+    issue, cancellation = issued.to_json_dict(), cancelled.to_json_dict()
+    assert cancellation['action'] == 'cancellation'
+    assert cancellation['page']['announcement'] != issue['page']['announcement']
     assert cancelled.completed is False and [set(pages) for pages in Nankai._announcements.values()] == [set(range(1, 27)), {27}]
     assert cancelled.extract_text_information() == '受信中 (27) [1/27]'
 
