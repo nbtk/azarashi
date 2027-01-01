@@ -16,9 +16,10 @@ from azarashi.json.model import DCR_TYPES, TYPE_NAMES
 from azarashi.json.quantities import PROFILES
 from azarashi.json.tables import DCX, DETAIL_TABLES, DETAILS, TABLES
 from azarashi.json.tables import code_tables as built_code_tables
+from azarashi.json.values import moved
 import ewss
 from examples.generate import code_tables_text, fixtures
-from qzqsm import nmea_checksum, with_fields
+from qzqsm import jma, nmea_checksum, with_fields
 from strict_schema import strict
 from test_dcr import EEW, NWP, TSUNAMI, _with_arrival_time
 from test_dcx_fields import B4_FIELDS, ELLIPSE, JAPAN, _decode, dcx
@@ -977,3 +978,18 @@ def test_a_j_alert_gives_its_series_and_each_of_its_areas():
     assert row['series'] == '111.2.95'
     assert [area['code'] for area in row['areas']] == ['01101', '13104', '27100', '43213']
     VALIDATOR.validate(row)
+
+
+def test_an_ellipse_is_moved_east_away_from_the_equator():
+    # by the spherical law of cosines
+    assert moved(60, 10, 90, 1000) == pytest.approx((58.801659, 27.563918), abs=1e-6)
+
+
+def test_an_l_alert_for_a_whole_prefecture():
+    record = decode(dcx([(146, 16, 13000)], **JAPAN, a3=1, a4=44)).to_json_dict()
+    assert [(area['type'], area['code']) for area in record['areas']] == [('prefecture', '13')]
+
+
+def test_a_typhoon_whose_reference_time_is_not_a_time():
+    record = decode(jma(12, [(53, 16, 0)])).to_json_dict()
+    assert record['event']['time'] == {'state': 'unrecognized'}

@@ -122,7 +122,7 @@ The L1S decoder of an archive (`decoders/l1s.py`) reads a record of the archive,
 The context and helpers that only QZSS needs are in `decoders/qzss/`.
 The module is named `ubx`, but the format name in the public API is `ublox`.
 
-`definitions/camf/` has the tables of A1 to A11, A17, C7 to C10 and D1 to D36. A1 to A18 are
+`definitions/camf/` has the tables of A1 to A6, A8 to A11, A17, C7 to C10 and D1 to D36. A1 to A18 are
 read in `decoders/camf/alert.py`, and the fields and the text of the report are in `reports/camf.py`. Both DCX and EWSS use them.
 The conversion of the coordinates and semi-axes of A12 to A15 is in `decoders/camf/geometry.py`. The wording for display and the treatment of undefined values are azarashi's own.
 Transmission and bit positions are dealt with in each system.

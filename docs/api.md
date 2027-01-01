@@ -73,7 +73,7 @@ Satellites send the same message many times. With `unique`, reports that are equ
 Duplicates are judged by these rules.
 
 - Received messages are remembered for each stream object. When the same message comes on two streams, it is received once on each.
-- Only the latest 256 messages are remembered.
+- Only the latest 4096 messages are remembered.
 - An update of a DCX or EWSS warning can say the same as an earlier one, for example when the severity is raised, lowered and raised again. With `True`, the later one is ignored when it comes within 24 hours of the earlier one. To receive it, give a number of seconds that is longer than the interval at which the message is repeated.
 - A report for which `callback` raised an exception is not remembered. The next time the same message comes, `callback` is called again.
 - The time is measured by the `timestamp` of the reports. If you give `timestamp` to `decode_stream()`, that time stands still, so the same message is not received again however long the gap is.

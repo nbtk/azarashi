@@ -10,7 +10,7 @@ from ..definitions.qzss.dcx.ex9_target_area_code import ex9_prefectures
 
 Part = dict[str, Any]
 
-_ACTIONS = ("test", "issue", "update", "all_clear")  # A1
+_ACTIONS = {0: "test", 1: "issue", 2: "update", 3: "all_clear"}  # A1
 
 #: the A11 instructions of the Japanese library that cancel the call for evacuation. A J-Alert that gives one has
 #: the A1 of an alert
@@ -28,7 +28,7 @@ def _action(name: str, camf: Any) -> str:
     if is_test(camf.a1, camf.a2, camf.a4, camf.a9, camf.a10, camf.a11):
         return "test"
     japanese = isinstance(a11_library(camf.a9, camf.a2, camf.a10), JapaneseLibrary)
-    if name == "JAlert" and camf.a1 in (1, 2) and japanese and camf.a11 in RELEASES:
+    if name == "JAlert" and japanese and camf.a11 in RELEASES:
         return "all_clear"
     return _ACTIONS[camf.a1]
 

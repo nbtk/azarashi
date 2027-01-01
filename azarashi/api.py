@@ -57,7 +57,7 @@ QzssDcrStream: TypeAlias = SupportsReadline | SupportsRead1 | SupportsRead
 ReportKey: TypeAlias = tuple[type[Report], Hashable]
 caches: StreamKeyedDict[dict[ReportKey, datetime]] = StreamKeyedDict()
 deliveries: StreamKeyedDict[set[ReportKey]] = StreamKeyedDict()
-cache_size = 256
+cache_size = 4096
 #: seconds for unique=True. A DCX message has a day of the week and no date, so the same warning a week later is the same message
 UNIQUE_PERIOD = 24 * 60 * 60
 
