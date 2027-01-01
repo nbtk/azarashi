@@ -156,7 +156,7 @@ A version number has three parts.
 
 Something that is to go is deprecated first: it still works, with a warning. It is removed when the first part goes up.
 
-What is kept compatible is what [API](api.md), [CLI](cli.md), [Reports](reports.md), [DCR](dcr.md), [DCX](dcx.md), [CAMF](camf.md) and [JSON](json.md) describe. [EWSS](ewss.md) is experimental and can change in any version.
+What is kept compatible is what [API](api.md), [CLI](cli.md), [Network](network.md), [Reports](reports.md), [DCR](dcr.md), [DCX](dcx.md), [CAMF](camf.md) and [JSON](json.md) describe. [EWSS](ewss.md) is experimental and can change in any version.
 These are not kept: the wording of texts, names and error messages, the lines of a log, and every module and name that those documents do not describe.
 A field, a kind of message, an option or a class of exception can be added at any time.
 The README has a table of the editions of the specifications that azarashi supports. Give them in the release notes too.
