@@ -7,7 +7,6 @@ import datetime
 import io
 
 import azarashi
-from azarashi import qzss_dc_report
 from azarashi import reports
 from azarashi.network.receiver import Receiver
 from azarashi.network.transmitter import Transmitter
@@ -49,10 +48,8 @@ elif isinstance(report, reports.ewss.EmergencyWarning):
     ewss_onset: datetime.datetime | None = report.a6a7_hazard_onset_datetime
     ewss_hazard: int = report.camf.a4
     ewss_preamble: str | None = report.preamble
-elif isinstance(report, qzss_dc_report.dcx.NullMsg):  # the earlier module name; an alert field here is a type error
+elif isinstance(report, reports.dcx.NullMsg):  # an alert field here is a type error
     null_kind: str = report.dcx_message_type
-elif isinstance(report, qzss_dc_report.QzssDcReportJmaTsunami):  # an earlier class name, where v0.16.4 had it
-    tsunami_warning: str = report.tsunami_warning_code
 
 
 def handler(report: azarashi.Report) -> None:
@@ -68,14 +65,6 @@ with open('frames.ubx', 'rb') as frames:
         pass
     except azarashi.AzarashiInvalidMessageError as e:
         reason: str = e.message
-
-with open('frames.ubx', 'rb') as frames:  # the same code written with the earlier names
-    try:
-        azarashi.decode_stream(frames, 'ublox', callback=handler, unique=60)
-    except EOFError:
-        pass
-    except azarashi.QzssDcrDecoderException as old:
-        earlier_reason: str = old.message
 
 lines = io.StringIO()
 next_report: azarashi.Report = azarashi.decode_stream(lines, messages=('DCR', 'DCX'))

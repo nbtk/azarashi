@@ -1,59 +1,53 @@
 """azarashi.qzss_dc_report, the report module of earlier versions."""
-from ..reports import Report
-from ..reports import base
-from ..reports import dcr
-from ..reports import dcx
+import warnings as _warnings
+from typing import Any
 
-QzssDcReportBase = base.Base
-QzssDcReportJmaAshFall = dcr.AshFall
-QzssDcReportJmaBase = dcr.Base
-QzssDcReportJmaEarthquakeEarlyWarning = dcr.EarthquakeEarlyWarning
-QzssDcReportJmaFlood = dcr.Flood
-QzssDcReportJmaHypocenter = dcr.Hypocenter
-QzssDcReportJmaMarine = dcr.Marine
-QzssDcReportJmaNankaiTroughEarthquake = dcr.NankaiTroughEarthquake
-QzssDcReportJmaNorthwestPacificTsunami = dcr.NorthwestPacificTsunami
-QzssDcReportJmaSeismicIntensity = dcr.SeismicIntensity
-QzssDcReportJmaTsunami = dcr.Tsunami
-QzssDcReportJmaTyphoon = dcr.Typhoon
-QzssDcReportJmaVolcano = dcr.Volcano
-QzssDcReportJmaWeather = dcr.Weather
-QzssDcReportMessageBase = base.MessageBase
-QzssDcReportMessagePartial = base.MessagePartial
-QzssDcXtendedMessageBase = dcx.Base
-QzssDcxJAlert = dcx.JAlert
-QzssDcxLAlert = dcx.LAlert
-QzssDcxMTInfo = dcx.MTInfo
-QzssDcxNullMsg = dcx.NullMsg
-QzssDcxOutsideJapan = dcx.OutsideJapan
-QzssDcxUnknown = dcx.Unknown
+from .. import reports as _reports
 
-__all__ = [
-    'Report',
-    'base',
-    'dcr',
-    'dcx',
-    'QzssDcReportBase',
-    'QzssDcReportJmaAshFall',
-    'QzssDcReportJmaBase',
-    'QzssDcReportJmaEarthquakeEarlyWarning',
-    'QzssDcReportJmaFlood',
-    'QzssDcReportJmaHypocenter',
-    'QzssDcReportJmaMarine',
-    'QzssDcReportJmaNankaiTroughEarthquake',
-    'QzssDcReportJmaNorthwestPacificTsunami',
-    'QzssDcReportJmaSeismicIntensity',
-    'QzssDcReportJmaTsunami',
-    'QzssDcReportJmaTyphoon',
-    'QzssDcReportJmaVolcano',
-    'QzssDcReportJmaWeather',
-    'QzssDcReportMessageBase',
-    'QzssDcReportMessagePartial',
-    'QzssDcXtendedMessageBase',
-    'QzssDcxJAlert',
-    'QzssDcxLAlert',
-    'QzssDcxMTInfo',
-    'QzssDcxNullMsg',
-    'QzssDcxOutsideJapan',
-    'QzssDcxUnknown',
-]
+_PLACES = {
+    'QzssDcReportBase': 'base.Base',
+    'QzssDcReportMessageBase': 'base.MessageBase',
+    'QzssDcReportMessagePartial': 'base.MessagePartial',
+    'QzssDcReportJmaBase': 'dcr.Base',
+    'QzssDcReportJmaAshFall': 'dcr.AshFall',
+    'QzssDcReportJmaEarthquakeEarlyWarning': 'dcr.EarthquakeEarlyWarning',
+    'QzssDcReportJmaFlood': 'dcr.Flood',
+    'QzssDcReportJmaHypocenter': 'dcr.Hypocenter',
+    'QzssDcReportJmaMarine': 'dcr.Marine',
+    'QzssDcReportJmaNankaiTroughEarthquake': 'dcr.NankaiTroughEarthquake',
+    'QzssDcReportJmaNorthwestPacificTsunami': 'dcr.NorthwestPacificTsunami',
+    'QzssDcReportJmaSeismicIntensity': 'dcr.SeismicIntensity',
+    'QzssDcReportJmaTsunami': 'dcr.Tsunami',
+    'QzssDcReportJmaTyphoon': 'dcr.Typhoon',
+    'QzssDcReportJmaVolcano': 'dcr.Volcano',
+    'QzssDcReportJmaWeather': 'dcr.Weather',
+    'QzssDcXtendedMessageBase': 'dcx.Base',
+    'QzssDcxJAlert': 'dcx.JAlert',
+    'QzssDcxLAlert': 'dcx.LAlert',
+    'QzssDcxMTInfo': 'dcx.MTInfo',
+    'QzssDcxNullMsg': 'dcx.NullMsg',
+    'QzssDcxOutsideJapan': 'dcx.OutsideJapan',
+    'QzssDcxUnknown': 'dcx.Unknown',
+}
+
+
+def _class(place: str) -> Any:
+    module, name = place.split('.')
+    return getattr(getattr(_reports, module), name)
+
+
+#: the class of each earlier name, and where it is now
+CLASSES: dict[str, tuple[Any, str]] = {
+    name: (_class(place), f'azarashi.reports.{place}') for name, place in _PLACES.items()}
+
+
+def __getattr__(name: str) -> Any:
+    if name in CLASSES:
+        value, replacement = CLASSES[name]
+    elif name in ('Report', 'base', 'dcr', 'dcx'):
+        value, replacement = getattr(_reports, name), f'azarashi.reports.{name}'
+    else:
+        raise AttributeError(f"module 'azarashi.qzss_dc_report' has no attribute {name!r}")
+    _warnings.warn(f'azarashi.qzss_dc_report.{name} is deprecated and will be removed in 2.0.0; use {replacement}',
+                   DeprecationWarning, stacklevel=2)
+    return value

@@ -26,21 +26,26 @@ def test_the_signature_shows_msg_format_only(function):
     assert 'msg_format' in parameters and 'msg_type' not in parameters
 
 
-def test_decode_takes_msg_type():
-    assert azarashi.decode(EEW_HEX, msg_type='hex') == azarashi.decode(EEW)
+def test_decode_takes_msg_type_with_a_warning():
+    with pytest.warns(DeprecationWarning, match='^msg_type is deprecated and will be removed in 2.0.0; use msg_format$') as warned:
+        assert azarashi.decode(EEW_HEX, msg_type='hex') == azarashi.decode(EEW)
+    assert [w.filename for w in warned] == [__file__]  # it points to the call
 
 
-def test_decode_stream_takes_msg_type():
-    assert azarashi.decode_stream(io.BytesIO(f'{EEW_HEX}\r\n'.encode()), msg_type='hex') == azarashi.decode(EEW)
+def test_decode_stream_takes_msg_type_with_a_warning():
+    with pytest.warns(DeprecationWarning, match='^msg_type is deprecated and will be removed in 2.0.0; use msg_format$') as warned:
+        report = azarashi.decode_stream(io.BytesIO(f'{EEW_HEX}\r\n'.encode()), msg_type='hex')
+    assert report == azarashi.decode(EEW)
+    assert [w.filename for w in warned] == [__file__]
 
 
 @pytest.mark.parametrize('call', [
     lambda stream: azarashi.reset_reading_state(stream, msg_type='net'),
     lambda stream: transmitter.Transmitter('127.0.0.1').start(stream, msg_type='net'),
 ])
-def test_reset_and_the_transmitter_take_msg_type(call):
+def test_reset_and_the_transmitter_take_msg_type_with_a_warning(call):
     stream = io.BytesIO(f'{EEW}\r\n'.encode())
-    with pytest.raises(azarashi.AzarashiUnsupportedFormatError, match='^Message Format net is not a stream format'):
+    with pytest.warns(DeprecationWarning, match='use msg_format$'), pytest.raises(azarashi.AzarashiUnsupportedFormatError, match='^Message Format net is not a stream format'):
         call(stream)
     assert stream.tell() == 0
 
@@ -66,7 +71,7 @@ def test_both_names_at_once_are_refused_before_anything_is_read(call, name):
     (['--msg-format', 'ublox'], 'ublox'),
     (['--msg-type', 'hex'], 'hex'),
 ])
-def test_the_transmitter_command_takes_msg_type(options, msg_format, monkeypatch):
+def test_the_transmitter_command_takes_msg_type_with_a_warning(options, msg_format, monkeypatch, capsys):
     given = []
 
     def start(self, stream, msg_format, unique, messages):
@@ -78,6 +83,8 @@ def test_the_transmitter_command_takes_msg_type(options, msg_format, monkeypatch
     monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO()))
     assert transmitter.main() == 0
     assert given == [msg_format]
+    warning = 'transmitter: warning: --msg-type is deprecated and will be removed in 2.0.0; use --msg-format\n'
+    assert capsys.readouterr().err.count(warning) == ('--msg-type' in options)
 
 
 # ignore_dcr and ignore_dcx

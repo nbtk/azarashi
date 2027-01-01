@@ -63,12 +63,15 @@ def main() -> int:
     parser.add_argument('-p', '--dst-port', help='destination port', type=int, default=2112)
     parser.add_argument('-t', '--msg-format', help="message format", type=str, choices=['hex', 'nmea', 'ublox'],
                         default='nmea')
-    parser.add_argument('--msg-type', dest='msg_format', help=argparse.SUPPRESS, type=str,
-                        choices=['hex', 'nmea', 'ublox'], default=argparse.SUPPRESS)
+    parser.add_argument('--msg-type', help=argparse.SUPPRESS, type=str, choices=['hex', 'nmea', 'ublox'])
     add_input(parser)
     add_unique(parser)
     add_messages(parser, 'send')
     args = parser.parse_args()
+    if args.msg_type is not None:
+        print(f'{parser.prog}: warning: --msg-type is deprecated and will be removed in 2.0.0; use --msg-format',
+              file=sys.stderr)
+        args.msg_format = args.msg_type
     messages = chosen_messages(parser, args, args.msg_format)
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
     stream = open_streams(args.input, args.baudrate, args.record)

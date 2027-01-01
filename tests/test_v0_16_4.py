@@ -1,4 +1,4 @@
-"""Code written for v0.16.4 keeps working: the examples of its README, and every attribute its reports had.
+"""Code written for v0.16.4 keeps working, with warnings: the examples of its README, and every attribute its reports had.
 
 v0_16_4_reports.json lists, for every report class of v0.16.4, the attributes and methods its reports had
 when it decoded the logs in tests/, and the fields of its CAMF object. The names must be there; the
@@ -25,7 +25,8 @@ EARLIER = json.loads((HERE / 'v0_16_4_reports.json').read_text(encoding='utf-8')
 
 @pytest.mark.parametrize('name', sorted(EARLIER['reports']))
 def test_a_report_has_every_attribute_and_method_it_had(name):
-    cls = getattr(azarashi.qzss_dc_report, name)
+    with pytest.warns(DeprecationWarning):
+        cls = getattr(azarashi.qzss_dc_report, name)
     reports = [report for report in REPORTS if type(report) is cls]
     assert reports, name  # reports of the class, or the test proves nothing
     names = EARLIER['reports'][name]['attributes'] + EARLIER['reports'][name]['methods']
@@ -44,7 +45,8 @@ EEW = '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC
 
 def test_the_readme_decodes_a_report():
     # README, decode(): the call, and the text it showed
-    report = azarashi.decode(EEW, msg_type='nmea')
+    with pytest.warns(DeprecationWarning):
+        report = azarashi.decode(EEW, msg_type='nmea')
     assert azarashi.decode(EEW, 'nmea') == report
     assert str(report) == (
         '防災気象情報(緊急地震速報)(発表)(訓練/試験)\n*** これは訓練です ***\n緊急地震速報\n強い揺れに警戒してください。\n\n'
@@ -107,6 +109,7 @@ def recording(tmp_path):
     return path
 
 
+@pytest.mark.filterwarnings('ignore::DeprecationWarning')
 def test_the_readme_stream_example_reads_to_the_end(recording):
     # README, decode_stream(): the loop that catches the earlier exceptions, and returns 0 at the end
     source = '''
@@ -139,6 +142,7 @@ exit(example())
     assert '防災気象情報' in out.getvalue()
 
 
+@pytest.mark.filterwarnings('ignore::DeprecationWarning')
 def test_the_readme_serial_example_reads_to_the_end(recording, monkeypatch):
     # README, pySerial: the port opened by serial.Serial, reports printed with pprint and unique=True
     serial = pytest.importorskip('serial')

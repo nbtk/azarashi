@@ -1,7 +1,6 @@
 from typing import TYPE_CHECKING
 
 from . import reports
-from ._legacy import *  # the names of earlier versions
 from .api import decode
 from .api import decode_stream
 from .api import reset_reading_state
@@ -23,7 +22,7 @@ from .reports import Report
 from .json import JsonValue, json_code_tables, json_schema
 
 if not TYPE_CHECKING:  # a type checker would take a package with __getattr__ to have every name
-    from ._legacy.functions import earlier_function as __getattr__  # noqa: F401  Python calls it
+    from ._legacy.names import earlier_name as __getattr__  # noqa: F401  Python calls it
 del TYPE_CHECKING
 
 __all__ = [
@@ -52,31 +51,4 @@ __all__ = [
     'AzarashiFixTheCall',
     'AzarashiUnsupportedFormatError',
     'AzarashiArgumentTypeError',
-
-    'qzss_dc_report',
-    'QzssDcrDecoderException',
-    'QzssDcrDecoderNotImplementedError',
-    'QzssDcReportBase',
-    'QzssDcReportJmaAshFall',
-    'QzssDcReportJmaBase',
-    'QzssDcReportJmaEarthquakeEarlyWarning',
-    'QzssDcReportJmaFlood',
-    'QzssDcReportJmaHypocenter',
-    'QzssDcReportJmaMarine',
-    'QzssDcReportJmaNankaiTroughEarthquake',
-    'QzssDcReportJmaNorthwestPacificTsunami',
-    'QzssDcReportJmaSeismicIntensity',
-    'QzssDcReportJmaTsunami',
-    'QzssDcReportJmaTyphoon',
-    'QzssDcReportJmaVolcano',
-    'QzssDcReportJmaWeather',
-    'QzssDcReportMessageBase',
-    'QzssDcReportMessagePartial',
-    'QzssDcXtendedMessageBase',
-    'QzssDcxJAlert',
-    'QzssDcxLAlert',
-    'QzssDcxMTInfo',
-    'QzssDcxNullMsg',
-    'QzssDcxOutsideJapan',
-    'QzssDcxUnknown',
 ]

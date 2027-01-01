@@ -260,10 +260,15 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 
 ## Earlier Names
 
-以前のバージョンで使われていた名前も引き続き使用できます。例外クラスの対応は以下のとおりです。
+以前のバージョンで使われていた名前は非推奨です。v2.0.0 で削除される予定です。それまでは使用できますが、`DeprecationWarning` の警告が出ます。mypy や Pyright などの型チェッカーではエラーになります。
+
+関数と例外クラスの対応は以下のとおりです。
 
 | 旧名 | 新名 |
 | --- | --- |
+| `azarashi.to_json_dict(report)` | `report.to_json_dict()` |
+| `azarashi.to_ndjson(report)` | `report.to_ndjson()` |
+| `azarashi.code_tables()` | `azarashi.json_code_tables()` |
 | `QzssDcrDecoderException` | `AzarashiInvalidMessageError` |
 | `QzssDcrDecoderNotImplementedError` | `AzarashiNotImplementedError` |
 
@@ -277,15 +282,13 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 
 旧名は `azarashi.QzssDcxJAlert` と `azarashi.qzss_dc_report.QzssDcxJAlert` のどちらの形でも使用できます。
 
-引数の `msg_format` は `msg_type` でも、トランスミッターの `--msg-format` は `--msg-type` でも指定できます。ただし、mypy や Pyright などの型チェッカーでは `msg_type` はエラーになります。
+引数の `msg_format` の旧名は `msg_type`、トランスミッターの `--msg-format` の旧名は `--msg-type` です。
 
 以前のバージョン向けに作成したプログラムでは、以下の3点に注意してください。
 
 - `decode_stream()` は EWSS も渡します。DCX も、`ignore_dcx=False` を指定しなくても渡します。DCR だけを処理するプログラムでは、`messages='DCR'` を指定してください。
 - ログやエラー出力に表示されるクラス名は新名になりました。
 - 関数の呼び出し方の誤りは、`QzssDcrDecoderException` では捕捉できなくなりました。代わりに [AzarashiFixTheCall](#azarashifixthecall) が送出されます。
-
-`azarashi.to_json_dict(report)`、`azarashi.to_ndjson(report)`、`azarashi.code_tables()` は非推奨です。v2.0.0 で削除される予定です。代わりに `report.to_json_dict()`、`report.to_ndjson()`、`azarashi.json_code_tables()` を使用してください。
 
 ## Type Hints
 
