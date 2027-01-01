@@ -69,6 +69,13 @@ def test_the_published_schema_takes_keys_and_report_types_added_later():
         _put(changed, path, 1)
         assert published.is_valid(changed), path
         assert not VALIDATOR.is_valid(changed), path
+    for name, path, value in [
+            ('LAlert', ('event', 'type'), 'meteor_shower'),
+            ('LAlert', ('instructions',), [{'code': '200', 'en': 'Wear a helmet.'}]),
+            ('Tsunami', ('areas', 0, 'code'), '999')]:
+        changed = record(name)
+        _put(changed, path, value)
+        assert published.is_valid(changed), path
     later = {**record('NullMsg'), 'type': 'galileo.ews.alert', 'message_id': 'galileo.ews:00', 'anything': 1}
     later['reception'] = record('EmergencyWarning')['reception']
     assert published.is_valid(later)
@@ -197,6 +204,7 @@ def test_a_value_a_record_cannot_have_is_rejected(path, value):
     ('Hypocenter', ('event', 'depth'), {'value': 10, 'unit': 'm'}),
     ('Hypocenter', ('event', 'depth'), {'value': 10, 'unit': 'km', 'min': 1}),
     ('Hypocenter', ('event', 'time', 'precision'), 'day'),
+    ('Volcano', ('event', 'time'), {'at': '2026-03-01T01:00:00Z', 'approximate': True, 'precision': 'month'}),
     ('NullMsg', ('is_test',), True),
     ('NullMsg', ('areas',), []),
     ('NullMsg', ('action',), 'issue'),
@@ -320,9 +328,17 @@ def test_the_pages_of_one_nankai_announcement_have_its_name():
     assert len(set(announcement.values())) == len(announcement)  # each page its own message
 
 
-def test_a_page_that_is_not_one_of_the_text_is_unrecognized():
+def test_the_name_of_an_announcement_is_in_utc():
     report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == 'NankaiTroughEarthquake'))
-    report.page_number = 0
+    name = report.to_json_dict()['page']['announcement']
+    report.report_time = report.report_time.astimezone(datetime.timezone(datetime.timedelta(hours=9)))
+    assert report.to_json_dict()['page']['announcement'] == name
+
+
+@pytest.mark.parametrize('beyond', [False, True])
+def test_a_page_that_is_not_one_of_the_text_is_unrecognized(beyond):
+    report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == 'NankaiTroughEarthquake'))
+    report.page_number = report.total_page + 1 if beyond else 0
     row = report.to_json_dict()
     assert row['page']['state'] == 'unrecognized' and 'announcement' not in row['page'] and 'text' not in row
     VALIDATOR.validate(row)
@@ -364,6 +380,8 @@ def test_a_dcr_report_that_only_lifts_warnings_is_an_all_clear():
     for code, action in ((11, 'all_clear'), (21, 'all_clear'), (35, 'all_clear'), (12, 'issue'), (52, 'issue')):
         assert changed('Volcano', volcanic_warning_code_raw=code)['action'] == action
     assert changed('Flood', flood_warning_levels_raw=lambda i, v: 1)['action'] == 'all_clear'
+    for code, action in ((1, 'correction'), (2, 'cancellation')):  # which say more than that the warnings are lifted
+        assert changed('Flood', flood_warning_levels_raw=lambda i, v: 1, information_type_no=code)['action'] == action
     assert changed('Marine', marine_warning_codes_raw=lambda i, v: 0)['action'] == 'all_clear'
     mixed = changed('Marine', marine_warning_codes_raw=lambda i, v: 0 if i else 20)
     assert mixed['action'] == ('issue' if len(mixed['areas']) else 'all_clear')
@@ -392,7 +410,7 @@ def test_a_j_alert_that_cancels_the_call_for_evacuation_is_an_all_clear(a3, a11,
 
     assert (row()['action'], row()['is_test']) == (action, action == 'test')
     assert row(a1=2)['action'] == ('update' if action == 'issue' else action)
-    assert row(a10=1)['action'] == 'issue'  # an instruction that azarashi cannot read ends nothing
+    assert row(a10=1)['action'] == row(a9=0)['action'] == 'issue'  # an instruction of another library ends nothing
 
 
 def test_the_instructions_that_cancel_a_call_or_tell_of_a_test_say_so():
@@ -671,6 +689,9 @@ def test_a_northwest_pacific_arrival_that_is_not_a_time_is_arrived_or_unknown():
     row = decode(with_fields(NWP, [(57, 5, 31), (62, 6, 63)])).to_json_dict()
     assert row['areas'][0]['arrival'] == {'state': 'arrived_or_unknown', 'en': 'Arrived or Unknown'}
     VALIDATOR.validate(row)
+    row = decode(with_fields(NWP, [(57, 5, 25), (62, 6, 0)])).to_json_dict()
+    assert row['areas'][0]['arrival'] == {'state': 'unrecognized'}
+    VALIDATOR.validate(row)
 
 
 @pytest.mark.parametrize('du,precision', [(0, None), (1, None), (2, None), (3, None), (4, 'hour'), (5, 'day'),
@@ -871,3 +892,68 @@ def test_a_key_is_spelled_in_american_english():
                 yield from keys(value)
     words = {key for report in REPORTS for key in keys(report.to_json_dict())} | set(DETAILS.values())
     assert sorted(word for word in words if british.search(word)) == []
+
+
+@pytest.mark.parametrize('south,west', [(0, 0), (1, 0), (0, 1), (1, 1)])
+def test_a_position_in_the_south_or_the_west_is_negative(south, west):
+    report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == 'Hypocenter'))
+    report.coordinates_of_hypocenter_raw.update(lat_ns=south, lat_d=26, lat_m=36, lat_s=0,
+                                                lon_ew=west, lon_d=127, lon_m=30, lon_s=36)
+    row = report.to_json_dict()
+    assert row['event']['place']['position'] == {'latitude': -26.6 if south else 26.6,
+                                                 'longitude': -127.51 if west else 127.51}
+    VALIDATOR.validate(row)
+    report.coordinates_of_hypocenter_raw['lat_m'] = 61
+    row = report.to_json_dict()
+    assert row['event']['place']['position'] == {'state': 'unrecognized'}
+    VALIDATOR.validate(row)
+
+
+@pytest.mark.parametrize('lower,upper,given', [(0, 0, False), (0, 3, True), (3, 0, True), (3, 4, True)])
+def test_long_period_ground_motion_is_given_unless_both_limits_are_none(lower, upper, given):
+    report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == 'EarthquakeEarlyWarning'))
+    report.long_period_ground_motion_lower_limit_raw = lower
+    report.long_period_ground_motion_upper_limit_raw = upper
+    row = report.to_json_dict()
+    assert ('expected_long_period_motion' in row['event']) is given
+    VALIDATOR.validate(row)
+
+
+def test_a_range_goes_up_and_the_ranges_of_a_table_follow_one_another():
+    for name, (scalars, ranges, _) in PROFILES.items():
+        for lower, upper in ranges.values():
+            assert (lower, upper) != (None, None), name
+            assert lower is None or upper is None or lower < upper, name
+        edges = [lower for code, (lower, _) in ranges.items() if lower is not None
+                 and (name, code) != ('qzss.dcr.hypocenter_magnitude', 126)]  # unknown, and over 8
+        assert edges == sorted(edges), name
+        assert list(scalars.values()) == sorted(scalars.values()), name
+
+
+@pytest.mark.parametrize('table,code,expected', [
+    ('camf.a5_severity', 1, {'level': 'moderate'}), ('camf.a5_severity', 2, {'level': 'severe'}),
+    ('camf.a5_severity', 3, {'level': 'extreme'}),
+    ('camf.a8_hazard_duration', 1, {'max': 6, 'unit': 'h'}),
+    ('camf.a8_hazard_duration', 2, {'min': 6, 'max': 12, 'unit': 'h'}),
+    ('camf.a8_hazard_duration', 3, {'min': 12, 'max': 24, 'unit': 'h'}),
+    ('qzss.dcr.tsunami_height', 1, {'max': 0.2, 'unit': 'm'}), ('qzss.dcr.tsunami_height', 6, {'min': 10, 'unit': 'm'}),
+    ('qzss.dcr.northwest_pacific_tsunami_height', 1, {'min': 0.3, 'max': 1, 'unit': 'm'}),
+    ('qzss.dcr.seismic_intensity_lower_limit', 14, {'state': 'none'}),
+    ('qzss.dcr.seismic_intensity_lower_limit', 15, {'state': 'unknown'}),
+    ('camf.a4_hazard_type', 36, {'type': 'earthquake', 'category': 'GEO'}),
+    ('camf.a4_hazard_type', 46, {'type': 'volcano', 'category': 'GEO'}),
+    ('camf.a4_hazard_type', 71, {'type': 'heat_wave', 'category': 'MET'}),
+])
+def test_what_a_program_decides_by_is_what_the_specification_says(table, code, expected):
+    said = TABLES[table].value(code)
+    assert {key: said.get(key) for key in ('state', 'level', 'min', 'max', 'unit', 'type', 'category')
+            if key in said} == expected
+
+
+def test_a_j_alert_gives_its_series_and_each_of_its_areas():
+    codes = (1101, 13104, 27100, 43213)
+    ex9 = sum(code << shift for code, shift in zip(codes, (48, 32, 16, 0), strict=True))
+    row = _decode(dcx(a1=1, a2=111, a3=2, a4=95, a9=1, a11=128, ex1=0, ex8=1, ex9=ex9)).to_json_dict()
+    assert row['series'] == '111.2.95'
+    assert [area['code'] for area in row['areas']] == ['01101', '13104', '27100', '43213']
+    VALIDATOR.validate(row)

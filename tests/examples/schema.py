@@ -4,13 +4,12 @@ The shapes that are not in those tables are written out here.
 """
 import json
 
-from azarashi.json.hazard_types import CAMF_HAZARD_TYPES, DCR_EVENT_TYPES
+from azarashi.json.hazard_types import DCR_EVENT_TYPES
 from azarashi.json.model import SCHEMA_VERSION, TYPE_NAMES
 from azarashi.json.quantities import PROFILES
 from azarashi.json.tables import DETAIL_TABLES, DETAILS, TABLES, UNRECOGNIZED, every_table
 
-END = '$(?![\\s\\S])'
-TIME = '^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z' + END
+TIME = '^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$'
 NUMBER = '(0|[1-9][0-9]*)'
 NAME = {'type': 'string', 'minLength': 1}
 
@@ -53,7 +52,7 @@ def named(tables, description, states=(), before=None, after=None, **said):
                 more.setdefault(key, set()).add(word)
     said = {**{key: {'enum': sorted(words)} for key, words in more.items() if key != 'definition'}, **said}
     names = {language: NAME for language in ('ja', 'en') if language == 'en' or any(table.ja for table in tables)}
-    node = obj({**before, 'code': {'type': 'string', 'pattern': '^[0-9A-Z-]+' + END}, 'state': {'enum': states},
+    node = obj({**before, 'code': {'type': 'string', 'pattern': '^[0-9A-Z-]+$'}, 'state': {'enum': states},
                 **said, **names, **after}, optional=['state', *said, *names], description=description)
     node['if'] = {'properties': {'state': {'const': UNRECOGNIZED}}, 'required': ['state']}
     node['then'] = {'not': {'anyOf': [{'required': [key]} for key in (*said, *names)]}}
@@ -83,7 +82,7 @@ def value_of(table, **more):
 defs['title'] = {'type': 'object', 'properties': {'ja': NAME, 'en': NAME}, 'required': [], 'minProperties': 1,
                  'description': 'What the message is about, in the languages its specification names it in.'}
 COUNTRY = coded('camf.a2_country_region_name')
-defs['format_version'] = obj({'code': {'type': 'string', 'pattern': '^' + NUMBER + END}, 'state': {'const': UNRECOGNIZED}},
+defs['format_version'] = obj({'code': {'type': 'string', 'pattern': '^' + NUMBER + '$'}, 'state': {'const': UNRECOGNIZED}},
                              description='The version of the format, where it is not one that azarashi knows. The '
                                          'message can then have been read wrongly.')
 defs['reception'] = obj({
@@ -91,7 +90,7 @@ defs['reception'] = obj({
     'satellite_prn': {'type': 'integer', 'minimum': 1, 'maximum': 255, 'description': 'The PRN number of the satellite.'},
     'nmea': {'type': 'string', 'description': 'The message as a sentence, from which azarashi decodes the same report.',
              'pattern': '^(\\$QZQSM,[0-9]+,[0-9A-F]{63}|\\$GARLM,[0-9A-F]{15},([0-9]{6}(\\.[0-9]+)?)?,5,'
-                        '[0-9A-F]{24})\\*[0-9A-F]{2}' + END},
+                        '[0-9A-F]{24})\\*[0-9A-F]{2}$'},
 }, optional=['satellite_prn'], description='What differs from one reception of the message to another.')
 
 # times and places
@@ -104,7 +103,8 @@ defs['time'] = {
 defs['activity_time'] = {
     **obj({'at': AT, 'state': {'enum': ['unknown', UNRECOGNIZED]}, 'approximate': {'const': True},
            'precision': {'enum': ['hour', 'day', 'month', 'year']}}, optional=['at', 'state', 'approximate', 'precision']),
-    'oneOf': [{'required': ['at']}, {'required': ['state']}],
+    'oneOf': [{'required': ['at'], 'properties': {'precision': {'enum': ['hour', 'day']}}},
+              {'required': ['state']}],
     'description': 'A time in UTC. precision says to what it is known, where that is not the minute. Where only the '
                    'month or the year is known, there is no time.',
 }
@@ -178,9 +178,9 @@ DCR_PARTS = {
         'page': {**obj({
             'number': {'type': 'integer', 'minimum': 0, 'maximum': 63},
             'total': {'type': 'integer', 'minimum': 0, 'maximum': 63},
-            'data': {'type': 'string', 'pattern': '^(?:[0-9a-f]{2})*' + END,
+            'data': {'type': 'string', 'pattern': '^(?:[0-9a-f]{2})*$',
                      'description': 'The bytes of the text in this page, in hex. A character can go on in the next page.'},
-            'announcement': {'type': 'string', 'pattern': '^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\dZ(\\.' + NUMBER + '){4}' + END,
+            'announcement': {'type': 'string', 'pattern': '^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\dZ(\\.' + NUMBER + '){4}$',
                              'description': 'The same for every page of one text.'},
             'state': {'const': UNRECOGNIZED},
         }, optional=['announcement', 'state']), 'oneOf': [{'required': ['announcement']}, {'required': ['state']}],
@@ -232,11 +232,12 @@ DCR_PARTS = {
 OPTIONAL = ('format_version', 'priority', 'expected_long_period_motion', 'text', 'evacuate_to', 'evacuate_from')
 
 
+ACTION = 'What the message does. An all clear says that there is no warning, or no longer one.'
 ISSUER = obj({'ja': NAME, 'en': NAME, 'country': COUNTRY}, description='Who issued the warning.')
 for name, (event, rest) in DCR_PARTS.items():
     node = obj({
         'type': {'const': TYPE_NAMES[name]},
-        'action': {'enum': ['issue', 'correction', 'cancellation', 'all_clear', UNRECOGNIZED]},
+        'action': {'enum': ['issue', 'correction', 'cancellation', 'all_clear', UNRECOGNIZED], 'description': ACTION},
         'title': ref('title'),
         'issuer': ISSUER,
         'issued_at': {**AT, 'description': 'When the issuer issued the warning.'},
@@ -273,8 +274,10 @@ defs['camf_issuer'] = named([table for table in every_table() if table.name.star
                             after={'country': COUNTRY})
 HAZARD = TABLES['camf.a4_hazard_type']
 defs['camf_event'] = obj({
-    'type': {'enum': sorted(set(CAMF_HAZARD_TYPES.values()))},
-    'code': {'type': 'string', 'pattern': '^' + NUMBER + END, 'description': f'A code of the table {HAZARD.name}.'},
+    'type': {'type': 'string', 'pattern': '^[a-z]+(_[a-z]+)*$',
+             'description': f'The kind of hazard: the type of the code in the table {HAZARD.name}. A later release may '
+                            'add some.'},
+    'code': {'type': 'string', 'pattern': '^' + NUMBER + '$', 'description': f'A code of the table {HAZARD.name}.'},
     'state': {'enum': ['none', UNRECOGNIZED]},
     'category': {'enum': sorted({said['category'] for said in HAZARD.more.values()})},
     'time': {**ref('time'), 'description': 'When the hazard begins, in UTC.'},
@@ -292,12 +295,12 @@ defs['camf_event'] = obj({
     oneOf=[{'required': ['type', 'category']}, {'required': ['state']}])
 
 CAMF = {
-    'action': {'enum': ['issue', 'update', 'all_clear', 'test']},
+    'action': {'enum': ['issue', 'update', 'all_clear', 'test'], 'description': ACTION},
     'title': ref('title'),
     'issuer': ref('camf_issuer'),
     'severity': coded('camf.a5_severity'),
     'event': ref('camf_event'),
-    'instructions': array(ref('camf_instruction')),
+    'instructions': array(ref('camf_instruction'), description='What people are to do.'),
 }
 defs['camf_warning'] = {
     **obj(CAMF, optional=['title']),
@@ -315,7 +318,7 @@ AREAS = {'areas': array(value_of(TABLES['qzss.dcx.ex1_target_area_code'],
 
 
 def series(items):
-    return {'series': {'type': 'string', 'pattern': '^' + NUMBER + '(\\.' + NUMBER + '){%d}' % (items - 1) + END,
+    return {'series': {'type': 'string', 'pattern': '^' + NUMBER + '(\\.' + NUMBER + '){%d}' % (items - 1) + '$',
                        'description': 'The same for every message about one warning.'}}
 
 
@@ -335,9 +338,9 @@ for name, rest in CAMF_TYPES.items():
 
 ENVELOPE = {
     'schema_version': {'const': SCHEMA_VERSION},
-    'type': {'type': 'string', 'pattern': '^[a-z0-9_]+(\\.[a-z0-9_]+)+' + END,
+    'type': {'type': 'string', 'pattern': '^[a-z0-9_]+(\\.[a-z0-9_]+)+$',
              'description': 'A report type. This version defines those its allOf names; a later release may add types.'},
-    'message_id': {'type': 'string', 'pattern': '^[a-z0-9_]+\\.[a-z0-9_]+:(?:[0-9a-f]{2})+' + END,
+    'message_id': {'type': 'string', 'pattern': '^[a-z0-9_]+\\.[a-z0-9_]+:(?:[0-9a-f]{2})+$',
                    'description': 'The first two parts of type, a colon, and the message without what differs from one '
                                   'satellite or transmission to another, in lower-case hex. Two records with the same '
                                   'message_id carry the same message.'},
@@ -357,9 +360,8 @@ schema = {
     'title': 'Azarashi report',
     'description': 'One decoded report. docs/json.md describes it. A key that is not there is one that the message does '
                    'not give; no value is null.',
-    '$comment': 'Patterns end with $(?![\\s\\S]) rather than $, because in some regular expression engines, '
-                "Python's among them, $ also matches before a trailing newline. What a schema cannot express, such as "
-                'a min below its max or the names of a code, is checked by the conversion tests instead.',
+    '$comment': 'Every $defs entry with the name of a report class is one type of report. What a schema cannot express, '
+                'such as a min below its max or the names of a code, is checked by the conversion tests instead.',
     **obj(ENVELOPE),
     'allOf': branches,
     '$defs': defs,

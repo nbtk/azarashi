@@ -55,7 +55,7 @@ def ellipse(latitude: float, longitude: float, semi_major_axis: float, semi_mino
         **position(latitude, longitude),
         "semi_major_axis_km": semi_major_axis,
         "semi_minor_axis_km": semi_minor_axis,
-        "bearing_deg": round((90 - azimuth) % 180, 5),
+        "bearing_deg": round(90 - azimuth, 5) % 180,
     }
 
 

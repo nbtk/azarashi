@@ -521,7 +521,7 @@ To put the text together from records, join the `data` of the pages that have th
 
 To validate a record, give `json_schema()` to a validator, and make it check `format` too. `to_json_dict()` does not validate. The schema cannot check whether `min` is below `max`, or whether the names are those of the code.
 
-The `$id` of the schema is `urn:azarashi:report:3`. It refers to no other schema.
+The `$id` of the schema is `urn:azarashi:report:3`. It refers to no other schema. Each type of report is in its `$defs` under the name of the class.
 
 `schema_version` is the version of this form, and not that of azarashi. It goes up when
 

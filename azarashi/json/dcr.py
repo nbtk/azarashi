@@ -80,7 +80,7 @@ def _nankai_trough_earthquake(report: Any) -> Part:
     page: Part = {"number": report.page_number, "total": report.total_page, "data": report.text_information.hex()}
     if 1 <= report.page_number <= report.total_page:
         page["announcement"] = ".".join(str(part) for part in (
-            f"{report.report_time:%Y-%m-%dT%H:%MZ}", report.report_classification_no, report.information_type_no,
+            utc(report.report_time, "minutes"), report.report_classification_no, report.information_type_no,
             report.information_serial_code_raw, report.total_page))
     else:
         page["state"] = UNRECOGNIZED

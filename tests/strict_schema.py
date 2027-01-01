@@ -1,6 +1,7 @@
 """The published schema as the tests check azarashi's own output: no key and no report type it does not define."""
 import copy
 
+from azarashi.json.hazard_types import CAMF_HAZARD_TYPES
 from azarashi.json.model import TYPE_NAMES
 
 
@@ -22,4 +23,5 @@ def strict(schema):
     close(schema)
     schema['unevaluatedProperties'] = False
     schema['properties']['type'] = {'enum': list(TYPE_NAMES.values())}
+    schema['$defs']['camf_event']['properties']['type'] = {'enum': sorted(CAMF_HAZARD_TYPES.values())}
     return schema
