@@ -44,10 +44,13 @@ A report of training or a test has the same content as a real one. Check that `r
 | Class | Field | Value |
 |---|---|---|
 | `dcr.Tsunami` | `tsunami_warning_code_raw` | 1, 2 |
+| `dcr.NorthwestPacificTsunami` | `tsunamigenic_potential_raw` | 0 |
 | `dcr.Volcano` | `volcanic_warning_code_raw` | 11, 21, 35 |
 | `dcr.Weather` | `weather_warning_state_raw` | 2 |
 | `dcr.Flood` | an element of `flood_warning_levels_raw` | 1 |
 | `dcr.Marine` | an element of `marine_warning_codes_raw` | 0 |
+
+[Warnings in Force](json.md#warnings-in-force) tells which warnings end then, and how else a warning can end. It is the same for the reports.
 
 The sections below give the fields of each class.
 
@@ -187,7 +190,7 @@ The report of information on a volcano, such as a volcanic warning.
 | `volcano_name` | `str` | the name of the volcano |
 | `volcano_name_raw` | `int` | |
 | `local_governments` | `list[str]` | the municipalities that it is for |
-| `local_governments_raw` | `list[int]` | |
+| `local_governments_raw` | `list[int]` | the code of each municipality followed by `00`, such as 4321300 for 43213 |
 
 ## dcr.AshFall
 
@@ -206,7 +209,7 @@ The report of an ash fall forecast.
 | `ash_fall_warning_codes` | `list[str]` | what is expected, such as `多量の降灰` (Heavy ash fall) |
 | `ash_fall_warning_codes_raw` | `list[int]` | |
 | `local_governments` | `list[str]` | the municipalities that it is for |
-| `local_governments_raw` | `list[int]` | |
+| `local_governments_raw` | `list[int]` | the code of each municipality followed by `00`, such as 4321300 for 43213 |
 
 ## dcr.Weather
 

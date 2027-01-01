@@ -115,4 +115,4 @@ D のどのフィールドが使用されるかは、災害の種類によって
 
 ## Undecoded Values
 
-デコード前のビットフィールドの値は `report.camf` に格納されています。`report.camf.get_params()` で辞書として取得できます。
+デコード前のビットフィールドの値は `report.camf` に格納されています。`report.camf.get_params()` で辞書として取得できます。コードの意味は[コード表](json.ja.md#code-tables)を参照してください。

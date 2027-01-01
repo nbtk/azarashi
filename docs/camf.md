@@ -115,4 +115,4 @@ Which of the D items are used depends on the kind of hazard.
 
 ## Undecoded Values
 
-`report.camf` has the value of each item before it is decoded. `report.camf.get_params()` gives them as a dictionary.
+`report.camf` has the value of each item before it is decoded. `report.camf.get_params()` gives them as a dictionary. The [code tables](json.md#code-tables) tell what the codes mean.
