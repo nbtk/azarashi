@@ -76,13 +76,25 @@ def test_a_closed_stdout_is_told_in_a_line(monkeypatch):
     assert error.value.code == '# [OSError] the standard output is closed'  # which Python writes to stderr, with status 1
 
 
-@pytest.mark.parametrize('time', ['noon', '0001-01-01T00:00:00+09:00', '9999-12-31T23:59:59-09:00'])  # the last two have no UTC
+@pytest.mark.parametrize('time', [
+    'noon',
+    '2026-09-01T12:00:00', '2026-09-01',  # no time zone
+    '0001-01-01T00:00:00+09:00', '9999-12-31T23:59:59-09:00',  # no UTC
+])
 def test_a_time_that_cannot_be_read_is_told_with_an_example(monkeypatch, capsys, time):
     monkeypatch.setattr(sys, 'argv', ['azarashi', 'nmea', '--time', time])
     with pytest.raises(SystemExit) as error:
         cli.main()
     assert error.value.code == 2
-    assert f"argument --time: '{time}' is not a date and time such as 2026-09-01T12:00:00Z" in capsys.readouterr().err
+    assert (f"argument --time: '{time}' is not a date and time with a time zone, such as 2026-09-01T12:00:00Z"
+            in capsys.readouterr().err)
+
+
+@pytest.mark.parametrize('time', ['2026-09-01T12:00:00Z', '2026-09-01T21:00:00+09:00', '2026-09-01T07:00:00-05:00'])
+def test_a_time_is_read_in_the_time_zone_that_it_gives(monkeypatch, capsys, time):
+    code, out, _ = _run(monkeypatch, capsys, ['nmea', '--json', '--time', time], EEW.encode() + b'\n')
+    assert code == 0
+    assert json.loads(out)['reception']['at'] == '2026-09-01T12:00:00.000Z'
 
 
 def test_errors_that_cannot_be_written_do_not_end_the_command(monkeypatch, capsys):

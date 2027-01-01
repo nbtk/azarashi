@@ -43,10 +43,13 @@ def _version() -> str:
 def _time(text: str) -> datetime.datetime:
     try:
         time = datetime.datetime.fromisoformat(text)
+        if time.tzinfo is None:
+            raise ValueError('no time zone')
         _utc(time)  # fails at either end of the calendar
         return time
     except (ValueError, OverflowError):
-        raise argparse.ArgumentTypeError(f'{text!r} is not a date and time such as 2026-09-01T12:00:00Z') from None
+        raise argparse.ArgumentTypeError(
+            f'{text!r} is not a date and time with a time zone, such as 2026-09-01T12:00:00Z') from None
 
 
 def _arguments() -> tuple[argparse.Namespace, MessageTypes]:
@@ -54,7 +57,7 @@ def _arguments() -> tuple[argparse.Namespace, MessageTypes]:
     parser.add_argument('--version', action='version', version=f'azarashi {_version()}')
     parser.add_argument('msg_format', help='message format', type=str, choices=['hex', 'nmea', 'ublox', 'l1s'])
     add_input(parser)
-    parser.add_argument('--time', help='time the input was received, e.g. 2026-09-01T12:00:00Z',
+    parser.add_argument('--time', help='time the input was received, with the time zone, e.g. 2026-09-01T12:00:00Z',
                         type=_time, default=None)
     parser.add_argument('-s', '--source', help='output the source messages', action='store_true')
     add_unique(parser)

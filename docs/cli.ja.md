@@ -29,8 +29,8 @@ options:
   -b BAUDRATE, --baudrate BAUDRATE
                         baud rate of the serial device (default: 9600)
   --record RECORD       append the raw input to this file (default: None)
-  --time TIME           time the input was received, e.g. 2026-09-01T12:00:00Z
-                        (default: None)
+  --time TIME           time the input was received, with the time zone, e.g.
+                        2026-09-01T12:00:00Z (default: None)
   -s, --source          output the source messages (default: False)
   -u, --unique          suppress duplicate messages (default: False)
   -m MESSAGE_TYPES, --message-types MESSAGE_TYPES
@@ -107,7 +107,7 @@ $ azarashi ublox -f qzss.ubx
 ```
 DCR の日時には年が、DCX と EWSS の日時には日付が含まれません。これらは受信時刻をもとに補完されます。
 
-受信時刻には、[受信機が出力した日付と時刻](api.ja.md#reception-time)が使われます。記録したデータに日付と時刻が含まれていれば、いつ再生しても正しい日時になります。含まれていない場合は現在時刻が使われるため、過去に記録したファイルを再生するときは `--time` オプションで記録した日時を指定してください。タイムゾーンのない日時はローカル時刻とみなされます。EWSS は、日付と時刻を含まないデータからは `--time` オプションを指定しても受信できません。
+受信時刻には、[受信機が出力した日付と時刻](api.ja.md#reception-time)が使われます。記録したデータに日付と時刻が含まれていれば、いつ再生しても正しい日時になります。含まれていない場合は現在時刻が使われるため、過去に記録したファイルを再生するときは `--time` オプションで記録した日時を指定してください。日時にはタイムゾーンが必須です。UTC は `Z`、日本時間は `+09:00` のように、日時の末尾に付けてください。EWSS は、日付と時刻を含まないデータからは `--time` オプションを指定しても受信できません。
 ```shell
 $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 ```

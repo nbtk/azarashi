@@ -29,8 +29,8 @@ options:
   -b BAUDRATE, --baudrate BAUDRATE
                         baud rate of the serial device (default: 9600)
   --record RECORD       append the raw input to this file (default: None)
-  --time TIME           time the input was received, e.g. 2026-09-01T12:00:00Z
-                        (default: None)
+  --time TIME           time the input was received, with the time zone, e.g.
+                        2026-09-01T12:00:00Z (default: None)
   -s, --source          output the source messages (default: False)
   -u, --unique          suppress duplicate messages (default: False)
   -m MESSAGE_TYPES, --message-types MESSAGE_TYPES
@@ -107,7 +107,7 @@ $ azarashi ublox -f qzss.ubx
 ```
 The dates and times in messages are not complete. Those of DCR have no year, and those of DCX and EWSS have only a day of the week and a time. The rest comes from the reception time.
 
-The reception time is [the date and time that the receiver outputs](api.md#reception-time). When the data has them, dates are right whenever you replay it. When it does not, the current time is used. To replay a file recorded in an earlier week or year, give the time of the recording with `--time`. A time without a time zone is taken as local time. EWSS cannot be received from data without the date and time, even with `--time`.
+The reception time is [the date and time that the receiver outputs](api.md#reception-time). When the data has them, dates are right whenever you replay it. When it does not, the current time is used. To replay a file recorded in an earlier week or year, give the time of the recording with `--time`. The time needs a time zone: `Z` for UTC, or the difference from UTC, such as `+09:00`. EWSS cannot be received from data without the date and time, even with `--time`.
 ```shell
 $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 ```
