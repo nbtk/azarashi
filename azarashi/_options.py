@@ -71,7 +71,7 @@ def chosen_messages(parser: argparse.ArgumentParser, args: argparse.Namespace, m
         return tuple(name for name in carried if name in given)
     if not ignored:
         return carried
-    left: tuple[MessageName, ...] = tuple(name for name in ('DCR', 'DCX') if name not in ignored)  # -r and -x never gave EWSS
+    left: tuple[MessageName, ...] = tuple(name for name in ('DCR', 'DCX') if name not in ignored)  # -r and -x do not give EWSS
     if not left:
         parser.error('--ignore-dcr and --ignore-dcx together leave no message')
     print(f'{parser.prog}: warning: --ignore-dcr and --ignore-dcx are deprecated and will be removed in 2.0.0; '

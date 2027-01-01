@@ -1588,15 +1588,7 @@
         "en": "Unknown"
       }
     },
-    "ellipses": [
-      {
-        "latitude": -90.0,
-        "longitude": -180.0,
-        "semi_major_axis_km": 0.216,
-        "semi_minor_axis_km": 0.216,
-        "bearing_deg": 0.0
-      }
-    ],
+    "ellipses": [],
     "instructions": [],
     "reception": {
       "at": "2026-03-07T06:00:00.000Z",

@@ -114,7 +114,7 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
         area_by_list = message_type == MessageType.J_ALERT
         null = message_type == MessageType.NULL_MSG
 
-        self.ignore_a12_to_a16 = area_by_list or null or area_by_code and no_ellipse
+        self.ignore_a12_to_a16 = area_by_list or null or no_ellipse and message_type != MessageType.OUTSIDE_JAPAN
         self.ignore_a17_to_a18 = area_by_list or null
         self.ignore_ex1 = not area_by_code
         self.ignore_ex2_to_ex7 = message_type != MessageType.LOCAL_GOV or no_evacuation

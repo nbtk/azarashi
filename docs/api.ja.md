@@ -284,9 +284,11 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 
 引数の `msg_format` の旧名は `msg_type`、トランスミッターの `--msg-format` の旧名は `--msg-type` です。
 
-以前のバージョン向けに作成したプログラムでは、以下の3点に注意してください。
+以前のバージョン向けに作成したプログラムでは、以下の5点に注意してください。
 
 - `decode_stream()` は EWSS も渡します。DCX も、`ignore_dcx=False` を指定しなくても渡します。DCR だけを処理するプログラムでは、`messages='DCR'` を指定してください。
+- JSON は `schema_version` 3 の形式になりました。形式は [JSON Output](json.ja.md) を参照してください。
+- フォーマット `spresense` は使用できなくなりました。`nmea` を指定してください。
 - ログやエラー出力に表示されるクラス名は新名になりました。
 - 関数の呼び出し方の誤りは、`QzssDcrDecoderException` では捕捉できなくなりました。代わりに [AzarashiFixTheCall](#azarashifixthecall) が送出されます。
 

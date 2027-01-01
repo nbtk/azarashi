@@ -68,6 +68,22 @@ def test_errors_do_not_go_to_the_output_when_stderr_is_closed(monkeypatch, capsy
     assert len(capsys.readouterr().out.splitlines()) == 1
 
 
+def test_a_closed_stdout_is_told_in_a_line(monkeypatch):
+    monkeypatch.setattr(sys, 'stdout', None)
+    monkeypatch.setattr(sys, 'argv', ['azarashi', 'nmea'])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == '# [OSError] the standard output is closed'  # which Python writes to stderr, with status 1
+
+
+def test_a_time_that_cannot_be_read_is_told_with_an_example(monkeypatch, capsys):
+    monkeypatch.setattr(sys, 'argv', ['azarashi', 'nmea', '--time', 'noon'])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 2
+    assert "argument --time: 'noon' is not a date and time such as 2026-09-01T12:00:00Z" in capsys.readouterr().err
+
+
 def test_errors_that_cannot_be_written_do_not_end_the_command(monkeypatch, capsys):
     class FullDisk(io.StringIO):
         def write(self, text):

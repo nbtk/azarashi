@@ -259,7 +259,7 @@ def reset_reading_state(stream: QzssDcrStream, msg_format: StreamFormat = 'nmea'
 def decode_stream(stream: QzssDcrStream,
                   msg_format: StreamFormat = 'nmea',
                   callback: Callable[..., object] | None = None,
-                  callback_args: tuple[Any, ...] = (),
+                  callback_args: tuple[Any, ...] | list[Any] = (),
                   callback_kwargs: dict[str, Any] | None = None,
                   unique: bool | float = False,
                   ignore_dcr: bool | None = None,

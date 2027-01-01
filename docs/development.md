@@ -186,6 +186,6 @@ Put a single tag on the commit that you have checked. Do not move it once it is 
    End with `Tested on Python 3.11 to 3.14.` and `**Full Changelog**: https://github.com/nbtk/azarashi/compare/v<version before>...v<this version>`.
 5. Make sure that neither GitHub nor PyPI has the tag and the version yet, then make the release and publish it.
    ```shell
-   $ gh release create v<this version> --target <commit> --title v<this version> --notes-file <file of the release notes>
+   $ gh release create v<this version> --target <full hash of the commit> --title v<this version> --notes-file <file of the release notes>
    ```
 6. Make sure that Upload Python Package to PyPI succeeded in Actions, that the latest version on PyPI is the new one, and that `pip install azarashi==<this version>` installs it.

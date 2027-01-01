@@ -66,7 +66,8 @@ def test_message_types(camf, report_type, dcx_message_type):
     ({'a2': 111, 'a3': 4, 'a14': 1, 'ex5': 1}, {'ex8_to_ex9'}),  # with an additional ellipse
     ({'a2': 111, 'a3': 4, 'a14': 1}, {'ex2_to_ex7', 'ex8_to_ex9'}),
     ({'a2': 111, 'a3': 4}, {'a12_to_a16', 'ex2_to_ex7', 'ex8_to_ex9'}),
-    ({'a2': 111, 'a3': 5}, {'ex1', 'ex2_to_ex7', 'ex8_to_ex9'}),
+    ({'a2': 111, 'a3': 5}, {'a12_to_a16', 'ex1', 'ex2_to_ex7', 'ex8_to_ex9'}),  # a provider without a meaning yet
+    ({'a2': 111, 'a3': 5, 'a14': 1}, {'ex1', 'ex2_to_ex7', 'ex8_to_ex9'}),
 ])
 def test_ignored_field_groups(camf, ignored):
     report = _decode(dcx(**camf))

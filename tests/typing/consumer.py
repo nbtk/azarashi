@@ -73,6 +73,7 @@ next_report = azarashi.decode_stream(lines, messages=('DCR',))
 next_report = azarashi.decode_stream(lines, ignore_dcx=False)  # deprecated
 
 Transmitter('ff02::1', 2112).start(lines, 'nmea', unique=True, messages={'DCX', 'EWSS'})
+Receiver(bind_iface='eth0').start(callback=print, callback_args=['one', 2])
 Receiver(bind_iface='eth0').start(callback=handler, messages=['DCR', 'DCX', 'EWSS'])
 
 

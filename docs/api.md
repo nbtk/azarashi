@@ -284,9 +284,11 @@ The earlier class names can be used both as `azarashi.QzssDcxJAlert` and as `aza
 
 The earlier name of the argument `msg_format` is `msg_type`, and that of `--msg-format` of the transmitter is `--msg-type`.
 
-A program written for an earlier version has to take three things into account.
+A program written for an earlier version has to take five things into account.
 
 - `decode_stream()` passes on EWSS too, and DCX without `ignore_dcx=False`. For a program that handles DCR only, give `messages='DCR'`.
+- The JSON has the form of `schema_version` 3, which [JSON Output](json.md) describes.
+- The format `spresense` is gone. Give `nmea`.
 - The class names in logs and error output are the present ones.
 - `QzssDcrDecoderException` does not catch a function called in a wrong way. That is now [AzarashiFixTheCall](#azarashifixthecall).
 

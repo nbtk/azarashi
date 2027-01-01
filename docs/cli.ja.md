@@ -64,7 +64,7 @@ $ azarashi ublox -f /dev/ttyS0 -b 9600
 
 ## NMEA
 
-NMEA の QZQSM センテンスを出力する受信機や、QZQSM センテンスを保存したテキストファイルでは、フォーマットに `nmea` を指定します。
+NMEA の QZQSM センテンスを出力する受信機や、QZQSM センテンスまたは EWSS の GARLM センテンスを保存したテキストファイルでは、フォーマットに `nmea` を指定します。
 ```shell
 $ azarashi nmea -f /dev/ttyUSB0 -b 115200
 ```

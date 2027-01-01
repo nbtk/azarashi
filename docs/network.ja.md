@@ -16,7 +16,7 @@ $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 
 ホスト名からアドレスへの変換は、起動時に1回だけ行います。アドレスが変わった場合は、トランスミッターを再起動してください。
 
-デフォルトではすべてのメッセージを送信します。送信するメッセージは `--messages` オプションで選択できます。`--messages`、`-f`、`-b`、`-u`、`--record` の使い方は [azarashi コマンド](cli.ja.md)と同じです。
+デフォルトではすべてのメッセージを送信します。送信するメッセージは `--messages` オプションで選択できます。`--messages`、`-f`、`-b`、`-u`、`--record` の使い方と[終了ステータス](cli.ja.md#exit-status)は、[azarashi コマンド](cli.ja.md)と同じです。
 
 UDP パケットは、途中で失われることがあります。`-u` を指定すると同じメッセージを1回しか送信しないため、そのパケットが失われると、レシーバーには表示されません。重複を除くには、トランスミッターではなくレシーバーに `-u` を指定してください。
 
@@ -83,7 +83,7 @@ options:
   -x, --ignore-dcx      deprecated, use --messages (default: False)
   -v, --verbose         verbose mode (default: False)
 ```
-デコードできないパケットを受信した場合は、警告をログに出力して受信を続けます。終了するには、Ctrl-C を押すか、シグナル SIGTERM を送信してください。
+デコードできないパケットを受信した場合は、警告をログに出力して受信を続けます。終了するには、Ctrl-C を押すか、シグナル SIGTERM を送信してください。受信に使用するアドレスまたはポートを使用できない場合は、終了ステータス 1 で終了します。
 
 ## Using from a Program
 

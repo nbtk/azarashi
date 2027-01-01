@@ -64,7 +64,7 @@ If you do not have permission to open the device file, add the user to the `dial
 
 ## NMEA
 
-For a receiver that outputs NMEA QZQSM sentences, or a text file of them, give `nmea` as the format.
+For a receiver that outputs NMEA QZQSM sentences, or a text file of QZQSM sentences or of the GARLM sentences of EWSS, give `nmea` as the format.
 ```shell
 $ azarashi nmea -f /dev/ttyUSB0 -b 115200
 ```
