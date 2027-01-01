@@ -7,13 +7,14 @@ from ..reports import Report
 from .galileo import ewss
 from .qzss import l1s
 from .base import InputDecoder
+from ..definitions.galileo.ubx import SVIDS as GALILEO_SVIDS
 from ..exceptions import AzarashiInvalidMessageError
 from ..streams.data_time import YEARS
 
 #: the hexadecimal digits of a message, as in the format hex
 DIGITS = {'DCR': 63, 'DCX': 63, 'EWSS': 40}
 #: the PRN numbers that a report can have
-_PRNS = {'DCR': range(128, 192), 'DCX': range(128, 192), 'EWSS': range(1, 37)}
+_PRNS = {'DCR': range(128, 256), 'DCX': range(128, 256), 'EWSS': GALILEO_SVIDS}
 _SVIDS = range(256)
 EARLIER_LENGTH = 33  # a packet of azarashi 0.17: the satellite id and 32 bytes of the message
 

@@ -63,6 +63,12 @@ def test_a_packet_gives_the_report_again(udp_sink, msg, msg_format, satellite):
     assert received.timestamp == RECEIVED and str(received) == str(report)
 
 
+@pytest.mark.parametrize('satellite_id', range(100))
+def test_every_satellite_id_of_a_sentence_passes(satellite_id):
+    report = azarashi.decode(with_fields(EEW.replace(',55,', f',{satellite_id:02},'), []))
+    assert azarashi.decode(transmitter.packet_of(report), 'net').satellite_prn == report.satellite_prn
+
+
 @pytest.mark.parametrize('first_byte', [0, 55, 183, 193, 255])
 def test_a_packet_of_0_17_can_be_sent_on(first_byte):
     report = azarashi.decode(bytes((first_byte,)) + azarashi.decode(EEW).message, 'net')
