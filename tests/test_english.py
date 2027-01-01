@@ -10,7 +10,7 @@ from azarashi import __main__ as cli
 from azarashi.decoders import nmea
 from azarashi.reports.dcr import Base
 from azarashi.reports.dcr import NankaiTroughEarthquake as Nankai
-from qzqsm import with_fields
+from qzqsm import jma, with_fields
 from test_dcr import EEW, HYPOCENTER, NWP, TSUNAMI, _with_arrival_time
 from test_golden import LOGS, TESTS
 
@@ -217,3 +217,10 @@ def test_the_command_refuses_english_with(option, monkeypatch, capsys, tmp_path)
     with pytest.raises(SystemExit):
         _run(monkeypatch, capsys, path, '--english', option)
     assert '--english cannot be combined' in capsys.readouterr().err
+
+
+def test_times_that_are_no_times_are_shown_with_their_code():
+    volcano = azarashi.decode(jma(8, [(53, 5, 0), (58, 5, 30), (63, 6, 62)])).get_texts()['en']
+    assert 'Activity time: Undefined Activity Time (Code: 1982)' in volcano
+    hypocenter = azarashi.decode(jma(2, [(80, 5, 0), (85, 5, 31)])).get_texts()['en']
+    assert 'Occurred at Undefined Occurrence Time of Earthquake (Code: 1984)' in hypocenter

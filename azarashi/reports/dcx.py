@@ -3,7 +3,7 @@ from typing import Any
 
 from .base import MessageBase
 from .camf import CAMF as CommonCAMF
-from .camf import AlertFields, set_fields
+from .camf import AlertFields, set_fields, test_line
 
 
 class CAMF(CommonCAMF):
@@ -83,11 +83,7 @@ class AlertBase(Base, AlertFields):
 
     def _text(self, japanese: bool) -> str:
         """The report in English, with the Japanese of the fields that have it when japanese is set."""
-        header = f"### DCX Message - {self.dcx_message_type} ###\n"
-        if self.camf.a1 == 0:
-            header += "*** This is a test message ***\n"
-
-        report = header + self._text_of_a1_to_a11(self.camf, japanese)
+        report = f"### DCX Message - {self.dcx_message_type} ###\n" + test_line(self.camf) + self._text_of_a1_to_a11(self.camf, japanese)
         if not self.ignore_a12_to_a16:
             report += self._text_of_a12_to_a16()
         if not self.ignore_a17_to_a18:

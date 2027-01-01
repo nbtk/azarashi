@@ -1,5 +1,4 @@
 [
-  ["qzss.dcr.ambiguity_of_activity_time", "ambiguity_of_activity_time_en", "94d85daf0ff78cd20e5acd5cefc5acb255e7709e8dc6c6ff3b20aee01041923a"],
   ["qzss.dcr.day_hour_minute", "days", "6fa00b9366e353ad0fa5a01676918e21becd65cab1d55e7498c72308fae90960"],
   ["qzss.dcr.day_hour_minute", "hours", "0051334c01ce9a4709fd79d65585c2e8360c65ea47c7d2d9b66708e0844b45e7"],
   ["qzss.dcr.day_hour_minute", "minutes", "8b22e8d616879fa0adc5e68c3aeaee1135e8c8d9b12b22e962ab5b33c82047dd"],
@@ -164,12 +163,8 @@
   ["camf.d_fields", "d34_explosive_hazard_type", "4f6b04f6d40674b75005c5a032db0b691e5761ea792cd9cd6ff9bc611b061d7d"],
   ["camf.d_fields", "d35_infection_type", "0faf5b5f352b7c36a62e0a906fb713d62d6ca9802416ee4f5b2bb2a96765c947"],
   ["camf.d_fields", "d36_typhoon_category", "7cbb2e549b7f30251d6a79a40e0f43f167759cf4cab98ade0f56a904ab751fa7"],
-  ["camf.a7_hazard_onset_time_of_week", "a7_hazard_onset_time_of_week_not_used_en", "00e91b6b53918be45aa6702f408796f7aa5d0304405dab5abc373dc4458a2a0a"],
-  ["camf.c7_shift_of_second_ellipse_centre", "c7_shift_of_second_ellipse_centre", "6631f71bd4568c1d6bec6b2c9583050d5127265c6ec4e5f59c764744d30a1459"],
   ["camf.c7_shift_of_second_ellipse_centre", "c7_shift_of_second_ellipse_centre_value", "e04fbdd6da27b491732447aeeca6892b50a78d6884818baaf09ee1223223fde8"],
-  ["camf.c8_homothetic_factor_of_second_ellipse", "c8_homothetic_factor_of_second_ellipse", "4e5e89a9589c3f7c770fd678ab3b8c8e4ecc18549ef86dc17e44f285ffc87e23"],
   ["camf.c8_homothetic_factor_of_second_ellipse", "c8_homothetic_factor_of_second_ellipse_value", "da4c41a673e294ec115ae883cd41d41f7d827dbfabf8d5f590d6af41b328297f"],
-  ["camf.c9_bearing_angle_of_second_ellipse", "c9_bearing_angle_of_second_ellipse", "d266a15111e638851eb5f6aa6baf15695ecd72a4f8f6ec63da9e7c01e7386ff8"],
   ["camf.c9_bearing_angle_of_second_ellipse", "c9_bearing_angle_of_second_ellipse_value", "16bccb595b662854727bd1f0dc4d15d2bc2342028404fa57eb01df4e5d5ce7ac"],
   ["camf.d_fields", "d3_azimuth_from_centre_of_main_ellipse_to_epicentre_value", "e7c85d63091d2e7967aa9dafade916ed4e004f89bbcad4e55a990f0059a46d9d"],
   ["camf.d_fields", "d4_vector_length_between_centre_of_main_ellipse_and_epicentre_value", "8194653ad46e9c051424d07c7f2ef6766a7ecce52365781bc20b3164c2b282b3"],

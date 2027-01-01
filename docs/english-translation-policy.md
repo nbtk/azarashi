@@ -468,5 +468,5 @@ range is named as the tables name an undefined code, such as Undefined Activity 
 
 - `information_serial_code` and the text of the Nankai Trough information: see The Nankai Trough
   Information above.
-- The English text of the Nankai Trough information: `get_text('en')` gives None, `texts` has no
-  `en`, and `azarashi --english` shows the Japanese text.
+- The English text of the Nankai Trough information: `get_text('en')` gives None, `get_texts()`
+  has no `en`, and `azarashi --english` shows the Japanese text.

@@ -46,16 +46,17 @@ Only DCX has these items, and not the CAMF. They are `None` when the message doe
 
 ## Unused Items
 
-`ignore_a12_to_a16`, `ignore_a17_to_a18`, `ignore_ex1`, `ignore_ex2_to_ex7` and `ignore_ex8_to_ex9` are `True` when the message does not use the items in their names. `ignore_a17_to_a18` can be `False` for a message without specific settings (A17 and A18) too. `a17_type_of_specific_settings` is `None` then.
+`ignore_a12_to_a16`, `ignore_a17_to_a18`, `ignore_ex1`, `ignore_ex2_to_ex7` and `ignore_ex8_to_ex9` are `True` when the message does not use the items in their names. Two of them can be `False` without the items too: `ignore_a17_to_a18`, when `a17_type_of_specific_settings` is `None`, and `ignore_ex1`, when `ex1_target_area` is `None`.
 
 ## Handling Warnings
 
-- A message whose `a1_message_type` is `Test` is not a real warning. Nor is one whose `camf.a11` is 126 or 136, the instructions that say it is a test.
+- A message whose `a1_message_type` is `Test` is not a real warning. Nor is an L-Alert, a J-Alert or information from a local government whose `camf.a11` is 126 or 136, the instructions that say it is a test. Nor is a message from any sender whose `a11_international_library_a_code` is `IC-A-30`, or, when `camf.a10` is 0, whose `a4_hazard_type` is `Test alert`. In JSON, the `is_test` of all these is `true`.
 - When an L-Alert or information from a local government has the main ellipse (A12 to A16), the warning is for the people in the ellipse. `ex1_target_area` is the target area only when there is no ellipse.
-- A J-Alert ends with an alert whose instruction (`camf.a11`) is 129, 130, 131 or 135, which cancel the call for evacuation.
-- A warning is over when the longest time in `a8_hazard_duration` has passed since the onset, even when no all clear comes. When it is `Unknown`, wait for the all clear.
+- A warning from outside Japan is for the people who are both in the main ellipse and in the country or region of A2. It has no field that tells which earlier warning an update or an all clear is about.
+- A J-Alert ends with an alert whose instruction (`camf.a11`) is 129, 130, 131 or 135, which cancel the call for evacuation. A false alert ends with an all clear.
+- A warning is over when the longest time in `a8_hazard_duration` has passed since the onset, even when no all clear comes. When it is `Unknown`, wait for the all clear. When none has come, an L-Alert or a warning from a local government is over a week after it was last received. The specification sets no such time for a J-Alert and for a warning from outside Japan. Set one yourself.
 - An additional ellipse (EX2 to EX7) is an instruction too. It goes together with A11, and can come without it.
-- To find the warning that an update or an all clear is about, compare `a2`, `a3`, `a4` and `ex1` in `report.camf`. For a J-Alert, compare the first three. In JSON, [`series`](json.md#series) joins them.
+- To find the warning that an update or an all clear of an L-Alert or of information from a local government is about, compare `a2`, `a3`, `a4` and `ex1` in `report.camf`. For a J-Alert, compare the first three, and take it as ended only in the areas of the message that ends it. In JSON, [`series`](json.md#series) joins these values.
 
 ## Example
 

@@ -8,9 +8,9 @@ import pytest
 import azarashi
 from azarashi.network.receiver import Receiver
 from azarashi.network.transmitter import Transmitter
-from azarashi.streams import hex_qzss_dcr_message_extractor
-from azarashi.streams import nmea_qzss_dcr_message_extractor
-from azarashi.streams import ublox_qzss_dcr_message_extractor
+from azarashi.streams import hex_message_extractor
+from azarashi.streams import nmea_message_extractor
+from azarashi.streams import ublox_message_extractor
 from azarashi.streams.state import ReaderStore
 from azarashi.streams.state import StreamKeyedDict
 from qzqsm import hex_message
@@ -139,12 +139,12 @@ def test_decoder_errors_leave_the_stream_readable():
 # message extractors
 
 def test_line_extractors_read_without_arguments():
-    assert nmea_qzss_dcr_message_extractor(io.StringIO(f'$GPGGA,,*00\nnoise{EEW}\n').readline) == f'{EEW}\n'
-    assert hex_qzss_dcr_message_extractor(io.BytesIO(b'\xffABC\n').readline) == '�ABC\n'
+    assert nmea_message_extractor(io.StringIO(f'$GPGGA,,*00\nnoise{EEW}\n').readline) == f'{EEW}\n'
+    assert hex_message_extractor(io.BytesIO(b'\xffABC\n').readline) == '�ABC\n'
 
 
 def test_ublox_extractor_reads_without_arguments():
-    assert ublox_qzss_dcr_message_extractor(io.BytesIO(sfrbx(EEW)).read1) == sfrbx(EEW)
+    assert ublox_message_extractor(io.BytesIO(sfrbx(EEW)).read1) == sfrbx(EEW)
 
 
 @pytest.mark.parametrize('skipped', [

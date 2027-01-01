@@ -39,13 +39,22 @@ def _version() -> str:
         return '(not installed)'
 
 
+def _time(text: str) -> datetime.datetime:
+    try:
+        time = datetime.datetime.fromisoformat(text)
+        _utc(time)  # fails at either end of the calendar
+        return time
+    except (ValueError, OverflowError):
+        raise argparse.ArgumentTypeError(f'{text!r} is not a date and time such as 2026-09-01T12:00:00Z') from None
+
+
 def _arguments() -> tuple[argparse.Namespace, Messages]:
     parser = argparse.ArgumentParser(description='azarashi CLI', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('--version', action='version', version=f'azarashi {_version()}')
     parser.add_argument('msg_format', help='message format', type=str, choices=['hex', 'nmea', 'ublox', 'l1s'])
     add_input(parser)
     parser.add_argument('--time', help='time the input was received, e.g. 2026-09-01T12:00:00Z',
-                        type=datetime.datetime.fromisoformat, default=None)
+                        type=_time, default=None)
     parser.add_argument('-s', '--source', help='output the source messages', action='store_true')
     add_unique(parser)
     add_messages(parser, 'output')
@@ -67,6 +76,8 @@ def _arguments() -> tuple[argparse.Namespace, Messages]:
 def _set_up_output(json: bool) -> None:
     if sys.stderr is None:  # closed: print() would write the errors to stdout
         sys.stderr = open(os.devnull, 'w', errors='backslashreplace')
+    if sys.stdout is None:
+        sys.exit('# [OSError] the standard output is closed')
     # on Windows a file or a pipe gets the code page of the system, which lacks some characters of the reports
     if reconfigure := getattr(sys.stdout, 'reconfigure', None):
         if json:

@@ -43,7 +43,7 @@ class Receiver:
 
     def start(self,
               callback: Callable[..., object] | None = None,
-              callback_args: tuple[Any, ...] = (),
+              callback_args: tuple[Any, ...] | list[Any] = (),
               callback_kwargs: dict[str, Any] | None = None,
               ignore_dcr: bool | None = None,
               ignore_dcx: bool | None = None,

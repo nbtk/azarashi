@@ -128,6 +128,7 @@ class AlertDecoder:
     def _decode_onset(self, camf: CAMF, received: datetime.datetime) -> None:
         self.a6_hazard_onset_week = a6_hazard_onset_week[camf.a6]
         onset = None
+        # A7 is the minute of the week, counted from 1 at Monday 00:00 UTC
         if camf.a7 == 0:
             self.a7_hazard_onset_time_of_week = 'NOT USED'
         elif camf.a7 > 7 * 24 * 60:

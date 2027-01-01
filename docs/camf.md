@@ -40,13 +40,13 @@ CAMF, the Common Alert Message Format, is the format of warnings that [DCX](dcx.
 | `a16_ellipse_azimuth` | `float \| None` | the azimuth of the main ellipse, in degrees from east to north |
 | `a17_type_of_specific_settings` | `str \| None` | the kind of details that follow. It decides which of the C or D fields are used. |
 
-`a6a7_hazard_onset_datetime` is worked out from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, the date can therefore be a week or more after that of the first warning. While A6 and A7 stay the same, keep the first date. In DCX, an all clear can have another A7 than its warning.
+`a6a7_hazard_onset_datetime` is worked out from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, the date can therefore be a week or more after that of the first warning. Until the warning is over, keep the first date while A6 and A7 stay the same. A warning that is first received in a later week has such a late date too, so do not wait for the date to show a warning. In DCX, an all clear can have another A7 than its warning.
 
 A12 to A16 give the main ellipse.
 
 A11 is an instruction that says what to do in the disaster. In the international library, one instruction comes from List A and one from List B. In the Japanese library there is one instruction. When there is no instruction from a list of the international library, the identifier is `IC-A-01` or `IC-B-01` and the instruction is an empty string. When there is none from either, `a11_international_library` is an empty string too.
 
-azarashi supports #1 of the international library and #1 of the Japanese library. For A11 of another library, every field that begins with `a11_` is `None`. `str(report)` then shows the numbers as received, as in `A11 - Instruction: Unsupported library (A9: 0, A10: 1, A11: 97)`.
+azarashi supports #1 of the international library and #1 of the Japanese library. For A11 of another library, every field that begins with `a11_` is `None`. `str(report)` then shows the numbers as received, as in `A11 - Instruction: Unsupported library (A9: 0, A10: 1, A11: 97)`. A10 is the version of the other tables of the CAMF too, so the names of such a message, the hazard among them, can be wrong.
 
 ## C Fields
 
@@ -115,4 +115,4 @@ Which of the D items are used depends on the kind of hazard.
 
 ## Undecoded Values
 
-`report.camf` has the value of each item before it is decoded. `report.camf.get_params()` gives them as a dictionary.
+`report.camf` has the value of each item before it is decoded. `report.camf.get_params()` gives them as a dictionary. The [code tables](json.md#code-tables) tell what the codes mean.

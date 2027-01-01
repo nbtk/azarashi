@@ -5,18 +5,16 @@ from .tables import DETAILS, DETAIL_TABLES, TABLES, UNRECOGNIZED, instructions, 
 from .tables import second_ellipse_instruction
 from .values import compact, ellipse, moved, position, time
 from ..definitions.camf.a11_library import JapaneseLibrary, a11_library
+from ..definitions.camf.is_test import is_test
 from ..definitions.qzss.dcx.ex9_target_area_code import ex9_prefectures
 
 Part = dict[str, Any]
 
-_ACTIONS = ("test", "issue", "update", "all_clear")  # A1
+_ACTIONS = {0: "test", 1: "issue", 2: "update", 3: "all_clear"}  # A1
 
 #: the A11 instructions of the Japanese library that cancel the call for evacuation. A J-Alert that gives one has
 #: the A1 of an alert
 RELEASES = frozenset({129, 130, 131, 135})
-
-#: those that say the message is a test, whatever its A1
-TESTS = frozenset({126, 136})
 
 #: the DCX types whose specification gives Vn. It is 1
 _VERSIONED = ("LAlert", "JAlert", "MTInfo")
@@ -26,15 +24,11 @@ def _value(table: str, code: int) -> Part:
     return TABLES["camf." + table].value(code)
 
 
-def _says(camf: Any, codes: frozenset[int]) -> bool:
-    """Whether the instruction is one of these of the Japanese library."""
-    return isinstance(a11_library(camf.a9, camf.a2, camf.a10), JapaneseLibrary) and camf.a11 in codes
-
-
 def _action(name: str, camf: Any) -> str:
-    if _says(camf, TESTS):
+    if is_test(camf.a1, camf.a2, camf.a4, camf.a9, camf.a10, camf.a11):
         return "test"
-    if name == "JAlert" and camf.a1 in (1, 2) and _says(camf, RELEASES):
+    japanese = isinstance(a11_library(camf.a9, camf.a2, camf.a10), JapaneseLibrary)
+    if name == "JAlert" and japanese and camf.a11 in RELEASES:
         return "all_clear"
     return _ACTIONS[camf.a1]
 

@@ -24,7 +24,7 @@ jobs:
           python -m build
 
       - name: Check that the tag is the version
-        run: test -f "dist/azarashi-${GITHUB_REF_NAME#v}.tar.gz"
+        run: test "$GITHUB_REF_NAME" = "v$(basename dist/*.tar.gz .tar.gz | cut -d- -f2)"
 
       - name: Upload distributions
         uses: actions/upload-artifact@v7

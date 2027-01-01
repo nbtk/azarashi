@@ -1,4 +1,5 @@
 """azarashi.network transmitter/receiver tests (loopback only)."""
+import datetime
 import io
 import logging
 import socket
@@ -334,6 +335,20 @@ def test_receiver_leaves_out_duplicates_when_told(monkeypatch, unique, expected)
     with pytest.raises(_Enough):
         recver.start(lambda report: received.append(report.message_type), unique=unique)
     assert received == expected
+
+
+def test_receiver_delivers_a_message_again_after_the_time_that_unique_gives(monkeypatch):
+    received, first = [], datetime.datetime(2026, 9, 1, tzinfo=datetime.UTC)
+    times = iter([0, 50, 100, 200])  # seconds. The third is within a minute of the second, and the last is not
+
+    def decode(datagram, msg_format):
+        return azarashi.decode(datagram, msg_format, timestamp=first + datetime.timedelta(seconds=next(times)))
+
+    recver = _loopback_receiver(monkeypatch, map(_datagram, [EEW] * 4))
+    monkeypatch.setattr(receiver, 'decode', decode)
+    with pytest.raises(_Enough):
+        recver.start(lambda report: received.append((report.timestamp - first).total_seconds()), unique=60)
+    assert received == [0, 200]
 
 
 def test_receiver_command_takes_unique(monkeypatch):

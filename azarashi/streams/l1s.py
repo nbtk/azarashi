@@ -99,7 +99,7 @@ def _next_record(archive: _Archive, buf: bytearray, reader: Callable[..., bytes 
             return record
 
 
-def l1s_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
+def l1s_message_extractor(reader: Callable[..., bytes | None],
                                    reader_args: tuple[Any, ...] = ()) -> bytes:
     """The next record that carries a DCR or DCX message, after the archive's PRN."""
     buf = buffers.get(reader)

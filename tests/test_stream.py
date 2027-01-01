@@ -421,3 +421,22 @@ def test_shared_buffer_is_unlocked_during_callback():
     assert not thread.is_alive()
     assert errors == []
     assert overlapped == [True]
+
+
+class _Port:
+    """A port with a timeout that gives these reads one after another."""
+    timeout = 1
+
+    def __init__(self, *reads):
+        self.reads = list(reads)
+
+    def readline(self):
+        return self.reads.pop(0)
+
+
+def test_a_line_completed_after_a_timeout_is_not_put_before_the_next():
+    port = _Port(EEW[:20], EEW[20:] + '\n', L_ALERT + '\n')
+    with pytest.raises(azarashi.AzarashiTimeoutError):
+        azarashi.decode_stream(port)
+    assert azarashi.decode_stream(port) == azarashi.decode(EEW)
+    assert azarashi.decode_stream(port) == azarashi.decode(L_ALERT)

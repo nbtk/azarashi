@@ -70,7 +70,7 @@ def _read_frame(buf: bytearray, reader: Callable[..., bytes | None], reader_args
             return None
         payload = _pop(payload_length + 2, buf, reader, reader_args)  # with CK_A and CK_B
     except (*INCOMPLETE, AzarashiReopenStream) as e:
-        if length and RXM_SFRBX_HEADER in length + buf:  # another header follows: this one was a false header
+        if RXM_SFRBX_HEADER in buf:  # another header follows: this one was a false header
             buf[:0] = length
             if isinstance(e, AzarashiReopenStream):
                 failures.get(reader)[:] = [e]
@@ -80,7 +80,7 @@ def _read_frame(buf: bytearray, reader: Callable[..., bytes | None], reader_args
     return RXM_SFRBX_HEADER + length + payload
 
 
-def ublox_qzss_dcr_message_extractor(reader: Callable[..., bytes | None],
+def ublox_message_extractor(reader: Callable[..., bytes | None],
                                      reader_args: tuple[Any, ...] = (),
                                      ewss: bool = False) -> bytes:
     """The next frame that carries a DCR or DCX message, or with ewss the frames of a Galileo EWSS message, joined."""

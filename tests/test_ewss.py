@@ -886,3 +886,19 @@ def test_pages_are_kept_over_a_read_timeout_and_dropped_by_a_reset():
 def test_qzss_is_read_the_same_beside_galileo():
     frames = [FRAME, sfrbx(L_ALERT)]
     assert _read(frames, messages=('DCR', 'DCX', 'EWSS'))[0] == _read(frames, messages=('DCR', 'DCX'))[0]
+
+
+@pytest.mark.parametrize('lost', [15, 30, 120])
+@pytest.mark.parametrize('first', [0, 3, 14])
+def test_a_copy_is_read_after_a_first_page_that_came_alone(first, lost):
+    # the first page of the later copy has the same bytes, when its navigation word does not change
+    alone, later = warning(first=first, **ITALY)[:1], warning(first=first + lost, **ITALY)
+    reports = []
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        azarashi.decode_stream(io.BytesIO(timed(alone + later)), 'ublox', callback=reports.append)
+    assert [report.message_type for report in reports] == ['EWSS']
+
+
+def test_a_message_that_is_not_asked_for_gives_no_error():
+    stream = io.BytesIO(b''.join(warning(**ITALY)) + FRAME)  # EWSS without a time, which is an error when it is asked for
+    assert azarashi.decode_stream(stream, 'ublox', messages='DCR').message_type == 'DCR'

@@ -247,3 +247,11 @@ def test_report_reference_to_its_stream_does_not_leak_through_history():
     del report, stream
     gc.collect()
     assert ref() is None
+
+
+def test_a_message_in_delivery_stays_so_when_another_is_delivered():
+    history = DI.History(io.StringIO(), True)  # of a stream that several threads read
+    first, second = azarashi.decode(MSG), azarashi.decode(J_ALERT)
+    assert history.begin(first)
+    history.end(history.begin(second), second.timestamp)
+    assert not history.begin(first)

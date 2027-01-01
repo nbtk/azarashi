@@ -4,7 +4,7 @@ from typing import Any
 from .state import read_line
 
 
-def hex_qzss_dcr_message_extractor(reader: Callable[..., str | bytes],
+def hex_message_extractor(reader: Callable[..., str | bytes],
                                    reader_args: tuple[Any, ...] = ()) -> str:
     msg = read_line(reader, reader_args)
     if isinstance(msg, (bytes, bytearray)):

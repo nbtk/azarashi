@@ -9,14 +9,17 @@ import pytest
 
 from azarashi import decode, json_code_tables, json_schema
 from azarashi.decoders import nmea
-from azarashi.json.camf import RELEASES, TESTS as TEST_INSTRUCTIONS
+from azarashi.definitions.camf.is_test import JAPANESE_TESTS
+from azarashi.json.camf import RELEASES
 from azarashi.json.hazard_types import CAMF_HAZARD_TYPES, DCR_EVENT_TYPES
 from azarashi.json.model import DCR_TYPES, TYPE_NAMES
 from azarashi.json.quantities import PROFILES
 from azarashi.json.tables import DCX, DETAIL_TABLES, DETAILS, TABLES
 from azarashi.json.tables import code_tables as built_code_tables
+from azarashi.json.values import moved
+import ewss
 from examples.generate import code_tables_text, fixtures
-from qzqsm import nmea_checksum, with_fields
+from qzqsm import jma, nmea_checksum, with_fields
 from strict_schema import strict
 from test_dcr import EEW, NWP, TSUNAMI, _with_arrival_time
 from test_dcx_fields import B4_FIELDS, ELLIPSE, JAPAN, _decode, dcx
@@ -413,9 +416,27 @@ def test_a_j_alert_that_cancels_the_call_for_evacuation_is_an_all_clear(a3, a11,
     assert row(a10=1)['action'] == row(a9=0)['action'] == 'issue'  # an instruction of another library ends nothing
 
 
+@pytest.mark.parametrize('country,fields,is_test', [
+    (219, {'a11': 29 << 5}, True), (219, {'a11': 29 << 5 | 31}, True), (219, {'a11': 28 << 5 | 31}, False),
+    (219, {'a11': 30 << 5}, False), (219, {'a11': 126}, False), (219, {'a11': 136}, False),  # tests in Japan only
+    (219, {'a11': 29 << 5, 'a10': 1}, False), (219, {'a11': 29 << 5, 'a9': 1}, False),  # which azarashi cannot read
+    (219, {'a4': 113}, True), (219, {'a4': 113, 'a9': 1}, True), (219, {'a4': 113, 'a10': 1}, False),
+    (111, {'a11': 29 << 5}, True), (111, {'a9': 1, 'a11': 126}, True), (111, {'a9': 1, 'a11': 29 << 5}, False),
+])
+def test_a_message_that_says_it_is_a_test_is_one_in_the_json_and_the_text(country, fields, is_test):
+    alert = {'a1': 1, 'a2': country, 'a3': 1, 'a4': 8, 'a9': 0, **fields}
+    for report in (_decode(dcx(**alert)), decode(f"{int(ewss.message(ewss.camf(**{**ewss.ITALY, **alert})), 2):040x}", 'hex')):
+        row = report.to_json_dict()
+        assert (row['is_test'], row['action']) == (is_test, 'test' if is_test else 'issue')
+        assert ('*** This is a test message ***' in str(report)) is is_test
+        VALIDATOR.validate(row)
+
+
 def test_the_instructions_that_cancel_a_call_or_tell_of_a_test_say_so():
+    from azarashi.definitions.camf.a11_international_library import a11_international_library
+    assert [code for code, text in a11_international_library.items() if 'test' in text] == [29]
     from azarashi.definitions.camf.a11_japanese_library import a11_japanese_library_ja
-    for said, codes in (('避難の呼びかけを解除します', RELEASES), ('テストです', TEST_INSTRUCTIONS)):
+    for said, codes in (('避難の呼びかけを解除します', RELEASES), ('テストです', JAPANESE_TESTS)):
         assert {code for code, text in a11_japanese_library_ja.items() if said in text} == codes
 
 
@@ -957,3 +978,18 @@ def test_a_j_alert_gives_its_series_and_each_of_its_areas():
     assert row['series'] == '111.2.95'
     assert [area['code'] for area in row['areas']] == ['01101', '13104', '27100', '43213']
     VALIDATOR.validate(row)
+
+
+def test_an_ellipse_is_moved_east_away_from_the_equator():
+    # by the spherical law of cosines
+    assert moved(60, 10, 90, 1000) == pytest.approx((58.801659, 27.563918), abs=1e-6)
+
+
+def test_an_l_alert_for_a_whole_prefecture():
+    record = decode(dcx([(146, 16, 13000)], **JAPAN, a3=1, a4=44)).to_json_dict()
+    assert [(area['type'], area['code']) for area in record['areas']] == [('prefecture', '13')]
+
+
+def test_a_typhoon_whose_reference_time_is_not_a_time():
+    record = decode(jma(12, [(53, 16, 0)])).to_json_dict()
+    assert record['event']['time'] == {'state': 'unrecognized'}

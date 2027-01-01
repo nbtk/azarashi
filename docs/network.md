@@ -16,7 +16,7 @@ $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 
 A host name is turned into an address only once, at the start. When the address changes, start the transmitter again.
 
-All messages are sent by default. Choose the messages to send with `--messages`. `--messages`, `-f`, `-b`, `-u` and `--record` work as in the [azarashi command](cli.md).
+All messages are sent by default. Choose the messages to send with `--messages`. `--messages`, `-f`, `-b`, `-u` and `--record` work as in the [azarashi command](cli.md). The [exit statuses](cli.md#exit-status) are the same too.
 
 UDP packets can be lost on the way. With `-u` a message is sent only once, and the receiver never shows one whose packet is lost. To leave out duplicates, give `-u` to the receiver instead.
 
@@ -83,7 +83,7 @@ options:
   -x, --ignore-dcx      deprecated, use --messages (default: False)
   -v, --verbose         verbose mode (default: False)
 ```
-When a packet comes that cannot be decoded, the receiver logs a warning and goes on receiving. Ctrl-C or the signal SIGTERM ends it.
+When a packet comes that cannot be decoded, the receiver logs a warning and goes on receiving. Ctrl-C or the signal SIGTERM ends it. When it cannot use the address or the port to receive on, it ends with the exit status 1.
 
 ## Using from a Program
 

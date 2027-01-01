@@ -92,7 +92,7 @@ The keys of a record are as follows. CAMF stands for the warnings of DCX and EWS
 | `title` | the name of the disaster. CAMF has it in English only. | DCR, CAMF |
 | `issuer` | who issued the warning, and the country in `country` | DCR, CAMF |
 | `issued_at` | when the warning was issued | DCR |
-| `format_version` | the version of the format, when it is not one that azarashi knows. The message can then have been read wrongly. | DCR, CAMF |
+| `format_version` | the version of the format, when it is not one that azarashi knows. The message can then have been read wrongly. | L-Alert, J-Alert and information from local governments |
 | `priority` | how urgent the report is (report classification). A message for training or a test has none. | DCR |
 | `severity` | how severe the hazard is. `level` is `moderate`, `severe` or `extreme`. | CAMF |
 | `warning` | the warning that applies to the whole message | some of DCR |
@@ -116,7 +116,7 @@ A key that the message gives no value for is left out. No value is `null`. `area
 | `correction` | corrects an earlier report | information type 1 | |
 | `cancellation` | withdraws an earlier report | information type 2 | |
 | `all_clear` | says that there is no warning, or no longer one | information type 0, and the `state` of every `warning` is `lifted` or `none` | A1 is 3 (All Clear), or a J-Alert cancels the call for evacuation |
-| `test` | is a test | | A1 is 0 (Test), or the instruction says that the message is a test |
+| `test` | is a test | | A1 is 0 (Test), or the instruction or the hazard says that the message is a test |
 | `unrecognized` | azarashi does not know | another information type, or for the weather another warning state | |
 
 A DCR report can lift some warnings and issue others. Its `action` is then `issue`, and the [`state`](#state) of the `warning` of each area that is lifted is `lifted`.
@@ -139,7 +139,7 @@ For example, `111.1.36.43213` is the warning of an earthquake (A4=36) in Uki Cit
 
 - The fields have no date, so warnings of different days can have the same `series`.
 - A test can have the same `series` as a real warning.
-- A J-Alert has no area in `series`. One warning can come in several messages, each for other areas.
+- A J-Alert has no area in `series`. One warning can come in several messages, each for other areas. Take a J-Alert as ended only in the areas of the message that ends it.
 - DCR, and DCX from outside Japan, have no field that tells which earlier message they are about, and so no `series`.
 
 ### Reception
@@ -150,7 +150,7 @@ For example, `111.1.36.43213` is the warning of an earthquake (A4=36) in Uki Cit
 | `satellite_prn` | the PRN of the satellite. In EWSS it is the number of the Galileo satellite. It is left out when the input does not tell the satellite. |
 | `nmea` | the sentence that azarashi makes of the message: QZQSM for DCR and DCX, GARLM for EWSS, without the newline |
 
-The parts of the message that the record does not give are in `nmea`. `azarashi.decode(nmea, 'nmea')` gives the report again.
+The parts of the message that the record does not give are in `nmea`. `azarashi.decode(nmea, 'nmea', timestamp=datetime.fromisoformat(at))`, with the `at` of the record, gives the report again. Without `timestamp`, the year and the date are completed from the current time.
 
 The form of a QZQSM sentence is `$QZQSM,<satellite ID>,<message in 63 hex digits>*<checksum>`. The satellite ID is the lower 6 bits of the PRN of L1S in decimal, 55 for PRN 183 for example. It is 55 too when the input does not tell the satellite.
 
@@ -158,20 +158,39 @@ The form of a GARLM sentence is `$GARLM,<first 15 digits of the message>,<hour, 
 
 ### Warnings in Force
 
-To keep a list of the warnings in force, note the following.
+To keep a list of the warnings in force, leave out the records whose `is_test` is `true`, and note the following.
 
 DCR:
 
 - One announcement can come in several messages, each for other areas or other warnings. A report of `all_clear` ends only the warnings in it. Another warning or an advisory can remain. Show its `instructions` too, such as those for a tsunami advisory.
-- Keep each warning by its `type`, the area and, except when it is lifted, the code of `warning`.
+- Keep each warning by its `type`, the area and the code of `warning`. For a volcano, add the code of the volcano, `event.place.code`. An Earthquake Early Warning has no `warning`. A `warning` whose `state` is `lifted` or `none` is not in force.
+- A warning in force ends in the same area as follows. Tell which report is newer by `issued_at`, not by the order of reception.
+
+  | Warning | It ends when |
+  |---|---|
+  | tsunami, flood, marine | a newer report of the same `type` comes |
+  | northwest Pacific tsunami | some time has passed (up to 10 hours). A newer report can be about another earthquake. |
+  | volcano | a newer report of the same volcano comes with a code other than `52` and `62` |
+  | eruption of a volcano (code `52`, `62`) | some time has passed (up to 24 hours) |
+  | weather (code `1` to `6`) | the same code or the code `7` comes with the `state` `lifted` |
+  | 土砂災害警戒情報 (code `23`) | the same code comes with the `state` `lifted` |
+  | 記録的短時間大雨情報 (code `21`), 竜巻注意情報 (code `22`) | some time has passed (up to 3 hours) |
+  | Earthquake Early Warning | some time has passed (up to 5 minutes) |
+  | ash fall | some time has passed (up to 1 hour for `速報`, 6 hours for `詳細`) |
+  | Nankai Trough earthquake | a newer report with the code `4`, `5` or `6` comes. None may come, so set a time too. |
+
+  No message tells for certain that the warnings that end when some time has passed are over. The time in parentheses is how long the satellites go on sending them. Use it to decide when to take them as over.
+- One announcement can give an area more than one warning. Keep all that have the same `issued_at`. Take a report of `correction` as newer, though, than a report with the same `issued_at` that is not a correction.
 - A marine warning can be lifted for a wider area than it was issued for. The area codes that end in `00` are such areas: `3100` has `3110` to `3140` in it.
-- A warning can end without a message that lifts it, as a tornado advisory (竜巻注意情報) does.
-- A report of `cancellation` has the content of the report that it withdraws.
+- A report of `cancellation` withdraws an earlier report. Remove the warnings in it from the list, except those with a later `issued_at`. When their `state` is `lifted` or `none`, remove nothing.
+- A message that lifts a warning is sent for 3 hours for the weather, a flood and the sea, 10 hours for a tsunami, and 24 hours for a volcano. After a longer gap in the reception, warnings that are over can stay in the list.
 
 CAMF:
 
-- A warning is over when `event.duration.max` hours have passed since `event.time`, even when no all clear comes. When the `state` of `event.duration` is `unknown`, wait for the all clear.
-- Once a warning is over, forget its `series`. A later warning can have the same one.
+- A warning is over when `event.duration.max` hours have passed since `event.time`, even when no all clear comes. When `event.time` has no `at`, count from the reception.
+- When the `state` of `event.duration` is `unknown`, wait for the all clear. When none has come, a warning from L-Alert or a local government is over a week after it was last received. The specification sets no such time for a J-Alert and for DCX from outside Japan. Set one yourself.
+- In DCX from outside Japan, nothing tells which warning an all clear is about.
+- A record with the same `message_id` that comes just after the warning is over is the same message again. Do not take it for a new warning. Then forget the `series`. A later warning can have the same one.
 
 ## Duplicates
 
@@ -363,7 +382,7 @@ The time of a volcano can be approximate. `approximate` is then `true`, and `pre
 {"at": "2026-08-21T02:00:00Z", "approximate": true, "precision": "hour"}
 ```
 
-`event.time` of DCX and EWSS is counted from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, its `at` can therefore be a week or more after the `at` of the first one. Until the warning is [over](#warnings-in-force), keep the first `at` of the same `message_id` or, in EWSS, of the same `series`. In DCX, an all clear can have another A7 than its warning.
+`event.time` of DCX and EWSS is counted from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, its `at` can therefore be a week or more after the `at` of the first one. Until the warning is [over](#warnings-in-force), keep the first `at` when a record of the same `series` has an `at` just one week or several whole weeks later. Without a `series`, compare the records of the same `message_id`. A warning that is first received in a later week has such a late `at` too, so do not wait for `event.time` to show a warning. In DCX, an all clear can have another A7 than its warning.
 
 ## Event
 
@@ -417,6 +436,8 @@ Each element of `areas` is an area with what the message says of it: its `type`,
 | `weather_forecast_region` | a prefecture or a part of one | `qzss.dcr.weather_forecast_region` |
 | `flood_forecast_region` | a river | `qzss.dcr.flood_forecast_region` |
 | `marine_forecast_region` | a sea | `qzss.dcr.marine_forecast_region` |
+
+Regions of `weather_forecast_region` can overlap: `130000` (東京都) includes `130010` (東京地方). Check every region that your place is in.
 
 Compare `code` together with `type`. `37` is Kagawa Prefecture as a `prefecture`, and Shimane as an `eew_forecast_region`.
 

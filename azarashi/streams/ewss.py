@@ -42,7 +42,9 @@ def add_frame(pending: Pending, now: datetime | None, frame: bytes) -> bytes | N
         return None
     svid = frame[SV_ID_AT]
     began, frames = pending.pop(svid, (None, []))
-    if frames and frame[DATA_AT:-2] == frames[-1][DATA_AT:-2]:  # the same page again, as when two receivers are read as one
+    # the same page again, as when two receivers are read as one. A first page begins the message anew all the same: it can
+    # be that of a later copy, after a loss
+    if frames and not part.starts and frame[DATA_AT:-2] == frames[-1][DATA_AT:-2]:
         pending[svid] = began, frames
         return None
     if not part.is_long:

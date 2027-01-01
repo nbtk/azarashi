@@ -73,7 +73,7 @@ Satellites send the same message many times. With `unique`, reports that are equ
 Duplicates are judged by these rules.
 
 - Received messages are remembered for each stream object. When the same message comes on two streams, it is received once on each.
-- Only the latest 256 messages are remembered.
+- Only the latest 4096 messages are remembered.
 - An update of a DCX or EWSS warning can say the same as an earlier one, for example when the severity is raised, lowered and raised again. With `True`, the later one is ignored when it comes within 24 hours of the earlier one. To receive it, give a number of seconds that is longer than the interval at which the message is repeated.
 - A report for which `callback` raised an exception is not remembered. The next time the same message comes, `callback` is called again.
 - The time is measured by the `timestamp` of the reports. If you give `timestamp` to `decode_stream()`, that time stands still, so the same message is not received again however long the gap is.
@@ -284,9 +284,11 @@ The earlier class names can be used both as `azarashi.QzssDcxJAlert` and as `aza
 
 The earlier name of the argument `msg_format` is `msg_type`, and that of `--msg-format` of the transmitter is `--msg-type`.
 
-A program written for an earlier version has to take three things into account.
+A program written for an earlier version has to take five things into account.
 
 - `decode_stream()` passes on EWSS too, and DCX without `ignore_dcx=False`. For a program that handles DCR only, give `messages='DCR'`.
+- The JSON has the form of `schema_version` 3, which [JSON Output](json.md) describes.
+- The format `spresense` is gone. Give `nmea`.
 - The class names in logs and error output are the present ones.
 - `QzssDcrDecoderException` does not catch a function called in a wrong way. That is now [AzarashiFixTheCall](#azarashifixthecall).
 

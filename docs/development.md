@@ -122,7 +122,7 @@ The L1S decoder of an archive (`decoders/l1s.py`) reads a record of the archive,
 The context and helpers that only QZSS needs are in `decoders/qzss/`.
 The module is named `ubx`, but the format name in the public API is `ublox`.
 
-`definitions/camf/` has the tables of A1 to A11, A17, C7 to C10 and D1 to D36. A1 to A18 are
+`definitions/camf/` has the tables of A1 to A6, A8 to A11, A17, C7 to C10 and D1 to D36. A1 to A18 are
 read in `decoders/camf/alert.py`, and the fields and the text of the report are in `reports/camf.py`. Both DCX and EWSS use them.
 The conversion of the coordinates and semi-axes of A12 to A15 is in `decoders/camf/geometry.py`. The wording for display and the treatment of undefined values are azarashi's own.
 Transmission and bit positions are dealt with in each system.
@@ -186,6 +186,6 @@ Put a single tag on the commit that you have checked. Do not move it once it is 
    End with `Tested on Python 3.11 to 3.14.` and `**Full Changelog**: https://github.com/nbtk/azarashi/compare/v<version before>...v<this version>`.
 5. Make sure that neither GitHub nor PyPI has the tag and the version yet, then make the release and publish it.
    ```shell
-   $ gh release create v<this version> --target <commit> --title v<this version> --notes-file <file of the release notes>
+   $ gh release create v<this version> --target <full hash of the commit> --title v<this version> --notes-file <file of the release notes>
    ```
 6. Make sure that Upload Python Package to PyPI succeeded in Actions, that the latest version on PyPI is the new one, and that `pip install azarashi==<this version>` installs it.

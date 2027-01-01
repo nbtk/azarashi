@@ -7,10 +7,10 @@ from datetime import datetime
 from functools import partial
 from typing import Any, Literal, Protocol, TypeAlias, cast
 
-from .streams import hex_qzss_dcr_message_extractor
-from .streams import nmea_qzss_dcr_message_extractor
-from .streams import l1s_qzss_dcr_message_extractor
-from .streams import ublox_qzss_dcr_message_extractor
+from .streams import hex_message_extractor
+from .streams import nmea_message_extractor
+from .streams import l1s_message_extractor
+from .streams import ublox_message_extractor
 from .streams.state import StreamKeyedDict
 from .streams.state import discard_reading_state
 from .streams.state import reader_lock as _reader_lock
@@ -57,7 +57,7 @@ QzssDcrStream: TypeAlias = SupportsReadline | SupportsRead1 | SupportsRead
 ReportKey: TypeAlias = tuple[type[Report], Hashable]
 caches: StreamKeyedDict[dict[ReportKey, datetime]] = StreamKeyedDict()
 deliveries: StreamKeyedDict[set[ReportKey]] = StreamKeyedDict()
-cache_size = 256
+cache_size = 4096
 #: seconds for unique=True. A DCX message has a day of the week and no date, so the same warning a week later is the same message
 UNIQUE_PERIOD = 24 * 60 * 60
 
@@ -214,10 +214,10 @@ def _decode(msg: str | bytes, msg_format: str, timestamp: datetime | None) -> Re
 
 
 _EXTRACTORS: dict[str, Callable[..., str | bytes]] = {
-    'nmea': nmea_qzss_dcr_message_extractor,
-    'hex': hex_qzss_dcr_message_extractor,
-    'ublox': ublox_qzss_dcr_message_extractor,
-    'l1s': l1s_qzss_dcr_message_extractor,
+    'nmea': nmea_message_extractor,
+    'hex': hex_message_extractor,
+    'ublox': ublox_message_extractor,
+    'l1s': l1s_message_extractor,
 }
 
 
@@ -259,7 +259,7 @@ def reset_reading_state(stream: QzssDcrStream, msg_format: StreamFormat = 'nmea'
 def decode_stream(stream: QzssDcrStream,
                   msg_format: StreamFormat = 'nmea',
                   callback: Callable[..., object] | None = None,
-                  callback_args: tuple[Any, ...] = (),
+                  callback_args: tuple[Any, ...] | list[Any] = (),
                   callback_kwargs: dict[str, Any] | None = None,
                   unique: bool | float = False,
                   ignore_dcr: bool | None = None,
