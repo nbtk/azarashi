@@ -2,7 +2,7 @@ import argparse
 import logging
 import socket
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from pprint import pformat
 from typing import Any
 
@@ -43,7 +43,7 @@ class Receiver:
 
     def start(self,
               callback: Callable[..., object] | None = None,
-              callback_args: Iterable[Any] = (),
+              callback_args: tuple[Any, ...] = (),
               callback_kwargs: dict[str, Any] | None = None,
               ignore_dcr: bool | None = None,
               ignore_dcx: bool | None = None,
