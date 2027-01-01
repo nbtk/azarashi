@@ -30,7 +30,7 @@ azarashi は、Galileo OS SIS ICD が定めるメッセージのレイアウト�
 
 ## Handling Warnings
 
-`a1_message_type` が `Test` のメッセージは、ほかの値が実際の警報と同じでも、実際の警報ではありません。JSON では `is_test` が `true` になります。
+`a1_message_type` が `Test` のメッセージは、ほかの値が実際の警報と同じでも、実際の警報ではありません。`a11_international_library_a_code` が `IC-A-30` のメッセージと、`a4_hazard_type` が `Test alert` のメッセージも同様です。JSON では、いずれも `is_test` が `true` になります。
 
 警報の対象は、主楕円の範囲内で、かつ A2 の国・地域にいる人です。楕円が国境を越えている場合、国境の向こう側にいる人は対象になりません。
 

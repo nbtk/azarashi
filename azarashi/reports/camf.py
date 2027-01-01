@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from .base import Base, as_utc
+from ..definitions.camf.is_test import is_test
 
 
 def set_fields(report: Base, fields: dict[str, Any]) -> None:
@@ -11,6 +12,12 @@ def set_fields(report: Base, fields: dict[str, Any]) -> None:
     for key, value in fields.items():
         if key not in report.__dict__:
             report.__dict__[key] = as_utc(value) if isinstance(value, datetime) else value
+
+
+def test_line(camf: 'CAMF') -> str:
+    """The line that begins the text of a test."""
+    test = is_test(camf.a1, camf.a2, camf.a4, camf.a9, camf.a10, camf.a11)
+    return '*** This is a test message ***\n' if test else ''
 
 
 class CAMF:

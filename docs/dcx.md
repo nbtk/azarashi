@@ -50,10 +50,10 @@ Only DCX has these items, and not the CAMF. They are `None` when the message doe
 
 ## Handling Warnings
 
-- A message whose `a1_message_type` is `Test` is not a real warning. Nor is one whose `camf.a11` is 126 or 136, the instructions that say it is a test.
+- A message whose `a1_message_type` is `Test` is not a real warning. Nor is an L-Alert, a J-Alert or information from a local government whose `camf.a11` is 126 or 136, the instructions that say it is a test. The `is_test` of the JSON takes these into account, and the instruction and the hazard that say so in a message from outside Japan.
 - When an L-Alert or information from a local government has the main ellipse (A12 to A16), the warning is for the people in the ellipse. `ex1_target_area` is the target area only when there is no ellipse.
-- A J-Alert ends with an alert whose instruction (`camf.a11`) is 129, 130, 131 or 135, which cancel the call for evacuation.
-- A warning is over when the longest time in `a8_hazard_duration` has passed since the onset, even when no all clear comes. When it is `Unknown`, wait for the all clear.
+- A J-Alert ends with an alert whose instruction (`camf.a11`) is 129, 130, 131 or 135, which cancel the call for evacuation. A false alert ends with an all clear.
+- A warning is over when the longest time in `a8_hazard_duration` has passed since the onset, even when no all clear comes. When it is `Unknown`, wait for the all clear. When none has come, an L-Alert or a warning from a local government is over a week after it was received.
 - An additional ellipse (EX2 to EX7) is an instruction too. It goes together with A11, and can come without it.
 - To find the warning that an update or an all clear is about, compare `a2`, `a3`, `a4` and `ex1` in `report.camf`. For a J-Alert, compare the first three. In JSON, [`series`](json.md#series) joins them.
 

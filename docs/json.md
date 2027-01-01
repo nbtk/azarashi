@@ -116,7 +116,7 @@ A key that the message gives no value for is left out. No value is `null`. `area
 | `correction` | corrects an earlier report | information type 1 | |
 | `cancellation` | withdraws an earlier report | information type 2 | |
 | `all_clear` | says that there is no warning, or no longer one | information type 0, and the `state` of every `warning` is `lifted` or `none` | A1 is 3 (All Clear), or a J-Alert cancels the call for evacuation |
-| `test` | is a test | | A1 is 0 (Test), or the instruction says that the message is a test |
+| `test` | is a test | | A1 is 0 (Test), or the instruction or the hazard says that the message is a test |
 | `unrecognized` | azarashi does not know | another information type, or for the weather another warning state | |
 
 A DCR report can lift some warnings and issue others. Its `action` is then `issue`, and the [`state`](#state) of the `warning` of each area that is lifted is `lifted`.
@@ -163,14 +163,22 @@ To keep a list of the warnings in force, note the following.
 DCR:
 
 - One announcement can come in several messages, each for other areas or other warnings. A report of `all_clear` ends only the warnings in it. Another warning or an advisory can remain. Show its `instructions` too, such as those for a tsunami advisory.
-- Keep each warning by its `type`, the area and, except when it is lifted, the code of `warning`.
+- Keep each warning by its `type`, the area and the code of `warning`. For a volcano, add the code of the volcano, `event.place.code`.
+- A `warning` whose `state` is `lifted` or `none` ends these warnings in the same area.
+
+  | Report | Warnings that end |
+  |---|---|
+  | tsunami, flood, marine | all of the same `type` |
+  | weather | the one of the same code. The code `7` ends those of `1` to `6`. |
+  | volcano | all of the same volcano |
+
 - A marine warning can be lifted for a wider area than it was issued for. The area codes that end in `00` are such areas: `3100` has `3110` to `3140` in it.
 - A warning can end without a message that lifts it, as a tornado advisory (竜巻注意情報) does.
 - A report of `cancellation` has the content of the report that it withdraws.
 
 CAMF:
 
-- A warning is over when `event.duration.max` hours have passed since `event.time`, even when no all clear comes. When the `state` of `event.duration` is `unknown`, wait for the all clear.
+- A warning is over when `event.duration.max` hours have passed since `event.time`, even when no all clear comes. When the `state` of `event.duration` is `unknown`, wait for the all clear. When none has come, a warning from L-Alert or a local government is over a week after it was received.
 - Once a warning is over, forget its `series`. A later warning can have the same one.
 
 ## Duplicates

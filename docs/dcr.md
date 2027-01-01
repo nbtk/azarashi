@@ -39,11 +39,12 @@ Every class inherits from `dcr.Base`. Besides [the fields that every report has]
 
 A report of training or a test has the same content as a real one. Check that `report_classification_no` is not 7 before you act on a report.
 
-`information_type_no` of 2 withdraws an earlier report. A warning that ends is an issue (0), and these fields tell that it is lifted.
+`information_type_no` of 2 withdraws an earlier report. A warning that ends is an issue (0), and these fields tell that it is lifted, or that there is none.
 
 | Class | Field | Value |
 |---|---|---|
-| `dcr.Tsunami` | `tsunami_warning_code_raw` | 2 |
+| `dcr.Tsunami` | `tsunami_warning_code_raw` | 1, 2 |
+| `dcr.Volcano` | `volcanic_warning_code_raw` | 11, 21, 35 |
 | `dcr.Weather` | `weather_warning_state_raw` | 2 |
 | `dcr.Flood` | an element of `flood_warning_levels_raw` | 1 |
 | `dcr.Marine` | an element of `marine_warning_codes_raw` | 0 |

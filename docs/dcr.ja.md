@@ -39,11 +39,12 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 
 訓練/試験のレポートの内容は、実際の警報と同じです。処理する前に、`report_classification_no` が 7 ではないことを確認してください。
 
-`information_type_no` の 2 は、以前のレポートの取消を表します。警報の解除は発表（0）として送信され、以下のフィールドで示されます。
+`information_type_no` の 2 は、以前のレポートの取消を表します。警報が解除されたことや、警報がないことは、発表（0）として送信され、以下のフィールドで示されます。
 
 | クラス | フィールド | 値 |
 |---|---|---|
-| `dcr.Tsunami` | `tsunami_warning_code_raw` | 2 |
+| `dcr.Tsunami` | `tsunami_warning_code_raw` | 1、2 |
+| `dcr.Volcano` | `volcanic_warning_code_raw` | 11、21、35 |
 | `dcr.Weather` | `weather_warning_state_raw` | 2 |
 | `dcr.Flood` | `flood_warning_levels_raw` の要素 | 1 |
 | `dcr.Marine` | `marine_warning_codes_raw` の要素 | 0 |
