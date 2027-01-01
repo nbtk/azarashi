@@ -11,8 +11,8 @@ $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443F
 These are its options.
 ```shell
 usage: azarashi [-h] [--version] [-f INPUT] [-b BAUDRATE] [--record RECORD]
-                [--time TIME] [-s] [-u] [-m MESSAGES] [-r] [-x] [-v] [--json]
-                [--english]
+                [--time TIME] [-s] [-u] [-m MESSAGE_TYPES] [-r] [-x] [-v]
+                [--json] [--english]
                 {hex,nmea,ublox,l1s}
 
 azarashi CLI
@@ -33,11 +33,11 @@ options:
                         (default: None)
   -s, --source          output the source messages (default: False)
   -u, --unique          suppress duplicate messages (default: False)
-  -m MESSAGES, --messages MESSAGES
-                        messages to output, separated by commas: dcr, dcx,
-                        ewss (default: all)
-  -r, --ignore-dcr      deprecated, use --messages (default: False)
-  -x, --ignore-dcx      deprecated, use --messages (default: False)
+  -m MESSAGE_TYPES, --message-types MESSAGE_TYPES
+                        types of messages to output, separated by commas: dcr,
+                        dcx, ewss (default: all)
+  -r, --ignore-dcr      deprecated, use --message-types (default: False)
+  -x, --ignore-dcx      deprecated, use --message-types (default: False)
   -v, --verbose         verbose mode (default: False)
   --json                output one JSON record per line (NDJSON) (default:
                         False)
@@ -48,7 +48,7 @@ options:
 
 `-f` also takes a [pySerial URL](https://pyserial.readthedocs.io/en/latest/url_handlers.html). For example, `socket://192.168.1.10:2000` receives from a serial device on another machine through a server such as ser2net. Set the server to pass on the data unchanged (raw), and set the baud rate on the server. With a server that supports RFC 2217, use `rfc2217://`, and set the baud rate with `-b`. `rfc2217://` needs ser2net 4.6.1 or later. When the network is cut or the other machine loses power, the command keeps waiting without an error. To receive for a long time over a network, write a program that [opens the stream again](api.md#azarashidisconnectederror).
 
-By default the command shows DCR, DCX and [EWSS](ewss.md). To show only some of them, give `--messages` one or more of `dcr`, `dcx` and `ewss`, separated by commas, such as `--messages ewss` or `--messages dcr,dcx`. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
+By default the command shows DCR, DCX and [EWSS](ewss.md). To show only some of them, give `--message-types` one or more of `dcr`, `dcx` and `ewss`, separated by commas, such as `--message-types ewss` or `--message-types dcr,dcx`. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 
 Satellites send the same message many times. While there is no DCX alert, they also keep sending null messages of DCX. Give `-u` to show the same message only once. It is shown again when it comes after a gap of more than 24 hours. An update of a warning that says the same as an earlier update is not shown either when it comes within 24 hours of it.
 

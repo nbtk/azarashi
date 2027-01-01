@@ -53,7 +53,7 @@ def _read(frames, **options):
     stream, reports_, errors = io.BytesIO(timed(frames)), [], []
     while True:
         try:
-            azarashi.decode_stream(stream, 'ublox', callback=reports_.append, **{'messages': ('DCR', 'EWSS'), **options})
+            azarashi.decode_stream(stream, 'ublox', callback=reports_.append, **{'message_types': ('DCR', 'EWSS'), **options})
         except azarashi.AzarashiReadOn as e:
             errors.append(e.message)
         except azarashi.AzarashiStopReading:
@@ -343,11 +343,11 @@ def test_a_stream_of_sentences():
     ewss, sar = _garlm(message(camf(**ITALY))), '$GARLM,00000078A9FBAD5,083559.00,1,C45B*55'
     lines = [L_ALERT, sar, ewss, f'noise{ewss}', L_ALERT + ewss + L_ALERT, ewss[:30], f'{ewss[:30]}{ewss}']
 
-    def read(messages=('DCR', 'DCX', 'EWSS'), **options):
+    def read(message_types=('DCR', 'DCX', 'EWSS'), **options):
         stream, kinds, errors = io.StringIO('\r\n'.join(lines)), [], 0
         while True:
             try:
-                kinds.append(azarashi.decode_stream(stream, messages=messages, **options).message_type)
+                kinds.append(azarashi.decode_stream(stream, message_types=message_types, **options).message_type)
             except azarashi.AzarashiReadOn:
                 errors += 1
             except azarashi.AzarashiStopReading:
@@ -356,10 +356,10 @@ def test_a_stream_of_sentences():
     assert read() == (['DCX', 'EWSS', 'EWSS', 'DCX', 'EWSS', 'DCX', 'EWSS'], 0)
     lines.append(ewss[:-2] + '01')  # its checksum is wrong
     assert read()[1] == 1
-    assert read(messages=('DCR', 'DCX')) == (['DCX', 'DCX', 'DCX'], 0)
+    assert read(message_types=('DCR', 'DCX')) == (['DCX', 'DCX', 'DCX'], 0)
     # what is left of a line belongs to the next call, whatever that asks for
     stream = io.StringIO(L_ALERT + ewss + L_ALERT)
-    kinds = [azarashi.decode_stream(stream, messages=messages).message_type for messages in (('DCX', 'EWSS'), 'DCX')]
+    kinds = [azarashi.decode_stream(stream, message_types=message_types).message_type for message_types in (('DCX', 'EWSS'), 'DCX')]
     assert kinds == ['DCX', 'DCX']
 
 
@@ -368,10 +368,10 @@ def test_the_network_carries_the_sentence():
         sink.bind(('127.0.0.1', 0))
         sink.settimeout(10)
         stream = io.BytesIO(timed(warning(**ITALY)) + FRAME)
-        for messages, expected in ((('DCR', 'EWSS'), ['EWSS', 'DCR']), ('EWSS', ['EWSS']), (('DCR', 'DCX'), ['DCR'])):
+        for message_types, expected in ((('DCR', 'EWSS'), ['EWSS', 'DCR']), ('EWSS', ['EWSS']), (('DCR', 'DCX'), ['DCR'])):
             stream.seek(0)
             with pytest.raises(azarashi.AzarashiNoMoreData):
-                Transmitter('127.0.0.1', sink.getsockname()[1]).start(stream, 'ublox', messages=messages)
+                Transmitter('127.0.0.1', sink.getsockname()[1]).start(stream, 'ublox', message_types=message_types)
             assert [azarashi.decode(sink.recv(256), 'net').message_type for _ in expected] == expected
 
 
@@ -461,9 +461,9 @@ def test_no_loss_from_two_copies_puts_the_parts_in_another_order():
 
 def test_galileo_is_read_unless_it_is_left_out():
     frames = _interleave(warning(**ITALY), [FRAME] * 8)
-    assert [r.message_type for r in _read(frames, messages='DCR')[0]] == ['DCR'] * 8
+    assert [r.message_type for r in _read(frames, message_types='DCR')[0]] == ['DCR'] * 8
     assert [r.message_type for r in _read(frames)[0]] == ['DCR'] * 7 + ['EWSS', 'DCR']
-    assert [r.message_type for r in _read(frames, messages='EWSS')[0]] == ['EWSS']
+    assert [r.message_type for r in _read(frames, message_types='EWSS')[0]] == ['EWSS']
     default = io.BytesIO(timed(warning(**ITALY)))
     assert azarashi.decode_stream(default, 'ublox').message_type == 'EWSS'
 
@@ -471,7 +471,7 @@ def test_galileo_is_read_unless_it_is_left_out():
 def test_a_format_without_ewss_messages_is_refused():
     stream = io.BytesIO(b'an archive')
     with pytest.raises(azarashi.AzarashiUnsupportedFormatError) as excinfo:
-        azarashi.decode_stream(stream, 'l1s', messages=('DCX', 'EWSS'))
+        azarashi.decode_stream(stream, 'l1s', message_types=('DCX', 'EWSS'))
     assert str(excinfo.value) == 'Message Format l1s carries no EWSS message'
     assert stream.tell() == 0
 
@@ -485,10 +485,10 @@ def test_the_digits_of_a_message():
         assert (report.sentence, report.message_header, report.satellite_prn) == (
             text.decode() if isinstance(text, bytes) else text.strip(), None, None)
     lines = f'{digits}\n{azarashi.decode(L_ALERT).message.hex()[:-1]}\n{digits}\n'
-    for messages, expected in (('EWSS', ['EWSS', 'EWSS']), ('DCX', ['DCX']), (('DCX', 'EWSS'), ['EWSS', 'DCX', 'EWSS'])):
+    for message_types, expected in (('EWSS', ['EWSS', 'EWSS']), ('DCX', ['DCX']), (('DCX', 'EWSS'), ['EWSS', 'DCX', 'EWSS'])):
         reports_ = []
         with pytest.raises(azarashi.AzarashiNoMoreData):
-            azarashi.decode_stream(io.StringIO(lines), 'hex', reports_.append, messages=messages)
+            azarashi.decode_stream(io.StringIO(lines), 'hex', reports_.append, message_types=message_types)
         assert [report.message_type for report in reports_] == expected
 
 
@@ -505,7 +505,7 @@ def test_digits_that_are_no_message(digits, reason):
 def test_the_pages_of_several_satellites_are_kept_apart():
     france = {**ITALY, 'a2': 74}
     reports_, errors = _read(_interleave(warning(svid=5, **ITALY), warning(svid=9, **france), [FRAME] * 8,
-                                         [page(SPARE, svid=11)] * 8), messages='EWSS')
+                                         [page(SPARE, svid=11)] * 8), message_types='EWSS')
     assert errors == [] and [(r.satellite_prn, r.camf.a2) for r in reports_] == [(5, 108), (9, 74)]
 
 
@@ -582,16 +582,16 @@ def test_a_message_that_began_before_the_first_time_is_passed_over():
     first, second = warning(first=1000, **ITALY), warning(first=1008, **ITALY)
     assert len(_read([*first, *second])[0]) == 2
     stream = io.BytesIO(first[0] + timed([*first[1:], *second]))
-    assert azarashi.decode_stream(stream, 'ublox', messages=('DCR', 'EWSS')).message_type == 'EWSS'
+    assert azarashi.decode_stream(stream, 'ublox', message_types=('DCR', 'EWSS')).message_type == 'EWSS'
     with pytest.raises(azarashi.AzarashiNoMoreData):
-        azarashi.decode_stream(stream, 'ublox', messages=('DCR', 'EWSS'))
+        azarashi.decode_stream(stream, 'ublox', message_types=('DCR', 'EWSS'))
 
 
 def test_a_receiver_that_reports_no_time_gives_an_error_for_each_message():
     stream, errors = io.BytesIO(b''.join(warning(copies=3, **ITALY)) + FRAME), []
     while True:
         try:
-            report = azarashi.decode_stream(stream, 'ublox', messages=('DCR', 'EWSS'))
+            report = azarashi.decode_stream(stream, 'ublox', message_types=('DCR', 'EWSS'))
             break
         except azarashi.AzarashiReadOn as e:
             errors.append(e.message)
@@ -618,7 +618,7 @@ def test_a_loss_that_the_words_do_not_show_is_seen_by_the_time(clock, after, los
     frames = warning(first=0, **ITALY)[:7] + warning(first=lost, **ITALY)[7:]
     assert azarashi.decode(b''.join(frames), 'ublox').message_type == 'EWSS'
     with pytest.raises(azarashi.AzarashiNoMoreData):
-        azarashi.decode_stream(_sent([*range(7), 7 + lost], frames, CLOCKS[clock], after), 'ublox', messages=('DCR', 'EWSS'))
+        azarashi.decode_stream(_sent([*range(7), 7 + lost], frames, CLOCKS[clock], after), 'ublox', message_types=('DCR', 'EWSS'))
 
 
 @pytest.mark.parametrize('clock', CLOCKS)
@@ -627,7 +627,7 @@ def test_a_loss_that_the_words_do_not_show_is_seen_by_the_time(clock, after, los
 def test_the_time_does_not_cost_a_whole_message(clock, after, first):
     frames = [frame for i in range(3) for frame in warning(first=first + i * 8, **ITALY)]
     stream = _sent(range(first, first + 24), frames, CLOCKS[clock], after)
-    assert [azarashi.decode_stream(stream, 'ublox', messages=('DCR', 'EWSS')).message_type for _ in range(3)] == ['EWSS'] * 3
+    assert [azarashi.decode_stream(stream, 'ublox', message_types=('DCR', 'EWSS')).message_type for _ in range(3)] == ['EWSS'] * 3
 
 
 def test_losses_that_only_the_time_shows_do_not_make_another_message():
@@ -639,16 +639,16 @@ def test_losses_that_only_the_time_shows_do_not_make_another_message():
                    word=word_of(i), sync=SYNC_PATTERNS[i % 3]) for i in received]
     assert azarashi.decode(b''.join(frames), 'ublox').a8_hazard_duration == 'Unknown'  # not what was sent
     with pytest.raises(azarashi.AzarashiNoMoreData):
-        azarashi.decode_stream(_sent(received, frames, rmc, False), 'ublox', messages=('DCR', 'EWSS'))
+        azarashi.decode_stream(_sent(received, frames, rmc, False), 'ublox', message_types=('DCR', 'EWSS'))
 
 
 def test_pages_passed_over_without_ewss_are_missed():
     old, late = warning(first=0, **ITALY)[:7], warning(first=15, **ITALY)[7:]
     stream = io.BytesIO(timed(old) + FRAME + rmc(43) + FRAME + timed(late))
-    kinds = [azarashi.decode_stream(stream, 'ublox', messages=messages).message_type for messages in (('DCR', 'EWSS'), 'DCR')]
+    kinds = [azarashi.decode_stream(stream, 'ublox', message_types=message_types).message_type for message_types in (('DCR', 'EWSS'), 'DCR')]
     assert kinds == ['DCR', 'DCR']
     with pytest.raises(azarashi.AzarashiNoMoreData):
-        azarashi.decode_stream(stream, 'ublox', messages=('DCR', 'EWSS'))
+        azarashi.decode_stream(stream, 'ublox', message_types=('DCR', 'EWSS'))
 
 
 def test_many_satellites_in_view_do_not_make_a_page_late():
@@ -678,7 +678,7 @@ def test_every_whole_copy_is_read_and_nothing_else(burst, spares):
     stream, received = io.BytesIO(b''.join(frame for _, frame in sorted(sent))), []
     while True:
         try:
-            report = azarashi.decode_stream(stream, 'ublox', messages=('DCR', 'EWSS'))
+            report = azarashi.decode_stream(stream, 'ublox', message_types=('DCR', 'EWSS'))
             received.append((report.satellite_svid, f'{int.from_bytes(report.message, "big"):0160b}'))
         except azarashi.AzarashiNoMoreData:
             break
@@ -716,8 +716,8 @@ def test_a_stream_may_start_or_change_what_it_reads_amid_a_message():
     frames = warning(copies=2, **ITALY)
     assert len(_read(frames[3:])[0]) == 1
     stream = io.BytesIO(timed(frames[:3]) + FRAME + timed(frames[3:6]) + FRAME + timed(frames[6:]))
-    kinds = [azarashi.decode_stream(stream, 'ublox', messages=messages).message_type
-             for messages in (('DCR', 'EWSS'), 'DCR', ('DCR', 'EWSS'))]
+    kinds = [azarashi.decode_stream(stream, 'ublox', message_types=message_types).message_type
+             for message_types in (('DCR', 'EWSS'), 'DCR', ('DCR', 'EWSS'))]
     assert kinds == ['DCR', 'DCR', 'EWSS']
 
 
@@ -745,12 +745,12 @@ def test_a_device_opened_again_does_not_go_on_with_the_message():
     old, late = timed(warning(first=0, **ITALY)[:7]), timed(warning(first=15, **ITALY)[7:])
     device = Device(old)
     with pytest.raises(azarashi.AzarashiDisconnectedError):
-        azarashi.decode_stream(device, 'ublox', messages=('DCR', 'EWSS'))
+        azarashi.decode_stream(device, 'ublox', message_types=('DCR', 'EWSS'))
     device.reopened = True
     device.write(late)
     device.seek(-len(late), io.SEEK_END)
     with pytest.raises(azarashi.AzarashiNoMoreData):
-        azarashi.decode_stream(device, 'ublox', messages=('DCR', 'EWSS'))
+        azarashi.decode_stream(device, 'ublox', message_types=('DCR', 'EWSS'))
 
 
 def test_a_page_read_before_the_time_does_not_end_the_message_of_before_a_disconnection():
@@ -764,12 +764,12 @@ def test_a_page_read_before_the_time_does_not_end_the_message_of_before_a_discon
 
     device = Device(timed(warning(first=0, **ITALY)[:7]))
     with pytest.raises(azarashi.AzarashiDisconnectedError):
-        azarashi.decode_stream(device, 'ublox', messages=('DCR', 'EWSS'))
+        azarashi.decode_stream(device, 'ublox', message_types=('DCR', 'EWSS'))
     late = warning(first=15, **ITALY)[7]
     device.write(late + rmc(late.second))
     device.seek(-len(late + rmc(late.second)), io.SEEK_END)
     with pytest.raises(azarashi.AzarashiDisconnectedError):
-        azarashi.decode_stream(device, 'ublox', messages=('DCR', 'EWSS'))
+        azarashi.decode_stream(device, 'ublox', message_types=('DCR', 'EWSS'))
 
 
 def test_a_page_that_comes_twice_is_taken_once():
@@ -805,7 +805,7 @@ def test_a_receiver_may_report_the_time_less_often(interval):
         frames = [frame for i in range(5) for frame in warning(first=i * 8, **ITALY)]
         reported = {second: rmc(second) for second in range(-10, 100) if second % interval == phase}
         stream = _sent(range(40), frames, lambda second, reported=reported: reported.get(second, b''), False)
-        reports_ = [azarashi.decode_stream(stream, 'ublox', messages='EWSS') for _ in range(4)]
+        reports_ = [azarashi.decode_stream(stream, 'ublox', message_types='EWSS') for _ in range(4)]
         assert {report.message_type for report in reports_} == {'EWSS'}
 
 
@@ -816,7 +816,7 @@ def test_a_jump_of_the_time_costs_one_message_at_most(jump):
     read = 0
     while True:
         try:
-            read += azarashi.decode_stream(stream, 'ublox', messages='EWSS').message_type == 'EWSS'
+            read += azarashi.decode_stream(stream, 'ublox', message_types='EWSS').message_type == 'EWSS'
         except azarashi.AzarashiReadOn:
             pass
         except azarashi.AzarashiNoMoreData:
@@ -871,7 +871,7 @@ def test_pages_are_kept_over_a_read_timeout_and_dropped_by_a_reset():
     def read(port):
         while port.frames or port.data:
             try:
-                return azarashi.decode_stream(port, 'ublox', messages=('DCR', 'EWSS'))
+                return azarashi.decode_stream(port, 'ublox', message_types=('DCR', 'EWSS'))
             except azarashi.AzarashiTimeoutError:
                 if len(port.frames) == 4 and port.reset:
                     azarashi.reset_reading_state(port, 'ublox')
@@ -885,7 +885,7 @@ def test_pages_are_kept_over_a_read_timeout_and_dropped_by_a_reset():
 
 def test_qzss_is_read_the_same_beside_galileo():
     frames = [FRAME, sfrbx(L_ALERT)]
-    assert _read(frames, messages=('DCR', 'DCX', 'EWSS'))[0] == _read(frames, messages=('DCR', 'DCX'))[0]
+    assert _read(frames, message_types=('DCR', 'DCX', 'EWSS'))[0] == _read(frames, message_types=('DCR', 'DCX'))[0]
 
 
 @pytest.mark.parametrize('lost', [15, 30, 120])
@@ -901,4 +901,4 @@ def test_a_copy_is_read_after_a_first_page_that_came_alone(first, lost):
 
 def test_a_message_that_is_not_asked_for_gives_no_error():
     stream = io.BytesIO(b''.join(warning(**ITALY)) + FRAME)  # EWSS without a time, which is an error when it is asked for
-    assert azarashi.decode_stream(stream, 'ublox', messages='DCR').message_type == 'DCR'
+    assert azarashi.decode_stream(stream, 'ublox', message_types='DCR').message_type == 'DCR'

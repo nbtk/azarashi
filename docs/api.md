@@ -37,16 +37,16 @@ A message that is not DCR, DCX or EWSS raises [AzarashiInvalidMessageError](#aza
 ## decode_stream()
 
 ```python
-azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, *, messages=None)
+azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, *, message_types=None)
 ```
 - `stream`: the stream to decode. Open a serial device with pySerial, and a file with `open(path, 'rb')`. Give the pySerial port itself, not one wrapped in `io.BufferedReader` or `io.TextIOWrapper`. Through a wrapper, a timeout looks like the end of the data.
 - `msg_format`: the format of the stream, one of those in the table below. The default is `nmea`.
 - `callback`: a function that takes a report. With it, `decode_stream()` calls `callback(report, *callback_args, **callback_kwargs)` for each report, until an exception is raised. Without it, `decode_stream()` returns the first report and ends.
 - `callback_args`, `callback_kwargs`: the arguments to give to `callback`.
 - `unique`: give `True` or a number of seconds to ignore [duplicate messages](#duplicates). The default is `False`.
-- `messages`: the kinds of messages to receive. Give `'DCR'`, `'DCX'` or `'EWSS'`, or a tuple or a list of them, such as `('DCR', 'DCX')`. By default every kind is received. The kinds that you leave out are lost, so do not call `decode_stream()` for each kind: ask for all the kinds you need in one call, and tell them apart by `message_type`. The format `l1s` has no [EWSS](ewss.md).
+- `message_types`: the kinds of messages to receive. Give `'DCR'`, `'DCX'` or `'EWSS'`, or a tuple or a list of them, such as `('DCR', 'DCX')`. By default every kind is received. The kinds that you leave out are lost, so do not call `decode_stream()` for each kind: ask for all the kinds you need in one call, and tell them apart by `message_type`. The format `l1s` has no [EWSS](ewss.md).
 - `timestamp`: the [reception time](#reception-time). By default it is the date and time that the receiver outputs.
-- `ignore_dcr`, `ignore_dcx`: deprecated, and will be removed in v2.0.0. Use `messages`.
+- `ignore_dcr`, `ignore_dcx`: deprecated, and will be removed in v2.0.0. Use `message_types`.
 
 | `msg_format` | Content of the stream | What is passed over |
 |---|---|---|
@@ -57,7 +57,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 
 With `nmea` and `hex`, an L1S message that is not DCR or DCX raises [AzarashiInvalidMessageError](#azarashiinvalidmessageerror).
 
-The fields of a report depend on its kind, and every kind is passed on by default. A later version can add a kind. To receive only the kinds that your program knows, give them in `messages`. Check the class with `isinstance()` before you use the fields. DCX also has null messages (`dcx.NullMsg`), which carry no alert. [Type Hints](#type-hints) has an example.
+The fields of a report depend on its kind, and every kind is passed on by default. A later version can add a kind. To receive only the kinds that your program knows, give them in `message_types`. Check the class with `isinstance()` before you use the fields. DCX also has null messages (`dcx.NullMsg`), which carry no alert. [Type Hints](#type-hints) has an example.
 
 `net` cannot be used with a stream. Call `decode(data, 'net')` for each UDP packet received.
 
@@ -243,7 +243,7 @@ AzarashiFixTheCall says that a function was called in a wrong way. Neither calli
 
 ### AzarashiUnsupportedFormatError
 
-AzarashiUnsupportedFormatError is raised when `msg_format` is a format that the function does not support. It is also raised when `messages` has a name other than the three or is empty, when EWSS is asked for in a format that does not carry it, and when `timestamp` is given with `l1s`. It also inherits from `ValueError`.
+AzarashiUnsupportedFormatError is raised when `msg_format` is a format that the function does not support. It is also raised when `message_types` has a name other than the three or is empty, when EWSS is asked for in a format that does not carry it, and when `timestamp` is given with `l1s`. It also inherits from `ValueError`.
 
 ### AzarashiArgumentTypeError
 
@@ -255,8 +255,8 @@ AzarashiArgumentTypeError is raised when an argument has the wrong type. It also
 - `stream` gives strings and not bytes with `ublox` or `l1s`. Open files in binary mode.
 - `callback` is not a function, `callback_args` is not a sequence such as a tuple or a list, or `callback_kwargs` is not a dictionary
 - `unique` is neither a truth value nor a number
-- `messages` is neither a string nor a collection of strings, such as a tuple or a list
-- both `msg_format` and its earlier name `msg_type` are given, or `messages` together with `ignore_dcr` or `ignore_dcx`
+- `message_types` is neither a string nor a collection of strings, such as a tuple or a list
+- both `msg_format` and its earlier name `msg_type` are given, or `message_types` together with `ignore_dcr` or `ignore_dcx`
 
 ## Earlier Names
 
@@ -286,7 +286,7 @@ The earlier name of the argument `msg_format` is `msg_type`, and that of `--msg-
 
 A program written for an earlier version has to take five things into account.
 
-- `decode_stream()` passes on EWSS too, and DCX without `ignore_dcx=False`. For a program that handles DCR only, give `messages='DCR'`.
+- `decode_stream()` passes on EWSS too, and DCX without `ignore_dcx=False`. For a program that handles DCR only, give `message_types='DCR'`.
 - The JSON has the form of `schema_version` 3, which [JSON Output](json.md) describes.
 - The format `spresense` is gone. Give `nmea`.
 - The class names in logs and error output are the present ones.

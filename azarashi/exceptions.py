@@ -79,7 +79,7 @@ class AzarashiFixTheCall(AzarashiException):
 
 
 class AzarashiUnsupportedFormatError(AzarashiFixTheCall, ValueError):
-    """The function does not support the format, or messages, or timestamp, that was given."""
+    """The function does not support the format, or message_types, or timestamp, that was given."""
 
 
 class AzarashiArgumentTypeError(AzarashiFixTheCall, TypeError):

@@ -31,7 +31,7 @@ StreamFormat: TypeAlias = Literal['nmea', 'hex', 'ublox', 'l1s']
 #: 'net' carries one datagram and not a stream, and a record of 'l1s' needs the PRN at the head of its archive
 MessageFormat: TypeAlias = Literal['nmea', 'hex', 'ublox', 'net']
 MessageName: TypeAlias = Literal['DCR', 'DCX', 'EWSS']
-MESSAGES: tuple[MessageName, ...] = ('DCR', 'DCX', 'EWSS')
+MESSAGE_TYPES: tuple[MessageName, ...] = ('DCR', 'DCX', 'EWSS')
 
 
 class SupportsReadline(Protocol):
@@ -144,42 +144,42 @@ def check_unique(unique: object) -> None:
             f'unique must be a truth value or a number of seconds, not {type(unique).__name__}')
 
 
-#: what messages= takes. A tuple is a Collection too, but mypy reads ('DCR',) as a tuple of str without it
-Messages: TypeAlias = MessageName | tuple[MessageName, ...] | Collection[MessageName]
+#: what message_types= takes. A tuple is a Collection too, but mypy reads ('DCR',) as a tuple of str without it
+MessageTypes: TypeAlias = MessageName | tuple[MessageName, ...] | Collection[MessageName]
 
 
-def carried_messages(msg_format: str) -> tuple[MessageName, ...]:
+def carried_message_types(msg_format: str) -> tuple[MessageName, ...]:
     """Give the kinds of messages that a format can carry."""
-    return ('DCR', 'DCX') if msg_format == 'l1s' else MESSAGES
+    return ('DCR', 'DCX') if msg_format == 'l1s' else MESSAGE_TYPES
 
 
-def select_messages(messages: Messages | None, msg_format: str,
+def select_message_types(message_types: MessageTypes | None, msg_format: str,
                     ignore_dcr: bool | None, ignore_dcx: bool | None, stacklevel: int) -> tuple[MessageName, ...]:
     """Give the kinds of messages to pass on, all that the format carries unless the caller says otherwise."""
     if ignore_dcr is None and ignore_dcx is None:
-        return carried_messages(msg_format) if messages is None else _check_messages(messages)
-    if messages is not None:
-        raise AzarashiArgumentTypeError('messages cannot be combined with ignore_dcr or ignore_dcx, which are deprecated')
-    warnings.warn('ignore_dcr and ignore_dcx are deprecated and will be removed in 2.0.0; use messages',
+        return carried_message_types(msg_format) if message_types is None else _check_message_types(message_types)
+    if message_types is not None:
+        raise AzarashiArgumentTypeError('message_types cannot be combined with ignore_dcr or ignore_dcx, which are deprecated')
+    warnings.warn('ignore_dcr and ignore_dcx are deprecated and will be removed in 2.0.0; use message_types',
                   DeprecationWarning, stacklevel=stacklevel + 1)
     # DCX only when it is asked for, and never EWSS
     ignored = {'DCR': bool(ignore_dcr), 'DCX': ignore_dcx is None or bool(ignore_dcx), 'EWSS': True}
-    return tuple(name for name in MESSAGES if not ignored[name])
+    return tuple(name for name in MESSAGE_TYPES if not ignored[name])
 
 
-def _check_messages(messages: object) -> tuple[MessageName, ...]:
-    names = (messages,) if isinstance(messages, str) else messages
+def _check_message_types(message_types: object) -> tuple[MessageName, ...]:
+    names = (message_types,) if isinstance(message_types, str) else message_types
     # an iterator is refused too: it would be empty at the next call
     if not isinstance(names, Collection) or not all(isinstance(name, str) for name in cast(Collection[object], names)):
         raise AzarashiArgumentTypeError(
-            f'messages must be a name or a collection of names, not {type(messages).__name__}')
+            f'message_types must be a name or a collection of names, not {type(message_types).__name__}')
     given = cast(Collection[str], names)
     for name in given:
-        if name not in MESSAGES:
-            raise AzarashiUnsupportedFormatError(f'Unknown Message: {name}; give DCR, DCX or EWSS')
+        if name not in MESSAGE_TYPES:
+            raise AzarashiUnsupportedFormatError(f'Unknown Message Type: {name}; give DCR, DCX or EWSS')
     if not given:
-        raise AzarashiUnsupportedFormatError('messages is empty; give at least one of DCR, DCX and EWSS')
-    return tuple(name for name in MESSAGES if name in given)
+        raise AzarashiUnsupportedFormatError('message_types is empty; give at least one of DCR, DCX and EWSS')
+    return tuple(name for name in MESSAGE_TYPES if name in given)
 
 
 @takes_msg_type
@@ -266,11 +266,11 @@ def decode_stream(stream: QzssDcrStream,
                   ignore_dcx: bool | None = None,
                   timestamp: datetime | None = None,
                   *,
-                  messages: Messages | None = None) -> Report:
+                  message_types: MessageTypes | None = None) -> Report:
     """Read a stream until the next message, and return its report. With a callback, go on for ever.
 
     unique passes over a message that came before within 24 hours, or within a number of seconds.
-    messages chooses the kinds: 'DCR', 'DCX', 'EWSS', or several of them. By default all are given,
+    message_types chooses the kinds: 'DCR', 'DCX', 'EWSS', or several of them. By default all are given,
     and a later version can add a kind. ignore_dcr and ignore_dcx are deprecated.
 
     AzarashiReadOn is raised where the next call goes on, AzarashiReopenStream when the stream has to be
@@ -285,14 +285,14 @@ def decode_stream(stream: QzssDcrStream,
     if msg_format == 'l1s' and timestamp is not None:
         raise AzarashiUnsupportedFormatError(
             'Message Format l1s gives the time of every message; do not give a timestamp')
-    chosen = select_messages(messages, msg_format, ignore_dcr, ignore_dcx, stacklevel=3)  # the caller of the decorated function
+    chosen = select_message_types(message_types, msg_format, ignore_dcr, ignore_dcx, stacklevel=3)  # the caller of the decorated function
     callback_args = tuple(callback_args)  # an iterator would be empty at the second message
     if callback_kwargs is None:
         callback_kwargs = {}
     history = History(stream, unique) if unique else None
     keys: list[ReportKey] = []
     if 'EWSS' in chosen:
-        if 'EWSS' not in carried_messages(msg_format):
+        if 'EWSS' not in carried_message_types(msg_format):
             raise AzarashiUnsupportedFormatError(f'Message Format {msg_format} carries no EWSS message')
         if msg_format != 'hex':
             extractor = partial(extractor, ewss=True)

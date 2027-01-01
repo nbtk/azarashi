@@ -10,16 +10,16 @@ from ..reports import Report
 from .log import configure_logging
 from ..exceptions import AzarashiDecodeError
 from .._options import add_ignore_flags
-from .._options import add_messages
+from .._options import add_message_types
 from .._options import add_unique
-from .._options import chosen_messages
+from .._options import chosen_message_types
 from .._options import quiet_on_interrupt
 from ..api import History
-from ..api import Messages
+from ..api import MessageTypes
 from ..api import check_callback
 from ..api import check_unique
 from ..api import decode
-from ..api import select_messages
+from ..api import select_message_types
 
 logger = logging.getLogger(__name__)
 
@@ -49,14 +49,14 @@ class Receiver:
               ignore_dcx: bool | None = None,
               *,
               unique: bool | float = False,
-              messages: Messages | None = None) -> None:
+              message_types: MessageTypes | None = None) -> None:
         """Call back with every message that arrives. It returns only when something raises.
 
-        unique and messages are those of decode_stream(). What unique remembers is forgotten when this ends.
+        unique and message_types are those of decode_stream(). What unique remembers is forgotten when this ends.
         """
         check_callback(callback, callback_args, callback_kwargs)
         check_unique(unique)
-        chosen = select_messages(messages, 'net', ignore_dcr, ignore_dcx, stacklevel=2)
+        chosen = select_message_types(message_types, 'net', ignore_dcr, ignore_dcx, stacklevel=2)
         callback_args = tuple(callback_args)
         if callback_kwargs is None:
             callback_kwargs = {}
@@ -102,14 +102,14 @@ def main() -> int:
     parser.add_argument('-p', '--bind-port', help='port to bind', type=int, default=2112)
     parser.add_argument('-i', '--bind-iface', help="iface to bind", type=str, default='any')
     add_unique(parser)
-    add_messages(parser, 'output')
+    add_message_types(parser, 'output')
     add_ignore_flags(parser)
     parser.add_argument('-v', '--verbose', help="verbose mode", action='store_true')
     args = parser.parse_args()
-    messages = chosen_messages(parser, args, 'net')
+    message_types = chosen_message_types(parser, args, 'net')
     try:
         recver = Receiver(args.bind_addr, args.bind_port, args.bind_iface)
-        recver.start(callback=None if args.verbose else _simple_handler, unique=args.unique, messages=messages)
+        recver.start(callback=None if args.verbose else _simple_handler, unique=args.unique, message_types=message_types)
     except (OSError, UnicodeError, OverflowError) as e:  # e.g. an address that this machine does not have, or a port in use
         logger.error(f'[{type(e).__name__}] {e}')
         return 1
