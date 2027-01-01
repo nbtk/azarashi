@@ -491,3 +491,17 @@ def test_an_l_alert_with_an_ellipse_names_its_municipality():
     assert 'EX1 - Target area (ja): 東京都新宿区' in str(report)
     row = report.to_json_dict()
     assert len(row['ellipses']) == 1 and [area['code'] for area in row['areas']] == ['13104']
+
+
+def test_a_j_alert_does_not_use_the_bits_of_the_main_ellipse():
+    report = _decode(dcx(**JAPAN, a3=2, a12=0x8000, a13=0x10000, a14=10, a15=5, a16=32))
+    assert report.ignore_a12_to_a16
+    assert (report.a12_ellipse_centre_latitude, report.a14_ellipse_semi_major_axis) == (None, None)
+    assert 'Ellipse' not in str(report)
+    assert 'ellipse' not in str(report.to_json_dict())
+
+
+def test_an_epicentre_told_from_the_main_ellipse_has_no_place_without_it():
+    report = _decode(dcx([(138, 4, 3), (142, 3, 2)], **JAPAN, a3=1, a4=36, a17=3))
+    assert report.a14_ellipse_semi_major_axis is None
+    assert 'place' not in report.to_json_dict()['event']

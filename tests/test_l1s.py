@@ -327,3 +327,10 @@ def test_each_damaged_part_is_reported():
             except azarashi.AzarashiDecodeError:
                 errors += 1
     assert errors == 2
+
+
+def test_the_spare_bits_of_a_record_are_not_of_the_message():
+    record = _record(_message(EEW))
+    filled = record[:-1] + bytes((record[-1] | 0x3f,))
+    clean, spare = (azarashi.decode_stream(io.BytesIO(archive(each)), 'l1s') for each in (record, filled))
+    assert spare.message == clean.message == azarashi.decode(EEW).message
