@@ -34,6 +34,8 @@ u-blox の受信機の出力、NMEA センテンス、16進数文字列、L1S �
 ```shell
 $ pip install azarashi
 ```
+Raspberry Pi OS や Debian のように OS が Python を管理している環境では、先に `python3 -m venv ~/azarashi` で仮想環境を作成し、`~/azarashi/bin/pip install azarashi` でインストールしてください。コマンドは `~/azarashi/bin/azarashi` で実行できます。
+
 シリアル通信に使用する [pySerial](https://pyserial.readthedocs.io/en/latest/) も同時にインストールされます。
 
 Python 3.11 以降が必要です。
@@ -204,5 +206,7 @@ DCR を英語で表示するには、コマンドでは `--english` オプショ
 イシュー報告、プルリクエスト、コメント等、なんでもよいのでフィードバックお待ちしています。星をもらうと開発が活発になります。
 
 ## Credits
+
+DCR の文言は、みちびきの仕様書と[気象庁](https://www.jma.go.jp/)の公表資料に基づいています。出典の一覧は [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md#sources) にあります。
 
 This project was originally developed during my time at BitMeister Inc., with support and resources generously provided by the company. I am really thankful for the people and the environment that helped make it happen. It is now maintained independently.
