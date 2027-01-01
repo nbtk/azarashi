@@ -50,6 +50,11 @@ Writing it to the RAM changes the baud rate at once. After that, give 38400 to `
 $ azarashi ublox -f /dev/ttyS0 -b 38400
 ```
 
+While there is no warning, no EWSS message comes. To check that EWSS can be received, name it alone. When the signal of Galileo or the time is missing, the command [says so](tips.md#nothing-is-printed) after 60 seconds. When it prints nothing, both are there.
+```shell
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --message-types ewss
+```
+
 ### Checking the Settings
 
 When no messages come, check the settings of the receiver with `-g`.

@@ -8,11 +8,19 @@ This document collects common problems and what to do about them.
 
 ## Nothing Is Printed
 
-Check the baud rate. When the baud rate of the receiver differs from the one given with `-b`, no message can be found in the data. That is not an error, so nothing is printed. These are the baud rates in common use.
-```
-9600, 19200, 38400, 57600, 115200
-```
-If the baud rate is right, compare the settings of the receiver with [Preparation](preparation.md).
+When no message has come for 60 seconds, the azarashi command and the transmitter print one line that says what is missing and what the data has instead, and go on receiving. With a file, they print it at the end.
+
+| Line | What to do |
+|---|---|
+| `no data` | Check the wiring, the power of the receiver and the name of the port. |
+| `neither NMEA nor UBX` | Give the baud rate of the receiver with `-b`. 9600, 19200, 38400, 57600 and 115200 are in common use. For a file, check the format. |
+| `give ublox as the format`, `give nmea as the format` | Give the format that the line names. |
+| `no UBX-RXM-SFRBX` | Turn on the output of UBX-RXM-SFRBX as in [Preparation](preparation.md). |
+| `no QZQSM or GARLM sentence` | Put the antenna where it has a clear view of the sky. Check in the manual of the receiver that the output of QZQSM is turned on. |
+| `no signal for` | Put the antenna where it has a clear view of the sky. After power-on, wait a few minutes. If the line comes again when you run the command again, turn on the signal as in [Preparation](preparation.md). |
+| `no time for EWSS` | Turn on the output of the NMEA sentence RMC or of UBX-NAV-PVT as in [Preparation](preparation.md). |
+
+While there is no warning, no EWSS message comes. The signal of EWSS and the time are checked only when you name `ewss` in `--message-types`.
 
 ## UnicodeDecodeError
 

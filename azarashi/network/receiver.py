@@ -70,6 +70,7 @@ class Receiver:
             if self.addr_info[0] == socket.AF_INET6:  # :: is to take IPv4 too, which Windows does not do unless told
                 sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
             sock.bind(self.addr_info[-1])
+            logger.info('listening on %s port %s', *self.addr_info[-1][:2])
             history = History(sock, unique) if unique else None
             while True:
                 payload = sock.recv(65535)

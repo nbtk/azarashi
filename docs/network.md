@@ -54,7 +54,7 @@ Run it on the machine that uses the messages.
 ```shell
 $ python3 -m azarashi.network.receiver
 ```
-Messages are written to the standard error as a log, each with the time in UTC. All messages are shown by default. Choose the messages to show with `--message-types`, and give `-u` to show the same message only once, as in the [azarashi command](cli.md). `-r` and `-x` are deprecated, and will be removed in v2.0.0.
+At the start, the receiver writes the address and the port that it listens on. Messages are written to the standard error as a log, each with the time in UTC. All messages are shown by default. Choose the messages to show with `--message-types`, and give `-u` to show the same message only once, as in the [azarashi command](cli.md). `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 
 By default the receiver takes packets of both IPv6 and IPv4. On a machine where IPv6 is turned off, give `-b 0.0.0.0`.
 
