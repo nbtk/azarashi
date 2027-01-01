@@ -17,7 +17,7 @@ _EWSS = re.compile(f'{re.escape(GARLM_HEADER)},[^,]*,[^,]*,{MESSAGE_CODE:X},')  
 _pending_sentences: ReaderStore[list[str]] = ReaderStore(list)  # the sentences of a line not handed out yet
 
 
-def nmea_qzss_dcr_message_extractor(reader: Callable[..., str | bytes],
+def nmea_message_extractor(reader: Callable[..., str | bytes],
                                     reader_args: tuple[Any, ...] = (),
                                     ewss: bool = False) -> str:
     """The next sentence that carries a DCR or DCX message, or with ewss a Galileo EWSS message too."""

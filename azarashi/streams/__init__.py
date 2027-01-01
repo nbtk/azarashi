@@ -1,4 +1,4 @@
-from .hex import hex_qzss_dcr_message_extractor as hex_qzss_dcr_message_extractor
-from .l1s import l1s_qzss_dcr_message_extractor as l1s_qzss_dcr_message_extractor
-from .nmea import nmea_qzss_dcr_message_extractor as nmea_qzss_dcr_message_extractor
-from .ublox import ublox_qzss_dcr_message_extractor as ublox_qzss_dcr_message_extractor
+from .hex import hex_message_extractor as hex_message_extractor
+from .l1s import l1s_message_extractor as l1s_message_extractor
+from .nmea import nmea_message_extractor as nmea_message_extractor
+from .ublox import ublox_message_extractor as ublox_message_extractor

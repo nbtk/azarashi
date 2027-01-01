@@ -7,10 +7,10 @@ from datetime import datetime
 from functools import partial
 from typing import Any, Literal, Protocol, TypeAlias, cast
 
-from .streams import hex_qzss_dcr_message_extractor
-from .streams import nmea_qzss_dcr_message_extractor
-from .streams import l1s_qzss_dcr_message_extractor
-from .streams import ublox_qzss_dcr_message_extractor
+from .streams import hex_message_extractor
+from .streams import nmea_message_extractor
+from .streams import l1s_message_extractor
+from .streams import ublox_message_extractor
 from .streams.state import StreamKeyedDict
 from .streams.state import discard_reading_state
 from .streams.state import reader_lock as _reader_lock
@@ -214,10 +214,10 @@ def _decode(msg: str | bytes, msg_format: str, timestamp: datetime | None) -> Re
 
 
 _EXTRACTORS: dict[str, Callable[..., str | bytes]] = {
-    'nmea': nmea_qzss_dcr_message_extractor,
-    'hex': hex_qzss_dcr_message_extractor,
-    'ublox': ublox_qzss_dcr_message_extractor,
-    'l1s': l1s_qzss_dcr_message_extractor,
+    'nmea': nmea_message_extractor,
+    'hex': hex_message_extractor,
+    'ublox': ublox_message_extractor,
+    'l1s': l1s_message_extractor,
 }
 
 

@@ -774,3 +774,16 @@ def test_an_entry_after_an_empty_one_is_read(category, start, length, count, att
     assert getattr(report, attribute) == [1, count]
     assert getattr(_decode(jma(category, time + fields(count - 1))), attribute) == [count]
     assert getattr(_decode(jma(category, time)), attribute) == []
+
+
+@pytest.mark.parametrize('month, day', [(2, 1), (2, 28), (1, 29), (3, 29), (11, 29)])
+def test_the_year_of_a_report_is_that_of_the_reception(month, day):
+    received = datetime(2026, month, day, 5, 12, tzinfo=UTC)  # not a leap year
+    report = azarashi.decode(jma(11, month=month, day=day), timestamp=received)
+    assert report.report_time == datetime(2026, month, day, 5, 10, tzinfo=UTC)
+
+
+def test_an_activity_on_the_last_day_of_a_month_is_of_that_month():
+    received = datetime(2026, 9, 30, 5, 12, tzinfo=UTC)
+    report = azarashi.decode(jma(8, [(53, 5, 30), (58, 5, 4), (63, 6, 0)], month=9, day=30), timestamp=received)
+    assert report.activity_time == datetime(2026, 9, 30, 4, 0, tzinfo=UTC)

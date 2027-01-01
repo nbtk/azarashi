@@ -296,3 +296,34 @@ def test_the_command_refuses_a_time_for_an_archive(monkeypatch, capsys, tmp_path
     with pytest.raises(SystemExit) as exit_:
         _cli(monkeypatch, capsys, ['l1s', '-f', str(path), '--time', '2026-09-17T00:00:00Z'])
     assert exit_.value.code == 2 and 'gives the time of every message' in capsys.readouterr().err
+
+
+def test_an_archive_opened_again_does_not_go_on_with_the_bytes_of_before():
+    class Port:
+        def __init__(self, *reads):
+            self.reads = list(reads)
+
+        def read(self, size):
+            read = self.reads.pop(0)
+            if isinstance(read, OSError):
+                raise read
+            return read
+
+    data = archive(_record(_message(EEW)))
+    port = Port(data[:30], OSError('unplugged'), data)
+    with pytest.raises(azarashi.AzarashiDisconnectedError):
+        azarashi.decode_stream(port, 'l1s')
+    assert azarashi.decode_stream(port, 'l1s') == azarashi.decode(EEW)
+
+
+def test_each_damaged_part_is_reported():
+    records = [_record(_message(EEW), SECOND + i) for i in range(6)]
+    records[1], records[4] = records[1][3:], records[4][3:]
+    stream, errors = io.BytesIO(archive(*records)), 0
+    with pytest.raises(azarashi.AzarashiNoMoreData):
+        while True:
+            try:
+                azarashi.decode_stream(stream, 'l1s')
+            except azarashi.AzarashiDecodeError:
+                errors += 1
+    assert errors == 2
