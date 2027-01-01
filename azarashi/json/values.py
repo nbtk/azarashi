@@ -63,5 +63,6 @@ def moved(latitude: float, longitude: float, bearing: float, distance_km: float)
     """The position at a distance from another, in a direction in degrees clockwise from north, on a sphere."""
     arc, heading, lat = distance_km / EARTH_RADIUS_KM, math.radians(bearing), math.radians(latitude)
     sine = math.sin(lat) * math.cos(arc) + math.cos(lat) * math.sin(arc) * math.cos(heading)
-    turned = math.atan2(math.sin(heading) * math.sin(arc) * math.cos(lat), math.cos(arc) - math.sin(lat) * sine)
+    turned = math.atan2(math.sin(heading) * math.sin(arc),
+                        math.cos(lat) * math.cos(arc) - math.sin(lat) * math.sin(arc) * math.cos(heading))
     return math.degrees(math.asin(max(-1.0, min(1.0, sine)))), longitude + math.degrees(turned)

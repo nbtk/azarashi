@@ -1,6 +1,6 @@
 import setuptools
 
-VERSION = '1.0.0rc1'
+VERSION = '1.0.0rc2'
 REPOSITORY = 'https://github.com/nbtk/azarashi'
 
 with open('README.md', encoding='utf-8') as f:

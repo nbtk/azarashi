@@ -988,6 +988,22 @@ def test_an_ellipse_is_moved_east_away_from_the_equator():
     assert moved(60, 10, 90, 1000) == pytest.approx((58.801659, 27.563918), abs=1e-6)
 
 
+@pytest.mark.parametrize('start, bearing, distance_km, expected', [
+    # Every way from the North Pole is south, and every way from the South Pole is north. The distance sets
+    # the latitude. The bearing, counted from the meridian of the start, sets the longitude.
+    ((90, 0), 90, 1111.9508, (80, 90)),
+    ((90, 10), 180, 1111.9508, (80, 10)),
+    ((90, 179.997253), -11.25, 5546.181, (40.122065, 11.247253)),
+    ((-90, 0), 90, 1111.9508, (-80, 90)),
+    ((-90, 10), 0, 1111.9508, (-80, 10)),
+    ((-90, -180), -123.75, 0.648, (-89.994172, -303.75)),
+])
+def test_an_ellipse_is_moved_from_a_pole_in_its_direction(start, bearing, distance_km, expected):
+    latitude, longitude = moved(*start, bearing, distance_km)
+    assert latitude == pytest.approx(expected[0], abs=1e-6)
+    assert (longitude - expected[1] + 180) % 360 - 180 == pytest.approx(0, abs=1e-6)
+
+
 def test_an_l_alert_for_a_whole_prefecture():
     record = decode(dcx([(146, 16, 13000)], **JAPAN, a3=1, a4=44)).to_json_dict()
     assert [(area['type'], area['code']) for area in record['areas']] == [('prefecture', '13')]
