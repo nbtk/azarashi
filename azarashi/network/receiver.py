@@ -24,6 +24,8 @@ from ..api import select_message_types
 
 logger = logging.getLogger(__name__)
 
+LONGEST_LOG = 1024  # characters of an error, which quotes the packet, and a packet can have 64 KiB
+
 
 class Receiver:
     def __init__(self, bind_addr: str = '::', bind_port: int = 2112, bind_iface: str = 'any',
@@ -78,7 +80,7 @@ class Receiver:
                     report = decode(payload, 'net')
                 except AzarashiDecodeError as e:
                     # a datagram that is not a message, e.g. from other software: leaving would drop what is queued
-                    logger.warning(f'[{type(e).__name__}] {e}')
+                    logger.warning(f'[{type(e).__name__}] {e}'[:LONGEST_LOG])
                     continue
                 if report.message_type not in chosen:
                     continue

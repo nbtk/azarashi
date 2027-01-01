@@ -63,6 +63,14 @@ def test_a_packet_gives_the_report_again(udp_sink, msg, msg_format, satellite):
     assert received.timestamp == RECEIVED and str(received) == str(report)
 
 
+@pytest.mark.parametrize('prn', [0, 55, 128, 183, 255])
+def test_a_report_of_an_archive_with_any_prn_passes(prn):
+    archive = bytes((prn,)) + bytes.fromhex('98800000') + azarashi.decode(EEW).message
+    report = azarashi.decode_stream(io.BytesIO(archive), 'l1s')
+    received = azarashi.decode(transmitter.packet_of(report), 'net')
+    assert received == report and received.satellite_prn == report.satellite_prn == prn
+
+
 @pytest.mark.parametrize('satellite_id', range(100))
 def test_every_satellite_id_of_a_sentence_passes(satellite_id):
     report = azarashi.decode(with_fields(EEW.replace(',55,', f',{satellite_id:02},'), []))
@@ -205,7 +213,7 @@ def test_receiver_command_filter_options(monkeypatch, args, expected):
 
 @pytest.mark.parametrize('datagram, warning', [
     (b'hello', "[AzarashiInvalidMessageError] Invalid Packet: not JSON -> b'\\x68\\x65\\x6C\\x6C\\x6F'"),
-    (b'{"a":' * 1500, '[AzarashiInvalidMessageError] Invalid Packet: not JSON -> ' + '{"a":' * 1500),
+    (b'{"a":' * 1500, ('[AzarashiInvalidMessageError] Invalid Packet: not JSON -> ' + '{"a":' * 1500)[:1024]),
     (b'', '[AzarashiInvalidMessageError] Empty Message'),
     (bytes((55,)) + bytes(32), '[AzarashiInvalidMessageError] The Message is not DCR or DCX: '
                                "expected Message Type 43 or 44, but got 0 -> b'\\x37" + '\\x00' * 32 + "'"),
