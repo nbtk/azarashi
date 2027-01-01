@@ -30,7 +30,7 @@ The fields of the warning are in [CAMF](camf.md). Those from A12 to A17 always h
 
 ## Handling Warnings
 
-A message whose `a1_message_type` is `Test` is not a real warning, even when its other values are the same as those of one. Nor is one whose `a11_international_library_a_code` is `IC-A-30`, or, when `camf.a10` is 0, whose `a4_hazard_type` is `Test alert`. In JSON, the `is_test` of these is `true`.
+A message whose `is_test` is `True` is not a real warning, even when its other values are the same as those of one. `a1_message_type` alone does not tell it: a message of the type `Alert` can have an instruction or a hazard that says it is a test.
 
 A warning is for the people who are both in the main ellipse and in the country or region of A2. The ellipse can cross a border. The warning is not for the people on the other side.
 
@@ -94,6 +94,8 @@ C4 - Refined length of semi minor axis: 1.322
  'preamble': None,
  'message_type': 'EWSS',
  'camf': CAMF(a1=0, a2=108, a3=4, a4=71, a5=1, a6=0, a7=2101, a8=2, a9=0, a10=0, a11=140, a12=48935, a13=68792, a14=7, a15=6, a16=30, a17=0, a18=2432, c1=0, c2=4, c3=6, c4=0),
+ 'action': 'test',
+ 'is_test': True,
  'a1_message_type': 'Test',
  'a2_country_region_name': 'Italy',
  'a3_provider_identifier': 'Undefined Provider Identifier (Code: 4)',

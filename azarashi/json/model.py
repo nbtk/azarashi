@@ -84,7 +84,7 @@ def record(report: reports.Report) -> dict[str, JsonValue]:
     if name in DCR_TYPES:
         parts = dcr_parts(name, report)
     elif name == "NullMsg":  # it has no warning
-        parts = {"is_test": False}
+        parts = {"is_test": report.is_test}
     else:
         parts = camf_parts(name, report)
     result = {

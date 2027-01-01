@@ -10,7 +10,7 @@ import pytest
 from azarashi import decode, json_code_tables, json_schema
 from azarashi.decoders import nmea
 from azarashi.definitions.camf.is_test import JAPANESE_TESTS
-from azarashi.json.camf import RELEASES
+from azarashi.definitions.camf.action import RELEASES
 from azarashi.json.hazard_types import CAMF_HAZARD_TYPES, DCR_EVENT_TYPES
 from azarashi.json.model import DCR_TYPES, TYPE_NAMES
 from azarashi.json.quantities import PROFILES
@@ -366,8 +366,8 @@ def test_a_dcr_report_that_only_lifts_warnings_is_an_all_clear():
         report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == name and r.information_type_no == 0))
         for field, value in fields.items():
             given = getattr(report, field)
-            setattr(report, field, [value(i, v) for i, v in enumerate(given)] if callable(value) else value)
-        row = report.to_json_dict()
+            fields[field] = [value(i, v) for i, v in enumerate(given)] if callable(value) else value
+        row = type(report)(**report.get_params() | fields).to_json_dict()
         VALIDATOR.validate(row)
         return row
 
@@ -897,7 +897,10 @@ def test_every_dcr_source_field_has_a_mapping():
         # names are given from the code, and a time from what was decoded
         used = {re.sub('(_raw|_no)$', '', field) for field in watched.read}
         declared = {re.sub('(_raw|_no|_en)$', '', field) for field in _declared(type(report))}
-        assert declared - of_the_reception <= used | {'disaster_category', 'expected_tsunami_arrival_time_types'}, name
+        assert declared - of_the_reception <= used | {
+            'disaster_category', 'expected_tsunami_arrival_time_types',
+            'information_type', 'report_classification',  # by way of action and is_test
+        }, name
 
 
 def test_a_key_is_spelled_in_american_english():

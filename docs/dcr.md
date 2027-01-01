@@ -37,9 +37,9 @@ Every class inherits from `dcr.Base`. Besides [the fields that every report has]
 | `information_type_en` | `str` | |
 | `information_type_no` | `int` | 0, 1 and 2 in the order above |
 
-A report of training or a test has the same content as a real one. Check that `report_classification_no` is not 7 before you act on a report.
+A report of training or a test has the same content as a real one. Check that `is_test` is `False` before you act on a report.
 
-`information_type_no` of 2 withdraws an earlier report. A warning that ends is an issue (0), and these fields tell that it is lifted, or that there is none.
+`information_type_no` of 2 withdraws an earlier report. A warning that ends is an issue (0), and these fields tell that it is lifted, or that there is none. When a report says only this, its `action` is `all_clear`.
 
 | Class | Field | Value |
 |---|---|---|
@@ -304,7 +304,8 @@ This example decodes an Earthquake Early Warning and prints it as text. The text
 >>> pprint(report.get_params())
 ```
 ```python
-{'assumptive': False,
+{'action': 'issue',
+ 'assumptive': False,
  'depth_of_hypocenter': '10km',
  'depth_of_hypocenter_raw': 10,
  'disaster_category': '緊急地震速報',
@@ -319,6 +320,7 @@ This example decodes an Earthquake Early Warning and prints it as text. The text
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'long_period_ground_motion_lower_limit': None,
  'long_period_ground_motion_lower_limit_raw': 0,
  'long_period_ground_motion_upper_limit': None,

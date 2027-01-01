@@ -46,6 +46,8 @@ class Base(MessageBase):
                  **kwargs: Any) -> None:
         super().__init__(**kwargs)
         self.camf = camf
+        self.action = self._action()
+        self.is_test = self.action == 'test'
         self.ignore_a12_to_a16 = ignore_a12_to_a16
         self.ignore_a17_to_a18 = ignore_a17_to_a18
         self.ignore_ex1 = ignore_ex1
@@ -53,6 +55,9 @@ class Base(MessageBase):
         self.ignore_ex8_to_ex9 = ignore_ex8_to_ex9
 
         set_fields(self, kwargs)
+
+    def _action(self) -> str | None:
+        return self.camf.action()
 
 
 class AlertBase(Base, AlertFields):
@@ -84,7 +89,7 @@ class AlertBase(Base, AlertFields):
 
     def _text(self, japanese: bool) -> str:
         """The report in English, with the Japanese of the fields that have it when japanese is set."""
-        report = f"### DCX Message - {self.dcx_message_type} ###\n" + test_line(self.camf) + self._text_of_a1_to_a11(self.camf, japanese)
+        report = f"### DCX Message - {self.dcx_message_type} ###\n" + test_line(self.is_test) + self._text_of_a1_to_a11(self.camf, japanese)
         if not self.ignore_a12_to_a16:
             report += self._text_of_a12_to_a16()
         if not self.ignore_a17_to_a18:
@@ -113,6 +118,9 @@ class AlertBase(Base, AlertFields):
 
 
 class NullMsg(Base):
+    def _action(self) -> None:
+        return None
+
     def __str__(self) -> str:
         return f"### DCX Message - {self.dcx_message_type} ###"
 
@@ -130,6 +138,9 @@ class LAlert(AlertBase):
 
 class JAlert(AlertBase):
     """A J-Alert."""
+
+    def _action(self) -> str:
+        return self.camf.action(is_j_alert=True)
 
 
 class MTInfo(AlertBase):

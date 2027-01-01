@@ -37,9 +37,9 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `information_type_en` | `str` | |
 | `information_type_no` | `int` | 上の並びの順に 0、1、2 |
 
-訓練/試験のレポートの内容は、実際の警報と同じです。処理する前に、`report_classification_no` が 7 ではないことを確認してください。
+訓練/試験のレポートの内容は、実際の警報と同じです。処理する前に、`is_test` が `False` であることを確認してください。
 
-`information_type_no` の 2 は、以前のレポートの取消を表します。警報が解除されたことや、警報がないことは、発表（0）として送信され、以下のフィールドで示されます。
+`information_type_no` の 2 は、以前のレポートの取消を表します。警報が解除されたことや、警報がないことは、発表（0）として送信され、以下のフィールドで示されます。レポートの内容がこれだけの場合、`action` は `all_clear` になります。
 
 | クラス | フィールド | 値 |
 |---|---|---|
@@ -304,7 +304,8 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 >>> pprint(report.get_params())
 ```
 ```python
-{'assumptive': False,
+{'action': 'issue',
+ 'assumptive': False,
  'depth_of_hypocenter': '10km',
  'depth_of_hypocenter_raw': 10,
  'disaster_category': '緊急地震速報',
@@ -319,6 +320,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'long_period_ground_motion_lower_limit': None,
  'long_period_ground_motion_lower_limit_raw': 0,
  'long_period_ground_motion_upper_limit': None,

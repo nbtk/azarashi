@@ -122,6 +122,8 @@ class MessagePartial(Base):
 
 class MessageBase(MessagePartial):
     preamble: str | None  # None but for the L1S messages of QZSS, whose reports have a str
+    is_test: bool
+    action: str | None  # None for a null message of DCX
 
     def __init__(self,
                  preamble: str | None,

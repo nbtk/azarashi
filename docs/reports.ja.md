@@ -58,8 +58,12 @@ DCX と EWSS では、メッセージで使用されていないフィールド�
 | `satellite_svid` | `int \| None` | u-blox の受信機が出力する衛星番号（svId） |
 | `preamble` | `str \| None` | L1S のプリアンブル（`'A'`、`'B'`、`'C'` のいずれか） |
 | `message_type` | `str` | `'DCR'`、`'DCX'`、`'EWSS'` のいずれか |
+| `is_test` | `bool` | 訓練またはテストのメッセージかどうか |
+| `action` | `str \| None` | [メッセージの働き](json.ja.md#action)（`'issue'`、`'update'`、`'correction'`、`'cancellation'`、`'all_clear'`、`'test'`、`'unrecognized'` のいずれか）。DCX の空メッセージでは `None` |
 
 `hex` フォーマットのようにヘッダーや衛星の情報を含まない入力では、`message_header`、`satellite_id`、`satellite_prn` は `None` になります。`satellite_svid` は u-blox の受信機で受信したメッセージでのみ設定されます。
+
+プログラムでレポートを処理するときは、先に `is_test` を確認し、次に `action` を確認してください。DCR の訓練/試験のレポートの `action` は、実際の警報と同じ値になります。
 
 ## Text
 

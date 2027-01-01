@@ -58,8 +58,12 @@ Every report has the following fields. The table is for DCR and DCX. The [EWSS d
 | `satellite_svid` | `int \| None` | the number a u-blox receiver gives the satellite |
 | `preamble` | `str \| None` | the preamble of L1S: `'A'`, `'B'` or `'C'` |
 | `message_type` | `str` | `'DCR'`, `'DCX'` or `'EWSS'` |
+| `is_test` | `bool` | whether the message is for training or a test |
+| `action` | `str \| None` | [what the message does](json.md#action): `'issue'`, `'update'`, `'correction'`, `'cancellation'`, `'all_clear'`, `'test'` or `'unrecognized'`. It is `None` for a null message of DCX. |
 
 `message_header`, `satellite_id` and `satellite_prn` are `None` for a message without a header or a satellite, as in the `hex` format. `satellite_svid` has a value only when the message came from a u-blox receiver.
+
+Before your program acts on a report, check `is_test` first, and then `action`. A DCR report for training or a test has the same `action` as a real one.
 
 ## Text
 

@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from typing import Any, ClassVar, TypeAlias
 
 from .base import Coordinates, DayHourMinute, MessageBase, as_utc
+from ..definitions.qzss.dcr import no_warning
 from ..definitions.qzss.dcr.day_hour_minute import activity_time_undefined
 from ..definitions.qzss.dcr.day_hour_minute import activity_time_undefined_en
 from ..definitions.qzss.dcr.day_hour_minute import day_hour_minute_code
@@ -57,6 +58,8 @@ from ..definitions.qzss.dcr.weather_related_disaster_sub_category import weather
 from ..definitions.qzss.dcr.weather_warning_state import weather_warning_state_en
 from ..exceptions import AzarashiInvalidMessageError
 
+_ACTIONS = {0: 'issue', 1: 'correction', 2: 'cancellation'}  # by information type
+
 _MONTHS_EN = ('Jan.', 'Feb.', 'Mar.', 'Apr.', 'May', 'Jun.', 'Jul.', 'Aug.', 'Sep.', 'Oct.', 'Nov.', 'Dec.')
 
 
@@ -88,6 +91,13 @@ class Base(MessageBase):
         self.information_type = information_type
         self.information_type_en = information_type_en
         self.information_type_no = information_type_no
+        self.is_test = report_classification_no == 7
+        self.action = _ACTIONS.get(information_type_no, 'unrecognized')
+
+    def _set_all_clear(self, says_no_warning: bool) -> None:
+        """Take an issue for an all clear when it says only that there is no warning, or no longer one."""
+        if says_no_warning and self.action == 'issue':
+            self.action = 'all_clear'
 
     def get_header(self) -> str:
         header = f'防災気象情報({self.disaster_category})' + \
@@ -520,6 +530,7 @@ class Tsunami(Base):
                  expected_tsunami_arrival_time_types_en: list[str],
                  **kwargs: Any) -> None:
         super().__init__(**kwargs)
+        self._set_all_clear(tsunami_warning_code_raw in no_warning.TSUNAMI_WARNING)
         self.notifications_on_disaster_prevention = notifications_on_disaster_prevention
         self.notifications_on_disaster_prevention_raw = notifications_on_disaster_prevention_raw
         self.tsunami_warning_code = tsunami_warning_code
@@ -585,6 +596,7 @@ class NorthwestPacificTsunami(Base):
                  coastal_regions_raw: list[int],
                  **kwargs: Any) -> None:
         super().__init__(**kwargs)
+        self._set_all_clear(tsunamigenic_potential_raw in no_warning.TSUNAMIGENIC_POTENTIAL)
         self.tsunamigenic_potential_en = tsunamigenic_potential_en
         self.tsunamigenic_potential_raw = tsunamigenic_potential_raw
         self.expected_tsunami_arrival_times = [as_utc(t) for t in expected_tsunami_arrival_times]
@@ -625,6 +637,7 @@ class Volcano(Base):
                  local_governments_raw: list[int],
                  **kwargs: Any) -> None:
         super().__init__(**kwargs)
+        self._set_all_clear(volcanic_warning_code_raw in no_warning.VOLCANIC_WARNING)
         self.ambiguity_of_activity_time_no = ambiguity_of_activity_time_no
         self.activity_time = as_utc(activity_time)
         self.activity_time_raw = activity_time_raw
@@ -734,6 +747,9 @@ class Weather(Base):
                  weather_forecast_regions_raw: list[int],
                  **kwargs: Any) -> None:
         super().__init__(**kwargs)
+        self._set_all_clear(weather_warning_state_raw in no_warning.WEATHER_WARNING_STATE)
+        if weather_warning_state_raw not in (1, 2):
+            self.action = 'unrecognized'
         self.weather_warning_state = weather_warning_state
         self.weather_warning_state_raw = weather_warning_state_raw
         self.weather_related_disaster_sub_categories = weather_related_disaster_sub_categories
@@ -769,6 +785,7 @@ class Flood(Base):
                  flood_forecast_regions_raw: list[int],
                  **kwargs: Any) -> None:
         super().__init__(**kwargs)
+        self._set_all_clear(bool(flood_warning_levels_raw) and all(level in no_warning.FLOOD_WARNING for level in flood_warning_levels_raw))
         self.flood_warning_levels = flood_warning_levels
         self.flood_warning_levels_raw = flood_warning_levels_raw
         self.flood_forecast_regions = flood_forecast_regions
@@ -797,6 +814,7 @@ class Marine(Base):
                  marine_forecast_regions_raw: list[int],
                  **kwargs: Any) -> None:
         super().__init__(**kwargs)
+        self._set_all_clear(bool(marine_warning_codes_raw) and all(code in no_warning.MARINE_WARNING for code in marine_warning_codes_raw))
         self.marine_warning_codes = marine_warning_codes
         self.marine_warning_codes_raw = marine_warning_codes_raw
         self.marine_forecast_regions = marine_forecast_regions

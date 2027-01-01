@@ -50,10 +50,10 @@ Only DCX has these items, and not the CAMF. They are `None` when the message doe
 
 ## Handling Warnings
 
-- A message whose `a1_message_type` is `Test` is not a real warning. Nor is an L-Alert, a J-Alert or information from a local government whose `camf.a11` is 126 or 136, the instructions that say it is a test. Nor is a message from any sender whose `a11_international_library_a_code` is `IC-A-30`, or, when `camf.a10` is 0, whose `a4_hazard_type` is `Test alert`. In JSON, the `is_test` of all these is `true`.
+- A message whose `is_test` is `True` is not a real warning. `a1_message_type` alone does not tell it: a message of the type `Alert` can have an instruction or a hazard that says it is a test.
 - When an L-Alert or information from a local government has the main ellipse (A12 to A16), the warning is for the people in the ellipse. `ex1_target_area` is the target area only when there is no ellipse.
 - A warning from outside Japan is for the people who are both in the main ellipse and in the country or region of A2. It has no field that tells which earlier warning an update or an all clear is about.
-- A J-Alert ends with an alert whose instruction (`camf.a11`) is 129, 130, 131 or 135, which cancel the call for evacuation. A false alert ends with an all clear.
+- A J-Alert ends with an alert whose instruction (`camf.a11`) is 129, 130, 131 or 135, which cancel the call for evacuation. A false alert ends with an all clear. `action` is `all_clear` for both.
 - A warning is over when the longest time in `a8_hazard_duration` has passed since the onset, even when no all clear comes. When it is `Unknown`, wait for the all clear. When none has come, an L-Alert or a warning from a local government is over a week after it was last received. The specification sets no such time for a J-Alert and for a warning from outside Japan. Set one yourself.
 - An additional ellipse (EX2 to EX7) is an instruction too. It goes together with A11, and can come without it.
 - To find the warning that an update or an all clear of an L-Alert or of information from a local government is about, compare `a2`, `a3`, `a4` and `ex1` in `report.camf`. For a J-Alert, compare the first three, and take it as ended only in the areas of the message that ends it. In JSON, [`series`](json.md#series) joins these values.
@@ -112,6 +112,8 @@ EX1 - Target area (ja): 東京都新宿区
  'preamble': 'A',
  'message_type': 'DCX',
  'camf': CAMF(sdmt=0, sdm=96, a1=1, a2=111, a3=1, a4=74, a5=2, a6=0, a7=9421, a8=2, a9=1, a10=0, a11=773, a12=45761, a13=116395, a14=13, a15=11, a16=48, a17=0, a18=0, ex1=13104, ex2=0, ex3=0, ex4=0, ex5=0, ex6=0, ex7=0, ex8=0, ex9=7376896189632872448, ex10=0, vn=1, c1=0, c2=0, c3=0, c4=0),
+ 'action': 'issue',
+ 'is_test': False,
  'ignore_a12_to_a16': False,
  'ignore_a17_to_a18': False,
  'ignore_ex1': False,

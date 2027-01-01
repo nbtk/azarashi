@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 
 from .base import Base, as_utc
-from ..definitions.camf.is_test import is_test
+from ..definitions.camf.action import action_of
 
 
 def set_fields(report: Base, fields: dict[str, Any]) -> None:
@@ -14,10 +14,9 @@ def set_fields(report: Base, fields: dict[str, Any]) -> None:
             report.__dict__[key] = as_utc(value) if isinstance(value, datetime) else value
 
 
-def test_line(camf: 'CAMF') -> str:
+def test_line(is_test: bool) -> str:
     """The line that begins the text of a test."""
-    test = is_test(camf.a1, camf.a2, camf.a4, camf.a9, camf.a10, camf.a11)
-    return '*** This is a test message ***\n' if test else ''
+    return '*** This is a test message ***\n' if is_test else ''
 
 
 class CAMF:
@@ -104,6 +103,9 @@ class CAMF:
 
     def get_params(self) -> dict[str, int]:
         return dict(self.__dict__)
+
+    def action(self, *, is_j_alert: bool = False) -> str:
+        return action_of(self.a1, self.a2, self.a4, self.a9, self.a10, self.a11, is_j_alert=is_j_alert)
 
 
 class AlertFields:

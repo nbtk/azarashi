@@ -4,17 +4,9 @@ from typing import Any
 from .tables import DETAILS, DETAIL_TABLES, TABLES, UNRECOGNIZED, instructions, is_prefecture, provider
 from .tables import second_ellipse_instruction
 from .values import compact, ellipse, moved, position, time
-from ..definitions.camf.a11_library import JapaneseLibrary, a11_library
-from ..definitions.camf.is_test import is_test
 from ..definitions.qzss.dcx.ex9_target_area_code import ex9_prefectures
 
 Part = dict[str, Any]
-
-_ACTIONS = {0: "test", 1: "issue", 2: "update", 3: "all_clear"}  # A1
-
-#: the A11 instructions of the Japanese library that cancel the call for evacuation. A J-Alert that gives one has
-#: the A1 of an alert
-RELEASES = frozenset({129, 130, 131, 135})
 
 #: the DCX types whose specification gives Vn. It is 1
 _VERSIONED = ("LAlert", "JAlert", "MTInfo")
@@ -22,15 +14,6 @@ _VERSIONED = ("LAlert", "JAlert", "MTInfo")
 
 def _value(table: str, code: int) -> Part:
     return TABLES["camf." + table].value(code)
-
-
-def _action(name: str, camf: Any) -> str:
-    if is_test(camf.a1, camf.a2, camf.a4, camf.a9, camf.a10, camf.a11):
-        return "test"
-    japanese = isinstance(a11_library(camf.a9, camf.a2, camf.a10), JapaneseLibrary)
-    if name == "JAlert" and japanese and camf.a11 in RELEASES:
-        return "all_clear"
-    return _ACTIONS[camf.a1]
 
 
 def _series(name: str, camf: Any) -> str | None:
@@ -144,12 +127,11 @@ def camf_parts(name: str, report: Any) -> Part:
     camf = report.camf
     hazard = _value("a4_hazard_type", camf.a4)
     ellipses, shelters, dangers = _ellipses(report)
-    action = _action(name, camf)
     details = {key: DETAIL_TABLES[field].value(code) for field, key in DETAILS.items()
                if (code := getattr(camf, field)) is not None}
     return compact(
-        is_test=action == "test",
-        action=action,
+        is_test=report.is_test,
+        action=report.action,
         series=_series(name, camf),
         title={"en": hazard["en"]} if "type" in hazard else None,
         issuer={**provider(camf.a2).value(camf.a3), "country": _value("a2_country_region_name", camf.a2)},
