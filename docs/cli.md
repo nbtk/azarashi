@@ -10,8 +10,9 @@ $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443F
 ```
 These are its options.
 ```shell
-usage: azarashi [-h] [-f INPUT] [-b BAUDRATE] [--record RECORD] [--time TIME]
-                [-s] [-u] [-m MESSAGES] [-r] [-x] [-v] [--json] [--english]
+usage: azarashi [-h] [--version] [-f INPUT] [-b BAUDRATE] [--record RECORD]
+                [--time TIME] [-s] [-u] [-m MESSAGES] [-r] [-x] [-v] [--json]
+                [--english]
                 {hex,nmea,ublox,l1s}
 
 azarashi CLI
@@ -21,6 +22,7 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+  --version             show program's version number and exit
   -f INPUT, --input INPUT
                         input serial device, file or pySerial URL (default:
                         stdin)
@@ -105,10 +107,20 @@ $ azarashi ublox -f qzss.ubx
 ```
 The dates and times in messages are not complete. Those of DCR have no year, and those of DCX and EWSS have only a day of the week and a time. The rest comes from the reception time.
 
-The reception time is [the date and time that the receiver outputs](api.md#reception-time). When the data has them, dates are right whenever you replay it. When it does not, the current time is used. To replay a file recorded in an earlier week or year, give the time of the recording with `--time`. EWSS cannot be received from data without the date and time, even with `--time`.
+The reception time is [the date and time that the receiver outputs](api.md#reception-time). When the data has them, dates are right whenever you replay it. When it does not, the current time is used. To replay a file recorded in an earlier week or year, give the time of the recording with `--time`. A time without a time zone is taken as local time. EWSS cannot be received from data without the date and time, even with `--time`.
 ```shell
 $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 ```
+
+## Exit Status
+
+| Status | Meaning |
+|---|---|
+| 0 | the input has ended |
+| 1 | the input or the output failed: a file that does not exist, a device that was pulled out, or a program taking the output that ended first |
+| 2 | an option is wrong |
+
+Ctrl-C ends the command as the signal SIGINT does, which a shell gives as 130. A message that cannot be decoded does not change the status.
 
 ## JSON Output
 

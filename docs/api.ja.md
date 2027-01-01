@@ -37,7 +37,7 @@ DCR、DCX、EWSS 以外のメッセージを渡すと、[AzarashiInvalidMessageE
 ## decode_stream()
 
 ```python
-azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, messages=None)
+azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, *, messages=None)
 ```
 - `stream`: 入力ストリームです。シリアルポートは pySerial で、ファイルは `open(path, 'rb')` で開いて渡してください。pySerial のポートは、`io.BufferedReader` や `io.TextIOWrapper` で包まずにそのまま渡してください。包むと、タイムアウトがデータの終わりと判定されます。
 - `msg_format`: ストリームのフォーマットです。以下の表の値を指定できます。デフォルトは `nmea` です。
@@ -57,7 +57,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 
 `nmea` と `hex` では、DCR と DCX 以外の L1S メッセージを受信すると [AzarashiInvalidMessageError](#azarashiinvalidmessageerror) が送出されます。
 
-レポートのフィールドは種類によって異なります。デフォルトではすべての種類が渡されるため、フィールドを参照する前に `isinstance()` でクラスを確認してください。DCX には、警報を含まない空メッセージ（`dcx.NullMsg`）もあります。サンプルコードは [Type Hints](#type-hints) にあります。
+レポートのフィールドは種類によって異なります。デフォルトではすべての種類が渡され、今後のバージョンで種類が追加されることもあります。特定の種類だけを処理する場合は、`messages` で指定してください。フィールドを参照する前に `isinstance()` でクラスを確認してください。DCX には、警報を含まない空メッセージ（`dcx.NullMsg`）もあります。サンプルコードは [Type Hints](#type-hints) にあります。
 
 `net` は指定できません。UDP パケットを受信するたびに `decode(data, 'net')` を呼び出してください。
 
@@ -279,8 +279,9 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 
 引数の `msg_format` は `msg_type` でも、トランスミッターの `--msg-format` は `--msg-type` でも指定できます。ただし、mypy や Pyright などの型チェッカーでは `msg_type` はエラーになります。
 
-旧名を使っているプログラムでは、以下の2点に注意してください。
+以前のバージョン向けに作成したプログラムでは、以下の3点に注意してください。
 
+- `decode_stream()` は EWSS も渡します。DCX も、`ignore_dcx=False` を指定しなくても渡します。DCR だけを処理するプログラムでは、`messages='DCR'` を指定してください。
 - ログやエラー出力に表示されるクラス名は新名になりました。
 - 関数の呼び出し方の誤りは、`QzssDcrDecoderException` では捕捉できなくなりました。代わりに [AzarashiFixTheCall](#azarashifixthecall) が送出されます。
 

@@ -2,6 +2,7 @@ import argparse
 import contextlib
 import datetime
 import errno
+import importlib.metadata
 import os
 import sys
 from pprint import pformat
@@ -11,6 +12,7 @@ from azarashi import decode_stream
 from azarashi._options import add_ignore_flags
 from azarashi._options import add_input
 from azarashi._options import add_messages
+from azarashi._options import add_unique
 from azarashi._options import chosen_messages
 from azarashi._options import quiet_on_interrupt
 from azarashi.api import Messages
@@ -30,14 +32,22 @@ def _reader_has_gone(error: Exception) -> bool:
         sys.platform == 'win32' and type(error) is OSError and error.errno == errno.EINVAL)
 
 
+def _version() -> str:
+    try:
+        return importlib.metadata.version('azarashi')
+    except importlib.metadata.PackageNotFoundError:  # run from the source, without being installed
+        return '(not installed)'
+
+
 def _arguments() -> tuple[argparse.Namespace, Messages]:
     parser = argparse.ArgumentParser(description='azarashi CLI', formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser.add_argument('--version', action='version', version=f'azarashi {_version()}')
     parser.add_argument('msg_format', help='message format', type=str, choices=['hex', 'nmea', 'ublox', 'l1s'])
     add_input(parser)
     parser.add_argument('--time', help='time the input was received, e.g. 2026-09-01T12:00:00Z',
                         type=datetime.datetime.fromisoformat, default=None)
     parser.add_argument('-s', '--source', help='output the source messages', action='store_true')
-    parser.add_argument('-u', '--unique', help='suppress duplicate messages', action='store_true')
+    add_unique(parser)
     add_messages(parser, 'output')
     add_ignore_flags(parser)
     parser.add_argument('-v', '--verbose', help="verbose mode", action='store_true')

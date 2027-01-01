@@ -16,11 +16,10 @@ class Decoder(InputDecoder):
             raise AzarashiInvalidMessageError(
                 'Invalid Sentence',
                 self)
-        if len(self.sentence) != SENTENCE_LENGTH:  # the bytes of a message can be those of white space
-            self.sentence = self.sentence.strip()
-        if self.sentence.startswith(GARLM_HEADER.encode()):  # an EWSS message is sent as its sentence
+        if self.sentence.lstrip().startswith(GARLM_HEADER.encode()):  # an EWSS message is sent as its sentence
             return nmea.Decoder(self.sentence, timestamp=self.timestamp).decode()
 
+        self.sentence = self.sentence[:SENTENCE_LENGTH]  # a later version of azarashi may add to it
         self.check_length(SENTENCE_LENGTH, 'bytes')
 
         self.message = self.sentence[1:]

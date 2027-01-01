@@ -237,7 +237,7 @@ def test_receiver_handlers_log_the_report(caplog):
 
 @pytest.mark.parametrize('options, handler', [([], receiver._simple_handler), (['-v'], receiver.Receiver.default_handler)])
 def test_receiver_command_logs_all_the_fields_with_verbose(monkeypatch, options, handler):
-    def start(self, callback=None, messages=None):
+    def start(self, callback=None, unique=False, messages=None):
         started.append(callback or self.default_handler)
 
     started = []
@@ -307,3 +307,69 @@ def test_an_address_that_cannot_be_used_is_told_in_a_line(monkeypatch, caplog, c
     monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO()))
     assert command.main() == 1
     assert len(caplog.records) == 1 and caplog.records[0].levelname == 'ERROR'
+
+
+def _loopback_receiver(monkeypatch, datagrams):
+    """A receiver whose socket gives these datagrams, and then ends."""
+    class Socket(socket.socket):
+        left = list(datagrams)
+
+        def recv(self, size):
+            if not self.left:
+                raise _Enough
+            return self.left.pop(0)
+
+    monkeypatch.setattr(receiver.socket, 'socket', Socket)
+    return receiver.Receiver('127.0.0.1', 0, address_family=socket.AF_INET)
+
+
+def _datagram(sentence):
+    return bytes((55,)) + azarashi.decode(sentence).message
+
+
+@pytest.mark.parametrize('unique, expected', [(False, ['DCR', 'DCR', 'DCX', 'DCR']), (True, ['DCR', 'DCX'])])
+def test_receiver_leaves_out_duplicates_when_told(monkeypatch, unique, expected):
+    received = []
+    recver = _loopback_receiver(monkeypatch, map(_datagram, (EEW, EEW, L_ALERT, EEW)))
+    with pytest.raises(_Enough):
+        recver.start(lambda report: received.append(report.message_type), unique=unique)
+    assert received == expected
+
+
+def test_receiver_command_takes_unique(monkeypatch):
+    given = {}
+    monkeypatch.setattr(receiver.Receiver, 'start', lambda self, **kwargs: given.update(kwargs))
+    monkeypatch.setattr(sys, 'argv', ['receiver', '-b', '127.0.0.1', '-p', '0', '-u'])
+    assert receiver.main() == 0
+    assert given['unique'] is True
+
+
+@pytest.mark.parametrize('arguments', [{'callback': 'print'}, {'callback_kwargs': 1}, {'unique': 'yes'}])
+def test_receiver_refuses_a_wrong_call_before_it_receives(arguments):
+    with pytest.raises(azarashi.AzarashiArgumentTypeError):
+        receiver.Receiver('127.0.0.1', 0, address_family=socket.AF_INET).start(**arguments)
+
+
+def test_receiver_takes_ipv4_on_the_address_of_ipv6():
+    try:
+        recver = receiver.Receiver('::', 0)
+        socket.socket(socket.AF_INET6, socket.SOCK_DGRAM).close()
+    except OSError:
+        pytest.skip('no IPv6')
+    options = []
+
+    class Socket(socket.socket):
+        def recv(self, size):
+            options.append(self.getsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY))
+            raise _Enough
+
+    with pytest.MonkeyPatch.context() as patch, pytest.raises(_Enough):
+        patch.setattr(receiver.socket, 'socket', Socket)
+        recver.start(print)
+    assert options == [0]
+
+
+def test_what_a_datagram_carries_does_not_reach_the_terminal(monkeypatch, caplog):
+    with caplog.at_level(logging.WARNING, logger=receiver.logger.name), pytest.raises(_Enough):
+        _loopback_receiver(monkeypatch, [b'$GARLM,\x1b[2J\x07']).start(print)
+    assert '\\x1b[2J\\x07' in caplog.text and '\x1b' not in caplog.text

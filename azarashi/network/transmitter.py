@@ -17,6 +17,7 @@ from ..api import decode_stream
 from .._legacy.arguments import takes_msg_type
 from .._options import add_input
 from .._options import add_messages
+from .._options import add_unique
 from .._options import chosen_messages
 from .._options import quiet_on_interrupt
 
@@ -44,7 +45,10 @@ class Transmitter:
     @takes_msg_type
     def start(self, stream: QzssDcrStream | None = None, msg_format: StreamFormat = 'ublox',
               unique: bool | float = False,
+              *,
               messages: Messages | None = None) -> None:
+        """Send every message of the stream, or of the standard input. The arguments and the exceptions are
+        those of decode_stream()."""
         # sys.stdin as it is now, not as it was when this module was read
         source: QzssDcrStream = getattr(sys.stdin, 'buffer', sys.stdin) if stream is None else stream
         decode_stream(source, msg_format=msg_format, callback=self.handler, unique=unique, messages=messages)
@@ -62,7 +66,7 @@ def main() -> int:
     parser.add_argument('--msg-type', dest='msg_format', help=argparse.SUPPRESS, type=str,
                         choices=['hex', 'nmea', 'ublox'], default=argparse.SUPPRESS)
     add_input(parser)
-    parser.add_argument('-u', '--unique', help='suppress duplicate messages', action='store_true')
+    add_unique(parser)
     add_messages(parser, 'send')
     args = parser.parse_args()
     messages = chosen_messages(parser, args, args.msg_format)

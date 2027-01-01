@@ -166,7 +166,8 @@ def test_without_an_ellipse_the_municipality_gives_the_area(provider, report_typ
 @pytest.mark.parametrize('provider', [1, 4])
 def test_an_area_that_is_not_specified(provider):
     report = _message(provider, False, 0)
-    assert (report.ex1_target_area, report.ex1_target_area_ja) == ('Not specified', '指定なし')
+    assert (report.ex1_target_area, report.ex1_target_area_ja) == (None, None)
+    assert 'EX1 - Target area: Not specified\nEX1 - Target area (ja): 指定なし' in str(report)
     assert report.to_json_dict()['areas'] == []
 
 

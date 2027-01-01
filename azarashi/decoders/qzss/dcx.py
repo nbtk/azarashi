@@ -122,8 +122,6 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
 
     def _decode_ex1(self, camf: dcx.CAMF) -> None:
         if camf.ex1 == 0:
-            self.ex1_target_area = 'Not specified'
-            self.ex1_target_area_ja = '指定なし'
             return
         self.ex1_target_area = ex1_target_area_code_en[camf.ex1]
         self.ex1_target_area_ja = ex1_target_area_code_ja[camf.ex1]

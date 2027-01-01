@@ -10,8 +10,9 @@ $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443F
 ```
 オプションは以下のとおりです。
 ```shell
-usage: azarashi [-h] [-f INPUT] [-b BAUDRATE] [--record RECORD] [--time TIME]
-                [-s] [-u] [-m MESSAGES] [-r] [-x] [-v] [--json] [--english]
+usage: azarashi [-h] [--version] [-f INPUT] [-b BAUDRATE] [--record RECORD]
+                [--time TIME] [-s] [-u] [-m MESSAGES] [-r] [-x] [-v] [--json]
+                [--english]
                 {hex,nmea,ublox,l1s}
 
 azarashi CLI
@@ -21,6 +22,7 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+  --version             show program's version number and exit
   -f INPUT, --input INPUT
                         input serial device, file or pySerial URL (default:
                         stdin)
@@ -105,10 +107,20 @@ $ azarashi ublox -f qzss.ubx
 ```
 DCR の日時には年が、DCX と EWSS の日時には日付が含まれません。これらは受信時刻をもとに補完されます。
 
-受信時刻には、[受信機が出力した日付と時刻](api.ja.md#reception-time)が使われます。記録したデータに日付と時刻が含まれていれば、いつ再生しても正しい日時になります。含まれていない場合は現在時刻が使われるため、過去に記録したファイルを再生するときは `--time` オプションで記録した日時を指定してください。EWSS は、日付と時刻を含まないデータからは `--time` オプションを指定しても受信できません。
+受信時刻には、[受信機が出力した日付と時刻](api.ja.md#reception-time)が使われます。記録したデータに日付と時刻が含まれていれば、いつ再生しても正しい日時になります。含まれていない場合は現在時刻が使われるため、過去に記録したファイルを再生するときは `--time` オプションで記録した日時を指定してください。タイムゾーンのない日時はローカル時刻とみなされます。EWSS は、日付と時刻を含まないデータからは `--time` オプションを指定しても受信できません。
 ```shell
 $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 ```
+
+## Exit Status
+
+| 終了ステータス | 意味 |
+|---|---|
+| 0 | 入力が終了した |
+| 1 | 入力または出力に失敗した。ファイルが存在しない場合、デバイスが取り外された場合、出力を受け取るプログラムが先に終了した場合など |
+| 2 | オプションに誤りがある |
+
+Ctrl-C で終了した場合は、シグナル SIGINT による終了になります。シェルの終了ステータスは 130 です。デコードできないメッセージがあっても、終了ステータスは変わりません。
 
 ## JSON Output
 

@@ -2,6 +2,11 @@ def escaped(sentence: bytes) -> str:
     return "b'" + ''.join(rf'\x{byte:02X}' for byte in sentence) + "'"
 
 
+def _printable(sentence: str) -> str:
+    """A sentence as received can have any character, and one that a terminal obeys must not reach it."""
+    return ''.join(c if c.isprintable() else c.encode('unicode_escape').decode() for c in sentence)
+
+
 class AzarashiException(Exception):
     """The parent of every exception that azarashi raises.
 
@@ -17,12 +22,10 @@ class AzarashiException(Exception):
     def __str__(self) -> str:
         sentence = getattr(self.instance, 'nmea', None) or getattr(self.instance, 'sentence', None)
         if not sentence:  # an empty one would leave a dangling arrow
-            return self.message
+            return _printable(self.message)
         elif type(sentence) is bytes:
             sentence = escaped(sentence)
-        elif type(sentence) is not str:
-            sentence = str(sentence)
-        return f'{self.message} -> {sentence}'
+        return f'{_printable(self.message)} -> {_printable(str(sentence))}'
 
 
 class AzarashiReadOn(AzarashiException):

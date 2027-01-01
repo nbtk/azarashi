@@ -54,15 +54,15 @@ class SupportsRead(Protocol):
 
 QzssDcrStream: TypeAlias = SupportsReadline | SupportsRead1 | SupportsRead
 
-_ReportKey: TypeAlias = tuple[type[Report], Hashable]
-caches: StreamKeyedDict[dict[_ReportKey, datetime]] = StreamKeyedDict()
-deliveries: StreamKeyedDict[set[_ReportKey]] = StreamKeyedDict()
+ReportKey: TypeAlias = tuple[type[Report], Hashable]
+caches: StreamKeyedDict[dict[ReportKey, datetime]] = StreamKeyedDict()
+deliveries: StreamKeyedDict[set[ReportKey]] = StreamKeyedDict()
 cache_size = 256
 #: seconds for unique=True. A DCX message has a day of the week and no date, so the same warning a week later is the same message
 UNIQUE_PERIOD = 24 * 60 * 60
 
 
-def _cached(cache: dict[_ReportKey, datetime], keys: Collection[_ReportKey], received: datetime) -> dict[_ReportKey, datetime]:
+def _cached(cache: dict[ReportKey, datetime], keys: Collection[ReportKey], received: datetime) -> dict[ReportKey, datetime]:
     updated = {k: stamp for k, stamp in cache.items() if k not in keys}
     updated.update(dict.fromkeys(keys, received))
     return dict(list(updated.items())[-cache_size:])
@@ -72,14 +72,14 @@ def _cached(cache: dict[_ReportKey, datetime], keys: Collection[_ReportKey], rec
 _history_lock = threading.RLock()
 
 
-class _History:
-    """What a stream has delivered, for unique."""
+class History:
+    """What a stream, or a receiver, has delivered, for unique."""
 
-    def __init__(self, stream: QzssDcrStream, period: float) -> None:
+    def __init__(self, stream: object, unique: bool | float) -> None:
         self._stream = stream
-        self._period = period
+        self._period = UNIQUE_PERIOD if unique is True else unique
 
-    def begin(self, report: Report) -> list[_ReportKey]:
+    def begin(self, report: Report) -> list[ReportKey]:
         """The keys of the news in a report that is to be delivered, or none when it brings no news."""
         news = [(type(report), part) for part in report._news()]  # pyright: ignore[reportPrivateUsage]
         with _history_lock:
@@ -97,7 +97,7 @@ class _History:
         # one that is far ahead is not recent: its time was wrong, and would hide every later one
         return seen is not None and abs((received - seen).total_seconds()) <= self._period
 
-    def end(self, keys: list[_ReportKey], delivered: datetime | None) -> None:
+    def end(self, keys: list[ReportKey], delivered: datetime | None) -> None:
         """Finish a delivery: of a report received at that time, or None when it failed, so that the next copy is delivered."""
         with _history_lock:
             if delivered is not None:
@@ -109,7 +109,7 @@ def _check_format(msg_format: object, formats: tuple[str, ...]) -> None:
     if not isinstance(msg_format, str):
         raise AzarashiArgumentTypeError(f'msg_format must be a str, not {type(msg_format).__name__}')
     if msg_format not in formats:
-        raise AzarashiUnsupportedFormatError(f'Unknown Message Format: {msg_format}')
+        raise AzarashiUnsupportedFormatError(f'Unknown Message Format: {msg_format}; give one of {", ".join(formats)}')
 
 
 def _check_message(msg: object) -> None:
@@ -122,7 +122,7 @@ def _check_timestamp(timestamp: object) -> None:
         raise AzarashiArgumentTypeError(f'timestamp must be a datetime, not {type(timestamp).__name__}')
 
 
-def _check_callback(callback: object, callback_args: object, callback_kwargs: object) -> None:
+def check_callback(callback: object, callback_args: object, callback_kwargs: object) -> None:
     if callback is not None and not callable(callback):
         raise AzarashiArgumentTypeError(f'callback must be callable, not {type(callback).__name__}')
     try:
@@ -138,7 +138,7 @@ def _check_callback(callback: object, callback_args: object, callback_kwargs: ob
             f'callback_kwargs must map names to values, not {type(callback_kwargs).__name__}')
 
 
-def _check_unique(unique: object) -> None:
+def check_unique(unique: object) -> None:
     if unique is not None and not isinstance(unique, (numbers.Real, Decimal)):  # a bool is a number too
         raise AzarashiArgumentTypeError(
             f'unique must be a truth value or a number of seconds, not {type(unique).__name__}')
@@ -184,6 +184,11 @@ def _check_messages(messages: object) -> tuple[MessageName, ...]:
 
 @takes_msg_type
 def decode(msg: str | bytes, msg_format: MessageFormat = 'nmea', timestamp: datetime | None = None) -> Report:
+    """Decode one message.
+
+    timestamp is the time it was received, by default now. It completes the dates in the message.
+    AzarashiDecodeError is raised for a message that cannot be decoded.
+    """
     _check_message(msg)
     if cast(str, msg_format) == 'l1s':  # a caller can pass it in spite of the annotation
         raise AzarashiUnsupportedFormatError(
@@ -254,18 +259,28 @@ def reset_reading_state(stream: QzssDcrStream, msg_format: StreamFormat = 'nmea'
 def decode_stream(stream: QzssDcrStream,
                   msg_format: StreamFormat = 'nmea',
                   callback: Callable[..., object] | None = None,
-                  callback_args: tuple[Any, ...] = (),
+                  callback_args: Iterable[Any] = (),
                   callback_kwargs: dict[str, Any] | None = None,
                   unique: bool | float = False,
                   ignore_dcr: bool | None = None,
                   ignore_dcx: bool | None = None,
                   timestamp: datetime | None = None,
+                  *,
                   messages: Messages | None = None) -> Report:
+    """Read a stream until the next message, and return its report. With a callback, go on for ever.
+
+    unique passes over a message that came before within 24 hours, or within a number of seconds.
+    messages chooses the kinds: 'DCR', 'DCX', 'EWSS', or several of them. By default all are given,
+    and a later version can add a kind. ignore_dcr and ignore_dcx are deprecated.
+
+    AzarashiReadOn is raised where the next call goes on, AzarashiReopenStream when the stream has to be
+    opened again, and AzarashiStopReading at the end of the data.
+    """
     # the call is checked in full before anything is read
     reader, reader_args = _select_reader(stream, msg_format)
     extractor = _EXTRACTORS[msg_format]
-    _check_callback(callback, callback_args, callback_kwargs)
-    _check_unique(unique)
+    check_callback(callback, callback_args, callback_kwargs)
+    check_unique(unique)
     _check_timestamp(timestamp)
     if msg_format == 'l1s' and timestamp is not None:
         raise AzarashiUnsupportedFormatError(
@@ -274,8 +289,8 @@ def decode_stream(stream: QzssDcrStream,
     callback_args = tuple(callback_args)  # an iterator would be empty at the second message
     if callback_kwargs is None:
         callback_kwargs = {}
-    history = _History(stream, UNIQUE_PERIOD if unique is True else unique) if unique else None
-    keys: list[_ReportKey] = []
+    history = History(stream, unique) if unique else None
+    keys: list[ReportKey] = []
     if 'EWSS' in chosen:
         if 'EWSS' not in carried_messages(msg_format):
             raise AzarashiUnsupportedFormatError(f'Message Format {msg_format} carries no EWSS message')

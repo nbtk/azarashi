@@ -175,7 +175,7 @@ def test_the_json_functions_of_0_17_1_still_work_with_a_warning():
 
 @pytest.mark.parametrize('call', [azarashi.decode, azarashi.decode_stream])
 def test_the_format_spresense_is_gone(call):
-    with pytest.raises(azarashi.AzarashiUnsupportedFormatError, match='^Unknown Message Format: spresense$'):
+    with pytest.raises(azarashi.AzarashiUnsupportedFormatError, match='^Unknown Message Format: spresense; give one of nmea, hex, ublox, '):
         call(io.StringIO(EEW) if call is azarashi.decode_stream else EEW, 'spresense')
 
 

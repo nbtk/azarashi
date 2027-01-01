@@ -2,7 +2,7 @@ import argparse
 import logging
 import socket
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pprint import pformat
 from typing import Any
 
@@ -11,9 +11,13 @@ from .log import configure_logging
 from ..exceptions import AzarashiDecodeError
 from .._options import add_ignore_flags
 from .._options import add_messages
+from .._options import add_unique
 from .._options import chosen_messages
 from .._options import quiet_on_interrupt
+from ..api import History
 from ..api import Messages
+from ..api import check_callback
+from ..api import check_unique
 from ..api import decode
 from ..api import select_messages
 
@@ -39,11 +43,19 @@ class Receiver:
 
     def start(self,
               callback: Callable[..., object] | None = None,
-              callback_args: tuple[Any, ...] = (),
+              callback_args: Iterable[Any] = (),
               callback_kwargs: dict[str, Any] | None = None,
               ignore_dcr: bool | None = None,
               ignore_dcx: bool | None = None,
+              *,
+              unique: bool | float = False,
               messages: Messages | None = None) -> None:
+        """Call back with every message that arrives. It returns only when something raises.
+
+        unique and messages are those of decode_stream(). What unique remembers is forgotten when this ends.
+        """
+        check_callback(callback, callback_args, callback_kwargs)
+        check_unique(unique)
         chosen = select_messages(messages, 'net', ignore_dcr, ignore_dcx, stacklevel=2)
         callback_args = tuple(callback_args)
         if callback_kwargs is None:
@@ -54,7 +66,10 @@ class Receiver:
                 if sys.platform != 'linux':
                     raise OSError('Binding to an interface needs SO_BINDTODEVICE, which only Linux has')
                 sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, self.bind_iface)
+            if self.addr_info[0] == socket.AF_INET6:  # :: is to take IPv4 too, which Windows does not do unless told
+                sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
             sock.bind(self.addr_info[-1])
+            history = History(sock, unique) if unique else None
             while True:
                 payload = sock.recv(65535)[:256]  # with a buffer of 256, a longer datagram is an error on Windows
                 try:
@@ -63,8 +78,15 @@ class Receiver:
                     # a datagram that is not a message, e.g. from other software: leaving would drop what is queued
                     logger.warning(f'[{type(e).__name__}] {e}')
                     continue
-                if report.message_type in chosen:
-                    callback(report, *callback_args, **callback_kwargs)
+                if report.message_type not in chosen:
+                    continue
+                received = report.timestamp  # the callback may change that of the report
+                keys = [] if history is None else history.begin(report)
+                if history is not None and not keys:
+                    continue
+                callback(report, *callback_args, **callback_kwargs)
+                if history is not None:
+                    history.end(keys, received)
 
 
 def _simple_handler(report: Report) -> None:
@@ -79,6 +101,7 @@ def main() -> int:
     parser.add_argument('-b', '--bind-addr', help="address to bind", type=str, default='::')
     parser.add_argument('-p', '--bind-port', help='port to bind', type=int, default=2112)
     parser.add_argument('-i', '--bind-iface', help="iface to bind", type=str, default='any')
+    add_unique(parser)
     add_messages(parser, 'output')
     add_ignore_flags(parser)
     parser.add_argument('-v', '--verbose', help="verbose mode", action='store_true')
@@ -86,7 +109,7 @@ def main() -> int:
     messages = chosen_messages(parser, args, 'net')
     try:
         recver = Receiver(args.bind_addr, args.bind_port, args.bind_iface)
-        recver.start(callback=None if args.verbose else _simple_handler, messages=messages)
+        recver.start(callback=None if args.verbose else _simple_handler, unique=args.unique, messages=messages)
     except (OSError, UnicodeError, OverflowError) as e:  # e.g. an address that this machine does not have, or a port in use
         logger.error(f'[{type(e).__name__}] {e}')
         return 1

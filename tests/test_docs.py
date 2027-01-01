@@ -23,6 +23,8 @@ import pytest
 
 import azarashi
 from azarashi.__main__ import main
+from azarashi.network.receiver import Receiver
+from azarashi.network.transmitter import Transmitter
 from samples import EEW, L_ALERT
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -179,9 +181,13 @@ def test_a_changed_example_is_noticed(tmp_path, monkeypatch):
 EVERY_DOCUMENT = ['README.md', 'README.ja.md', *sorted(path.relative_to(ROOT).as_posix() for path in (ROOT / 'docs').glob('*.md')
                                                        if not path.name.endswith('.ja.md'))]
 #: the blocks that show how a function is called; test_the_signatures_shown_are_the_functions_own holds them
-SIGNATURES = {('docs/api.md', 'azarashi.decode(msg,'): azarashi.decode,
-              ('docs/api.md', 'azarashi.decode_stream(stream,'): azarashi.decode_stream,
-              ('docs/api.md', 'azarashi.reset_reading_state(stream,'): azarashi.reset_reading_state}
+SIGNATURES = {('docs/api.md', 'azarashi.decode(msg,'): {'azarashi.decode': azarashi.decode},
+              ('docs/api.md', 'azarashi.decode_stream(stream,'): {'azarashi.decode_stream': azarashi.decode_stream},
+              ('docs/api.md', 'azarashi.reset_reading_state(stream,'):
+                  {'azarashi.reset_reading_state': azarashi.reset_reading_state},
+              ('docs/network.md', 'Receiver(bind_addr='): {'Receiver': Receiver, 'Receiver.start': Receiver.start},
+              ('docs/network.md', 'Transmitter(dst_host='):
+                  {'Transmitter': Transmitter, 'Transmitter.start': Transmitter.start}}
 #: the examples without output, each run by a test below
 RUN = [('docs/api.md', 'def handler(report: azarashi.Report)'),
        ('docs/api.md', "open('qzss.ubx', mode='rb')"),
@@ -227,16 +233,18 @@ def test_every_python_example_is_run_or_known_not_to_be():
     assert missing == []
 
 
-def _shown(function):
+def _shown(called, function):
     """A signature the way the documents show it: the names and defaults, without the annotations."""
-    parameters = [name if p.default is inspect.Parameter.empty else f'{name}={p.default!r}'
-                  for name, p in inspect.signature(function).parameters.items()]
-    return f'azarashi.{function.__name__}({", ".join(parameters)})'
+    parameters = [p.replace(annotation=inspect.Parameter.empty)
+                  for name, p in inspect.signature(function).parameters.items() if name != 'self']
+    shown = str(inspect.Signature(parameters))
+    return called + re.sub(r'<AddressFamily\.(\w+): \d+>', r'socket.\1', shown)
 
 
 @pytest.mark.parametrize('document,marker', list(SIGNATURES))
 def test_the_signatures_shown_are_the_functions_own(document, marker):
-    assert _block(document, marker).strip() == _shown(SIGNATURES[document, marker])
+    shown = [_shown(called, function) for called, function in SIGNATURES[document, marker].items()]
+    assert _block(document, marker).splitlines() == shown
 
 
 def _reports():
@@ -291,6 +299,9 @@ def test_the_network_example_prints_what_it_receives(monkeypatch, capsys):
     datagrams = [bytes([57]) + azarashi.decode(sentence).message for sentence in (EEW, L_ALERT)]
 
     class Socket(io.BytesIO):
+        def setsockopt(self, *option):
+            pass
+
         def bind(self, address):
             pass
 
