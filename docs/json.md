@@ -152,7 +152,7 @@ For example, `111.1.36.43213` is the warning of an earthquake (A4=36) in Uki Cit
 
 The parts of the message that the record does not give are in `nmea`. `azarashi.decode(nmea, 'nmea', timestamp=datetime.fromisoformat(at))`, with the `at` of the record, gives the report again. Without `timestamp`, the year and the date are completed from the current time.
 
-The form of a QZQSM sentence is `$QZQSM,<satellite ID>,<message in 63 hex digits>*<checksum>`. The satellite ID is the lower 6 bits of the PRN of L1S in decimal, 55 for PRN 183 for example. It is 55 too when the input does not tell the satellite.
+The form of a QZQSM sentence is `$QZQSM,<satellite ID>,<message in 63 hex digits>*<checksum>`. The satellite ID is the lower 6 bits of the PRN of L1S in decimal, 55 for PRN 183 for example. It is 00 when the input does not tell the satellite.
 
 The form of a GARLM sentence is `$GARLM,<first 15 digits of the message>,<hour, minute and second of the reception>,5,<the other 24 digits>*<checksum>`, with the message in hex. It does not tell the satellite, so a report made from a GARLM sentence has no `satellite_prn`.
 

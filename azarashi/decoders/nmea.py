@@ -5,6 +5,7 @@ from .base import InputDecoder
 from ..definitions.nmea import GARLM_HEADER
 from ..definitions.nmea import QZQSM_HEADER
 from ..definitions.nmea import checksum
+from ..definitions.qzss.l1s import UNKNOWN_SATELLITE_ID
 from ..exceptions import AzarashiInvalidMessageError
 
 SENTENCE_LENGTH = 76  # $QZQSM, the satellite id, 63 hex digits of the message and the checksum
@@ -66,8 +67,8 @@ class Decoder(InputDecoder):
             raise AzarashiInvalidMessageError(
                 f'Invalid Satellite ID: {sat_id}',
                 self)
-        self.satellite_id = int(sat_id)
-        self.satellite_prn = self.satellite_id | 0x80
+        self.satellite_id = None if int(sat_id) == UNKNOWN_SATELLITE_ID else int(sat_id)
+        self.satellite_prn = None if self.satellite_id is None else self.satellite_id | 0x80
 
         try:
             self.message = bytes.fromhex(message_str + '0')  # 252 bits, and four more of 0

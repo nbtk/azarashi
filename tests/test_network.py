@@ -46,7 +46,7 @@ RECEIVED = datetime.datetime(2025, 12, 30, 6, 53, 15, 123456, tzinfo=datetime.UT
 @pytest.mark.parametrize('msg, msg_format, satellite', [
     (sfrbx(EEW, sv=3), 'ublox', (185, 3)),
     (sfrbx(EEW, sv=6), 'ublox', (None, 6)),  # a satellite without a PRN number in azarashi
-    (with_fields(EEW.replace(',55,', ',00,'), []), 'nmea', (128, None)),
+    (with_fields(EEW.replace(',55,', ',00,'), []), 'nmea', (None, None)),
     (EEW_HEX, 'hex', (None, None)),
     (L_ALERT, 'nmea', (183, None)),
     (b''.join(warning(svid=11, **ITALY)), 'ublox', (11, 11)),
@@ -72,7 +72,8 @@ def test_every_satellite_id_of_a_sentence_passes(satellite_id):
 @pytest.mark.parametrize('first_byte', [0, 55, 183, 193, 255])
 def test_a_packet_of_0_17_can_be_sent_on(first_byte):
     report = azarashi.decode(bytes((first_byte,)) + azarashi.decode(EEW).message, 'net')
-    assert azarashi.decode(transmitter.packet_of(report), 'net').satellite_prn == report.satellite_prn == first_byte & 0x3f | 0x80
+    assert report.satellite_prn == (first_byte & 0x3f | 0x80 if first_byte else None)
+    assert azarashi.decode(transmitter.packet_of(report), 'net').satellite_prn == report.satellite_prn
 
 
 def test_a_packet_has_the_time_in_utc():

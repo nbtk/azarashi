@@ -94,8 +94,10 @@ def test_hex_rejects(msg, message):
 def test_hex_has_no_satellite():
     report = azarashi.decode(EEW_HEX + '\n', 'hex')
     assert (report.satellite_id, report.satellite_prn, report.satellite_svid) == (None, None, None)
-    assert report.nmea == EEW  # written as from PRN183
+    assert report.nmea == with_fields(EEW.replace(',55,', ',00,'), [])
     assert report == azarashi.decode(EEW)
+    again = azarashi.decode(report.nmea)
+    assert (again.satellite_id, again.satellite_prn, again.nmea) == (None, None, report.nmea)
 
 
 # net
@@ -154,9 +156,9 @@ def test_the_time_of_a_clock_that_is_not_set_is_not_taken(sent):
     (packet(message=EEW_HEX + '0'), 'Invalid message: expected 63 hexadecimal digits'),
     (packet(message=EEW_HEX[:-1] + ' '), 'Invalid message: expected 63 hexadecimal digits'),
     (packet(message=EEW_HEX[:-1] + '\n'), 'Invalid message: expected 63 hexadecimal digits'),
-    (packet(satellite_prn='185'), "Invalid satellite_prn: expected 128 to 255, but got '185'"),
-    (packet(satellite_prn=True), 'Invalid satellite_prn: expected 128 to 255, but got True'),
-    (packet(satellite_prn=57), 'Invalid satellite_prn: expected 128 to 255, but got 57'),
+    (packet(satellite_prn='185'), "Invalid satellite_prn: expected 129 to 255, but got '185'"),
+    (packet(satellite_prn=True), 'Invalid satellite_prn: expected 129 to 255, but got True'),
+    (packet(satellite_prn=57), 'Invalid satellite_prn: expected 129 to 255, but got 57'),
     (packet(satellite_svid=True), 'Invalid satellite_svid: expected 0 to 255, but got True'),
     (packet(satellite_svid=-1), 'Invalid satellite_svid: expected 0 to 255, but got -1'),
     (packet(timestamp='2025-12-30T06:53:15'), "Invalid timestamp: '2025-12-30T06:53:15'"),
@@ -249,7 +251,7 @@ def test_ublox_satellite(sv, satellite_prn):
     satellite_id = None if satellite_prn is None else satellite_prn & 0x3f
     assert (report.satellite_prn, report.satellite_id) == (satellite_prn, satellite_id)
     assert report.satellite_svid == sv  # what the receiver said, whether or not it has a PRN number
-    assert report.nmea.startswith(f'$QZQSM,{satellite_id or 55},')  # 55 stands in for an unknown satellite
+    assert report.nmea.startswith(f'$QZQSM,{satellite_id or 0:02},')  # 00 is for an unknown satellite
 
 
 def test_ublox_ignores_extra_data_words():

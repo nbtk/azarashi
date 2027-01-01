@@ -8,13 +8,14 @@ from .galileo import ewss
 from .qzss import l1s
 from .base import InputDecoder
 from ..definitions.galileo.ubx import SVIDS as GALILEO_SVIDS
+from ..definitions.qzss.l1s import UNKNOWN_SATELLITE_ID
 from ..exceptions import AzarashiInvalidMessageError
 from ..streams.data_time import YEARS
 
 #: the hexadecimal digits of a message, as in the format hex
 DIGITS = {'DCR': 63, 'DCX': 63, 'EWSS': 40}
 #: the PRN numbers that a report can have
-_PRNS = {'DCR': range(128, 256), 'DCX': range(128, 256), 'EWSS': GALILEO_SVIDS}
+_PRNS = {'DCR': range(129, 256), 'DCX': range(129, 256), 'EWSS': GALILEO_SVIDS}
 _SVIDS = range(256)
 EARLIER_LENGTH = 33  # a packet of azarashi 0.17: the satellite id and 32 bytes of the message
 
@@ -92,4 +93,5 @@ class Decoder(InputDecoder):
     def _decode_earlier(self, packet: bytes) -> Report:
         if len(packet) != EARLIER_LENGTH:
             raise AzarashiInvalidMessageError('Invalid Packet: not JSON', self)
-        return self._decode_l1s(packet[1:], packet[0] & 0x3f | 0x80)  # of the satellite id, or the PRN as some senders give it
+        satellite_id = packet[0] & 0x3f  # some senders give the PRN, whose lower six bits are the ID
+        return self._decode_l1s(packet[1:], None if satellite_id == UNKNOWN_SATELLITE_ID else satellite_id | 0x80)
