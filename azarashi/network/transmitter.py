@@ -1,12 +1,13 @@
 import argparse
+import json
 import logging
 import socket
 import sys
+from datetime import UTC
 
 from ..reports import Report
-from ..reports.ewss import EmergencyWarning
 from .log import configure_logging
-from ..definitions.qzss.l1s import UNKNOWN_SATELLITE_ID
+from ..decoders.net import DIGITS
 from ..input_stream import open_streams
 from ..exceptions import AzarashiReadOn
 from ..exceptions import AzarashiReopenStream
@@ -24,6 +25,18 @@ from .._options import quiet_on_interrupt
 logger = logging.getLogger(__name__)
 
 
+def packet_of(report: Report) -> bytes:
+    """The UDP packet from which the receiver makes the same report."""
+    fields = {
+        'message_type': report.message_type,
+        'message': report.message.hex().upper()[:DIGITS[report.message_type]],
+        'timestamp': report.timestamp.astimezone(UTC).isoformat(timespec='microseconds').replace('+00:00', 'Z'),
+        'satellite_prn': report.satellite_prn,
+        'satellite_svid': report.satellite_svid,
+    }
+    return json.dumps({key: value for key, value in fields.items() if value is not None}, separators=(',', ':')).encode()
+
+
 class Transmitter:
     def __init__(self, dst_host: str = 'ff02::1', dst_port: int = 2112, address_family: int = socket.AF_UNSPEC) -> None:
         self.addr_info = socket.getaddrinfo(dst_host, dst_port,
@@ -35,12 +48,7 @@ class Transmitter:
         with socket.socket(self.addr_info[0], self.addr_info[1]) as sock:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
             logger.info(report.nmea)
-            if isinstance(report, EmergencyWarning):
-                packet = report.nmea.encode()
-            else:
-                satellite_id = UNKNOWN_SATELLITE_ID if report.satellite_id is None else report.satellite_id
-                packet = bytes((satellite_id,)) + report.message
-            sock.sendto(packet, self.addr_info[-1])
+            sock.sendto(packet_of(report), self.addr_info[-1])
 
     @takes_msg_type
     def start(self, stream: QzssDcrStream | None = None, msg_format: StreamFormat = 'ublox',

@@ -24,7 +24,7 @@ import pytest
 import azarashi
 from azarashi.__main__ import main
 from azarashi.network.receiver import Receiver
-from azarashi.network.transmitter import Transmitter
+from azarashi.network.transmitter import Transmitter, packet_of
 from samples import EEW, L_ALERT
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -295,8 +295,16 @@ def test_the_json_example_gives_a_record_the_schema_and_the_tables(capsys):
     assert names['schema']['$id'] == 'urn:azarashi:report:3' and names['tables']['tables']
 
 
+@pytest.mark.parametrize('document', ['docs/network.md', 'docs/network.ja.md'])
+def test_the_example_packets_are_what_the_transmitter_sends(document):
+    packets = re.findall(r'```json\n(.*)\n```', (ROOT / document).read_text(encoding='utf-8'))
+    reports = [azarashi.decode(packet.encode(), 'net') for packet in packets]
+    assert [report.message_type for report in reports] == ['DCR', 'EWSS']
+    assert [packet_of(report).decode() for report in reports] == packets
+
+
 def test_the_network_example_prints_what_it_receives(monkeypatch, capsys):
-    datagrams = [bytes([57]) + azarashi.decode(sentence).message for sentence in (EEW, L_ALERT)]
+    datagrams = [packet_of(azarashi.decode(sentence)) for sentence in (EEW, L_ALERT)]
 
     class Socket(io.BytesIO):
         def setsockopt(self, *option):

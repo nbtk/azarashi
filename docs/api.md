@@ -13,7 +13,7 @@ azarashi.decode(msg, msg_format='nmea', timestamp=None)
 ```
 - `msg`: the message to decode.
 - `msg_format`: the format of the message, one of those in the table below. The default is `nmea`.
-- `timestamp`: the time the message was received. The default is the current time. The years and days that the dates in messages lack are completed from it. To decode a message received earlier, give the time it was received. A `datetime` without a time zone is taken as local time.
+- `timestamp`: the time the message was received. The default is the time in the packet with `net`, and the current time with the other formats. The years and days that the dates in messages lack are completed from it. To decode a message received earlier, give the time it was received. A `datetime` without a time zone is taken as local time.
 
 | `msg_format` | `msg` | Type |
 |---|---|---|

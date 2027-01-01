@@ -59,7 +59,7 @@ DCX と EWSS では、メッセージで使用されていないフィールド�
 | `preamble` | `str \| None` | L1S のプリアンブル（`'A'`、`'B'`、`'C'` のいずれか） |
 | `message_type` | `str` | `'DCR'`、`'DCX'`、`'EWSS'` のいずれか |
 
-`hex` フォーマットのようにヘッダーや衛星の情報を含まない入力では、`message_header`、`satellite_id`、`satellite_prn` は `None` になります。`satellite_svid` は u-blox からの入力でのみ設定されます。
+`hex` フォーマットのようにヘッダーや衛星の情報を含まない入力では、`message_header`、`satellite_id`、`satellite_prn` は `None` になります。`satellite_svid` は u-blox の受信機で受信したメッセージでのみ設定されます。
 
 ## Text
 

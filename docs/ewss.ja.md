@@ -18,10 +18,10 @@ azarashi は、Galileo OS SIS ICD が定めるメッセージのレイアウト�
 
 | フィールド | EWSS での内容 |
 |---|---|
-| `sentence` | 8ページ分の UBX-RXM-SFRBX フレームを連結したもの、または入力された `$GARLM` センテンスや16進数文字列 |
+| `sentence` | 8ページ分の UBX-RXM-SFRBX フレームを連結したもの、または入力された `$GARLM` センテンス、16進数文字列、UDP パケット |
 | `message` | 160ビットのメッセージ（20バイト） |
 | `raw` | 122ビットの CAMF（16バイト） |
-| `satellite_prn`、`satellite_svid` | Galileo の衛星番号（1〜36）。`$GARLM` センテンスまたは16進数文字列を入力した場合と、[Transmitter](network.ja.md#transmitter) から受信した場合は `None` |
+| `satellite_prn`、`satellite_svid` | Galileo の衛星番号（1〜36）。`$GARLM` センテンスまたは16進数文字列を入力した場合は `None` |
 | `nmea` | `$GARLM` センテンス |
 | `satellite_id`、`preamble` | 常に `None`（みちびき専用の項目） |
 | `message_type` | `'EWSS'` |

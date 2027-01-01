@@ -363,7 +363,7 @@ def test_a_stream_of_sentences():
     assert kinds == ['DCX', 'DCX']
 
 
-def test_the_network_carries_the_sentence():
+def test_the_network_carries_the_message_and_its_satellite():
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sink:
         sink.bind(('127.0.0.1', 0))
         sink.settimeout(10)
@@ -372,7 +372,9 @@ def test_the_network_carries_the_sentence():
             stream.seek(0)
             with pytest.raises(azarashi.AzarashiNoMoreData):
                 Transmitter('127.0.0.1', sink.getsockname()[1]).start(stream, 'ublox', message_types=message_types)
-            assert [azarashi.decode(sink.recv(256), 'net').message_type for _ in expected] == expected
+            received = [azarashi.decode(sink.recv(65535), 'net') for _ in expected]
+            assert [report.message_type for report in received] == expected
+            assert all(report.satellite_prn == report.satellite_svid == 5 for report in received if report.message_type == 'EWSS')
 
 
 # ---- what is refused

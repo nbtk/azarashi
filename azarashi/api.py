@@ -79,7 +79,7 @@ class History:
         self._stream = stream
         self._period = UNIQUE_PERIOD if unique is True else unique
 
-    def begin(self, report: Report) -> list[ReportKey]:
+    def begin(self, report: Report, received: datetime) -> list[ReportKey]:
         """The keys of the news in a report that is to be delivered, or none when it brings no news."""
         news = [(type(report), part) for part in report._news()]  # pyright: ignore[reportPrivateUsage]
         with _history_lock:
@@ -87,8 +87,8 @@ class History:
             in_delivery = deliveries.get(self._stream) or set()  # by another thread
             keys = [key for key in news if key not in in_delivery]
             # no keys are left when all of them are in delivery, and that is no news either
-            if all(self._is_recent(cache.get(key), report.timestamp) for key in keys):
-                caches[self._stream] = _cached(cache, keys, report.timestamp)
+            if all(self._is_recent(cache.get(key), received) for key in keys):
+                caches[self._stream] = _cached(cache, keys, received)
                 return []
             deliveries[self._stream] = in_delivery | set(keys)
             return keys
@@ -310,7 +310,7 @@ def decode_stream(stream: QzssDcrStream,
 
             received = report.timestamp  # the callback may change that of the report
             if history is not None:
-                keys = history.begin(report)
+                keys = history.begin(report, received)
                 if not keys:
                     continue
 

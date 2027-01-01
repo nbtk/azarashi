@@ -20,7 +20,7 @@ All messages are sent by default. Choose the messages to send with `--message-ty
 
 UDP packets can be lost on the way. With `-u` a message is sent only once, and the receiver never shows one whose packet is lost. To leave out duplicates, give `-u` to the receiver instead.
 
-The receiver takes the time at which a packet arrives as the reception time, and completes the years and dates of messages from it. They are wrong when you send a file recorded in an earlier week or year. Replay such a file with the [azarashi command](cli.md#record-and-replay).
+The reception time is sent with each message, and the receiver completes the years and dates of messages from it. When the input has no date and time, the current time of this machine is sent, so keep its clock right. Replay a recording that has no date and time in it with the [azarashi command](cli.md#record-and-replay), which takes the time as an option.
 ```
 usage: transmitter.py [-h] [-d DST_HOST] [-p DST_PORT] [-t {hex,nmea,ublox}]
                       [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u]
@@ -112,9 +112,22 @@ To receive the UDP packets yourself, without the receiver, give the content of e
 
 ## Packets
 
-One packet has one message.
+One packet has one message. It is a JSON object, and its keys are names of the [fields of a report](reports.md#common-fields).
+```json
+{"message_type":"DCR","message":"C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443FC","timestamp":"2026-09-17T03:00:00.000000Z","satellite_prn":185,"satellite_svid":3}
+```
+```json
+{"message_type":"EWSS","message":"00D848E8835808C5BF27865C1CCF02A706F60000","timestamp":"2026-12-01T11:10:15.000000Z","satellite_prn":11,"satellite_svid":11}
+```
 
-| Message | Content |
+| Key | Content |
 |---|---|
-| DCR, DCX | 1 byte of the satellite ID, which is the lower 6 bits of the PRN, and the 250 bits of the message in 32 bytes. The unused bits are 0. Later versions may add bytes at the end. |
-| EWSS | a [GARLM sentence](json.md#reception) |
+| `message_type` | `DCR`, `DCX` or `EWSS` |
+| `message` | the message in hexadecimal: 63 digits for DCR and DCX, 40 for EWSS |
+| `timestamp` | the reception time in ISO 8601, with the time zone. The receiver takes the current time when it is left out. |
+| `satellite_prn` | the PRN of the satellite. It is left out when the satellite is not known. |
+| `satellite_svid` | the number a u-blox receiver gives the satellite. It is left out when the message did not come from a u-blox receiver. |
+
+Later versions may add keys. The receiver passes over keys that it does not know.
+
+Receivers of v0.17.1 and earlier cannot read these packets. Update the receivers first, and then the transmitters. The receiver also takes the packets of v0.17.1 and earlier. This will be removed in v2.0.0.
