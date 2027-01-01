@@ -41,8 +41,10 @@ def _version() -> str:
 
 def _time(text: str) -> datetime.datetime:
     try:
-        return datetime.datetime.fromisoformat(text)
-    except ValueError:
+        time = datetime.datetime.fromisoformat(text)
+        _utc(time)  # fails at either end of the calendar
+        return time
+    except (ValueError, OverflowError):
         raise argparse.ArgumentTypeError(f'{text!r} is not a date and time such as 2026-09-01T12:00:00Z') from None
 
 

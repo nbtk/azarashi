@@ -163,26 +163,33 @@ To keep a list of the warnings in force, note the following.
 DCR:
 
 - One announcement can come in several messages, each for other areas or other warnings. A report of `all_clear` ends only the warnings in it. Another warning or an advisory can remain. Show its `instructions` too, such as those for a tsunami advisory.
-- Keep each warning by its `type`, the area and the code of `warning`. For a volcano, add the code of the volcano, `event.place.code`.
-- A `warning` whose `state` is `lifted` or `none` ends these warnings in the same area.
+- Keep each warning by its `type`, the area and the code of `warning`. For a volcano, add the code of the volcano, `event.place.code`. A `warning` whose `state` is `lifted` or `none` is not in force.
+- A warning in force ends in the same area as follows. Tell which report is newer by `issued_at`, not by the order of reception.
 
-  | Report | Warnings that end |
+  | Warning | It ends when |
   |---|---|
-  | tsunami, flood, marine | all of the same `type` |
-  | weather | the one of the same code. The code `7` ends those of `1` to `6`. |
-  | volcano | all of the same volcano |
+  | tsunami, northwest Pacific tsunami, flood, marine | a newer report of the same `type` comes |
+  | volcano | a newer report of the same volcano comes with a code other than `52` and `62` |
+  | eruption of a volcano (code `52`, `62`) | some time has passed (up to 24 hours) |
+  | weather (code `1` to `6`) | the same code or the code `7` comes with the `state` `lifted` |
+  | 土砂災害警戒情報 (code `23`) | the same code comes with the `state` `lifted` |
+  | 記録的短時間大雨情報 (code `21`), 竜巻注意情報 (code `22`) | some time has passed (up to 3 hours) |
+  | Earthquake Early Warning | some time has passed (up to 5 minutes) |
+  | ash fall | some time has passed (up to 1 hour for `速報`, 6 hours for `詳細`) |
+  | Nankai Trough earthquake | a newer report of the Nankai Trough earthquake comes |
 
-- A new warning can take the place of an earlier one without a message that lifts it.
-  - For a tsunami, a flood and the sea, keep in each area only the warnings with the latest `issued_at`. Keep all that have the same `issued_at`: one announcement can give an area more than one.
-  - For a volcano, a new alert level takes the place of the earlier one of the same volcano in the same area. The codes `52` and `62` tell of an eruption and leave the alert level as it is.
+  No message lifts the warnings that end when some time has passed. The time in parentheses is how long the satellites go on sending them. Use it to decide when to take them as over.
+- One announcement can give an area more than one warning. Keep all that have the same `issued_at`. Take a report of `correction` as newer, though, even when its `issued_at` is the same.
 - A marine warning can be lifted for a wider area than it was issued for. The area codes that end in `00` are such areas: `3100` has `3110` to `3140` in it.
-- No message lifts an Earthquake Early Warning, 記録的短時間大雨情報 (`21`), 竜巻注意情報 (`22`) or an ash fall forecast. Take them as over some time after `issued_at`. The satellites send them for up to 5 minutes, 3 hours, 3 hours, and 1 hour (`速報`) or 6 hours (`詳細`).
-- A report of `cancellation` has the content of the report that it withdraws. A `state` of `lifted` or `none` in it does not end a warning.
+- A report of `cancellation` withdraws an earlier report. Remove the warnings in it from the list. When their `state` is `lifted` or `none`, remove nothing.
+- A message that lifts a warning is sent for 3 hours for the weather, a flood and the sea, 10 hours for a tsunami, and 24 hours for a volcano. After a longer gap in the reception, warnings that are over can stay in the list.
 
 CAMF:
 
-- A warning is over when `event.duration.max` hours have passed since `event.time`, even when no all clear comes. When the `state` of `event.duration` is `unknown`, wait for the all clear. When none has come, a warning from L-Alert or a local government is over a week after it was received. The specification sets no such time for a J-Alert. Set one yourself, for when the message that ends it is not received.
-- Once a warning is over, forget its `series`. A later warning can have the same one.
+- A warning is over when `event.duration.max` hours have passed since `event.time`, even when no all clear comes. When `event.time` has no `at`, count from the reception.
+- When the `state` of `event.duration` is `unknown`, wait for the all clear. When none has come, a warning from L-Alert or a local government is over a week after it was received. The specification sets no such time for a J-Alert and for DCX from outside Japan. Set one yourself.
+- In DCX from outside Japan, nothing tells which warning an all clear is about.
+- A record with the same `message_id` that comes just after the warning is over is the same message again. Do not take it for a new warning. Then forget the `series`. A later warning can have the same one.
 
 ## Duplicates
 
@@ -374,7 +381,7 @@ The time of a volcano can be approximate. `approximate` is then `true`, and `pre
 {"at": "2026-08-21T02:00:00Z", "approximate": true, "precision": "hour"}
 ```
 
-`event.time` of DCX and EWSS is counted from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, its `at` can therefore be a week or more after the `at` of the first one. Until the warning is [over](#warnings-in-force), keep the first `at` of the same `message_id` or, in EWSS, of the same `series`. In DCX, an all clear can have another A7 than its warning.
+`event.time` of DCX and EWSS is counted from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, its `at` can therefore be a week or more after the `at` of the first one. Until the warning is [over](#warnings-in-force), keep the first `at` when a record of the same `series` has an `at` just one week or several whole weeks later. Without a `series`, compare the records of the same `message_id`. In DCX, an all clear can have another A7 than its warning.
 
 ## Event
 

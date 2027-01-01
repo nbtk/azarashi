@@ -64,7 +64,7 @@ A11 は、災害時に取るべき行動を示す指示文です。国際ライ�
 | `c10_instruction_library_for_second_ellipse_code` | `str \| None` | 第二楕円の範囲にいる人への指示文の識別子 |
 | `c10_instruction_library_for_second_ellipse` | `str \| None` | 第二楕円の範囲にいる人への指示文 |
 
-第二楕円は、主楕円を移動、拡大、回転させたものです。方位角は `a16_ellipse_azimuth` と `c9_bearing_angle_of_second_ellipse` の和になります。主楕円の中心から第二楕円の中心への方向も、この角度と一致します。
+第二楕円は、主楕円を移動、拡大・縮小、回転させたものです。方位角は `a16_ellipse_azimuth` と `c9_bearing_angle_of_second_ellipse` の和になります。主楕円の中心から第二楕円の中心への方向も、この角度と一致します。
 
 第二楕円の意味は2通りあります。C10 が `IC-C-01`（指示なし）の場合、第二楕円は避難先となる安全な場所を表します。`IC-A-03` の指示文にある "the area plotted in yellow" は、この場所のことです。C10 がそれ以外の場合、第二楕円は災害の周辺の地域を表し、C10 はそこにいる人への指示文です。両方の楕円の範囲にいる人は、A11 の指示に従います。
 

@@ -38,9 +38,9 @@ A warning is for the people who are both in the main ellipse and in the country 
 - When the [second ellipse](camf.md#c-fields) has an instruction other than `IC-C-01`, the warning is also for the people in the second ellipse who are in the country or region of A2. Those who are only in the second ellipse follow C10, not A11.
 - `EU Organisations`, `UN Organisations` and `International` in A2 are not places. For a code that azarashi does not know, `a2_country_region_name` is a text such as `Undefined Country/Region (Code: 300)`, and `issuer.country.state` in JSON is `unrecognized`. For these, go by the ellipses alone.
 
-An update or an all clear has the same `a2`, `a3`, `a4`, `a6` and `a7` in `report.camf` as the warning it is about. In JSON, [`series`](json.md#series) joins them.
+An update or an all clear has the same `a2`, `a3`, `a4`, `a6` and `a7` in `report.camf` as the warning it is about. In JSON, [`series`](json.md#series) joins them. When the onset changes, a new warning is sent with other values. The instructions `IC-A-31` and `IC-B-32` say that a warning replaces the earlier one for the area.
 
-A warning can end without an all clear. When `a8_hazard_duration` is not `Unknown`, take the warning as ended when the longest time it gives has passed since the onset. When it is `Unknown`, an all clear is sent at the end. After a warning has ended, forget its values and its onset. A warning in a later week can have the same five values.
+A warning can end without an all clear. When `a8_hazard_duration` is not `Unknown`, take the warning as ended when the longest time it gives has passed since the onset. When it is `Unknown`, an all clear is sent at the end. When the same message comes again just after that, do not take it for a new warning. Then forget its values and its onset. A warning in a later week can have the same five values.
 
 ## Example
 
