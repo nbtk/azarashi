@@ -76,7 +76,7 @@ class InputWatch:
         return self._see(self._stream.read(*args))
 
     def read1(self, *args: Any) -> bytes:
-        read1 = getattr(self._stream, 'read1', None)
+        read1: Callable[..., bytes] | None = getattr(self._stream, 'read1', None)
         return self._see(read1(*args) if callable(read1) else self._stream.read(1))
 
     def readline(self) -> bytes:
