@@ -44,6 +44,7 @@ def named(tables, description, states=(), before=None, after=None, **said):
     before and after are the keys that stand with any code, one that azarashi has no name for among them.
     """
     before, after = before or {}, after or {}
+    given = bool(states)  # by another field, for a code that azarashi has no name for too
     states = [*states, *sorted({state for table in tables for state in table.states.values()}), UNRECOGNIZED]
     more = {}
     for table in tables:
@@ -56,7 +57,8 @@ def named(tables, description, states=(), before=None, after=None, **said):
                 **said, **names, **after}, optional=['state', *said, *names], description=description)
     node['if'] = {'properties': {'state': {'const': UNRECOGNIZED}}, 'required': ['state']}
     node['then'] = {'not': {'anyOf': [{'required': [key]} for key in (*said, *names)]}}
-    node['else'] = {'anyOf': [{'required': [language]} for language in names]}
+    if not given:
+        node['else'] = {'anyOf': [{'required': [language]} for language in names]}
     return node
 
 
@@ -227,7 +229,7 @@ DCR_PARTS = {
 }
 
 #: the keys that only some messages of a type have
-OPTIONAL = ('format_version', 'priority', 'expected_long_period_motion', 'text', 'evacuate_to')
+OPTIONAL = ('format_version', 'priority', 'expected_long_period_motion', 'text', 'evacuate_to', 'evacuate_from')
 
 
 ISSUER = obj({'ja': NAME, 'en': NAME, 'country': COUNTRY}, description='Who issued the warning.')
@@ -252,16 +254,19 @@ for name, (event, rest) in DCR_PARTS.items():
 # CAMF: DCX and EWSS
 INSTRUCTION_TABLES = [table for table in every_table() if table.name.startswith('camf.a11_')]
 defs['camf_instruction'] = named(INSTRUCTION_TABLES, 'A code of a table that begins with camf.a11_instruction_library.')
-defs['camf_ellipse'] = obj({
+ELLIPSE = {
     'latitude': LATITUDE, 'longitude': LONGITUDE,
     'semi_major_axis_km': {'type': 'number', 'exclusiveMinimum': 0},
     'semi_minor_axis_km': {'type': 'number', 'exclusiveMinimum': 0},
     'bearing_deg': {'type': 'number', 'minimum': 0, 'exclusiveMaximum': 180,
                     'description': 'The direction of the major axis, in degrees clockwise from north.'},
-    'instructions': array({'anyOf': [coded('camf.c10_instruction_library_for_second_ellipse'),
-                                     coded('qzss.dcx.ex2_evacuate_direction_type')]}, minItems=1,
-                          description='What those in this ellipse are to do, in place of the instructions of the '
-                                      'record.'),
+}
+defs['camf_ellipse'] = obj(ELLIPSE, description='An ellipse by its centre, in WGS84 degrees, and its axes.')
+defs['camf_warned_ellipse'] = obj({
+    **ELLIPSE,
+    'instructions': array(coded('camf.c10_instruction_library_for_second_ellipse'), minItems=1,
+                          description='What those who are in this ellipse and not in the first are to do, in place of '
+                                      'the instructions of the record.'),
 }, optional=['instructions'], description='An ellipse by its centre, in WGS84 degrees, and its axes.')
 defs['camf_issuer'] = named([table for table in every_table() if table.name.startswith('camf.a3_')],
                             'Who issued the warning: a code of the table camf.a3_provider_identifier of the country.',
@@ -276,7 +281,7 @@ defs['camf_event'] = obj({
     'duration': coded('camf.a8_hazard_duration'),
     'place': {'oneOf': [
         obj({'type': {'const': 'hazard_center'}, 'position': ref('position')}),
-        obj({'type': {'const': 'epicenter'}, 'offset': obj({
+        obj({'type': {'const': 'epicenter_offset'}, 'offset': obj({
             'azimuth_deg': {'type': 'number', 'minimum': 0, 'exclusiveMaximum': 360},
             'distance_km': {'type': 'number', 'exclusiveMinimum': 0},
         }, description='From the centre of the first ellipse. The specification does not say which direction an azimuth '
@@ -301,10 +306,12 @@ defs['camf_warning'] = {
     'else': {'properties': {'action': {'not': {'const': 'test'}}}},
     'description': 'What the warnings of DCX and of EWSS, which are both in the CAMF, have alike.',
 }
-SHAPES = {'ellipses': array(ref('camf_ellipse'), description='Whom the warning is for.'),
+SHAPES = {'ellipses': array(ref('camf_warned_ellipse'), description='Whom the warning is for.'),
           'evacuate_to': array(ref('camf_ellipse'), minItems=1, description='Where to go.')}
+LEAVE = {'evacuate_from': array(ref('camf_ellipse'), minItems=1, description='What to leave.')}
 AREAS = {'areas': array(value_of(TABLES['qzss.dcx.ex1_target_area_code'],
-                                 before={'type': {'enum': ['municipality', 'prefecture']}}))}
+                                 before={'type': {'enum': ['municipality', 'prefecture']}}),
+                        description='Whom the warning is for, where the record has no ellipses.')}
 
 
 def series(items):
@@ -317,7 +324,7 @@ CAMF_TYPES = {
     'OutsideJapan': SHAPES,
     'LAlert': {**series(4), **VERSION, **AREAS, **SHAPES},
     'JAlert': {**series(3), **VERSION, **AREAS},
-    'MTInfo': {**series(4), **VERSION, **AREAS, **SHAPES},
+    'MTInfo': {**series(4), **VERSION, **AREAS, **SHAPES, **LEAVE},
     'Unknown': SHAPES,
     'EmergencyWarning': {**series(5), **SHAPES},
 }

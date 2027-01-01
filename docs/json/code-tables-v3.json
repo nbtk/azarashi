@@ -878,17 +878,17 @@
     "qzss.dcr.volcanic_warning_code": {
       "source": "IS-QZSS-DCR-017 Table 4.1.2-31",
       "codes": {
-        "11": {"ja": "レベル1(活火山であることに留意)", "en": "Level 1 (Potential for increased activity)"},
+        "11": {"state": "none", "ja": "レベル1(活火山であることに留意)", "en": "Level 1 (Potential for increased activity)"},
         "12": {"ja": "レベル2(火口周辺規制)", "en": "Level 2 (Restriction on proximity to the crater)"},
         "13": {"ja": "レベル3(入山規制)", "en": "Level 3 (Restriction on proximity to the volcano)"},
         "14": {"ja": "レベル4(高齢者等避難)", "en": "Level 4 (Evacuation of the elderly, etc.)"},
         "15": {"ja": "レベル5(避難)", "en": "Level 5 (Evacuation)"},
-        "21": {"ja": "活火山であることに留意", "en": "Potential for increased activity"},
+        "21": {"state": "none", "ja": "活火山であることに留意", "en": "Potential for increased activity"},
         "22": {"ja": "火口周辺危険", "en": "Caution advised around the crater"},
         "23": {"ja": "入山危険", "en": "Caution in non-residential areas near the crater"},
         "24": {"ja": "山麓厳重警戒", "en": "Extreme caution advised at the foot of mountains concerned"},
         "25": {"ja": "居住地域厳重警戒", "en": "Extreme caution advised in residential areas and non-residential areas nearer the crater"},
-        "35": {"ja": "活火山であることに留意(海底火山)", "en": "Potential for increased activity (Submarine volcano)"},
+        "35": {"state": "none", "ja": "活火山であることに留意(海底火山)", "en": "Potential for increased activity (Submarine volcano)"},
         "36": {"ja": "周辺海域警戒", "en": "Caution advised for the sea area in the vicinity of the volcano"},
         "52": {"ja": "噴火", "en": "Volcanic eruptions"},
         "62": {"ja": "噴火したもよう", "en": "Possible eruption"},
@@ -6471,13 +6471,6 @@
         "47375": {"ja": "沖縄県多良間村", "en": "Tarama Village, Okinawa Prefecture"},
         "47381": {"ja": "沖縄県竹富町", "en": "Taketomi Town, Okinawa Prefecture"},
         "47382": {"ja": "沖縄県与那国町", "en": "Yonaguni Town, Okinawa Prefecture"}
-      }
-    },
-    "qzss.dcx.ex2_evacuate_direction_type": {
-      "source": "IS-QZSS-DCX-004 Table 4.2-22",
-      "codes": {
-        "0": {"en": "Leave the additional target area range."},
-        "1": {"en": "Head to the additional target area range."}
       }
     },
     "camf.a3_provider_identifier.country_10": {

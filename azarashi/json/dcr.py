@@ -215,13 +215,13 @@ _ACTIONS = ("issue", "correction", "cancellation")
 
 
 def _action(name: str, report: Any, parts: Part) -> str:
-    """What the message does. An issue that only lifts warnings is an all clear."""
+    """What the message does. An issue that says only that there is no warning, or no longer one, is an all clear."""
     information_type: int = report.information_type_no
     if information_type >= len(_ACTIONS) or name == "Weather" and report.weather_warning_state_raw not in (1, 2):
         return UNRECOGNIZED
     action = _ACTIONS[information_type]
     warnings = [part["warning"] for part in (parts, *parts.get("areas", [])) if "warning" in part]
-    if action == "issue" and warnings and all(warning.get("state") == "lifted" for warning in warnings):
+    if action == "issue" and warnings and all(warning.get("state") in ("lifted", "none") for warning in warnings):
         return "all_clear"
     return action
 

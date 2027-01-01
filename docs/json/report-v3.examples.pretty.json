@@ -1542,19 +1542,15 @@
         "semi_major_axis_km": 3.413,
         "semi_minor_axis_km": 2.524,
         "bearing_deg": 50.625
-      },
+      }
+    ],
+    "evacuate_from": [
       {
         "latitude": 41.757292,
         "longitude": 140.701261,
         "semi_major_axis_km": 0.535,
         "semi_minor_axis_km": 0.535,
-        "bearing_deg": 127.96875,
-        "instructions": [
-          {
-            "code": "0",
-            "en": "Leave the additional target area range."
-          }
-        ]
+        "bearing_deg": 127.96875
       }
     ],
     "instructions": [],
@@ -1930,7 +1926,7 @@
         "en": "Unknown"
       },
       "place": {
-        "type": "epicenter",
+        "type": "epicenter_offset",
         "offset": {
           "azimuth_deg": 0.0,
           "distance_km": 1.105

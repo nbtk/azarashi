@@ -9,7 +9,7 @@ import pytest
 
 from azarashi import decode, json_code_tables, json_schema
 from azarashi.decoders import nmea
-from azarashi.json.camf import RELEASES
+from azarashi.json.camf import RELEASES, TESTS as TEST_INSTRUCTIONS
 from azarashi.json.hazard_types import CAMF_HAZARD_TYPES, DCR_EVENT_TYPES
 from azarashi.json.model import DCR_TYPES, TYPE_NAMES
 from azarashi.json.quantities import PROFILES
@@ -357,7 +357,12 @@ def test_a_dcr_report_that_only_lifts_warnings_is_an_all_clear():
     assert row['action'] == 'all_clear'
     assert all(area['warning']['state'] == 'lifted' and area['warning']['ja'] for area in row['areas'])
     assert changed('Weather', weather_warning_state_raw=0)['action'] == 'unrecognized'
-    assert changed('Tsunami', tsunami_warning_code_raw=2)['action'] == 'all_clear'
+    unknown = changed('Weather', weather_warning_state_raw=2, weather_related_disaster_sub_categories_raw=lambda i, v: 8)
+    assert unknown['action'] == 'all_clear' and unknown['areas'][0]['warning'] == {'code': '8', 'state': 'lifted'}
+    for code in (1, 2):
+        assert changed('Tsunami', tsunami_warning_code_raw=code)['action'] == 'all_clear'
+    for code, action in ((11, 'all_clear'), (21, 'all_clear'), (35, 'all_clear'), (12, 'issue'), (52, 'issue')):
+        assert changed('Volcano', volcanic_warning_code_raw=code)['action'] == action
     assert changed('Flood', flood_warning_levels_raw=lambda i, v: 1)['action'] == 'all_clear'
     assert changed('Marine', marine_warning_codes_raw=lambda i, v: 0)['action'] == 'all_clear'
     mixed = changed('Marine', marine_warning_codes_raw=lambda i, v: 0 if i else 20)
@@ -374,17 +379,26 @@ def test_a_mixed_report_lifts_only_some_of_its_warnings():
 
 
 @pytest.mark.parametrize('a3,a11,action', [
+    (2, 126, 'test'), (2, 136, 'test'), (1, 126, 'test'),
     (2, 129, 'all_clear'), (2, 130, 'all_clear'), (2, 131, 'all_clear'), (2, 135, 'all_clear'), (2, 128, 'issue'),
     (1, 129, 'issue'),  # an L-Alert ends with A1
 ])
 def test_a_j_alert_that_cancels_the_call_for_evacuation_is_an_all_clear(a3, a11, action):
-    row = _decode(dcx(a1=1, a2=111, a3=a3, a4=8, a9=1, a11=a11, ex1=0, ex8=0, ex9=0)).to_json_dict()
-    assert row['action'] == action
+    def row(**fields):
+        row = _decode(dcx(**{'a1': 1, 'a2': 111, 'a3': a3, 'a4': 8, 'a9': 1, 'a11': a11, 'ex1': 0, 'ex8': 0, 'ex9': 0,
+                             **fields})).to_json_dict()
+        VALIDATOR.validate(row)
+        return row
+
+    assert (row()['action'], row()['is_test']) == (action, action == 'test')
+    assert row(a1=2)['action'] == ('update' if action == 'issue' else action)
+    assert row(a10=1)['action'] == 'issue'  # an instruction that azarashi cannot read ends nothing
 
 
-def test_the_instructions_that_cancel_the_call_for_evacuation_say_so():
+def test_the_instructions_that_cancel_a_call_or_tell_of_a_test_say_so():
     from azarashi.definitions.camf.a11_japanese_library import a11_japanese_library_ja
-    assert {code for code, text in a11_japanese_library_ja.items() if '避難の呼びかけを解除します' in text} == RELEASES
+    for said, codes in (('避難の呼びかけを解除します', RELEASES), ('テストです', TEST_INSTRUCTIONS)):
+        assert {code for code, text in a11_japanese_library_ja.items() if said in text} == codes
 
 
 def test_the_test_flag_of_every_logged_report():
@@ -628,7 +642,7 @@ def test_the_place_of_an_epicentre_is_given_from_the_ellipse():
     codes = {'d3': 4, 'd4': 4}
     report = _decode(dcx([(p, s, codes.get(n.split('_')[0], 0)) for n, p, s, _ in fields], **ELLIPSE, a4=hazard, a17=3))
     row = report.to_json_dict()
-    assert row['event']['place'] == {'type': 'epicenter', 'offset': {
+    assert row['event']['place'] == {'type': 'epicenter_offset', 'offset': {
         'azimuth_deg': 90.0, 'distance_km': round(2 * report.a14_ellipse_semi_major_axis, 3)}}
     VALIDATOR.validate(row)
 
@@ -713,7 +727,7 @@ def test_every_hazard_has_a_word_and_dcr_shares_those_of_the_same_kind():
 
 def _ellipse_parts(row):
     return {key: [{k: v for k, v in e.items() if k != 'instructions'} for e in row.get(key, [])]
-            for key in ('ellipses', 'evacuate_to')}
+            for key in ('ellipses', 'evacuate_to', 'evacuate_from')}
 
 
 def test_the_refined_ellipse_takes_the_place_of_the_main_one():
@@ -758,14 +772,15 @@ def test_the_instruction_of_the_second_ellipse_is_unrecognized_in_another_versio
         VALIDATOR.validate(row)
 
 
-@pytest.mark.parametrize('ex2,key', [(0, 'ellipses'), (1, 'evacuate_to')])
+@pytest.mark.parametrize('ex2,key', [(0, 'evacuate_from'), (1, 'evacuate_to')])
 def test_the_additional_ellipse_is_to_be_left_or_to_go_to(ex2, key):
     report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == 'MTInfo' and not r.ignore_ex2_to_ex7))
     report.camf.ex2 = ex2
     row = report.to_json_dict()
-    ellipse = row[key][-1]
+    [ellipse] = row[key]
     assert ellipse['semi_major_axis_km'] == report.ex5_additional_ellipse_semi_major_axis
-    assert [i['code'] for i in ellipse['instructions']] == [str(ex2)]
+    assert 'instructions' not in ellipse
+    assert {'evacuate_from', 'evacuate_to'} & set(row) == {key}
     VALIDATOR.validate(row)
 
 

@@ -1842,6 +1842,7 @@
         },
         "state": {
           "enum": [
+            "none",
             "other",
             "unrecognized"
           ]
@@ -2171,20 +2172,6 @@
             }
           ]
         }
-      },
-      "else": {
-        "anyOf": [
-          {
-            "required": [
-              "ja"
-            ]
-          },
-          {
-            "required": [
-              "en"
-            ]
-          }
-        ]
       }
     },
     "dcr_flood_warning_level": {
@@ -3121,20 +3108,6 @@
                     }
                   ]
                 }
-              },
-              "else": {
-                "anyOf": [
-                  {
-                    "required": [
-                      "ja"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "en"
-                    ]
-                  }
-                ]
               }
             },
             "depth": {
@@ -5422,6 +5395,43 @@
         ]
       }
     },
+    "camf_ellipse": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "semi_major_axis_km": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "semi_minor_axis_km": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "bearing_deg": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 180,
+          "description": "The direction of the major axis, in degrees clockwise from north."
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "semi_major_axis_km",
+        "semi_minor_axis_km",
+        "bearing_deg"
+      ],
+      "description": "An ellipse by its centre, in WGS84 degrees, and its axes."
+    },
     "camf_c10_instruction_library_for_second_ellipse": {
       "type": "object",
       "properties": {
@@ -5474,59 +5484,7 @@
         ]
       }
     },
-    "dcx_ex2_evacuate_direction_type": {
-      "type": "object",
-      "properties": {
-        "code": {
-          "type": "string",
-          "pattern": "^[0-9A-Z-]+$(?![\\s\\S])"
-        },
-        "state": {
-          "enum": [
-            "unrecognized"
-          ]
-        },
-        "en": {
-          "type": "string",
-          "minLength": 1
-        }
-      },
-      "required": [
-        "code"
-      ],
-      "description": "A code of the table qzss.dcx.ex2_evacuate_direction_type.",
-      "if": {
-        "properties": {
-          "state": {
-            "const": "unrecognized"
-          }
-        },
-        "required": [
-          "state"
-        ]
-      },
-      "then": {
-        "not": {
-          "anyOf": [
-            {
-              "required": [
-                "en"
-              ]
-            }
-          ]
-        }
-      },
-      "else": {
-        "anyOf": [
-          {
-            "required": [
-              "en"
-            ]
-          }
-        ]
-      }
-    },
-    "camf_ellipse": {
+    "camf_warned_ellipse": {
       "type": "object",
       "properties": {
         "latitude": {
@@ -5556,17 +5514,10 @@
         "instructions": {
           "type": "array",
           "items": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/camf_c10_instruction_library_for_second_ellipse"
-              },
-              {
-                "$ref": "#/$defs/dcx_ex2_evacuate_direction_type"
-              }
-            ]
+            "$ref": "#/$defs/camf_c10_instruction_library_for_second_ellipse"
           },
           "minItems": 1,
-          "description": "What those in this ellipse are to do, in place of the instructions of the record."
+          "description": "What those who are in this ellipse and not in the first are to do, in place of the instructions of the record."
         }
       },
       "required": [
@@ -7970,7 +7921,7 @@
               "type": "object",
               "properties": {
                 "type": {
-                  "const": "epicenter"
+                  "const": "epicenter_offset"
                 },
                 "offset": {
                   "type": "object",
@@ -8272,7 +8223,7 @@
         "ellipses": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/camf_ellipse"
+            "$ref": "#/$defs/camf_warned_ellipse"
           },
           "description": "Whom the warning is for."
         },
@@ -8383,12 +8334,13 @@
                 }
               ]
             }
-          }
+          },
+          "description": "Whom the warning is for, where the record has no ellipses."
         },
         "ellipses": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/camf_ellipse"
+            "$ref": "#/$defs/camf_warned_ellipse"
           },
           "description": "Whom the warning is for."
         },
@@ -8501,7 +8453,8 @@
                 }
               ]
             }
-          }
+          },
+          "description": "Whom the warning is for, where the record has no ellipses."
         }
       },
       "required": [
@@ -8603,12 +8556,13 @@
                 }
               ]
             }
-          }
+          },
+          "description": "Whom the warning is for, where the record has no ellipses."
         },
         "ellipses": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/camf_ellipse"
+            "$ref": "#/$defs/camf_warned_ellipse"
           },
           "description": "Whom the warning is for."
         },
@@ -8619,6 +8573,14 @@
           },
           "minItems": 1,
           "description": "Where to go."
+        },
+        "evacuate_from": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_ellipse"
+          },
+          "minItems": 1,
+          "description": "What to leave."
         }
       },
       "required": [
@@ -8642,7 +8604,7 @@
         "ellipses": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/camf_ellipse"
+            "$ref": "#/$defs/camf_warned_ellipse"
           },
           "description": "Whom the warning is for."
         },
@@ -8679,7 +8641,7 @@
         "ellipses": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/camf_ellipse"
+            "$ref": "#/$defs/camf_warned_ellipse"
           },
           "description": "Whom the warning is for."
         },

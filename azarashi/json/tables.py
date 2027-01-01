@@ -18,7 +18,6 @@ from ..definitions.camf.a3_provider_identifier import a3_provider_identifier_map
 from ..definitions.camf.a4_hazard_category_and_type import a4_hazard_category, a4_hazard_definition, a4_hazard_type
 from ..definitions.camf.d_fields import D_FIELDS
 from ..definitions.qzss.dcx.ex1_target_area_code import ex1_target_area_code_en, ex1_target_area_code_ja
-from ..definitions.qzss.dcx.ex2_evacuate_direction_type import ex2_evacuate_direction_type
 
 DCR = "IS-QZSS-DCR-017"
 DCX = "IS-QZSS-DCX-004"
@@ -56,7 +55,7 @@ class Table:
         A given state stands in for that of the code.
         """
         if code not in self.codes:
-            return {"code": self.spell(code), "state": UNRECOGNIZED}
+            return {"code": self.spell(code), "state": state or UNRECOGNIZED}
         stands_for = number(self.name, code)
         if "value" in stands_for:
             return stands_for
@@ -131,7 +130,7 @@ DCR_TABLES = [
     _dcr("tsunamigenic_potential", "Table 4.1.2-27", {0: "none", 7: "other"}),
     _dcr("northwest_pacific_tsunami_height", "Table 4.1.2-27a", {511: "unknown"}),
     _dcr("coastal_region", "Table 4.1.2-28", {99: "unknown", 100: "other"}),
-    _dcr("volcanic_warning_code", "Table 4.1.2-31"),
+    _dcr("volcanic_warning_code", "Table 4.1.2-31", {11: "none", 21: "none", 35: "none"}),  # as the one that is lifted
     _dcr("volcano_name", "Table 4.1.2-32"),
     _dcr("local_government", "Table 4.1.2-33", spell=dcr_municipality_code),
     _dcr("ash_fall_warning_type", "Table 4.1.2-35 (Dw1)"),
@@ -223,7 +222,6 @@ CAMF_TABLES = [
 DCX_TABLES = [
     Table("qzss.dcx.ex1_target_area_code", ex1_target_area_code_ja, ex1_target_area_code_en, f"{DCX} Table 4.2-21",
           spell=dcx_area_code),
-    Table("qzss.dcx.ex2_evacuate_direction_type", None, ex2_evacuate_direction_type, f"{DCX} Table 4.2-22"),
 ]
 
 

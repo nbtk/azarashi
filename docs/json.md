@@ -79,7 +79,7 @@ This is the record of an L-Alert, which ends a warning of an earthquake.
 }
 ```
 
-The keys of a record are as follows. CAMF stands for the warnings of DCX and EWSS.
+The keys of a record are as follows. CAMF stands for the warnings of DCX and EWSS, which have the same form. A1, A2 and the like are the names of their fields, which [CAMF](camf.md) describes.
 
 | Key | Content | Reports |
 |---|---|---|
@@ -89,7 +89,7 @@ The keys of a record are as follows. CAMF stands for the warnings of DCX and EWS
 | `is_test` | whether the message is for training or a test | all |
 | `action` | [what the message does](#action): issues a warning, lifts it, and so on | DCR, CAMF |
 | `series` | the identifier of the [warning](#series) that the message is about | CAMF |
-| `title` | the name of the disaster | DCR, CAMF |
+| `title` | the name of the disaster. CAMF has it in English only. | DCR, CAMF |
 | `issuer` | who issued the warning, and the country in `country` | DCR, CAMF |
 | `issued_at` | when the warning was issued | DCR |
 | `format_version` | the version of the format, when it is not one that azarashi knows. The message can then have been read wrongly. | DCR, CAMF |
@@ -100,6 +100,7 @@ The keys of a record are as follows. CAMF stands for the warnings of DCX and EWS
 | `areas` | the [areas](#areas), and the warning for each | some of DCR and CAMF |
 | `ellipses` | the [ellipses](#ellipses) that the warning is for | CAMF |
 | `evacuate_to` | the [ellipses](#ellipses) to go to | CAMF |
+| `evacuate_from` | the [ellipses](#ellipses) to leave | some of CAMF |
 | `instructions` | what people are to do | some of DCR, CAMF |
 | `page`, `text` | the text of information on the Nankai Trough. See [Nankai Trough Pages](#nankai-trough-pages). | some of DCR |
 | `reception` | [when and how the message was received](#reception) | all |
@@ -114,13 +115,13 @@ A key that the message gives no value for is left out. No value is `null`. `area
 | `update` | updates a warning | | A1 is 2 (Update) |
 | `correction` | corrects an earlier report | information type 1 | |
 | `cancellation` | withdraws an earlier report | information type 2 | |
-| `all_clear` | ends a warning | every warning in the report is lifted | A1 is 3 (All Clear), or a J-Alert that cancels the call for evacuation |
-| `test` | is a test | | A1 is 0 (Test) |
+| `all_clear` | says that there is no warning, or no longer one | information type 0, and the `state` of every `warning` is `lifted` or `none` | A1 is 3 (All Clear), or a J-Alert cancels the call for evacuation |
+| `test` | is a test | | A1 is 0 (Test), or the instruction says that the message is a test |
 | `unrecognized` | azarashi does not know | another information type, or for the weather another warning state | |
 
 A DCR report can lift some warnings and issue others. Its `action` is then `issue`, and the [`state`](#state) of the `warning` of each area that is lifted is `lifted`.
 
-A J-Alert cancels the call for evacuation with the A1 of an alert and an instruction (A11) of 129, 130, 131 or 135. Its `action` is `all_clear`.
+A J-Alert that cancels the call for evacuation has an instruction (A11) of 129, 130, 131 or 135.
 
 DCR messages for training or a test have the same `action` as real ones. Check `is_test` first.
 
@@ -138,6 +139,7 @@ For example, `111.1.36.43213` is the warning of an earthquake (A4=36) in Uki Cit
 
 - The fields have no date, so warnings of different days can have the same `series`.
 - A test can have the same `series` as a real warning.
+- A J-Alert has no area in `series`. One warning can come in several messages, each for other areas.
 - DCR, and DCX from outside Japan, have no field that tells which earlier message they are about, and so no `series`.
 
 ### Reception
@@ -153,6 +155,23 @@ The parts of the message that the record does not give are in `nmea`. `azarashi.
 The form of a QZQSM sentence is `$QZQSM,<satellite ID>,<message in 63 hex digits>*<checksum>`. The satellite ID is the lower 6 bits of the PRN of L1S in decimal, 55 for PRN 183 for example. It is 55 too when the input does not tell the satellite.
 
 The form of a GARLM sentence is `$GARLM,<first 15 digits of the message>,<hour, minute and second of the reception>,5,<the other 24 digits>*<checksum>`, with the message in hex. It does not tell the satellite, so a report made from a GARLM sentence has no `satellite_prn`.
+
+### Warnings in Force
+
+To keep a list of the warnings in force, note the following.
+
+DCR:
+
+- One announcement can come in several messages, each for other areas or other warnings. A report of `all_clear` ends only the warnings in it. Another warning or an advisory can remain. Show its `instructions` too, such as those for a tsunami advisory.
+- Keep each warning by its `type`, the area and, except when it is lifted, the code of `warning`.
+- A marine warning can be lifted for a wider area than it was issued for. The area codes that end in `00` are such areas: `3100` has `3110` to `3140` in it.
+- A warning can end without a message that lifts it, as a tornado advisory (竜巻注意情報) does.
+- A report of `cancellation` has the content of the report that it withdraws.
+
+CAMF:
+
+- A warning is over when `event.duration.max` hours have passed since `event.time`, even when no all clear comes. When the `state` of `event.duration` is `unknown`, wait for the all clear.
+- Once a warning is over, forget its `series`. A later warning can have the same one.
 
 ## Duplicates
 
@@ -204,15 +223,17 @@ The codes are those of the specifications, except for the following.
 - The code of a weather forecast region has 6 digits, and that of a flood forecast region 12.
 - The code of an instruction of the international library is its identifier in the CAMF, such as `IC-A-05`.
 
+The same code can mean something else in another code table. `131` in `instructions` is one thing in DCR and another in a J-Alert.
+
 The English names in DCR are those of the Japan Meteorological Agency. Those that the agency does not have are translations by azarashi, which the [English Translation Policy](english-translation-policy.md) lists. Such a translation in `instructions` ends with `(Translated by azarashi)`. The Japanese is the original.
 
 ### State
 
 | `state` | Meaning |
 |---|---|
-| `unrecognized` | the specification does not define this value, or azarashi does not know it. It has a code and no name. |
+| `unrecognized` | the specification does not define this value, or azarashi does not know it. It has no name. |
 | `unknown` | the issuer says that the value is not known |
-| `none` | there is nothing of the kind, such as no tsunami |
+| `none` | there is nothing of the kind, such as no tsunami, or a volcano with no warning (level 1) |
 | `no_data` | the message has no such information (該当情報なし) |
 | `other` | a value that the code table does not have, such as その他の警報 (Other Warning) |
 | `lifted` | the warning is lifted |
@@ -256,7 +277,7 @@ In the schema, the `description` of a value names its code table. The tables of 
 
 `camf.a4_hazard_type` also has the `type`, the `category` and the `definition` of each hazard.
 
-A greater code does not mean a greater value. For example, 15 of the tsunami height, その他の津波の高さ (Other Tsunami Height), is not higher than 6, 10m超 (More than 10 m). Compare numbers with [`min` and `max`](#numbers).
+A greater code does not mean a greater value. For example, 15 of the tsunami height, その他の津波の高さ (Other Tsunami Height), is not higher than 6, 10m超 (Over 10 m). Compare numbers with [`min` and `max`](#numbers).
 
 ## Numbers
 
@@ -283,7 +304,7 @@ The heights of `qzss.dcr.tsunami` are the following, where h is the height in me
 | 3 | 3m | 1 < h ≤ 3 |
 | 4 | 5m | 3 < h ≤ 5 |
 | 5 | 10m | 5 < h ≤ 10 |
-| 6 | 10m超 (More than 10 m) | 10 < h |
+| 6 | 10m超 (Over 10 m) | 10 < h |
 
 The ranges are [those of the Japan Meteorological Agency](https://www.jma.go.jp/jma/kishou/know/jishin/joho/tsunamiinfo.html).
 
@@ -342,7 +363,7 @@ The time of a volcano can be approximate. `approximate` is then `true`, and `pre
 {"at": "2026-08-21T02:00:00Z", "approximate": true, "precision": "hour"}
 ```
 
-`event.time` of DCX and EWSS is counted from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, `at` can therefore be a week or more after that of the first warning. While `message_id` or, in EWSS, `series` stays the same, keep the first `at`. In DCX, an all clear can have another A7 than its warning.
+`event.time` of DCX and EWSS is counted from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, its `at` can therefore be a week or more after the `at` of the first one. Until the warning is [over](#warnings-in-force), keep the first `at` of the same `message_id` or, in EWSS, of the same `series`. In DCX, an all clear can have another A7 than its warning.
 
 ## Event
 
@@ -367,13 +388,13 @@ The [details of the hazard](#hazard-details) and the [other keys of DCR](#dcr) a
 | `volcano` | `code` and names of the volcano | DCR |
 | `typhoon_center` | `position` of the center of the typhoon | DCR |
 | `hazard_center` | `position` of the center of the hazard (C5, C6) | CAMF |
-| `epicenter` | `offset` from the center of the first ellipse: `azimuth_deg` (D3) and `distance_km` (D4). The specification does not say which direction an azimuth of 0 is. | CAMF |
+| `epicenter_offset` | the epicenter, by its `offset` from the center of the first ellipse: `azimuth_deg` (D3) and `distance_km` (D4). The specification does not say which direction an azimuth of 0 is. | CAMF |
 
 `position` has `latitude` and `longitude` in degrees, with north and east positive. When the fields of a DCR message are not a position, it has a `state` of `unrecognized` instead.
 
 ## Areas
 
-Each element of `areas` is one area: its `type`, `code` and names, and what the message says of it.
+Each element of `areas` is an area with what the message says of it: its `type`, `code` and names, and one warning or one time. An area with two warnings comes twice.
 
 ```json
 {
@@ -386,13 +407,28 @@ Each element of `areas` is one area: its `type`, `code` and names, and what the 
 }
 ```
 
-`areas` of L-Alert, J-Alert and information from local governments has municipalities and prefectures. It is empty when the message does not specify the area.
+| `type` | Area | Code table |
+|---|---|---|
+| `municipality` | a municipality | `qzss.dcr.local_government` in DCR, `qzss.dcx.ex1_target_area_code` in DCX |
+| `prefecture` | a prefecture | `qzss.dcr.prefecture` in DCR, `qzss.dcx.ex1_target_area_code` in DCX |
+| `eew_forecast_region` | a region of Earthquake Early Warnings | `qzss.dcr.eew_forecast_region` |
+| `tsunami_forecast_region` | a coast of Japan | `qzss.dcr.tsunami_forecast_region` |
+| `coastal_region` | a coast of the northwest Pacific | `qzss.dcr.coastal_region` |
+| `weather_forecast_region` | a prefecture or a part of one | `qzss.dcr.weather_forecast_region` |
+| `flood_forecast_region` | a river | `qzss.dcr.flood_forecast_region` |
+| `marine_forecast_region` | a sea | `qzss.dcr.marine_forecast_region` |
+
+Compare `code` together with `type`. `37` is Kagawa Prefecture as a `prefecture`, and Shimane as an `eew_forecast_region`.
+
+DCX can also give a ward of a city, such as `01101`, Chuo Ward of Sapporo City. DCR gives the city, `01100`.
+
+`areas` of L-Alert, J-Alert and information from local governments has municipalities and prefectures. **When the record has `ellipses` too, the warning is for the people in the ellipses, and not for the whole of the areas.** When `areas` is empty and there are no ellipses, the message does not specify the area.
 
 DCX from outside Japan and EWSS have no `areas`. Their warnings are for the people in the ellipses who are in the country of `issuer.country`. When the `issuer.country` is not a place, such as `EU Organisations`, go by the ellipses alone.
 
 ## Ellipses
 
-`ellipses` has the areas that the warning is for, and `evacuate_to` those to go to.
+`ellipses` has the areas that the warning is for, `evacuate_to` those to go to, and `evacuate_from` those to leave.
 
 ```json
 {
@@ -409,12 +445,14 @@ DCX from outside Japan and EWSS have no `areas`. Their warnings are for the peop
 | Ellipse in the message | In the record |
 |---|---|
 | main ellipse (A12 to A16) | the first of `ellipses`. When the message refines it (C1 to C4), this is the refined one. |
-| second ellipse (C7 to C10) with an instruction | `ellipses`, with its own `instructions` |
+| second ellipse (C7 to C10) with an instruction | the second of `ellipses`, with its own `instructions` |
 | second ellipse with no instruction | `evacuate_to` |
-| additional ellipse (EX2 to EX7) with "Leave the additional target area range." | `ellipses`, with its own `instructions` |
-| additional ellipse with "Head to the additional target area range." | `evacuate_to`, with its own `instructions` |
+| additional ellipse (EX2 to EX7) with "Head to the additional target area range." | `evacuate_to` |
+| additional ellipse with "Leave the additional target area range." | `evacuate_from` |
 
-People in an ellipse that has its own `instructions` follow those. People who are in the first ellipse too follow the `instructions` of the record.
+People who are in the second of `ellipses` and not in the first follow its `instructions`. All others follow the `instructions` of the record.
+
+`evacuate_to` and `evacuate_from` are instructions too, which go together with the `instructions` of the record. A record can have one of them while its `instructions` are empty.
 
 The second ellipse is worked out from the main one on a sphere.
 
@@ -452,7 +490,7 @@ Every warning of DCX and EWSS has `action`, `issuer`, `severity`, `event` and `i
 | `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `ellipses`, `evacuate_to` |
 | `dcx.LAlert` | `qzss.dcx.l_alert` | `series`, `areas`, `ellipses`, `evacuate_to` |
 | `dcx.JAlert` | `qzss.dcx.j_alert` | `series`, `areas` |
-| `dcx.MTInfo` | `qzss.dcx.mt_info` | `series`, `areas`, `ellipses`, `evacuate_to` |
+| `dcx.MTInfo` | `qzss.dcx.mt_info` | `series`, `areas`, `ellipses`, `evacuate_to`, `evacuate_from` |
 | `dcx.Unknown` | `qzss.dcx.unknown` | `ellipses`, `evacuate_to` |
 | `ewss.EmergencyWarning` | `galileo.ewss.emergency_warning` | `series`, `ellipses`, `evacuate_to` |
 
