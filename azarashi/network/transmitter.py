@@ -10,15 +10,15 @@ from ..definitions.qzss.l1s import UNKNOWN_SATELLITE_ID
 from ..input_stream import open_streams
 from ..exceptions import AzarashiReadOn
 from ..exceptions import AzarashiReopenStream
-from ..api import Messages
+from ..api import MessageTypes
 from ..api import StreamFormat
 from ..api import QzssDcrStream
 from ..api import decode_stream
 from .._legacy.arguments import takes_msg_type
 from .._options import add_input
-from .._options import add_messages
+from .._options import add_message_types
 from .._options import add_unique
-from .._options import chosen_messages
+from .._options import chosen_message_types
 from .._options import quiet_on_interrupt
 
 logger = logging.getLogger(__name__)
@@ -46,12 +46,12 @@ class Transmitter:
     def start(self, stream: QzssDcrStream | None = None, msg_format: StreamFormat = 'ublox',
               unique: bool | float = False,
               *,
-              messages: Messages | None = None) -> None:
+              message_types: MessageTypes | None = None) -> None:
         """Send every message of the stream, or of the standard input. The arguments and the exceptions are
         those of decode_stream()."""
         # sys.stdin as it is now, not as it was when this module was read
         source: QzssDcrStream = getattr(sys.stdin, 'buffer', sys.stdin) if stream is None else stream
-        decode_stream(source, msg_format=msg_format, callback=self.handler, unique=unique, messages=messages)
+        decode_stream(source, msg_format=msg_format, callback=self.handler, unique=unique, message_types=message_types)
 
 
 @quiet_on_interrupt
@@ -66,13 +66,13 @@ def main() -> int:
     parser.add_argument('--msg-type', help=argparse.SUPPRESS, type=str, choices=['hex', 'nmea', 'ublox'])
     add_input(parser)
     add_unique(parser)
-    add_messages(parser, 'send')
+    add_message_types(parser, 'send')
     args = parser.parse_args()
     if args.msg_type is not None:
         print(f'{parser.prog}: warning: --msg-type is deprecated and will be removed in 2.0.0; use --msg-format',
               file=sys.stderr)
         args.msg_format = args.msg_type
-    messages = chosen_messages(parser, args, args.msg_format)
+    message_types = chosen_message_types(parser, args, args.msg_format)
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
     stream = open_streams(args.input, args.baudrate, args.record)
 
@@ -83,7 +83,7 @@ def main() -> int:
         return 1
     while True:
         try:
-            xmitter.start(stream=stream, msg_format=args.msg_format, unique=args.unique, messages=messages)
+            xmitter.start(stream=stream, msg_format=args.msg_format, unique=args.unique, message_types=message_types)
         except AzarashiReadOn as e:
             logger.warning(f'[{type(e).__name__}] {e}')
         except EOFError as e:

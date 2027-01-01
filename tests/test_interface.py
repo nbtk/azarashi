@@ -103,11 +103,11 @@ def test_every_message_type_from_a_stream(msg_format, data):
 
 @pytest.mark.parametrize('kwargs, expected', [
     ({}, ['DCR', 'DCX', 'DCR']),
-    ({'messages': 'DCR'}, ['DCR', 'DCR']),
-    ({'messages': 'DCX'}, ['DCX']),
-    ({'messages': ['DCX', 'DCR']}, ['DCR', 'DCX', 'DCR']),
-    ({'messages': {'DCX', 'EWSS'}}, ['DCX']),
-    ({'messages': 'EWSS'}, []),
+    ({'message_types': 'DCR'}, ['DCR', 'DCR']),
+    ({'message_types': 'DCX'}, ['DCX']),
+    ({'message_types': ['DCX', 'DCR']}, ['DCR', 'DCX', 'DCR']),
+    ({'message_types': {'DCX', 'EWSS'}}, ['DCX']),
+    ({'message_types': 'EWSS'}, []),
 ])
 def test_message_type_filters(kwargs, expected):
     stream = io.StringIO(f'{EEW}\n{L_ALERT}\n{with_fields(EEW, [(0, 8, 0x9A)])}\n')
@@ -307,20 +307,20 @@ def test_closed_inspection_does_not_swallow_process_interrupts():
         store.get(source)
 
 
-@pytest.mark.parametrize('messages, error, reason', [
-    (1, azarashi.AzarashiArgumentTypeError, 'messages must be a name or a collection of names, not int'),
-    (b'DCR', azarashi.AzarashiArgumentTypeError, 'messages must be a name or a collection of names, not bytes'),
-    (iter(['DCR']), azarashi.AzarashiArgumentTypeError, 'messages must be a name or a collection of names, not list_iterator'),
-    (['DCR', None], azarashi.AzarashiArgumentTypeError, 'messages must be a name or a collection of names, not list'),
-    ('dcr', azarashi.AzarashiUnsupportedFormatError, 'Unknown Message: dcr; give DCR, DCX or EWSS'),
-    (['DCR', 'SAR'], azarashi.AzarashiUnsupportedFormatError, 'Unknown Message: SAR; give DCR, DCX or EWSS'),
-    ((), azarashi.AzarashiUnsupportedFormatError, 'messages is empty; give at least one of DCR, DCX and EWSS'),
+@pytest.mark.parametrize('message_types, error, reason', [
+    (1, azarashi.AzarashiArgumentTypeError, 'message_types must be a name or a collection of names, not int'),
+    (b'DCR', azarashi.AzarashiArgumentTypeError, 'message_types must be a name or a collection of names, not bytes'),
+    (iter(['DCR']), azarashi.AzarashiArgumentTypeError, 'message_types must be a name or a collection of names, not list_iterator'),
+    (['DCR', None], azarashi.AzarashiArgumentTypeError, 'message_types must be a name or a collection of names, not list'),
+    ('dcr', azarashi.AzarashiUnsupportedFormatError, 'Unknown Message Type: dcr; give DCR, DCX or EWSS'),
+    (['DCR', 'SAR'], azarashi.AzarashiUnsupportedFormatError, 'Unknown Message Type: SAR; give DCR, DCX or EWSS'),
+    ((), azarashi.AzarashiUnsupportedFormatError, 'message_types is empty; give at least one of DCR, DCX and EWSS'),
 ])
-def test_wrong_messages_are_refused_before_anything_is_read(messages, error, reason):
+def test_wrong_message_types_are_refused_before_anything_is_read(message_types, error, reason):
     stream = io.StringIO(EEW + '\n')
-    for call in (azarashi.decode_stream, Transmitter('127.0.0.1').start, lambda _, messages: Receiver('127.0.0.1').start(messages=messages)):
+    for call in (azarashi.decode_stream, Transmitter('127.0.0.1').start, lambda _, message_types: Receiver('127.0.0.1').start(message_types=message_types)):
         with pytest.raises(error) as excinfo:
-            call(stream, messages=messages)
+            call(stream, message_types=message_types)
         assert str(excinfo.value) == reason
     assert stream.tell() == 0
 

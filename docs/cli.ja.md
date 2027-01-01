@@ -11,8 +11,8 @@ $ echo '$QZQSM,55,C6AF89A820000324000050400548C5E2C000000003DFF8001C00001185443F
 オプションは以下のとおりです。
 ```shell
 usage: azarashi [-h] [--version] [-f INPUT] [-b BAUDRATE] [--record RECORD]
-                [--time TIME] [-s] [-u] [-m MESSAGES] [-r] [-x] [-v] [--json]
-                [--english]
+                [--time TIME] [-s] [-u] [-m MESSAGE_TYPES] [-r] [-x] [-v]
+                [--json] [--english]
                 {hex,nmea,ublox,l1s}
 
 azarashi CLI
@@ -33,11 +33,11 @@ options:
                         (default: None)
   -s, --source          output the source messages (default: False)
   -u, --unique          suppress duplicate messages (default: False)
-  -m MESSAGES, --messages MESSAGES
-                        messages to output, separated by commas: dcr, dcx,
-                        ewss (default: all)
-  -r, --ignore-dcr      deprecated, use --messages (default: False)
-  -x, --ignore-dcx      deprecated, use --messages (default: False)
+  -m MESSAGE_TYPES, --message-types MESSAGE_TYPES
+                        types of messages to output, separated by commas: dcr,
+                        dcx, ewss (default: all)
+  -r, --ignore-dcr      deprecated, use --message-types (default: False)
+  -x, --ignore-dcx      deprecated, use --message-types (default: False)
   -v, --verbose         verbose mode (default: False)
   --json                output one JSON record per line (NDJSON) (default:
                         False)
@@ -48,7 +48,7 @@ options:
 
 [pySerial の URL](https://pyserial.readthedocs.io/en/latest/url_handlers.html)も指定できます。例えば `socket://192.168.1.10:2000` を指定すると、ser2net などのサーバーを経由して、別のマシンのシリアルデバイスから受信できます。サーバーは、データをそのまま送信する raw モードに設定してください。ボーレートもサーバー側で設定します。RFC 2217 に対応したサーバーでは、`rfc2217://` を使うと `-b` オプションでボーレートを指定できます。ser2net で `rfc2217://` を使うには、バージョン 4.6.1 以降が必要です。ネットワークの断線や接続先の電源断が起きると、コマンドはエラーを出さずに待ち続けます。ネットワーク経由で長時間受信する場合は、[ストリームを開き直す](api.ja.md#azarashidisconnectederror)プログラムを作成してください。
 
-デフォルトでは DCR、DCX、[EWSS](ewss.ja.md) をすべて表示します。一部だけを表示する場合は、`--messages dcr,dcx` のように、表示するメッセージをカンマ区切りで指定してください。指定できるのは `dcr`、`dcx`、`ewss` です。`-r` と `-x` は非推奨です。v2.0.0 で削除される予定です。
+デフォルトでは DCR、DCX、[EWSS](ewss.ja.md) をすべて表示します。一部だけを表示する場合は、`--message-types dcr,dcx` のように、表示するメッセージをカンマ区切りで指定してください。指定できるのは `dcr`、`dcx`、`ewss` です。`-r` と `-x` は非推奨です。v2.0.0 で削除される予定です。
 
 同じメッセージは繰り返し放送されます。DCX の警報が出ていない間は、空メッセージも繰り返し放送されます。`-u` オプションを指定すると、同じメッセージは1回だけ表示されます。24時間を超えて途切れたあとに再び受信した場合は、もう一度表示されます。警報の更新が24時間以内の以前の更新と同じ内容の場合も、表示されません。
 

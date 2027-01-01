@@ -139,7 +139,7 @@ In a program, pass a message to `decode()`, which returns a report. `print()` sh
 >>> report.message_type, report.a2_country_region_name, report.a4_hazard_type
 ('EWSS', 'Italy', 'Heat wave')
 ```
-To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. With `unique=True`, the same message is passed on only once. To receive only some kinds of messages, name them, such as `messages='DCR'` or `messages=('DCR', 'DCX')`.
+To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. With `unique=True`, the same message is passed on only once. To receive only some kinds of messages, name them, such as `message_types='DCR'` or `message_types=('DCR', 'DCX')`.
 ```python
 import azarashi
 import serial

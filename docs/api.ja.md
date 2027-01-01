@@ -37,16 +37,16 @@ DCR、DCX、EWSS 以外のメッセージを渡すと、[AzarashiInvalidMessageE
 ## decode_stream()
 
 ```python
-azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, *, messages=None)
+azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, *, message_types=None)
 ```
 - `stream`: 入力ストリームです。シリアルポートは pySerial で、ファイルは `open(path, 'rb')` で開いて渡してください。pySerial のポートは、`io.BufferedReader` や `io.TextIOWrapper` で包まずにそのまま渡してください。包むと、タイムアウトがデータの終わりと判定されます。
 - `msg_format`: ストリームのフォーマットです。以下の表の値を指定できます。デフォルトは `nmea` です。
 - `callback`: コールバック関数です。指定した場合、メッセージをデコードするたびに `callback(report, *callback_args, **callback_kwargs)` を呼び出し、例外が発生するまで処理を続けます。指定しない場合は、最初にデコードしたレポートを返します。
 - `callback_args`、`callback_kwargs`: コールバック関数に渡す引数とキーワード引数です。
 - `unique`: [重複したメッセージ](#duplicates)を無視したいときは `True` または秒数を指定してください。デフォルトは `False` です。
-- `messages`: 受信するメッセージの種類です。`'DCR'`、`'DCX'`、`'EWSS'` のいずれか、または `('DCR', 'DCX')` のようなタプルやリストを指定してください。デフォルトではすべての種類を受信します。指定しなかった種類のメッセージは破棄されるため、種類ごとに `decode_stream()` を呼び分けると取りこぼします。複数の種類を受信する場合は、まとめて指定して `message_type` で判別してください。`l1s` には [EWSS](ewss.ja.md) が含まれません。
+- `message_types`: 受信するメッセージの種類です。`'DCR'`、`'DCX'`、`'EWSS'` のいずれか、または `('DCR', 'DCX')` のようなタプルやリストを指定してください。デフォルトではすべての種類を受信します。指定しなかった種類のメッセージは破棄されるため、種類ごとに `decode_stream()` を呼び分けると取りこぼします。複数の種類を受信する場合は、まとめて指定して `message_type` で判別してください。`l1s` には [EWSS](ewss.ja.md) が含まれません。
 - `timestamp`: [受信時刻](#reception-time)です。デフォルトでは、受信機が出力する日付と時刻を使用します。
-- `ignore_dcr`、`ignore_dcx`: 非推奨です。v2.0.0 で削除される予定です。代わりに `messages` を使用してください。
+- `ignore_dcr`、`ignore_dcx`: 非推奨です。v2.0.0 で削除される予定です。代わりに `message_types` を使用してください。
 
 | `msg_format` | ストリームの内容 | スキップされるデータ |
 |---|---|---|
@@ -57,7 +57,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 
 `nmea` と `hex` では、DCR と DCX 以外の L1S メッセージを受信すると [AzarashiInvalidMessageError](#azarashiinvalidmessageerror) が送出されます。
 
-レポートのフィールドは種類によって異なります。デフォルトではすべての種類が渡され、今後のバージョンで種類が追加されることもあります。特定の種類だけを処理する場合は、`messages` で指定してください。フィールドを参照する前に `isinstance()` でクラスを確認してください。DCX には、警報を含まない空メッセージ（`dcx.NullMsg`）もあります。サンプルコードは [Type Hints](#type-hints) にあります。
+レポートのフィールドは種類によって異なります。デフォルトではすべての種類が渡され、今後のバージョンで種類が追加されることもあります。特定の種類だけを処理する場合は、`message_types` で指定してください。フィールドを参照する前に `isinstance()` でクラスを確認してください。DCX には、警報を含まない空メッセージ（`dcx.NullMsg`）もあります。サンプルコードは [Type Hints](#type-hints) にあります。
 
 `net` は指定できません。UDP パケットを受信するたびに `decode(data, 'net')` を呼び出してください。
 
@@ -243,7 +243,7 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 
 ### AzarashiUnsupportedFormatError
 
-`msg_format` に対応していないフォーマットを指定したときに送出されます。`messages` に未対応の種類や空のリストを指定したとき、EWSS に対応していないフォーマットで EWSS を指定したとき、`l1s` で `timestamp` を指定したときにも送出されます。`ValueError` も継承しています。
+`msg_format` に対応していないフォーマットを指定したときに送出されます。`message_types` に未対応の種類や空のリストを指定したとき、EWSS に対応していないフォーマットで EWSS を指定したとき、`l1s` で `timestamp` を指定したときにも送出されます。`ValueError` も継承しています。
 
 ### AzarashiArgumentTypeError
 
@@ -255,8 +255,8 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 - `ublox` または `l1s` で、`stream` がバイト列ではなく文字列を返すとき。ファイルはバイナリモードで開いてください。
 - `callback` が呼び出し可能ではないとき、`callback_args` がタプルやリストなどのシーケンスではないとき、`callback_kwargs` が辞書ではないとき
 - `unique` が真偽値でも数値でもないとき
-- `messages` が文字列でも、文字列のタプルやリストなどでもないとき
-- `msg_format` と旧名の `msg_type` を両方指定したとき、または `messages` と、`ignore_dcr` か `ignore_dcx` を同時に指定したとき
+- `message_types` が文字列でも、文字列のタプルやリストなどでもないとき
+- `msg_format` と旧名の `msg_type` を両方指定したとき、または `message_types` と、`ignore_dcr` か `ignore_dcx` を同時に指定したとき
 
 ## Earlier Names
 
@@ -286,7 +286,7 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 
 以前のバージョン向けに作成したプログラムでは、以下の5点に注意してください。
 
-- `decode_stream()` は EWSS も渡します。DCX も、`ignore_dcx=False` を指定しなくても渡します。DCR だけを処理するプログラムでは、`messages='DCR'` を指定してください。
+- `decode_stream()` は EWSS も渡します。DCX も、`ignore_dcx=False` を指定しなくても渡します。DCR だけを処理するプログラムでは、`message_types='DCR'` を指定してください。
 - JSON は `schema_version` 3 の形式になりました。形式は [JSON Output](json.ja.md) を参照してください。
 - フォーマット `spresense` は使用できなくなりました。`nmea` を指定してください。
 - ログやエラー出力に表示されるクラス名は新名になりました。

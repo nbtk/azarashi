@@ -16,7 +16,7 @@ $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 
 A host name is turned into an address only once, at the start. When the address changes, start the transmitter again.
 
-All messages are sent by default. Choose the messages to send with `--messages`. `--messages`, `-f`, `-b`, `-u` and `--record` work as in the [azarashi command](cli.md). The [exit statuses](cli.md#exit-status) are the same too.
+All messages are sent by default. Choose the messages to send with `--message-types`. `--message-types`, `-f`, `-b`, `-u` and `--record` work as in the [azarashi command](cli.md). The [exit statuses](cli.md#exit-status) are the same too.
 
 UDP packets can be lost on the way. With `-u` a message is sent only once, and the receiver never shows one whose packet is lost. To leave out duplicates, give `-u` to the receiver instead.
 
@@ -24,7 +24,7 @@ The receiver takes the time at which a packet arrives as the reception time, and
 ```
 usage: transmitter.py [-h] [-d DST_HOST] [-p DST_PORT] [-t {hex,nmea,ublox}]
                       [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u]
-                      [-m MESSAGES]
+                      [-m MESSAGE_TYPES]
 
 azarashi network transmitter
 
@@ -43,9 +43,9 @@ options:
                         baud rate of the serial device (default: 9600)
   --record RECORD       append the raw input to this file (default: None)
   -u, --unique          suppress duplicate messages (default: False)
-  -m MESSAGES, --messages MESSAGES
-                        messages to send, separated by commas: dcr, dcx, ewss
-                        (default: all)
+  -m MESSAGE_TYPES, --message-types MESSAGE_TYPES
+                        types of messages to send, separated by commas: dcr,
+                        dcx, ewss (default: all)
 ```
 
 ## Receiver
@@ -54,7 +54,7 @@ Run it on the machine that uses the messages.
 ```shell
 $ python3 -m azarashi.network.receiver
 ```
-Messages are written to the standard error as a log, each with the time in UTC. All messages are shown by default. Choose the messages to show with `--messages`, and give `-u` to show the same message only once, as in the [azarashi command](cli.md). `-r` and `-x` are deprecated, and will be removed in v2.0.0.
+Messages are written to the standard error as a log, each with the time in UTC. All messages are shown by default. Choose the messages to show with `--message-types`, and give `-u` to show the same message only once, as in the [azarashi command](cli.md). `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 
 By default the receiver takes packets of both IPv6 and IPv4. On a machine where IPv6 is turned off, give `-b 0.0.0.0`.
 
@@ -63,7 +63,7 @@ By default the receiver takes packets of both IPv6 and IPv4. On a machine where 
 `-i` gives the network interface to receive on. It works on Linux only.
 ```
 usage: receiver.py [-h] [-b BIND_ADDR] [-p BIND_PORT] [-i BIND_IFACE] [-u]
-                   [-m MESSAGES] [-r] [-x] [-v]
+                   [-m MESSAGE_TYPES] [-r] [-x] [-v]
 
 azarashi network receiver
 
@@ -76,11 +76,11 @@ options:
   -i BIND_IFACE, --bind-iface BIND_IFACE
                         iface to bind (default: any)
   -u, --unique          suppress duplicate messages (default: False)
-  -m MESSAGES, --messages MESSAGES
-                        messages to output, separated by commas: dcr, dcx,
-                        ewss (default: all)
-  -r, --ignore-dcr      deprecated, use --messages (default: False)
-  -x, --ignore-dcx      deprecated, use --messages (default: False)
+  -m MESSAGE_TYPES, --message-types MESSAGE_TYPES
+                        types of messages to output, separated by commas: dcr,
+                        dcx, ewss (default: all)
+  -r, --ignore-dcr      deprecated, use --message-types (default: False)
+  -x, --ignore-dcx      deprecated, use --message-types (default: False)
   -v, --verbose         verbose mode (default: False)
 ```
 When a packet comes that cannot be decoded, the receiver logs a warning and goes on receiving. Ctrl-C or the signal SIGTERM ends it. When it cannot use the address or the port to receive on, it ends with the exit status 1.
@@ -89,7 +89,7 @@ When a packet comes that cannot be decoded, the receiver logs a warning and goes
 
 ```python
 Receiver(bind_addr='::', bind_port=2112, bind_iface='any', address_family=socket.AF_UNSPEC)
-Receiver.start(callback=None, callback_args=(), callback_kwargs=None, ignore_dcr=None, ignore_dcx=None, *, unique=False, messages=None)
+Receiver.start(callback=None, callback_args=(), callback_kwargs=None, ignore_dcr=None, ignore_dcx=None, *, unique=False, message_types=None)
 ```
 Give `Receiver.start()` a function that takes the reports.
 ```python
@@ -97,14 +97,14 @@ from azarashi.network.receiver import Receiver
 
 Receiver().start(callback=print)
 ```
-As with [`decode_stream()`](api.md#decode_stream), every kind of message is received by default. Choose the messages to receive with `messages`, and leave out duplicates with `unique`. Without a function, the receiver writes the fields of each report to the log. Wrong arguments raise the same exceptions as with `decode_stream()`. An address that cannot be used raises `OSError`.
+As with [`decode_stream()`](api.md#decode_stream), every kind of message is received by default. Choose the messages to receive with `message_types`, and leave out duplicates with `unique`. Without a function, the receiver writes the fields of each report to the log. Wrong arguments raise the same exceptions as with `decode_stream()`. An address that cannot be used raises `OSError`.
 
 When the function raises an exception, `start()` ends, and the packets that wait to be received are lost. Catch exceptions inside the function.
 
 `Transmitter.start()` sends the messages of a [stream](api.md#decode_stream), or of the standard input when none is given.
 ```python
 Transmitter(dst_host='ff02::1', dst_port=2112, address_family=socket.AF_UNSPEC)
-Transmitter.start(stream=None, msg_format='ublox', unique=False, *, messages=None)
+Transmitter.start(stream=None, msg_format='ublox', unique=False, *, message_types=None)
 ```
 Its arguments and exceptions are those of `decode_stream()`. To send a report that your program already has, give it to `Transmitter.handler()`.
 

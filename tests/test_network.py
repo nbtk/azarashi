@@ -110,9 +110,9 @@ def test_transmitter_relays_every_message(udp_sink):
 
 @pytest.mark.parametrize('start_kwargs, expected_types', [
     ({}, {'DCR', 'DCX', 'EWSS'}),  # as with decode_stream()
-    ({'messages': ('DCR', 'DCX')}, {'DCR', 'DCX'}),
-    ({'messages': 'DCX'}, {'DCX'}),
-    ({'messages': 'EWSS'}, {'EWSS'}),
+    ({'message_types': ('DCR', 'DCX')}, {'DCR', 'DCX'}),
+    ({'message_types': 'DCX'}, {'DCX'}),
+    ({'message_types': 'EWSS'}, {'EWSS'}),
 ])
 def test_receiver_filters_message_types(start_kwargs, expected_types):
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
@@ -160,7 +160,7 @@ def test_receiver_passes_bind_iface(monkeypatch, args, expected):
 @pytest.mark.parametrize('args, expected', [
     ([], ('DCR', 'DCX', 'EWSS')),  # the command shows all, like the azarashi CLI
     (['-m', 'ewss'], ('EWSS',)),
-    (['--messages', 'dcr,ewss', '-v'], ('DCR', 'EWSS')),
+    (['--message-types', 'dcr,ewss', '-v'], ('DCR', 'EWSS')),
     (['-r', '-v'], ('DCX',)),
     (['-x'], ('DCR',)),
 ])
@@ -169,7 +169,7 @@ def test_receiver_command_filter_options(monkeypatch, args, expected):
     monkeypatch.setattr(receiver.Receiver, 'start', lambda self, **kwargs: started.append(kwargs))
     monkeypatch.setattr(sys, 'argv', ['receiver', *args])
     receiver.main()
-    assert started[0]['messages'] == expected
+    assert started[0]['message_types'] == expected
 
 
 @pytest.mark.parametrize('datagram, warning', [
@@ -238,7 +238,7 @@ def test_receiver_handlers_log_the_report(caplog):
 
 @pytest.mark.parametrize('options, handler', [([], receiver._simple_handler), (['-v'], receiver.Receiver.default_handler)])
 def test_receiver_command_logs_all_the_fields_with_verbose(monkeypatch, options, handler):
-    def start(self, callback=None, unique=False, messages=None):
+    def start(self, callback=None, unique=False, message_types=None):
         started.append(callback or self.default_handler)
 
     started = []
@@ -271,7 +271,7 @@ def test_the_transmitter_command_sends_every_message_unless_told_otherwise(monke
 def test_transmitter_command_warns_about_unimplemented_decoders(monkeypatch, caplog):
     errors = [azarashi.AzarashiNotImplementedError('Decoder Not Implemented')]
 
-    def start(self, stream, msg_format, unique, messages):
+    def start(self, stream, msg_format, unique, message_types):
         if errors:
             raise errors.pop()
         raise EOFError('Encountered EOF')

@@ -181,7 +181,7 @@ def test_dcx_is_shown_unless_ignored(monkeypatch, capsys):
     l_alert = L_ALERT.encode() + b'\r\n'
     code, out, err = _run(monkeypatch, capsys, ['nmea'], EEW.encode() + b'\r\n' + l_alert)
     assert '### DCX Message - L-Alert ###' in out and '\n緊急地震速報\n' in out
-    code, out, err = _run(monkeypatch, capsys, ['nmea', '--messages', 'dcr'], EEW.encode() + b'\r\n' + l_alert)
+    code, out, err = _run(monkeypatch, capsys, ['nmea', '--message-types', 'dcr'], EEW.encode() + b'\r\n' + l_alert)
     assert '### DCX Message' not in out and '\n緊急地震速報\n' in out
     code, out, err = _run(monkeypatch, capsys, ['nmea', '-m', 'dcx', '-u'], EEW.encode() + b'\r\n' + l_alert * 2)
     assert out.count('### DCX Message - L-Alert ###') == 1 and '緊急地震速報' not in out
@@ -408,11 +408,11 @@ def test_an_address_that_cannot_be_used_is_told_in_a_line(module, option):
     assert result.returncode == 1 and len(result.stderr.splitlines()) == 1
 
 
-@pytest.mark.parametrize('messages, unknown', [('dcr,sar', 'sar'), ('', ''), ('dcr,', '')])
-def test_unknown_messages_are_refused(monkeypatch, capsys, messages, unknown):
+@pytest.mark.parametrize('message_types, unknown', [('dcr,sar', 'sar'), ('', ''), ('dcr,', '')])
+def test_unknown_message_types_are_refused(monkeypatch, capsys, message_types, unknown):
     with pytest.raises(SystemExit) as excinfo:
-        _run(monkeypatch, capsys, ['nmea', '-m', messages])
-    assert excinfo.value.code == 2 and f'unknown message {unknown!r} (choose from dcr, dcx, ewss)' in capsys.readouterr().err
+        _run(monkeypatch, capsys, ['nmea', '-m', message_types])
+    assert excinfo.value.code == 2 and f'unknown message type {unknown!r} (choose from dcr, dcx, ewss)' in capsys.readouterr().err
 
 
 def test_several_messages_options_add_up(monkeypatch, capsys):

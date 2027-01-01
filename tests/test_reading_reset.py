@@ -23,13 +23,13 @@ def test_reset_discards_partial_input_after_unobserved_reconnect(fmt, data):
 
 def test_reset_discards_pending_nmea_but_keeps_history():
     stream = io.StringIO(EEW + L_ALERT + '\n' + EEW + '\n')
-    azarashi.decode_stream(stream, unique=True, messages=('DCR', 'DCX'))
+    azarashi.decode_stream(stream, unique=True, message_types=('DCR', 'DCX'))
     position = stream.tell()
     azarashi.reset_reading_state(stream)
     azarashi.reset_reading_state(stream)  # idempotent
     assert stream.tell() == position and not stream.closed
     with pytest.raises(EOFError):
-        azarashi.decode_stream(stream, unique=True, messages=('DCR', 'DCX'))
+        azarashi.decode_stream(stream, unique=True, message_types=('DCR', 'DCX'))
 
 
 class Wrapper:
@@ -92,10 +92,10 @@ def test_reset_unbound_function_drops_its_pending_sentences():
             self.readline = lambda: self.lines.readline()
 
     stream = Source()
-    azarashi.decode_stream(stream, messages=('DCR', 'DCX'))
+    azarashi.decode_stream(stream, message_types=('DCR', 'DCX'))
     azarashi.reset_reading_state(stream)
     with pytest.raises(EOFError):
-        azarashi.decode_stream(stream, messages=('DCR', 'DCX'))
+        azarashi.decode_stream(stream, message_types=('DCR', 'DCX'))
     ref = weakref.ref(stream)
     del stream
     gc.collect()
@@ -105,10 +105,10 @@ def test_reset_unbound_function_drops_its_pending_sentences():
 @pytest.mark.parametrize('fmt', ['net', 'invalid'])
 def test_invalid_reset_does_not_discard_pending_input(fmt):
     stream = io.StringIO(EEW + L_ALERT + '\n')
-    azarashi.decode_stream(stream, messages=('DCR', 'DCX'))
+    azarashi.decode_stream(stream, message_types=('DCR', 'DCX'))
     with pytest.raises(azarashi.AzarashiUnsupportedFormatError):
         azarashi.reset_reading_state(stream, fmt)
-    assert azarashi.decode_stream(stream, messages=('DCR', 'DCX')).message_type == 'DCX'
+    assert azarashi.decode_stream(stream, message_types=('DCR', 'DCX')).message_type == 'DCX'
 
 
 def test_reset_unused_stream_does_not_read_it():
@@ -130,7 +130,7 @@ def test_reset_works_for_non_weakly_referenceable_stream():
             return self.lines.readline()
 
     stream = Source()
-    azarashi.decode_stream(stream, messages=('DCR', 'DCX'))
+    azarashi.decode_stream(stream, message_types=('DCR', 'DCX'))
     azarashi.reset_reading_state(stream)
     with pytest.raises(EOFError):
-        azarashi.decode_stream(stream, messages=('DCR', 'DCX'))
+        azarashi.decode_stream(stream, message_types=('DCR', 'DCX'))

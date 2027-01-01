@@ -114,7 +114,7 @@ def test_an_ewss_report_has_it_too():
     frames = warning(first=0, **ITALY)
     utc = datetime.datetime(2026, 12, 1, 9, tzinfo=UTC)
     data = [piece for i, frame in enumerate(frames) for piece in (rmc(utc + datetime.timedelta(seconds=i * 2)), frame)]
-    report = azarashi.decode_stream(io.BytesIO(b''.join(data)), 'ublox', messages='EWSS')
+    report = azarashi.decode_stream(io.BytesIO(b''.join(data)), 'ublox', message_types='EWSS')
     assert report.timestamp == utc + datetime.timedelta(seconds=14)
     assert report.a6a7_hazard_onset_datetime == datetime.datetime(2026, 12, 1, 11, tzinfo=UTC)
 
