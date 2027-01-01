@@ -44,12 +44,23 @@ The English that is azarashi's own keeps to these conditions.
    | `weather_forecast_region` | AreaForecastLocalM |
    | `flood_forecast_region` | AreaFloodForecast |
 
-3. **The words are JMA's; only the spacing and the case are tidied.** Doubled or invisible spaces
+3. **The words are JMA's; only the spacing, the case and plain slips are corrected.** Doubled or invisible spaces
    and full-width brackets are fixed. JMA writes the marine forecast regions and the marine
    warnings in capitals (SEA OFF ABASHIRI, GALE WARNING); they begin each word with a capital here
    (Sea off Abashiri), as every other table does, with of, and, off and around in lower case after
    the first word. The specification of DCR writes the tsunamigenic potentials in capitals too. Where
-   azarashi arranges JMA's words, it says so below.
+   azarashi arranges JMA's words, it says so below. A misspelling or a missing word is corrected where
+   it is plain what was meant. These are the corrections.
+
+   | Table | Code | Before | Here |
+   |---|---|---|---|
+   | `epicenter_and_hypocenter` | 799 | Amami- Oshima | Amami-Oshima |
+   | `epicenter_and_hypocenter` | 909 | Weatern | Western |
+   | `notification_on_disaster_prevention` | 146 | implemented high tsunami waves | implemented in response to high tsunami waves |
+   | `notification_on_disaster_prevention` | 212 | coastal regions/ this | coastal regions, this |
+   | `notification_on_disaster_prevention` | 221 to 225 | possiblity | possibility |
+   | `notification_on_disaster_prevention` | 229 | in currently | is currently |
+
    The same Japanese can have a different English in different sections, and each table keeps the
    word its own section uses: JMA translates 解除 as Lifted for tsunamis and volcanoes and as Cancel
    for weather warnings, and 発表 as Issue or Announcement. The tables do not differ by mistake.
@@ -113,6 +124,9 @@ table has no English.
 - **Flood forecast regions** (`flood_forecast_region`): the dictionary names a region by its river
   system, where the DCR adds the prefectural region in brackets. A comma sets a river system apart
   from its river, where the dictionary uses spaces.
+  Where different rivers have the same English, the prefectures in the DCR's brackets follow the
+  name, as in Arakawa River (Fukushima Prefecture). These are Arakawa River, Nakagawa River and
+  Koto River.
 - **Notifications** (`notification_on_disaster_prevention`) 107, 109, 121 to 124, 131, 132 and
   141 are put together from the dictionary's sentences; 111 is the dictionary's English for the
   same sentence with 検潮所で, which its English leaves out.

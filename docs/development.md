@@ -156,7 +156,11 @@ A version number has three parts.
 
 Something that is to go is deprecated first: it still works, with a warning. It is removed when the first part goes up.
 
-What is kept compatible is what [API](api.md), [CLI](cli.md), [Reports](reports.md), [DCR](dcr.md), [DCX](dcx.md), [CAMF](camf.md) and [JSON](json.md) describe. [EWSS](ewss.md) is experimental and can change in any version.
+A version of Python that no longer gets security fixes can be dropped when the second part goes up. pip then installs the last azarashi that supports it.
+
+What is kept compatible is what [API](api.md), [CLI](cli.md), [Network](network.md), [Reports](reports.md), [DCR](dcr.md), [DCX](dcx.md), [CAMF](camf.md) and [JSON](json.md) describe. [EWSS](ewss.md) is experimental and can change in any version.
+These are not kept: the wording of texts, names and error messages, the lines of a log, and every module and name that those documents do not describe.
+A field, a kind of message, an option or a class of exception can be added at any time.
 The README has a table of the editions of the specifications that azarashi supports. Give them in the release notes too.
 When azarashi supports a new edition, change that table and the names in `azarashi/json/tables.py`, from which `source` of the code tables is made. Then make `docs/json/code-tables-v3.json` again with `PYTHONPATH=.:tests python -m examples.generate`. Comments and the other documents name a specification without its edition, and a test makes sure of it.
 In 0.15.1 to 0.17 the second part was the edition of IS-QZSS-DCR.
@@ -164,7 +168,7 @@ In 0.15.1 to 0.17 the second part was the edition of IS-QZSS-DCR.
 The name of the tag is the version number with `v` before it, such as `v1.0.0`. The title of the release is the same as the tag.
 Put a single tag on the commit that you have checked. Do not move it once it is published.
 
-1. Decide the version number by the rules above, change `version` in `setup.py` and commit it.
+1. Decide the version number by the rules above, change `VERSION` in `setup.py` and commit it.
 2. Push the commit to release, and make sure that every Test of GitHub Actions passes. The Dependency Graph that runs with the same push is not a Test.
 3. Install `build` and `twine`. Build the package from the commit to release, and check its content. Compare the files in it with those in the wheel of the version before.
    Install the wheel in a new environment too, and make sure that decoding and the CLI work.

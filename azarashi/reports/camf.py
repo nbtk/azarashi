@@ -83,6 +83,12 @@ class CAMF:
     d35: int | None = None
     d36: int | None = None
 
+    def __eq__(self, other: object) -> bool:
+        return type(self) is type(other) and self.__dict__ == other.__dict__
+
+    def __hash__(self) -> int:
+        return hash(frozenset(self.__dict__.items()))
+
     def __str__(self) -> str:
         return str(self.__dict__)
 
@@ -178,7 +184,7 @@ class AlertFields:
         onset = self.a6a7_hazard_onset_datetime
         return None if onset is None else onset.isoformat().replace('+00:00', 'Z')
 
-    def text_of_a1_to_a11(self, camf: CAMF, japanese: bool) -> str:
+    def _text_of_a1_to_a11(self, camf: CAMF, japanese: bool) -> str:
         text = (f"A1 - Message type: {self.a1_message_type}\n"
                 f"A2 - Country/region name: {self.a2_country_region_name}\n"
                 f"A3 - Provider identifier: {self.a3_provider_identifier}\n"
@@ -201,14 +207,14 @@ class AlertFields:
             text += f"A11 - Instruction (ja): {self.a11_japanese_library_ja}\n"
         return text
 
-    def text_of_a12_to_a16(self) -> str:
+    def _text_of_a12_to_a16(self) -> str:
         return (f"A12 - Ellipse centre latitude: {self.a12_ellipse_centre_latitude}\n"
                 f"A13 - Ellipse centre longitude: {self.a13_ellipse_centre_longitude}\n"
                 f"A14 - Ellipse semi - major axis: {self.a14_ellipse_semi_major_axis}\n"
                 f"A15 - Ellipse semi - minor axis: {self.a15_ellipse_semi_minor_axis}\n"
                 f"A16 - Ellipse azimuth: {self.a16_ellipse_azimuth}\n")
 
-    def text_of_a17_to_a18(self, camf: CAMF) -> str:
+    def _text_of_a17_to_a18(self, camf: CAMF) -> str:
         """The specific settings, and the C and D fields they carry, in the order they were set."""
         if self.a17_type_of_specific_settings is None:
             return ''

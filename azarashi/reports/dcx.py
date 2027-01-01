@@ -87,16 +87,16 @@ class AlertBase(Base, AlertFields):
         if self.camf.a1 == 0:
             header += "*** This is a test message ***\n"
 
-        report = header + self.text_of_a1_to_a11(self.camf, japanese)
+        report = header + self._text_of_a1_to_a11(self.camf, japanese)
         if not self.ignore_a12_to_a16:
-            report += self.text_of_a12_to_a16()
+            report += self._text_of_a12_to_a16()
         if not self.ignore_a17_to_a18:
-            report += self.text_of_a17_to_a18(self.camf)
+            report += self._text_of_a17_to_a18(self.camf)
 
         if not self.ignore_ex1:
-            report += f"EX1 - Target area: {self.ex1_target_area}\n"
+            report += f"EX1 - Target area: {self.ex1_target_area or 'Not specified'}\n"
             if japanese:
-                report += f"EX1 - Target area (ja): {self.ex1_target_area_ja}\n"
+                report += f"EX1 - Target area (ja): {self.ex1_target_area_ja or '指定なし'}\n"
 
         if not self.ignore_ex2_to_ex7:
             report += f"EX2 - Evacuate direction type: {self.ex2_evacuate_direction_type}\n" + \

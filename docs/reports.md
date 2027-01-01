@@ -30,6 +30,8 @@ The end of a name has a meaning.
 - `_en`: the English.
 - `_no`: the code as received. It decides the class of the report and the form of its text.
 
+For a decision in a program, use the numbers: the fields with `_raw` or `_no`, and the `camf` of a DCX or EWSS report. The wording of the other fields can be corrected in a later version.
+
 A field with a date and time is a `datetime` in the time zone UTC. It is `None` when the value received is not a valid time.
 
 A field of the type `DayHourMinute` or `Coordinates` is a dictionary of the values received.

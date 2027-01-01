@@ -17,6 +17,7 @@ from ..api import decode_stream
 from .._legacy.arguments import takes_msg_type
 from .._options import add_input
 from .._options import add_messages
+from .._options import add_unique
 from .._options import chosen_messages
 from .._options import quiet_on_interrupt
 
@@ -44,7 +45,10 @@ class Transmitter:
     @takes_msg_type
     def start(self, stream: QzssDcrStream | None = None, msg_format: StreamFormat = 'ublox',
               unique: bool | float = False,
+              *,
               messages: Messages | None = None) -> None:
+        """Send every message of the stream, or of the standard input. The arguments and the exceptions are
+        those of decode_stream()."""
         # sys.stdin as it is now, not as it was when this module was read
         source: QzssDcrStream = getattr(sys.stdin, 'buffer', sys.stdin) if stream is None else stream
         decode_stream(source, msg_format=msg_format, callback=self.handler, unique=unique, messages=messages)
@@ -59,12 +63,15 @@ def main() -> int:
     parser.add_argument('-p', '--dst-port', help='destination port', type=int, default=2112)
     parser.add_argument('-t', '--msg-format', help="message format", type=str, choices=['hex', 'nmea', 'ublox'],
                         default='nmea')
-    parser.add_argument('--msg-type', dest='msg_format', help=argparse.SUPPRESS, type=str,
-                        choices=['hex', 'nmea', 'ublox'], default=argparse.SUPPRESS)
+    parser.add_argument('--msg-type', help=argparse.SUPPRESS, type=str, choices=['hex', 'nmea', 'ublox'])
     add_input(parser)
-    parser.add_argument('-u', '--unique', help='suppress duplicate messages', action='store_true')
+    add_unique(parser)
     add_messages(parser, 'send')
     args = parser.parse_args()
+    if args.msg_type is not None:
+        print(f'{parser.prog}: warning: --msg-type is deprecated and will be removed in 2.0.0; use --msg-format',
+              file=sys.stderr)
+        args.msg_format = args.msg_type
     messages = chosen_messages(parser, args, args.msg_format)
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
     stream = open_streams(args.input, args.baudrate, args.record)

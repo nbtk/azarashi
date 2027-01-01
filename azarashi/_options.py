@@ -44,6 +44,10 @@ def add_input(parser: argparse.ArgumentParser) -> None:
     parser.add_argument('--record', help='append the raw input to this file', type=str, default=None)
 
 
+def add_unique(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument('-u', '--unique', help='suppress duplicate messages', action='store_true')
+
+
 def add_messages(parser: argparse.ArgumentParser, purpose: str) -> None:
     # without a default, so that chosen_messages() can tell whether it was given
     parser.add_argument('-m', '--messages', type=_names, action='extend', default=argparse.SUPPRESS,

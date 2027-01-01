@@ -34,6 +34,8 @@ azarashi supports these editions of the specifications.
 ```shell
 $ pip install azarashi
 ```
+On an OS that manages its own Python, such as Raspberry Pi OS or Debian, make a virtual environment first: `python3 -m venv ~/azarashi`, then `~/azarashi/bin/pip install azarashi`. The command is then `~/azarashi/bin/azarashi`.
+
 This also installs [pySerial](https://pyserial.readthedocs.io/en/latest/), which azarashi uses to read serial devices.
 
 azarashi runs on Python 3.11 and later.
@@ -207,5 +209,7 @@ To show DCR in English, give `--english` to the command, or use `get_text('en')`
 Issues, pull requests, questions and comments are all welcome, in English or Japanese. Stars keep the development going.
 
 ## Credits
+
+The wording of DCR comes from the specification of QZSS and from what the [Japan Meteorological Agency](https://www.jma.go.jp/) publishes. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md#sources) lists the sources.
 
 This project was originally developed during my time at BitMeister Inc., with support and resources generously provided by the company. I am really thankful for the people and the environment that helped make it happen. It is now maintained independently.

@@ -66,3 +66,10 @@ def test_a_family_the_policy_counts_has_that_many_entries(table, prefix):
 def test_the_count_the_policy_gives_is_the_rows_it_lists():
     stated = re.search(r'^(\d+) entries are listed one by one below\.', POLICY.read_text(encoding='utf-8'), re.M)
     assert stated and int(stated.group(1)) == len(LISTED)
+
+
+def test_different_flood_forecast_regions_have_different_english():
+    japanese = {}
+    for code, english in _table('flood_forecast_region', '_en').items():
+        japanese.setdefault(english, set()).add(_table('flood_forecast_region')[code])
+    assert {english: names for english, names in japanese.items() if len(names) > 1} == {}

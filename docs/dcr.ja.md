@@ -28,14 +28,25 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `version` | `int` | メッセージフォーマットのバージョン（Vn） |
 | `report_classification` | `str` | 通報区分（`最優先`、`優先`、`通常`、`訓練/試験` のいずれか） |
 | `report_classification_en` | `str` | |
-| `report_classification_no` | `int` | |
+| `report_classification_no` | `int` | 上の並びの順に 1、2、3。`訓練/試験` は 7 |
 | `disaster_category` | `str` | 災害種別 |
 | `disaster_category_en` | `str` | |
 | `disaster_category_no` | `int` | |
 | `report_time` | `datetime` | 発表時刻 |
 | `information_type` | `str` | 情報形態（`発表`、`訂正`、`取消` のいずれか） |
 | `information_type_en` | `str` | |
-| `information_type_no` | `int` | |
+| `information_type_no` | `int` | 上の並びの順に 0、1、2 |
+
+訓練/試験のレポートの内容は、実際の警報と同じです。処理する前に、`report_classification_no` が 7 ではないことを確認してください。
+
+`information_type_no` の 2 は、以前のレポートの取消を表します。警報の解除は発表（0）として送信され、以下のフィールドで示されます。
+
+| クラス | フィールド | 値 |
+|---|---|---|
+| `dcr.Tsunami` | `tsunami_warning_code_raw` | 2 |
+| `dcr.Weather` | `weather_warning_state_raw` | 2 |
+| `dcr.Flood` | `flood_warning_levels_raw` の要素 | 1 |
+| `dcr.Marine` | `marine_warning_codes_raw` の要素 | 0 |
 
 以下は、クラスごとのフィールドの一覧です。
 
@@ -137,7 +148,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `tsunami_warning_code` | `str` | 警報の種類（`津波警報`、`大津波警報`、`警報解除` など） |
 | `tsunami_warning_code_raw` | `int` | |
 | `expected_tsunami_arrival_times` | `list[datetime \| None]` | 津波到達予想時刻。時刻が発表されていない地域は `None` |
-| `expected_tsunami_arrival_times_raw` | `list[DayHourMinute]` | |
+| `expected_tsunami_arrival_times_raw` | `list[DayHourMinute]` | `day` は、発表時刻と同じ日（UTC）の場合は 0、翌日の場合は 1 |
 | `expected_tsunami_arrival_time_types` | `list[str]` | 到達予想時刻の種類（`津波到達中と推測` など） |
 | `expected_tsunami_arrival_time_types_en` | `list[str]` | |
 | `tsunami_heights` | `list[str]` | 予想される津波の高さ |
@@ -154,7 +165,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `tsunamigenic_potential_en` | `str` | 津波発生の可能性 |
 | `tsunamigenic_potential_raw` | `int` | |
 | `expected_tsunami_arrival_times` | `list[datetime \| None]` | 津波到達予想時刻。時刻が発表されていない地域は `None` |
-| `expected_tsunami_arrival_times_raw` | `list[DayHourMinute]` | |
+| `expected_tsunami_arrival_times_raw` | `list[DayHourMinute]` | `day` は、発表時刻と同じ日（UTC）の場合は 0、翌日の場合は 1 |
 | `expected_tsunami_arrival_time_types_en` | `list[str]` | 到達予想時刻の種類 |
 | `tsunami_heights_en` | `list[str]` | 予想される津波の高さ |
 | `tsunami_heights_raw` | `list[int]` | |
@@ -167,7 +178,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 
 | フィールド | 型 | 内容 |
 |---|---|---|
-| `ambiguity_of_activity_time_no` | `int` | 活動時刻の曖昧さ（Du）。日や時など、どの単位まで判明しているかを示すコード |
+| `ambiguity_of_activity_time_no` | `int` | 活動時刻の曖昧さ（Du）。日や時など、どの単位まで判明しているかを示すコード。1 以上の場合、`activity_time` はおおよその時刻です。4 では日と時、5 では日だけが有効です。6 と 7 では、月または年しか判明していません。 |
 | `activity_time` | `datetime \| None` | 火山の活動時刻 |
 | `activity_time_raw` | `DayHourMinute` | |
 | `volcanic_warning_code` | `str` | 警報の種類（噴火警戒レベルなど） |

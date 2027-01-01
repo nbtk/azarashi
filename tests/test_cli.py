@@ -436,3 +436,10 @@ def test_ctrl_c_ends_every_command_quietly(monkeypatch, capsys, module):
     assert capsys.readouterr() == ('', '')
     sys.excepthook(ValueError, ValueError('a later mistake of the caller'), None)
     assert 'ValueError: a later mistake of the caller' in capsys.readouterr().err
+
+
+def test_the_version_is_told(monkeypatch, capsys):
+    monkeypatch.setattr(sys, 'argv', ['azarashi', '--version'])
+    with pytest.raises(SystemExit) as end:
+        cli.main()
+    assert end.value.code == 0 and capsys.readouterr().out.startswith('azarashi ')

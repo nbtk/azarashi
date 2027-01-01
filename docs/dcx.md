@@ -48,6 +48,15 @@ Only DCX has these items, and not the CAMF. They are `None` when the message doe
 
 `ignore_a12_to_a16`, `ignore_a17_to_a18`, `ignore_ex1`, `ignore_ex2_to_ex7` and `ignore_ex8_to_ex9` are `True` when the message does not use the items in their names. `ignore_a17_to_a18` can be `False` for a message without specific settings (A17 and A18) too. `a17_type_of_specific_settings` is `None` then.
 
+## Handling Warnings
+
+- A message whose `a1_message_type` is `Test` is not a real warning. Nor is one whose `camf.a11` is 126 or 136, the instructions that say it is a test.
+- When an L-Alert or information from a local government has the main ellipse (A12 to A16), the warning is for the people in the ellipse. `ex1_target_area` is the target area only when there is no ellipse.
+- A J-Alert ends with an alert whose instruction (`camf.a11`) is 129, 130, 131 or 135, which cancel the call for evacuation.
+- A warning is over when the longest time in `a8_hazard_duration` has passed since the onset, even when no all clear comes. When it is `Unknown`, wait for the all clear.
+- An additional ellipse (EX2 to EX7) is an instruction too. It goes together with A11, and can come without it.
+- To find the warning that an update or an all clear is about, compare `a2`, `a3`, `a4` and `ex1` in `report.camf`. For a J-Alert, compare the first three. In JSON, [`series`](json.md#series) joins them.
+
 ## Example
 
 This example decodes an L-Alert and prints it as text.

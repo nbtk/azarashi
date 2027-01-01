@@ -17,9 +17,8 @@ PACKAGE = pathlib.Path(azarashi.__file__).parent
 #: the classes that exist to be caught, not to be raised
 GROUPING = ('AzarashiException', 'AzarashiReadOn', 'AzarashiDecodeError',
             'AzarashiReopenStream', 'AzarashiStopReading', 'AzarashiFixTheCall')
-#: the names that existed before the classes were renamed
-EARLIER = (azarashi.QzssDcrDecoderException,
-           azarashi.QzssDcrDecoderNotImplementedError)
+#: the classes that the earlier names stand for
+EARLIER = (azarashi.AzarashiInvalidMessageError, azarashi.AzarashiNotImplementedError)
 #: the failures that no earlier name catches
 OUTSIDE_EARLIER = ('AzarashiDisconnectedError', 'AzarashiStreamClosedError', 'AzarashiNoMoreData',
                    'AzarashiTimeoutError', 'AzarashiUnsupportedFormatError', 'AzarashiArgumentTypeError')
@@ -158,14 +157,6 @@ def test_a_stream_failure_reaches_the_earlier_names_as_an_os_error():
 def test_the_end_of_the_data_reaches_the_earlier_names_as_an_eof_error():
     assert not issubclass(azarashi.AzarashiNoMoreData, EARLIER)
     assert issubclass(azarashi.AzarashiNoMoreData, EOFError)
-
-
-@pytest.mark.parametrize('earlier, current', [
-    (azarashi.QzssDcrDecoderException, azarashi.AzarashiInvalidMessageError),
-    (azarashi.QzssDcrDecoderNotImplementedError, azarashi.AzarashiNotImplementedError),
-])
-def test_the_earlier_names_are_the_same_classes(earlier, current):
-    assert earlier is current
 
 
 def test_decoder_errors_carry_the_decoder_and_the_cause():

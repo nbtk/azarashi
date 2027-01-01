@@ -28,14 +28,25 @@ Every class inherits from `dcr.Base`. Besides [the fields that every report has]
 | `version` | `int` | the version of the message format (Vn) |
 | `report_classification` | `str` | the report classification: `最優先` (Maximum Priority), `優先` (Priority), `通常` (Regular) or `訓練/試験` (Training/Test) |
 | `report_classification_en` | `str` | |
-| `report_classification_no` | `int` | |
+| `report_classification_no` | `int` | 1, 2 and 3 in the order above, and 7 for training or a test |
 | `disaster_category` | `str` | the kind of disaster |
 | `disaster_category_en` | `str` | |
 | `disaster_category_no` | `int` | |
 | `report_time` | `datetime` | the report time |
 | `information_type` | `str` | the information type: `発表` (Issue), `訂正` (Correction) or `取消` (Cancellation) |
 | `information_type_en` | `str` | |
-| `information_type_no` | `int` | |
+| `information_type_no` | `int` | 0, 1 and 2 in the order above |
+
+A report of training or a test has the same content as a real one. Check that `report_classification_no` is not 7 before you act on a report.
+
+`information_type_no` of 2 withdraws an earlier report. A warning that ends is an issue (0), and these fields tell that it is lifted.
+
+| Class | Field | Value |
+|---|---|---|
+| `dcr.Tsunami` | `tsunami_warning_code_raw` | 2 |
+| `dcr.Weather` | `weather_warning_state_raw` | 2 |
+| `dcr.Flood` | an element of `flood_warning_levels_raw` | 1 |
+| `dcr.Marine` | an element of `marine_warning_codes_raw` | 0 |
 
 The sections below give the fields of each class.
 
@@ -137,7 +148,7 @@ The report of a tsunami warning or advisory. [`forecasts`](#tsunami-forecast-rec
 | `tsunami_warning_code` | `str` | the kind of warning, such as `津波警報` (Tsunami Warning), `大津波警報` (Major Tsunami Warning) and `警報解除` (Warning Lifted) |
 | `tsunami_warning_code_raw` | `int` | |
 | `expected_tsunami_arrival_times` | `list[datetime \| None]` | the expected arrival times of the tsunami, with `None` for a region without a time |
-| `expected_tsunami_arrival_times_raw` | `list[DayHourMinute]` | |
+| `expected_tsunami_arrival_times_raw` | `list[DayHourMinute]` | `day` is 0 for the UTC day of the report time, and 1 for the next day |
 | `expected_tsunami_arrival_time_types` | `list[str]` | the kinds of arrival time, such as `津波到達中と推測` (Tsunami arrival expected) |
 | `expected_tsunami_arrival_time_types_en` | `list[str]` | |
 | `tsunami_heights` | `list[str]` | the expected heights of the tsunami |
@@ -154,7 +165,7 @@ The report of the Northwest Pacific Tsunami information.
 | `tsunamigenic_potential_en` | `str` | the possibility of a tsunami |
 | `tsunamigenic_potential_raw` | `int` | |
 | `expected_tsunami_arrival_times` | `list[datetime \| None]` | the expected arrival times of the tsunami, with `None` for a region without a time |
-| `expected_tsunami_arrival_times_raw` | `list[DayHourMinute]` | |
+| `expected_tsunami_arrival_times_raw` | `list[DayHourMinute]` | `day` is 0 for the UTC day of the report time, and 1 for the next day |
 | `expected_tsunami_arrival_time_types_en` | `list[str]` | the kinds of arrival time |
 | `tsunami_heights_en` | `list[str]` | the expected heights of the tsunami |
 | `tsunami_heights_raw` | `list[int]` | |
@@ -167,7 +178,7 @@ The report of information on a volcano, such as a volcanic warning.
 
 | Field | Type | Content |
 |---|---|---|
-| `ambiguity_of_activity_time_no` | `int` | the code of how exact the activity time is, such as to the hour or the day (Du) |
+| `ambiguity_of_activity_time_no` | `int` | the code of how exact the activity time is, such as to the hour or the day (Du). From 1 on, `activity_time` is approximate. Only its day and hour count with 4, and only its day with 5. With 6 and 7 only the month or the year is known. |
 | `activity_time` | `datetime \| None` | the time of the volcanic activity |
 | `activity_time_raw` | `DayHourMinute` | |
 | `volcanic_warning_code` | `str` | the kind of warning, such as a Volcanic Alert Level |

@@ -101,7 +101,7 @@ def test_hex_has_no_satellite():
 
 @pytest.mark.parametrize('msg, message', [
     (bytes((55,)) + bytes(31), 'Too Short Sentence: expected 33 bytes, but got 32'),
-    (bytes((55,)) + bytes(33), 'Too Long Sentence: expected 33 bytes, but got 34'),
+    (b'', 'Empty Message'),
 ])
 def test_net_rejects(msg, message):
     assert _error(msg, 'net') == message
@@ -118,6 +118,12 @@ def test_a_satellite_id_can_be_the_byte_of_white_space(satellite_id):
     report = azarashi.decode(bytes((satellite_id,)) + azarashi.decode(EEW).message, 'net')
     assert report.satellite_id == satellite_id
     assert azarashi.decode(report.nmea).nmea == report.nmea
+
+
+@pytest.mark.parametrize('more', [b'\n', b'\x00' * 8, b' more of a later version'])
+def test_net_passes_over_what_follows_the_message(more):
+    datagram = bytes((58,)) + azarashi.decode(EEW).message
+    assert azarashi.decode(datagram + more, 'net').sentence == datagram
 
 
 def test_net_takes_the_prn_for_the_satellite_id():

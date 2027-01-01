@@ -23,6 +23,9 @@ jobs:
           python -m pip install build
           python -m build
 
+      - name: Check that the tag is the version
+        run: test -f "dist/azarashi-${GITHUB_REF_NAME#v}.tar.gz"
+
       - name: Upload distributions
         uses: actions/upload-artifact@v7
         with:

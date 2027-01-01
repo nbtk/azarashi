@@ -1,6 +1,7 @@
 """Keyword arguments of earlier versions, taken under their earlier names."""
 import functools
 import inspect
+import warnings
 from collections.abc import Callable
 from typing import Any, ParamSpec, TypeVar, cast
 
@@ -11,7 +12,7 @@ R = TypeVar('R')
 
 
 def takes_msg_type(function: Callable[P, R]) -> Callable[P, R]:
-    """Let the function take msg_format under its earlier name, msg_type."""
+    """Let the function take msg_format under its earlier name, msg_type, with a DeprecationWarning."""
     signature = inspect.signature(function)
 
     @functools.wraps(function)
@@ -22,6 +23,8 @@ def takes_msg_type(function: Callable[P, R]) -> Callable[P, R]:
             if 'msg_format' in signature.bind_partial(*args, **given).arguments:
                 raise AzarashiArgumentTypeError(
                     f'{function.__name__}() takes msg_format or its earlier name msg_type, not both')
+            warnings.warn('msg_type is deprecated and will be removed in 2.0.0; use msg_format',
+                          DeprecationWarning, stacklevel=2)
             given['msg_format'] = msg_type
         return function(*args, **kwargs)
 

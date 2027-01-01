@@ -46,7 +46,7 @@ def test_decode_nothing_is_an_invalid_message(msg):
 def test_decode_unknown_message_format():
     with pytest.raises(azarashi.AzarashiUnsupportedFormatError) as excinfo:
         azarashi.decode(EEW, 'rtcm')
-    assert str(excinfo.value) == 'Unknown Message Format: rtcm'
+    assert str(excinfo.value) == 'Unknown Message Format: rtcm; give one of nmea, hex, ublox, net'
 
 
 @pytest.mark.parametrize('fmt', ['hex', 'net', 'nmea'])
@@ -61,7 +61,7 @@ def test_decoders_take_nothing_as_an_invalid_message(fmt):
 def test_decode_stream_unknown_message_format():
     with pytest.raises(azarashi.AzarashiUnsupportedFormatError) as excinfo:
         azarashi.decode_stream(io.BytesIO(), 'rtcm')
-    assert str(excinfo.value) == 'Unknown Message Format: rtcm'
+    assert str(excinfo.value) == 'Unknown Message Format: rtcm; give one of nmea, hex, ublox, l1s'
 
 
 @pytest.mark.parametrize('operation', [azarashi.decode_stream, azarashi.reset_reading_state])

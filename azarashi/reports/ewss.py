@@ -37,5 +37,5 @@ class EmergencyWarning(MessageBase, AlertFields):
         header = '### EWSS Message ###\n'
         if self.camf.a1 == 0:
             header += '*** This is a test message ***\n'
-        return (header + self.text_of_a1_to_a11(self.camf, japanese) + self.text_of_a12_to_a16()
-                + self.text_of_a17_to_a18(self.camf)).removesuffix('\n')
+        return (header + self._text_of_a1_to_a11(self.camf, japanese) + self._text_of_a12_to_a16()
+                + self._text_of_a17_to_a18(self.camf)).removesuffix('\n')

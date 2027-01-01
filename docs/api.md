@@ -37,7 +37,7 @@ A message that is not DCR, DCX or EWSS raises [AzarashiInvalidMessageError](#aza
 ## decode_stream()
 
 ```python
-azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, messages=None)
+azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, *, messages=None)
 ```
 - `stream`: the stream to decode. Open a serial device with pySerial, and a file with `open(path, 'rb')`. Give the pySerial port itself, not one wrapped in `io.BufferedReader` or `io.TextIOWrapper`. Through a wrapper, a timeout looks like the end of the data.
 - `msg_format`: the format of the stream, one of those in the table below. The default is `nmea`.
@@ -57,7 +57,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 
 With `nmea` and `hex`, an L1S message that is not DCR or DCX raises [AzarashiInvalidMessageError](#azarashiinvalidmessageerror).
 
-The fields of a report depend on its kind, and every kind is passed on by default. Check the class with `isinstance()` before you use the fields. DCX also has null messages (`dcx.NullMsg`), which carry no alert. [Type Hints](#type-hints) has an example.
+The fields of a report depend on its kind, and every kind is passed on by default. A later version can add a kind. To receive only the kinds that your program knows, give them in `messages`. Check the class with `isinstance()` before you use the fields. DCX also has null messages (`dcx.NullMsg`), which carry no alert. [Type Hints](#type-hints) has an example.
 
 `net` cannot be used with a stream. Call `decode(data, 'net')` for each UDP packet received.
 
@@ -260,10 +260,15 @@ AzarashiArgumentTypeError is raised when an argument has the wrong type. It also
 
 ## Earlier Names
 
-The names of earlier versions can still be used. These are the names of exceptions.
+The names of earlier versions are deprecated, and will be removed in v2.0.0. Until then they work with a `DeprecationWarning`. For type checkers such as mypy and Pyright, they are errors.
+
+These are the functions and the exceptions.
 
 | Earlier name | Present name |
 | --- | --- |
+| `azarashi.to_json_dict(report)` | `report.to_json_dict()` |
+| `azarashi.to_ndjson(report)` | `report.to_ndjson()` |
+| `azarashi.code_tables()` | `azarashi.json_code_tables()` |
 | `QzssDcrDecoderException` | `AzarashiInvalidMessageError` |
 | `QzssDcrDecoderNotImplementedError` | `AzarashiNotImplementedError` |
 
@@ -277,14 +282,13 @@ The names of the report classes have changed like this, for example.
 
 The earlier class names can be used both as `azarashi.QzssDcxJAlert` and as `azarashi.qzss_dc_report.QzssDcxJAlert`.
 
-The argument `msg_format` can also be given as `msg_type`, and `--msg-format` of the transmitter as `--msg-type`. For type checkers such as mypy and Pyright, `msg_type` is an error.
+The earlier name of the argument `msg_format` is `msg_type`, and that of `--msg-format` of the transmitter is `--msg-type`.
 
-A program that uses the earlier names has to take two things into account.
+A program written for an earlier version has to take three things into account.
 
+- `decode_stream()` passes on EWSS too, and DCX without `ignore_dcx=False`. For a program that handles DCR only, give `messages='DCR'`.
 - The class names in logs and error output are the present ones.
 - `QzssDcrDecoderException` does not catch a function called in a wrong way. That is now [AzarashiFixTheCall](#azarashifixthecall).
-
-`azarashi.to_json_dict(report)`, `azarashi.to_ndjson(report)` and `azarashi.code_tables()` are deprecated, and will be removed in v2.0.0. Use `report.to_json_dict()`, `report.to_ndjson()` and `azarashi.json_code_tables()`.
 
 ## Type Hints
 
