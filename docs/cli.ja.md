@@ -94,7 +94,7 @@ $ azarashi nmea -f messages.log --english
 
 - 南海トラフ地震に関連する情報は英訳がないため、日本語で表示されます。
 - DCX、EWSS、北西太平洋津波情報は、`--english` を指定しなくても英語で表示されます。指定した場合は、日本語を併記した `(ja)` の行が省略されます。
-- `--json`、`--verbose` とは併用できません。JSON の `texts` には常にすべての言語のテキストが含まれます。
+- `--json`、`--verbose` とは併用できません。JSON には、日本語と英語の両方の名称が含まれます。
 
 ## Record and Replay
 

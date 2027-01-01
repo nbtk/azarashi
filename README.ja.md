@@ -180,7 +180,7 @@ DCR を英語で表示するには、コマンドでは `--english` オプショ
 
 - 南海トラフ地震に関連する情報には英訳がありません。`--english` を指定しても日本語で表示され、`get_text('en')` は `None` を返します。
 - DCX のテキストでは、指示文と対象地域に日本語がある場合、`(ja)` の行に日本語も表示されます。
-- DCR レポートの文字列は、名前が `_en` で終わる属性を除き、ほとんどが日本語です。地名やコードの英語名は、[JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.ja.md) の `labels.en` で取得できます。
+- DCR レポートの文字列は、名前が `_en` で終わる属性を除き、ほとんどが日本語です。地名やコードの英語名は、[JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.ja.md) の `en` で取得できます。
 
 ## Documentation
 

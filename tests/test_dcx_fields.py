@@ -153,7 +153,7 @@ def test_a_library_version_azarashi_has_not_got_is_told_instead_of_an_instructio
     report = _decode(dcx(**JAPAN, a3=2, **camf))
     assert report.a10_library_version == 'Unsupported Library Version (Code: 1)'
     line = f"A11 - Instruction: Unsupported library (A9: {camf['a9']}, A10: 1, A11: {camf['a11']})"
-    for text in str(report), report.to_json_dict()['texts']['en']:
+    for text in str(report), report.get_text('en'):
         assert [found for found in text.splitlines() if 'A11' in found] == [line]
 
 
@@ -174,9 +174,7 @@ def test_japanese_library_without_instruction():
     assert report.a11_japanese_library == 'No instruction'
     assert 'A11 - Instruction: No instruction\n' in str(report)
     assert 'A11 - Instruction (ja): 指示なし\n' in str(report)
-    content = report.to_json_dict()['data']['instruction']['content']
-    assert (content['code'], content['status'], content['labels']) == ('0', 'special',
-                                                                       {'ja': '指示なし', 'en': 'No instruction'})
+    assert report.to_json_dict()['instructions'] == []
 
 
 def test_country_library_of_another_country_is_not_decoded():
@@ -262,7 +260,7 @@ def test_the_instruction_of_the_second_ellipse_is_not_read_from_another_version(
     assert report.camf.c10 == 7
     assert report.c10_instruction_library_for_second_ellipse_code is None
     assert report.c10_instruction_library_for_second_ellipse is None
-    for text in str(report), report.to_json_dict()['texts']['en']:
+    for text in str(report), report.get_text('en'):
         assert [line for line in text.splitlines() if line.startswith('C')] == [
             'C7 - Shift of second ellipse centre: 3',
             'C8 - Homothetic factor of second ellipse: 2.0',
@@ -379,9 +377,7 @@ def test_an_outage_of_unknown_duration():
     unknown, reserved = (_decode(dcx([(131, 5, code)], **ELLIPSE, a4=55, a17=3)) for code in (13, 14))
     assert unknown.d29_outage_estimated_duration == 'Unknown'
     assert reserved.d29_outage_estimated_duration == 'Undefined outage estimated duration (Code: 14)'
-    details = unknown.to_json_dict()['data']['specific_settings']['hazard_details']['outage_estimated_duration']
-    assert details == {'status': 'special', 'value': None, 'code': '13',
-                       'table': 'camf.d29_outage_estimated_duration', 'labels': {'en': 'Unknown'}}
+    assert unknown.to_json_dict()['event']['outage_duration'] == {'code': '13', 'state': 'unknown', 'en': 'Unknown'}
 
 
 def test_b4_every_hazard_type_is_listed():
@@ -492,5 +488,5 @@ def test_an_l_alert_with_an_ellipse_names_its_municipality():
     report = _decode(dcx(**JAPAN, a3=1, a12=45761, a13=116395, a14=13, a15=11, ex1=13104, vn=1))
     assert report.a12_ellipse_centre_latitude == 35.688258 and report.ex1_target_area_ja == '東京都新宿区'
     assert 'EX1 - Target area (ja): 東京都新宿区' in str(report)
-    data = report.to_json_dict()['data']
-    assert data.keys() >= {'main_ellipse', 'target_regions'} and [region['code'] for region in data['target_regions']] == ['13104']
+    row = report.to_json_dict()
+    assert len(row['ellipses']) == 1 and [area['code'] for area in row['areas']] == ['13104']

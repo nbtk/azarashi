@@ -216,31 +216,33 @@ def _record(**fields):
 
 def test_the_json_record():
     record = _record()
-    assert (record['schema_version'], record['type'], record['is_test']) == (2, 'galileo.ewss.emergency_warning', False)
+    assert (record['schema_version'], record['type'], record['is_test']) == (3, 'galileo.ewss.emergency_warning', False)
     assert record['message_id'] == 'galileo.ewss:4d848e8835808cbf27865c1ccf026000'
-    assert record['reception'] == {'at': '2026-12-01T11:10:15.000Z', 'satellite': {'system': 'galileo', 'prn': 5},
+    assert record['reception'] == {'at': '2026-12-01T11:10:15.000Z', 'satellite_prn': 5,
                                    'nmea': _garlm(message(camf(**ITALY)), '111015.00')}
-    assert record['series'] == {'lifecycle': 'issue', 'key': '108.4.71.0.2101'}
-    assert record['data']['main_ellipse']['value']['centre'] == {'latitude_deg': 44.406043, 'longitude_deg': 8.944313}
-    assert record['data']['onset']['value'] == '2026-12-01T11:00:00Z'
-    assert 'version' not in record['data'] and _record(a1=0)['is_test'] is True
+    assert (record['action'], record['series']) == ('issue', '108.4.71.0.2101')
+    [ellipse] = record['ellipses']
+    assert (ellipse['latitude'], ellipse['longitude']) == (44.406043, 8.945686)  # as C1 and C2 refine it
+    assert record['event']['time'] == {'at': '2026-12-01T11:00:00Z'}
+    assert 'format_version' not in record and _record(a1=0)['is_test'] is True
 
 
-def test_the_json_data_is_that_of_the_same_camf_from_qzss():
+def test_the_json_record_is_that_of_the_same_camf_from_qzss():
     for fields in _alerts():
         if fields['a2'] == 111:
             continue  # DCX reads what Japan sends by its own rules
         galileo = azarashi.decode(b''.join(warning(**fields)), 'ublox', RECEIVED).to_json_dict()
         qzss = azarashi.decode(dcx(**fields), timestamp=RECEIVED).to_json_dict()
-        assert galileo['data'] == {key: value for key, value in qzss['data'].items() if key != 'version'}
-        assert galileo['is_test'] == qzss['is_test']
+        assert galileo.pop('series')  # which warnings of DCX from outside Japan do not have
+        own = ('type', 'message_id', 'reception')
+        assert {k: v for k, v in galileo.items() if k not in own} == {k: v for k, v in qzss.items() if k not in own}
 
 
-def test_the_series_key_is_the_alert_identifier_of_the_camf():
+def test_the_series_is_the_alert_identifier_of_the_camf():
     # A2, A3, A4, A6 and A7, which an update and an All Clear repeat as they were
     def key(received, **fields):
         frames = b''.join(warning(**{**ITALY, **fields}))
-        return azarashi.decode(frames, 'ublox', received).to_json_dict()['series']['key']
+        return azarashi.decode(frames, 'ublox', received).to_json_dict()['series']
 
     sunday, monday = datetime.datetime(2026, 12, 6, 23, 0, tzinfo=UTC), datetime.datetime(2026, 12, 7, 1, 0, tzinfo=UTC)
     assert key(sunday, a6=1) == key(monday, a6=1, a1=2) == key(monday, a6=1, a1=3) == '108.4.71.1.2101'
@@ -248,13 +250,13 @@ def test_the_series_key_is_the_alert_identifier_of_the_camf():
     assert len({key(sunday, a6=1), *others}) == 6
 
 
-def test_a_test_message_has_a_series_key_and_no_lifecycle():
-    assert _record(a1=0, a7=0)['series'] == {'key': '108.4.71.0.0'}
+def test_a_test_message_has_a_series():
+    record = _record(a1=0, a7=0)
+    assert (record['action'], record['series']) == ('test', '108.4.71.0.0')
 
 
 @pytest.mark.parametrize('change', [
-    {'satellite': {'system': 'qzss', 'prn': 5}}, {'satellite': {'system': 'galileo', 'prn': 37}},
-    {'nmea': '$QZQSM,55,' + '0' * 63 + '*00'},
+    {'satellite_prn': 37}, {'nmea': '$QZQSM,55,' + '0' * 63 + '*00'},
 ])
 def test_the_schema_holds_the_reception_to_galileo(change):
     jsonschema = pytest.importorskip('jsonschema')
@@ -270,7 +272,7 @@ def test_the_schema_holds_a_qzss_report_to_qzss():
     validator = jsonschema.Draft202012Validator(azarashi.json_schema())
     record = azarashi.decode(L_ALERT).to_json_dict()
     assert validator.is_valid(record)
-    record['reception']['satellite']['system'] = 'galileo'
+    record['reception']['nmea'] = _record()['reception']['nmea']
     assert not validator.is_valid(record)
 
 
@@ -279,7 +281,7 @@ def test_the_schema_takes_a_type_of_another_system():
     jsonschema = pytest.importorskip('jsonschema')
     record = _record()
     record['type'], record['message_id'] = 'other.service.warning', 'other.service:00'
-    record['reception']['satellite']['system'], record['series']['lifecycle'] = 'other', 'extension'
+    record['reception']['satellite_prn'], record['action'] = 200, 'extension'
     jsonschema.Draft202012Validator(azarashi.json_schema()).validate(record)
 
 
@@ -309,7 +311,7 @@ def test_the_sentence_gives_the_report_again(time):
         assert (again.sentence, again.nmea, again.message_header, again.timestamp) == (sentence, sentence, '$GARLM', RECEIVED)
         assert (again.satellite_prn, again.satellite_svid, again.satellite_id) == (None, None, None)
     record = again.to_json_dict()
-    assert record['reception'] == {'at': '2026-12-01T11:10:15.000Z', 'satellite': None, 'nmea': sentence}
+    assert record['reception'] == {'at': '2026-12-01T11:10:15.000Z', 'nmea': sentence}
     pytest.importorskip('jsonschema').Draft202012Validator(azarashi.json_schema()).validate(record)
 
 

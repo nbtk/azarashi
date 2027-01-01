@@ -1,0 +1,8579 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:azarashi:report:3",
+  "title": "Azarashi report",
+  "description": "One decoded report. docs/json.md describes it. A key that is not there is one that the message does not give; no value is null.",
+  "$comment": "Every $defs entry with the name of a report class is one type of report. What a schema cannot express, such as a min below its max or the names of a code, is checked by the conversion tests instead.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 3
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+      "description": "A report type. This version defines those its allOf names; a later release may add types."
+    },
+    "message_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+\\.[a-z0-9_]+:(?:[0-9a-f]{2})+$",
+      "description": "The first two parts of type, a colon, and the message without what differs from one satellite or transmission to another, in lower-case hex. Two records with the same message_id carry the same message."
+    },
+    "is_test": {
+      "type": "boolean",
+      "description": "Whether the message is for training or a test."
+    },
+    "reception": {
+      "$ref": "#/$defs/reception"
+    }
+  },
+  "required": [
+    "schema_version",
+    "type",
+    "message_id",
+    "is_test",
+    "reception"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcr.earthquake_early_warning"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/EarthquakeEarlyWarning"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcr.hypocenter"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Hypocenter"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcr.seismic_intensity"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/SeismicIntensity"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcr.nankai_trough_earthquake"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/NankaiTroughEarthquake"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcr.tsunami"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Tsunami"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcr.northwest_pacific_tsunami"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/NorthwestPacificTsunami"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcr.volcano"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Volcano"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcr.ash_fall"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/AshFall"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcr.weather"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Weather"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcr.flood"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Flood"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcr.typhoon"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Typhoon"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcr.marine"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Marine"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcx.null"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/NullMsg"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcx.outside_japan"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/OutsideJapan"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcx.l_alert"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/LAlert"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcx.j_alert"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/JAlert"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcx.mt_info"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/MTInfo"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "qzss.dcx.unknown"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/Unknown"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "galileo.ewss.emergency_warning"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "$ref": "#/$defs/EmergencyWarning"
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "pattern": "^qzss\\."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "reception": {
+            "properties": {
+              "nmea": {
+                "pattern": "^\\$QZQSM,"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "pattern": "^galileo\\."
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "reception": {
+            "properties": {
+              "nmea": {
+                "pattern": "^\\$GARLM,"
+              },
+              "satellite_prn": {
+                "maximum": 36
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "title": {
+      "type": "object",
+      "properties": {
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "minProperties": 1,
+      "description": "What the message is about, in the languages its specification names it in."
+    },
+    "camf_a2_country_region_name": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.a2_country_region_name.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "format_version": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$"
+        },
+        "state": {
+          "const": "unrecognized"
+        }
+      },
+      "required": [
+        "code",
+        "state"
+      ],
+      "description": "The version of the format, where it is not one that azarashi knows. The message can then have been read wrongly."
+    },
+    "reception": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the message was received."
+        },
+        "satellite_prn": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 255,
+          "description": "The PRN number of the satellite."
+        },
+        "nmea": {
+          "type": "string",
+          "description": "The message as a sentence, from which azarashi decodes the same report.",
+          "pattern": "^(\\$QZQSM,[0-9]+,[0-9A-F]{63}|\\$GARLM,[0-9A-F]{15},([0-9]{6}(\\.[0-9]+)?)?,5,[0-9A-F]{24})\\*[0-9A-F]{2}$"
+        }
+      },
+      "required": [
+        "at",
+        "nmea"
+      ],
+      "description": "What differs from one reception of the message to another."
+    },
+    "time": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$"
+        },
+        "state": {
+          "const": "unrecognized"
+        }
+      },
+      "required": [],
+      "oneOf": [
+        {
+          "required": [
+            "at"
+          ]
+        },
+        {
+          "required": [
+            "state"
+          ]
+        }
+      ],
+      "description": "A time in UTC, or unrecognized where the fields of the message are not a time."
+    },
+    "activity_time": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$"
+        },
+        "state": {
+          "enum": [
+            "unknown",
+            "unrecognized"
+          ]
+        },
+        "approximate": {
+          "const": true
+        },
+        "precision": {
+          "enum": [
+            "hour",
+            "day",
+            "month",
+            "year"
+          ]
+        }
+      },
+      "required": [],
+      "oneOf": [
+        {
+          "required": [
+            "at"
+          ],
+          "properties": {
+            "precision": {
+              "enum": [
+                "hour",
+                "day"
+              ]
+            }
+          }
+        },
+        {
+          "required": [
+            "state"
+          ]
+        }
+      ],
+      "description": "A time in UTC. precision says to what it is known, where that is not the minute. Where only the month or the year is known, there is no time."
+    },
+    "position": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ],
+      "description": "WGS84 degrees, north and east positive."
+    },
+    "dcr_position": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "state": {
+          "const": "unrecognized"
+        }
+      },
+      "required": [],
+      "oneOf": [
+        {
+          "required": [
+            "latitude",
+            "longitude"
+          ]
+        },
+        {
+          "required": [
+            "state"
+          ]
+        }
+      ],
+      "description": "WGS84 degrees, north and east positive, or unrecognized where the fields of the message are not a position."
+    },
+    "tsunami_arrival": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$"
+        },
+        "state": {
+          "enum": [
+            "arrived",
+            "no_data",
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "oneOf": [
+        {
+          "required": [
+            "at"
+          ]
+        },
+        {
+          "required": [
+            "state"
+          ]
+        }
+      ],
+      "description": "When the tsunami is expected to arrive, in UTC, or what the message says in place of a time."
+    },
+    "northwest_pacific_tsunami_arrival": {
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$"
+        },
+        "state": {
+          "enum": [
+            "arrived_or_unknown",
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [],
+      "oneOf": [
+        {
+          "required": [
+            "at"
+          ]
+        },
+        {
+          "required": [
+            "state"
+          ]
+        }
+      ],
+      "description": "When the tsunami is expected to arrive, in UTC, or what the message says in place of a time."
+    },
+    "dcr_notification_on_disaster_prevention": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "none",
+            "other",
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.notification_on_disaster_prevention.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_depth_of_hypocenter": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "km"
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "description": "An exact number."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9A-Z-]+$"
+            },
+            "state": {
+              "enum": [
+                "unknown",
+                "unrecognized"
+              ]
+            },
+            "min": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "km"
+            },
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "description": "A code of the table qzss.dcr.depth_of_hypocenter.",
+          "if": {
+            "properties": {
+              "state": {
+                "const": "unrecognized"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "min"
+                  ]
+                },
+                {
+                  "required": [
+                    "unit"
+                  ]
+                },
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "anyOf": [
+              {
+                "required": [
+                  "ja"
+                ]
+              },
+              {
+                "required": [
+                  "en"
+                ]
+              }
+            ]
+          },
+          "dependentRequired": {
+            "min": [
+              "unit"
+            ]
+          }
+        }
+      ]
+    },
+    "dcr_eew_magnitude": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "description": "An exact number."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9A-Z-]+$"
+            },
+            "state": {
+              "enum": [
+                "unknown",
+                "unrecognized"
+              ]
+            },
+            "min": {
+              "type": "number"
+            },
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "description": "A code of the table qzss.dcr.eew_magnitude.",
+          "if": {
+            "properties": {
+              "state": {
+                "const": "unrecognized"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "min"
+                  ]
+                },
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "anyOf": [
+              {
+                "required": [
+                  "ja"
+                ]
+              },
+              {
+                "required": [
+                  "en"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "dcr_seismic_intensity_lower_limit": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "none",
+            "unknown",
+            "unrecognized"
+          ]
+        },
+        "grade": {
+          "enum": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5+",
+            "5-",
+            "6+",
+            "6-",
+            "7"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.seismic_intensity_lower_limit.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "grade"
+              ]
+            },
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_seismic_intensity_upper_limit": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "none",
+            "or_greater",
+            "unknown",
+            "unrecognized"
+          ]
+        },
+        "grade": {
+          "enum": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5+",
+            "5-",
+            "6+",
+            "6-",
+            "7"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.seismic_intensity_upper_limit.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "grade"
+              ]
+            },
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_long_period_ground_motion_lower_limit": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "no_data",
+            "unknown",
+            "unrecognized"
+          ]
+        },
+        "grade": {
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "<1"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.long_period_ground_motion_lower_limit.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "grade"
+              ]
+            },
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_long_period_ground_motion_upper_limit": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "no_data",
+            "or_greater",
+            "unknown",
+            "unrecognized"
+          ]
+        },
+        "grade": {
+          "enum": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "<1"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.long_period_ground_motion_upper_limit.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "grade"
+              ]
+            },
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_hypocenter_magnitude": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "description": "An exact number."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9A-Z-]+$"
+            },
+            "state": {
+              "enum": [
+                "unknown",
+                "unrecognized"
+              ]
+            },
+            "min": {
+              "type": "number"
+            },
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "description": "A code of the table qzss.dcr.hypocenter_magnitude.",
+          "if": {
+            "properties": {
+              "state": {
+                "const": "unrecognized"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "min"
+                  ]
+                },
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "anyOf": [
+              {
+                "required": [
+                  "ja"
+                ]
+              },
+              {
+                "required": [
+                  "en"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "dcr_seismic_intensity": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "grade": {
+          "enum": [
+            "4",
+            "5+",
+            "5-",
+            "6+",
+            "6-",
+            "7",
+            "<4"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.seismic_intensity.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "grade"
+              ]
+            },
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_information_serial_code": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "other",
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.information_serial_code.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_tsunami_warning_code": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "lifted",
+            "none",
+            "other",
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.tsunami_warning_code.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_tsunami_height": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "no_data",
+            "other",
+            "unknown",
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "m"
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.tsunami_height.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "unit"
+              ]
+            },
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      },
+      "dependentRequired": {
+        "min": [
+          "unit"
+        ],
+        "max": [
+          "unit"
+        ]
+      }
+    },
+    "dcr_tsunamigenic_potential": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "none",
+            "other",
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.tsunamigenic_potential.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_northwest_pacific_tsunami_height": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unknown",
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "m"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.northwest_pacific_tsunami_height.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "unit"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      },
+      "dependentRequired": {
+        "min": [
+          "unit"
+        ],
+        "max": [
+          "unit"
+        ]
+      }
+    },
+    "dcr_volcanic_warning_code": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "none",
+            "other",
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.volcanic_warning_code.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_ash_fall_warning_type": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.ash_fall_warning_type.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_ash_fall_warning_code": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "other",
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.ash_fall_warning_code.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_expected_ash_fall_time": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "h"
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "description": "An exact number."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9A-Z-]+$"
+            },
+            "state": {
+              "enum": [
+                "unrecognized"
+              ]
+            },
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "description": "A code of the table qzss.dcr.expected_ash_fall_time.",
+          "if": {
+            "properties": {
+              "state": {
+                "const": "unrecognized"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "anyOf": [
+              {
+                "required": [
+                  "ja"
+                ]
+              },
+              {
+                "required": [
+                  "en"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "dcr_weather_related_disaster_sub_category": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "lifted",
+            "other",
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.weather_related_disaster_sub_category.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "dcr_flood_warning_level": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "lifted",
+            "other",
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.flood_warning_level.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_typhoon_number": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.typhoon_number.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_typhoon_reference_time_type": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.typhoon_reference_time_type.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_typhoon_elapsed_time_from_reference_time": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "h"
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "description": "An exact number."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9A-Z-]+$"
+            },
+            "state": {
+              "enum": [
+                "unrecognized"
+              ]
+            },
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "description": "A code of the table qzss.dcr.typhoon_elapsed_time_from_reference_time.",
+          "if": {
+            "properties": {
+              "state": {
+                "const": "unrecognized"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "anyOf": [
+              {
+                "required": [
+                  "ja"
+                ]
+              },
+              {
+                "required": [
+                  "en"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "dcr_typhoon_scale_category": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "none",
+            "other",
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.typhoon_scale_category.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_typhoon_intensity_category": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "none",
+            "other",
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.typhoon_intensity_category.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_typhoon_central_pressure": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "hPa"
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "description": "An exact number."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9A-Z-]+$"
+            },
+            "state": {
+              "enum": [
+                "unrecognized"
+              ]
+            },
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "description": "A code of the table qzss.dcr.typhoon_central_pressure.",
+          "if": {
+            "properties": {
+              "state": {
+                "const": "unrecognized"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "anyOf": [
+              {
+                "required": [
+                  "ja"
+                ]
+              },
+              {
+                "required": [
+                  "en"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "dcr_typhoon_maximum_wind_speed": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "m/s"
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "description": "An exact number."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9A-Z-]+$"
+            },
+            "state": {
+              "enum": [
+                "unknown",
+                "unrecognized"
+              ]
+            },
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "description": "A code of the table qzss.dcr.typhoon_maximum_wind_speed.",
+          "if": {
+            "properties": {
+              "state": {
+                "const": "unrecognized"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "anyOf": [
+              {
+                "required": [
+                  "ja"
+                ]
+              },
+              {
+                "required": [
+                  "en"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "dcr_typhoon_maximum_gust_wind_speed": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "m/s"
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "description": "An exact number."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9A-Z-]+$"
+            },
+            "state": {
+              "enum": [
+                "unknown",
+                "unrecognized"
+              ]
+            },
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "description": "A code of the table qzss.dcr.typhoon_maximum_gust_wind_speed.",
+          "if": {
+            "properties": {
+              "state": {
+                "const": "unrecognized"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          },
+          "else": {
+            "anyOf": [
+              {
+                "required": [
+                  "ja"
+                ]
+              },
+              {
+                "required": [
+                  "en"
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "dcr_marine_warning_code": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "lifted",
+            "other",
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.marine_warning_code.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "dcr_report_classification": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table qzss.dcr.report_classification.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "EarthquakeEarlyWarning": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcr.earthquake_early_warning"
+        },
+        "action": {
+          "enum": [
+            "issue",
+            "correction",
+            "cancellation",
+            "all_clear",
+            "unrecognized"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "$ref": "#/$defs/camf_a2_country_region_name"
+            }
+          },
+          "required": [
+            "ja",
+            "en",
+            "country"
+          ],
+          "description": "Who issued the warning."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the issuer issued the warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "priority": {
+          "$ref": "#/$defs/dcr_report_classification"
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "earthquake"
+            },
+            "time": {
+              "$ref": "#/$defs/time"
+            },
+            "place": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "epicenter"
+                },
+                "code": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Z-]+$"
+                },
+                "state": {
+                  "enum": [
+                    "assumed",
+                    "none",
+                    "other",
+                    "unrecognized"
+                  ]
+                },
+                "ja": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "en": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "type",
+                "code"
+              ],
+              "description": "A code of the table qzss.dcr.epicenter_and_hypocenter.",
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "unrecognized"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "ja"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "en"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "depth": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/dcr_depth_of_hypocenter"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "assumed"
+                    }
+                  },
+                  "required": [
+                    "state"
+                  ],
+                  "description": "A hypocenter that is assumed has none."
+                }
+              ]
+            },
+            "magnitude": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/dcr_eew_magnitude"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "const": "assumed"
+                    }
+                  },
+                  "required": [
+                    "state"
+                  ],
+                  "description": "A hypocenter that is assumed has none."
+                }
+              ]
+            },
+            "expected_intensity": {
+              "type": "object",
+              "properties": {
+                "lower": {
+                  "$ref": "#/$defs/dcr_seismic_intensity_lower_limit"
+                },
+                "upper": {
+                  "$ref": "#/$defs/dcr_seismic_intensity_upper_limit"
+                }
+              },
+              "required": [
+                "lower",
+                "upper"
+              ]
+            },
+            "expected_long_period_motion": {
+              "type": "object",
+              "properties": {
+                "lower": {
+                  "$ref": "#/$defs/dcr_long_period_ground_motion_lower_limit"
+                },
+                "upper": {
+                  "$ref": "#/$defs/dcr_long_period_ground_motion_upper_limit"
+                }
+              },
+              "required": [
+                "lower",
+                "upper"
+              ]
+            }
+          },
+          "required": [
+            "type",
+            "time",
+            "place",
+            "depth",
+            "magnitude",
+            "expected_intensity"
+          ]
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "eew_forecast_region"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9A-Z-]+$"
+              },
+              "state": {
+                "enum": [
+                  "other",
+                  "unrecognized"
+                ]
+              },
+              "ja": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "code"
+            ],
+            "description": "A code of the table qzss.dcr.eew_forecast_region.",
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "unrecognized"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "instructions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dcr_notification_on_disaster_prevention"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "title",
+        "issuer",
+        "issued_at",
+        "event",
+        "areas",
+        "instructions"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "priority"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "priority"
+        ]
+      }
+    },
+    "Hypocenter": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcr.hypocenter"
+        },
+        "action": {
+          "enum": [
+            "issue",
+            "correction",
+            "cancellation",
+            "all_clear",
+            "unrecognized"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "$ref": "#/$defs/camf_a2_country_region_name"
+            }
+          },
+          "required": [
+            "ja",
+            "en",
+            "country"
+          ],
+          "description": "Who issued the warning."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the issuer issued the warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "priority": {
+          "$ref": "#/$defs/dcr_report_classification"
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "earthquake"
+            },
+            "time": {
+              "$ref": "#/$defs/time"
+            },
+            "place": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "epicenter"
+                },
+                "code": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Z-]+$"
+                },
+                "state": {
+                  "enum": [
+                    "none",
+                    "other",
+                    "unrecognized"
+                  ]
+                },
+                "ja": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "en": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "position": {
+                  "$ref": "#/$defs/dcr_position"
+                }
+              },
+              "required": [
+                "type",
+                "code",
+                "position"
+              ],
+              "description": "A code of the table qzss.dcr.epicenter_and_hypocenter.",
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "unrecognized"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "ja"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "en"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "else": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "depth": {
+              "$ref": "#/$defs/dcr_depth_of_hypocenter"
+            },
+            "magnitude": {
+              "$ref": "#/$defs/dcr_hypocenter_magnitude"
+            }
+          },
+          "required": [
+            "type",
+            "time",
+            "place",
+            "depth",
+            "magnitude"
+          ]
+        },
+        "instructions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dcr_notification_on_disaster_prevention"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "title",
+        "issuer",
+        "issued_at",
+        "event",
+        "instructions"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "priority"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "priority"
+        ]
+      }
+    },
+    "SeismicIntensity": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcr.seismic_intensity"
+        },
+        "action": {
+          "enum": [
+            "issue",
+            "correction",
+            "cancellation",
+            "all_clear",
+            "unrecognized"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "$ref": "#/$defs/camf_a2_country_region_name"
+            }
+          },
+          "required": [
+            "ja",
+            "en",
+            "country"
+          ],
+          "description": "Who issued the warning."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the issuer issued the warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "priority": {
+          "$ref": "#/$defs/dcr_report_classification"
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "earthquake"
+            },
+            "time": {
+              "$ref": "#/$defs/time"
+            }
+          },
+          "required": [
+            "type",
+            "time"
+          ]
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "prefecture"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9A-Z-]+$"
+              },
+              "state": {
+                "enum": [
+                  "unrecognized"
+                ]
+              },
+              "ja": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              },
+              "intensity": {
+                "$ref": "#/$defs/dcr_seismic_intensity"
+              }
+            },
+            "required": [
+              "type",
+              "code",
+              "intensity"
+            ],
+            "description": "A code of the table qzss.dcr.prefecture.",
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "unrecognized"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "title",
+        "issuer",
+        "issued_at",
+        "event",
+        "areas"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "priority"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "priority"
+        ]
+      }
+    },
+    "NankaiTroughEarthquake": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcr.nankai_trough_earthquake"
+        },
+        "action": {
+          "enum": [
+            "issue",
+            "correction",
+            "cancellation",
+            "all_clear",
+            "unrecognized"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "$ref": "#/$defs/camf_a2_country_region_name"
+            }
+          },
+          "required": [
+            "ja",
+            "en",
+            "country"
+          ],
+          "description": "Who issued the warning."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the issuer issued the warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "priority": {
+          "$ref": "#/$defs/dcr_report_classification"
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "earthquake"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        "warning": {
+          "$ref": "#/$defs/dcr_information_serial_code"
+        },
+        "page": {
+          "type": "object",
+          "properties": {
+            "number": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 63
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 63
+            },
+            "data": {
+              "type": "string",
+              "pattern": "^(?:[0-9a-f]{2})*$",
+              "description": "The bytes of the text in this page, in hex. A character can go on in the next page."
+            },
+            "announcement": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\dZ(\\.(0|[1-9][0-9]*)){4}$",
+              "description": "The same for every page of one text."
+            },
+            "state": {
+              "const": "unrecognized"
+            }
+          },
+          "required": [
+            "number",
+            "total",
+            "data"
+          ],
+          "oneOf": [
+            {
+              "required": [
+                "announcement"
+              ]
+            },
+            {
+              "required": [
+                "state"
+              ]
+            }
+          ],
+          "description": "The page of the text that this message carries, unrecognized where its number is not one of the text."
+        },
+        "text": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "ja"
+          ],
+          "description": "The whole text, once every page of it has been received."
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "title",
+        "issuer",
+        "issued_at",
+        "event",
+        "warning",
+        "page"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "priority"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "priority"
+        ]
+      }
+    },
+    "Tsunami": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcr.tsunami"
+        },
+        "action": {
+          "enum": [
+            "issue",
+            "correction",
+            "cancellation",
+            "all_clear",
+            "unrecognized"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "$ref": "#/$defs/camf_a2_country_region_name"
+            }
+          },
+          "required": [
+            "ja",
+            "en",
+            "country"
+          ],
+          "description": "Who issued the warning."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the issuer issued the warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "priority": {
+          "$ref": "#/$defs/dcr_report_classification"
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "tsunami"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        "warning": {
+          "$ref": "#/$defs/dcr_tsunami_warning_code"
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "tsunami_forecast_region"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9A-Z-]+$"
+              },
+              "state": {
+                "enum": [
+                  "other",
+                  "unrecognized"
+                ]
+              },
+              "ja": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              },
+              "wave_height": {
+                "$ref": "#/$defs/dcr_tsunami_height"
+              },
+              "arrival": {
+                "$ref": "#/$defs/tsunami_arrival"
+              }
+            },
+            "required": [
+              "type",
+              "code",
+              "wave_height",
+              "arrival"
+            ],
+            "description": "A code of the table qzss.dcr.tsunami_forecast_region.",
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "unrecognized"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "instructions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dcr_notification_on_disaster_prevention"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "title",
+        "issuer",
+        "issued_at",
+        "event",
+        "warning",
+        "areas",
+        "instructions"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "priority"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "priority"
+        ]
+      }
+    },
+    "NorthwestPacificTsunami": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcr.northwest_pacific_tsunami"
+        },
+        "action": {
+          "enum": [
+            "issue",
+            "correction",
+            "cancellation",
+            "all_clear",
+            "unrecognized"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "$ref": "#/$defs/camf_a2_country_region_name"
+            }
+          },
+          "required": [
+            "ja",
+            "en",
+            "country"
+          ],
+          "description": "Who issued the warning."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the issuer issued the warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "priority": {
+          "$ref": "#/$defs/dcr_report_classification"
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "tsunami"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        "warning": {
+          "$ref": "#/$defs/dcr_tsunamigenic_potential"
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "coastal_region"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9A-Z-]+$"
+              },
+              "state": {
+                "enum": [
+                  "other",
+                  "unknown",
+                  "unrecognized"
+                ]
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              },
+              "wave_height": {
+                "$ref": "#/$defs/dcr_northwest_pacific_tsunami_height"
+              },
+              "arrival": {
+                "$ref": "#/$defs/northwest_pacific_tsunami_arrival"
+              }
+            },
+            "required": [
+              "type",
+              "code",
+              "wave_height",
+              "arrival"
+            ],
+            "description": "A code of the table qzss.dcr.coastal_region.",
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "unrecognized"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "anyOf": [
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "title",
+        "issuer",
+        "issued_at",
+        "event",
+        "warning",
+        "areas"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "priority"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "priority"
+        ]
+      }
+    },
+    "Volcano": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcr.volcano"
+        },
+        "action": {
+          "enum": [
+            "issue",
+            "correction",
+            "cancellation",
+            "all_clear",
+            "unrecognized"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "$ref": "#/$defs/camf_a2_country_region_name"
+            }
+          },
+          "required": [
+            "ja",
+            "en",
+            "country"
+          ],
+          "description": "Who issued the warning."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the issuer issued the warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "priority": {
+          "$ref": "#/$defs/dcr_report_classification"
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "volcano"
+            },
+            "time": {
+              "$ref": "#/$defs/activity_time"
+            },
+            "place": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "volcano"
+                },
+                "code": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Z-]+$"
+                },
+                "state": {
+                  "enum": [
+                    "other",
+                    "unrecognized"
+                  ]
+                },
+                "ja": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "en": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "type",
+                "code"
+              ],
+              "description": "A code of the table qzss.dcr.volcano_name.",
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "unrecognized"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "ja"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "en"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "else": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "type",
+            "time",
+            "place"
+          ]
+        },
+        "warning": {
+          "$ref": "#/$defs/dcr_volcanic_warning_code"
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "municipality"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9A-Z-]+$"
+              },
+              "state": {
+                "enum": [
+                  "other",
+                  "unrecognized"
+                ]
+              },
+              "ja": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "code"
+            ],
+            "description": "A code of the table qzss.dcr.local_government.",
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "unrecognized"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "title",
+        "issuer",
+        "issued_at",
+        "event",
+        "warning",
+        "areas"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "priority"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "priority"
+        ]
+      }
+    },
+    "AshFall": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcr.ash_fall"
+        },
+        "action": {
+          "enum": [
+            "issue",
+            "correction",
+            "cancellation",
+            "all_clear",
+            "unrecognized"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "$ref": "#/$defs/camf_a2_country_region_name"
+            }
+          },
+          "required": [
+            "ja",
+            "en",
+            "country"
+          ],
+          "description": "Who issued the warning."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the issuer issued the warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "priority": {
+          "$ref": "#/$defs/dcr_report_classification"
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "ash_fall"
+            },
+            "time": {
+              "$ref": "#/$defs/time"
+            },
+            "place": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "volcano"
+                },
+                "code": {
+                  "type": "string",
+                  "pattern": "^[0-9A-Z-]+$"
+                },
+                "state": {
+                  "enum": [
+                    "other",
+                    "unrecognized"
+                  ]
+                },
+                "ja": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "en": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "type",
+                "code"
+              ],
+              "description": "A code of the table qzss.dcr.volcano_name.",
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "unrecognized"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              },
+              "then": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "ja"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "en"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "else": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "basis": {
+              "$ref": "#/$defs/dcr_ash_fall_warning_type"
+            }
+          },
+          "required": [
+            "type",
+            "time",
+            "place",
+            "basis"
+          ]
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "municipality"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9A-Z-]+$"
+              },
+              "state": {
+                "enum": [
+                  "other",
+                  "unrecognized"
+                ]
+              },
+              "ja": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              },
+              "warning": {
+                "$ref": "#/$defs/dcr_ash_fall_warning_code"
+              },
+              "after": {
+                "$ref": "#/$defs/dcr_expected_ash_fall_time"
+              }
+            },
+            "required": [
+              "type",
+              "code",
+              "warning",
+              "after"
+            ],
+            "description": "A code of the table qzss.dcr.local_government.",
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "unrecognized"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "title",
+        "issuer",
+        "issued_at",
+        "event",
+        "areas"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "priority"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "priority"
+        ]
+      }
+    },
+    "Weather": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcr.weather"
+        },
+        "action": {
+          "enum": [
+            "issue",
+            "correction",
+            "cancellation",
+            "all_clear",
+            "unrecognized"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "$ref": "#/$defs/camf_a2_country_region_name"
+            }
+          },
+          "required": [
+            "ja",
+            "en",
+            "country"
+          ],
+          "description": "Who issued the warning."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the issuer issued the warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "priority": {
+          "$ref": "#/$defs/dcr_report_classification"
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "weather"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "weather_forecast_region"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9A-Z-]+$"
+              },
+              "state": {
+                "enum": [
+                  "other",
+                  "unrecognized"
+                ]
+              },
+              "ja": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              },
+              "warning": {
+                "$ref": "#/$defs/dcr_weather_related_disaster_sub_category"
+              }
+            },
+            "required": [
+              "type",
+              "code",
+              "warning"
+            ],
+            "description": "A code of the table qzss.dcr.weather_forecast_region.",
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "unrecognized"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "title",
+        "issuer",
+        "issued_at",
+        "event",
+        "areas"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "priority"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "priority"
+        ]
+      }
+    },
+    "Flood": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcr.flood"
+        },
+        "action": {
+          "enum": [
+            "issue",
+            "correction",
+            "cancellation",
+            "all_clear",
+            "unrecognized"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "$ref": "#/$defs/camf_a2_country_region_name"
+            }
+          },
+          "required": [
+            "ja",
+            "en",
+            "country"
+          ],
+          "description": "Who issued the warning."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the issuer issued the warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "priority": {
+          "$ref": "#/$defs/dcr_report_classification"
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "flood"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "flood_forecast_region"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9A-Z-]+$"
+              },
+              "state": {
+                "enum": [
+                  "other",
+                  "unrecognized"
+                ]
+              },
+              "ja": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              },
+              "warning": {
+                "$ref": "#/$defs/dcr_flood_warning_level"
+              }
+            },
+            "required": [
+              "type",
+              "code",
+              "warning"
+            ],
+            "description": "A code of the table qzss.dcr.flood_forecast_region.",
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "unrecognized"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "title",
+        "issuer",
+        "issued_at",
+        "event",
+        "areas"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "priority"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "priority"
+        ]
+      }
+    },
+    "Typhoon": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcr.typhoon"
+        },
+        "action": {
+          "enum": [
+            "issue",
+            "correction",
+            "cancellation",
+            "all_clear",
+            "unrecognized"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "$ref": "#/$defs/camf_a2_country_region_name"
+            }
+          },
+          "required": [
+            "ja",
+            "en",
+            "country"
+          ],
+          "description": "Who issued the warning."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the issuer issued the warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "priority": {
+          "$ref": "#/$defs/dcr_report_classification"
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "typhoon"
+            },
+            "number": {
+              "$ref": "#/$defs/dcr_typhoon_number"
+            },
+            "time": {
+              "$ref": "#/$defs/time",
+              "description": "The time the position and the strength are of."
+            },
+            "basis": {
+              "$ref": "#/$defs/dcr_typhoon_reference_time_type"
+            },
+            "lead": {
+              "$ref": "#/$defs/dcr_typhoon_elapsed_time_from_reference_time",
+              "description": "How long after the reference time of the message time is."
+            },
+            "place": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "typhoon_center"
+                },
+                "position": {
+                  "$ref": "#/$defs/dcr_position"
+                }
+              },
+              "required": [
+                "type",
+                "position"
+              ]
+            },
+            "size": {
+              "$ref": "#/$defs/dcr_typhoon_scale_category"
+            },
+            "strength": {
+              "$ref": "#/$defs/dcr_typhoon_intensity_category"
+            },
+            "central_pressure": {
+              "$ref": "#/$defs/dcr_typhoon_central_pressure"
+            },
+            "max_wind": {
+              "$ref": "#/$defs/dcr_typhoon_maximum_wind_speed"
+            },
+            "max_gust": {
+              "$ref": "#/$defs/dcr_typhoon_maximum_gust_wind_speed"
+            }
+          },
+          "required": [
+            "type",
+            "number",
+            "time",
+            "basis",
+            "lead",
+            "place",
+            "size",
+            "strength",
+            "central_pressure",
+            "max_wind",
+            "max_gust"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "title",
+        "issuer",
+        "issued_at",
+        "event"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "priority"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "priority"
+        ]
+      }
+    },
+    "Marine": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcr.marine"
+        },
+        "action": {
+          "enum": [
+            "issue",
+            "correction",
+            "cancellation",
+            "all_clear",
+            "unrecognized"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "type": "object",
+          "properties": {
+            "ja": {
+              "type": "string",
+              "minLength": 1
+            },
+            "en": {
+              "type": "string",
+              "minLength": 1
+            },
+            "country": {
+              "$ref": "#/$defs/camf_a2_country_region_name"
+            }
+          },
+          "required": [
+            "ja",
+            "en",
+            "country"
+          ],
+          "description": "Who issued the warning."
+        },
+        "issued_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(?:\\.\\d{1,6})?Z$",
+          "description": "When the issuer issued the warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "priority": {
+          "$ref": "#/$defs/dcr_report_classification"
+        },
+        "event": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "const": "marine"
+            }
+          },
+          "required": [
+            "type"
+          ]
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "marine_forecast_region"
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9A-Z-]+$"
+              },
+              "state": {
+                "enum": [
+                  "other",
+                  "unrecognized"
+                ]
+              },
+              "ja": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              },
+              "warning": {
+                "$ref": "#/$defs/dcr_marine_warning_code"
+              }
+            },
+            "required": [
+              "type",
+              "code",
+              "warning"
+            ],
+            "description": "A code of the table qzss.dcr.marine_forecast_region.",
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "unrecognized"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "type",
+        "action",
+        "title",
+        "issuer",
+        "issued_at",
+        "event",
+        "areas"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "priority"
+          ]
+        }
+      },
+      "else": {
+        "required": [
+          "priority"
+        ]
+      }
+    },
+    "camf_instruction": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "ja": {
+          "type": "string",
+          "minLength": 1
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of a table that begins with camf.a11_instruction_library.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "ja"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "ja"
+            ]
+          },
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_ellipse": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "semi_major_axis_km": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "semi_minor_axis_km": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "bearing_deg": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 180,
+          "description": "The direction of the major axis, in degrees clockwise from north."
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "semi_major_axis_km",
+        "semi_minor_axis_km",
+        "bearing_deg"
+      ],
+      "description": "An ellipse by its centre, in WGS84 degrees, and its axes."
+    },
+    "camf_c10_instruction_library_for_second_ellipse": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.c10_instruction_library_for_second_ellipse.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_warned_ellipse": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "semi_major_axis_km": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "semi_minor_axis_km": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "bearing_deg": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 180,
+          "description": "The direction of the major axis, in degrees clockwise from north."
+        },
+        "instructions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_c10_instruction_library_for_second_ellipse"
+          },
+          "minItems": 1,
+          "description": "What those who are in this ellipse and not in the first are to do, in place of the instructions of the record."
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "semi_major_axis_km",
+        "semi_minor_axis_km",
+        "bearing_deg"
+      ],
+      "description": "An ellipse by its centre, in WGS84 degrees, and its axes."
+    },
+    "camf_issuer": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "none",
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "country": {
+          "$ref": "#/$defs/camf_a2_country_region_name"
+        }
+      },
+      "required": [
+        "code",
+        "country"
+      ],
+      "description": "Who issued the warning: a code of the table camf.a3_provider_identifier of the country.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_a8_hazard_duration": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unknown",
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "h"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.a8_hazard_duration.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "unit"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      },
+      "dependentRequired": {
+        "min": [
+          "unit"
+        ],
+        "max": [
+          "unit"
+        ]
+      }
+    },
+    "camf_d1_magnitude_on_richter_scale": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d1_magnitude_on_richter_scale.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d2_seismic_coefficient": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "grade": {
+          "enum": [
+            "2",
+            "3",
+            "4",
+            "5+",
+            "5-",
+            "6+",
+            "6-",
+            "7"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d2_seismic_coefficient.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "grade"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d5_wave_height": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "m"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d5_wave_height.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "unit"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      },
+      "dependentRequired": {
+        "min": [
+          "unit"
+        ],
+        "max": [
+          "unit"
+        ]
+      }
+    },
+    "camf_d6_temperature_range": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "Cel"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d6_temperature_range.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "unit"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      },
+      "dependentRequired": {
+        "min": [
+          "unit"
+        ],
+        "max": [
+          "unit"
+        ]
+      }
+    },
+    "camf_d7_hurricane_category": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d7_hurricane_category.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d8_wind_speed": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "km/h"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d8_wind_speed.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "unit"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      },
+      "dependentRequired": {
+        "min": [
+          "unit"
+        ],
+        "max": [
+          "unit"
+        ]
+      }
+    },
+    "camf_d9_rainfall_amounts": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "mm/h"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d9_rainfall_amounts.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "unit"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      },
+      "dependentRequired": {
+        "min": [
+          "unit"
+        ],
+        "max": [
+          "unit"
+        ]
+      }
+    },
+    "camf_d10_damage_category": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d10_damage_category.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d11_tornado_probability": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d11_tornado_probability.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d12_hail_scale": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d12_hail_scale.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d13_visibility": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "m"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d13_visibility.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "unit"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      },
+      "dependentRequired": {
+        "min": [
+          "unit"
+        ],
+        "max": [
+          "unit"
+        ]
+      }
+    },
+    "camf_d14_snow_depth": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "cm"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d14_snow_depth.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "unit"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      },
+      "dependentRequired": {
+        "min": [
+          "unit"
+        ],
+        "max": [
+          "unit"
+        ]
+      }
+    },
+    "camf_d15_flood_severity": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d15_flood_severity.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d16_lightning_intensity": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d16_lightning_intensity.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d17_fog_level": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d17_fog_level.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d18_drought_level": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d18_drought_level.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d19_avalanche_warning_level": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d19_avalanche_warning_level.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d20_ash_fall_amount_and_impact": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d20_ash_fall_amount_and_impact.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d21_geomagnetic_scale": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d21_geomagnetic_scale.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d22_terrorism_threat_level": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d22_terrorism_threat_level.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d23_fire_risk_level": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d23_fire_risk_level.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d24_water_quality": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d24_water_quality.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d25_uv_index": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d25_uv_index.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d26_number_of_cases_per_100000_inhabitants": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d26_number_of_cases_per_100000_inhabitants.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d27_noise_range": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "dB"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d27_noise_range.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "unit"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      },
+      "dependentRequired": {
+        "min": [
+          "unit"
+        ],
+        "max": [
+          "unit"
+        ]
+      }
+    },
+    "camf_d28_air_quality_index": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d28_air_quality_index.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d29_outage_estimated_duration": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unknown",
+            "unrecognized"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "min"
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d29_outage_estimated_duration.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "min"
+              ]
+            },
+            {
+              "required": [
+                "max"
+              ]
+            },
+            {
+              "required": [
+                "unit"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      },
+      "dependentRequired": {
+        "min": [
+          "unit"
+        ],
+        "max": [
+          "unit"
+        ]
+      }
+    },
+    "camf_d30_nuclear_event_scale": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unknown",
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d30_nuclear_event_scale.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d31_chemical_hazard_type": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d31_chemical_hazard_type.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d32_biohazard_level": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d32_biohazard_level.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d33_biohazard_type": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d33_biohazard_type.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d34_explosive_hazard_type": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d34_explosive_hazard_type.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d35_infection_type": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d35_infection_type.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_d36_typhoon_category": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unrecognized"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.d36_typhoon_category.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_event": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "pattern": "^[a-z]+(_[a-z]+)*$",
+          "description": "The kind of hazard: the type of the code in the table camf.a4_hazard_type. A later release may add some."
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)$",
+          "description": "A code of the table camf.a4_hazard_type."
+        },
+        "state": {
+          "enum": [
+            "none",
+            "unrecognized"
+          ]
+        },
+        "category": {
+          "enum": [
+            "CBRNE",
+            "ENVIRONMENT",
+            "FIRE",
+            "GEO",
+            "HEALTH",
+            "INFRASTRUCTURE",
+            "MET",
+            "OTHER",
+            "RESCUE",
+            "SAFETY",
+            "SECURITY",
+            "TRANSPORT"
+          ]
+        },
+        "time": {
+          "$ref": "#/$defs/time",
+          "description": "When the hazard begins, in UTC."
+        },
+        "duration": {
+          "$ref": "#/$defs/camf_a8_hazard_duration"
+        },
+        "place": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "hazard_center"
+                },
+                "position": {
+                  "$ref": "#/$defs/position"
+                }
+              },
+              "required": [
+                "type",
+                "position"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "const": "epicenter_offset"
+                },
+                "offset": {
+                  "type": "object",
+                  "properties": {
+                    "azimuth_deg": {
+                      "type": "number",
+                      "minimum": 0,
+                      "exclusiveMaximum": 360
+                    },
+                    "distance_km": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "azimuth_deg",
+                    "distance_km"
+                  ],
+                  "description": "From the centre of the first ellipse. The specification does not say which direction an azimuth of 0 is."
+                }
+              },
+              "required": [
+                "type",
+                "offset"
+              ]
+            }
+          ]
+        },
+        "magnitude": {
+          "$ref": "#/$defs/camf_d1_magnitude_on_richter_scale"
+        },
+        "intensity": {
+          "$ref": "#/$defs/camf_d2_seismic_coefficient"
+        },
+        "wave_height": {
+          "$ref": "#/$defs/camf_d5_wave_height"
+        },
+        "temperature": {
+          "$ref": "#/$defs/camf_d6_temperature_range"
+        },
+        "hurricane_category": {
+          "$ref": "#/$defs/camf_d7_hurricane_category"
+        },
+        "wind_speed": {
+          "$ref": "#/$defs/camf_d8_wind_speed"
+        },
+        "rainfall": {
+          "$ref": "#/$defs/camf_d9_rainfall_amounts"
+        },
+        "damage_category": {
+          "$ref": "#/$defs/camf_d10_damage_category"
+        },
+        "tornado_probability": {
+          "$ref": "#/$defs/camf_d11_tornado_probability"
+        },
+        "hail_scale": {
+          "$ref": "#/$defs/camf_d12_hail_scale"
+        },
+        "visibility": {
+          "$ref": "#/$defs/camf_d13_visibility"
+        },
+        "snow_depth": {
+          "$ref": "#/$defs/camf_d14_snow_depth"
+        },
+        "flood_severity": {
+          "$ref": "#/$defs/camf_d15_flood_severity"
+        },
+        "lightning_intensity": {
+          "$ref": "#/$defs/camf_d16_lightning_intensity"
+        },
+        "fog_level": {
+          "$ref": "#/$defs/camf_d17_fog_level"
+        },
+        "drought_level": {
+          "$ref": "#/$defs/camf_d18_drought_level"
+        },
+        "avalanche_level": {
+          "$ref": "#/$defs/camf_d19_avalanche_warning_level"
+        },
+        "ash_fall": {
+          "$ref": "#/$defs/camf_d20_ash_fall_amount_and_impact"
+        },
+        "geomagnetic_scale": {
+          "$ref": "#/$defs/camf_d21_geomagnetic_scale"
+        },
+        "terrorism_threat_level": {
+          "$ref": "#/$defs/camf_d22_terrorism_threat_level"
+        },
+        "fire_risk_level": {
+          "$ref": "#/$defs/camf_d23_fire_risk_level"
+        },
+        "water_quality": {
+          "$ref": "#/$defs/camf_d24_water_quality"
+        },
+        "uv_index": {
+          "$ref": "#/$defs/camf_d25_uv_index"
+        },
+        "cases_per_100000": {
+          "$ref": "#/$defs/camf_d26_number_of_cases_per_100000_inhabitants"
+        },
+        "noise": {
+          "$ref": "#/$defs/camf_d27_noise_range"
+        },
+        "air_quality": {
+          "$ref": "#/$defs/camf_d28_air_quality_index"
+        },
+        "outage_duration": {
+          "$ref": "#/$defs/camf_d29_outage_estimated_duration"
+        },
+        "nuclear_event_scale": {
+          "$ref": "#/$defs/camf_d30_nuclear_event_scale"
+        },
+        "chemical_type": {
+          "$ref": "#/$defs/camf_d31_chemical_hazard_type"
+        },
+        "biohazard_level": {
+          "$ref": "#/$defs/camf_d32_biohazard_level"
+        },
+        "biohazard_type": {
+          "$ref": "#/$defs/camf_d33_biohazard_type"
+        },
+        "explosive_type": {
+          "$ref": "#/$defs/camf_d34_explosive_hazard_type"
+        },
+        "infection": {
+          "$ref": "#/$defs/camf_d35_infection_type"
+        },
+        "typhoon_category": {
+          "$ref": "#/$defs/camf_d36_typhoon_category"
+        }
+      },
+      "required": [
+        "code",
+        "duration"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "type",
+            "category"
+          ]
+        },
+        {
+          "required": [
+            "state"
+          ]
+        }
+      ]
+    },
+    "camf_a5_severity": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9A-Z-]+$"
+        },
+        "state": {
+          "enum": [
+            "unknown",
+            "unrecognized"
+          ]
+        },
+        "level": {
+          "enum": [
+            "extreme",
+            "moderate",
+            "severe"
+          ]
+        },
+        "en": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "code"
+      ],
+      "description": "A code of the table camf.a5_severity.",
+      "if": {
+        "properties": {
+          "state": {
+            "const": "unrecognized"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "level"
+              ]
+            },
+            {
+              "required": [
+                "en"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "anyOf": [
+          {
+            "required": [
+              "en"
+            ]
+          }
+        ]
+      }
+    },
+    "camf_warning": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "enum": [
+            "issue",
+            "update",
+            "all_clear",
+            "test"
+          ],
+          "description": "What the message does. An all clear says that there is no warning, or no longer one."
+        },
+        "title": {
+          "$ref": "#/$defs/title"
+        },
+        "issuer": {
+          "$ref": "#/$defs/camf_issuer"
+        },
+        "severity": {
+          "$ref": "#/$defs/camf_a5_severity"
+        },
+        "event": {
+          "$ref": "#/$defs/camf_event"
+        },
+        "instructions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_instruction"
+          },
+          "description": "What people are to do."
+        }
+      },
+      "required": [
+        "action",
+        "issuer",
+        "severity",
+        "event",
+        "instructions"
+      ],
+      "if": {
+        "properties": {
+          "is_test": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "action": {
+            "const": "test"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "action": {
+            "not": {
+              "const": "test"
+            }
+          }
+        }
+      },
+      "description": "What the warnings of DCX and of EWSS, which are both in the CAMF, have alike."
+    },
+    "NullMsg": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcx.null"
+        },
+        "is_test": {
+          "const": false
+        }
+      },
+      "required": [
+        "type",
+        "is_test"
+      ],
+      "description": "A message that has no warning."
+    },
+    "OutsideJapan": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcx.outside_japan"
+        },
+        "ellipses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_warned_ellipse"
+          },
+          "description": "Whom the warning is for."
+        },
+        "evacuate_to": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_ellipse"
+          },
+          "minItems": 1,
+          "description": "Where to go."
+        }
+      },
+      "required": [
+        "type",
+        "ellipses"
+      ],
+      "allOf": [
+        {
+          "$ref": "#/$defs/camf_warning"
+        }
+      ]
+    },
+    "LAlert": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcx.l_alert"
+        },
+        "series": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){3}$",
+          "description": "The same for every message about one warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "municipality",
+                  "prefecture"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9A-Z-]+$"
+              },
+              "state": {
+                "enum": [
+                  "unrecognized"
+                ]
+              },
+              "ja": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "code"
+            ],
+            "description": "A code of the table qzss.dcx.ex1_target_area_code.",
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "unrecognized"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          },
+          "description": "Whom the warning is for, where the record has no ellipses."
+        },
+        "ellipses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_warned_ellipse"
+          },
+          "description": "Whom the warning is for."
+        },
+        "evacuate_to": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_ellipse"
+          },
+          "minItems": 1,
+          "description": "Where to go."
+        }
+      },
+      "required": [
+        "type",
+        "series",
+        "areas",
+        "ellipses"
+      ],
+      "allOf": [
+        {
+          "$ref": "#/$defs/camf_warning"
+        }
+      ]
+    },
+    "JAlert": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcx.j_alert"
+        },
+        "series": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){2}$",
+          "description": "The same for every message about one warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "municipality",
+                  "prefecture"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9A-Z-]+$"
+              },
+              "state": {
+                "enum": [
+                  "unrecognized"
+                ]
+              },
+              "ja": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "code"
+            ],
+            "description": "A code of the table qzss.dcx.ex1_target_area_code.",
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "unrecognized"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          },
+          "description": "Whom the warning is for, where the record has no ellipses."
+        }
+      },
+      "required": [
+        "type",
+        "series",
+        "areas"
+      ],
+      "allOf": [
+        {
+          "$ref": "#/$defs/camf_warning"
+        }
+      ]
+    },
+    "MTInfo": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcx.mt_info"
+        },
+        "series": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){3}$",
+          "description": "The same for every message about one warning."
+        },
+        "format_version": {
+          "$ref": "#/$defs/format_version"
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "enum": [
+                  "municipality",
+                  "prefecture"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "pattern": "^[0-9A-Z-]+$"
+              },
+              "state": {
+                "enum": [
+                  "unrecognized"
+                ]
+              },
+              "ja": {
+                "type": "string",
+                "minLength": 1
+              },
+              "en": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "type",
+              "code"
+            ],
+            "description": "A code of the table qzss.dcx.ex1_target_area_code.",
+            "if": {
+              "properties": {
+                "state": {
+                  "const": "unrecognized"
+                }
+              },
+              "required": [
+                "state"
+              ]
+            },
+            "then": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "ja"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "en"
+                    ]
+                  }
+                ]
+              }
+            },
+            "else": {
+              "anyOf": [
+                {
+                  "required": [
+                    "ja"
+                  ]
+                },
+                {
+                  "required": [
+                    "en"
+                  ]
+                }
+              ]
+            }
+          },
+          "description": "Whom the warning is for, where the record has no ellipses."
+        },
+        "ellipses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_warned_ellipse"
+          },
+          "description": "Whom the warning is for."
+        },
+        "evacuate_to": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_ellipse"
+          },
+          "minItems": 1,
+          "description": "Where to go."
+        },
+        "evacuate_from": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_ellipse"
+          },
+          "minItems": 1,
+          "description": "What to leave."
+        }
+      },
+      "required": [
+        "type",
+        "series",
+        "areas",
+        "ellipses"
+      ],
+      "allOf": [
+        {
+          "$ref": "#/$defs/camf_warning"
+        }
+      ]
+    },
+    "Unknown": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "qzss.dcx.unknown"
+        },
+        "ellipses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_warned_ellipse"
+          },
+          "description": "Whom the warning is for."
+        },
+        "evacuate_to": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_ellipse"
+          },
+          "minItems": 1,
+          "description": "Where to go."
+        }
+      },
+      "required": [
+        "type",
+        "ellipses"
+      ],
+      "allOf": [
+        {
+          "$ref": "#/$defs/camf_warning"
+        }
+      ]
+    },
+    "EmergencyWarning": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "galileo.ewss.emergency_warning"
+        },
+        "series": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*)){4}$",
+          "description": "The same for every message about one warning."
+        },
+        "ellipses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_warned_ellipse"
+          },
+          "description": "Whom the warning is for."
+        },
+        "evacuate_to": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/camf_ellipse"
+          },
+          "minItems": 1,
+          "description": "Where to go."
+        }
+      },
+      "required": [
+        "type",
+        "series",
+        "ellipses"
+      ],
+      "allOf": [
+        {
+          "$ref": "#/$defs/camf_warning"
+        }
+      ]
+    }
+  }
+}

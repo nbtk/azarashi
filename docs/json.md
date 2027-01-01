@@ -2,14 +2,14 @@
 
 English | [日本語](json.ja.md)
 
-# JSON Output v2
+# JSON Output v3
 
-This document describes the format of a report as JSON. You get the JSON with `to_json_dict()` and `to_ndjson()` of a report, and with `--json` of the azarashi command. [Record](#record) shows it as a whole.
+This is the reference for the form of a report in JSON. `to_json_dict()` and `to_ndjson()` of a report give it, and so does the option `--json` of the command azarashi. [Record](#record) shows the whole.
 
-- [JSON Schema](../azarashi/json/schemas/report-v2.schema.json): Draft 2020-12. It defines all 19 report types
-- [Code tables](json/code-tables-v2.json): the names of all codes
-- [Complete examples, formatted](json/report-v2.examples.pretty.json)
-- [The same as NDJSON](json/report-v2.examples.ndjson)
+- [JSON Schema](../azarashi/json/schemas/report-v3.schema.json): defines all 19 types of reports, in Draft 2020-12
+- [Code tables](json/code-tables-v3.json): the names of all codes
+- [Examples, formatted](json/report-v3.examples.pretty.json)
+- [Examples in NDJSON](json/report-v3.examples.ndjson)
 
 ## API
 
@@ -24,12 +24,12 @@ schema = azarashi.json_schema()
 tables = azarashi.json_code_tables()
 ```
 
-- `report.to_json_dict()`: turns the report into a dictionary for JSON. This document calls that dictionary a record.
-- `report.to_ndjson()`: turns the record into a string of one line of JSON, with a newline at the end.
-- `json_schema()`: returns the JSON Schema as a dictionary.
-- `json_code_tables()`: returns the [code tables](#code-tables) as a dictionary.
+- `report.to_json_dict()` returns the report as a dictionary that can be turned into JSON. This document calls it a record.
+- `report.to_ndjson()` returns the record as a string of one line of JSON, with a newline at the end.
+- `json_schema()` returns the JSON Schema as a dictionary.
+- `json_code_tables()` returns the [code tables](#code-tables) as a dictionary.
 
-The type of the dictionaries is `dict[str, JsonValue]`. `JsonValue` is the type of a JSON value, and can be imported from `azarashi`. Changing a dictionary that was returned does not change the report.
+The type of these dictionaries is `dict[str, JsonValue]`. `JsonValue` is the type of a JSON value, and can be imported from `azarashi`. Changing a dictionary does not change the report.
 
 ## CLI
 
@@ -42,69 +42,140 @@ $ azarashi ublox --input /dev/ttyUSB0 --json --unique
 
 ## Record
 
+This is the record of an L-Alert, which ends a warning of an earthquake.
+
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "type": "qzss.dcx.l_alert",
-  "is_test": false,
   "message_id": "qzss.dcx:cde14816c7200000000000000000002a334000000000000010",
-  "series": {"lifecycle": "all_clear", "key": "111.1.36.43213"},
+  "is_test": false,
+  "action": "all_clear",
+  "series": "111.1.36.43213",
+  "title": {"en": "Earthquake"},
+  "issuer": {
+    "code": "1",
+    "en": "Foundation for MultiMedia Communications",
+    "country": {"code": "111", "en": "Japan"}
+  },
+  "severity": {"code": "0", "state": "unknown", "en": "Unknown"},
+  "event": {
+    "type": "earthquake",
+    "code": "36",
+    "category": "GEO",
+    "time": {"at": "2026-03-06T01:10:00Z"},
+    "duration": {"code": "0", "state": "unknown", "en": "Unknown"}
+  },
+  "areas": [
+    {"type": "municipality", "code": "43213", "ja": "熊本県宇城市", "en": "Uki City, Kumamoto Prefecture"}
+  ],
+  "ellipses": [],
+  "instructions": [],
   "reception": {
     "at": "2026-03-07T06:00:00.000Z",
-    "satellite": {"system": "qzss", "prn": 185},
+    "satellite_prn": 185,
     "nmea": "$QZQSM,57,C6B084CDE14816C7200000000000000000002A33400000000000001112B9590*70"
-  },
-  "texts": {"en": "### DCX Message - L-Alert ###\n..."},
-  "data": {"...": "..."}
+  }
 }
 ```
 
-A key that is not there and a value that is `null` mean different things.
+The keys of a record are as follows. CAMF stands for the warnings of DCX and EWSS, which have the same form. A1, A2 and the like are the names of their fields, which [CAMF](camf.md) describes.
 
-- A key is not there: the item does not apply to this record. This document says that the key is "left out". An Earthquake Early Warning, for example, leaves out `series.key`.
-- The value is `null`: the item applies, but its value is not known. For example, `reception.satellite` is `null` when the input does not tell the satellite.
-
-| Key | What it tells | Content |
+| Key | Content | Reports |
 |---|---|---|
-| `schema_version` | which version of the format | the integer `2` |
-| `type` | what the report is | a fixed identifier such as `qzss.dcr.tsunami` |
-| `is_test` | whether it is a training or a test | a truth value |
-| `message_id` | which message it is | the same for reports equal by `==`. See [Duplicates](#duplicates). |
-| `series` | how it relates to other messages | see [Series](#series). Left out for a report that relates to none. |
-| `reception` | when and from which satellite it was received | values that change with each reception |
-| `texts` | what it says | the text in each language |
-| `data` | its content, item by item | defined for each type |
+| `schema_version` | the version of this form, the integer `3` | all |
+| `type` | the [type of the report](#report-types) | all |
+| `message_id` | the identifier of the message. See [Duplicates](#duplicates). | all |
+| `is_test` | whether the message is for training or a test | all |
+| `action` | [what the message does](#action): issues a warning, lifts it, and so on | DCR, CAMF |
+| `series` | the identifier of the [warning](#series) that the message is about | CAMF |
+| `title` | the name of the disaster. CAMF has it in English only. | DCR, CAMF |
+| `issuer` | who issued the warning, and the country in `country` | DCR, CAMF |
+| `issued_at` | when the warning was issued | DCR |
+| `format_version` | the version of the format, when it is not one that azarashi knows. The message can then have been read wrongly. | DCR, CAMF |
+| `priority` | how urgent the report is (report classification). A message for training or a test has none. | DCR |
+| `severity` | how severe the hazard is. `level` is `moderate`, `severe` or `extreme`. | CAMF |
+| `warning` | the warning that applies to the whole message | some of DCR |
+| `event` | [what happens, when and where](#event) | DCR, CAMF |
+| `areas` | the [areas](#areas), and the warning for each | some of DCR and CAMF |
+| `ellipses` | the [ellipses](#ellipses) that the warning is for | CAMF |
+| `evacuate_to` | the [ellipses](#ellipses) to go to | CAMF |
+| `evacuate_from` | the [ellipses](#ellipses) to leave | some of CAMF |
+| `instructions` | what people are to do | some of DCR, CAMF |
+| `page`, `text` | the text of information on the Nankai Trough. See [Nankai Trough Pages](#nankai-trough-pages). | some of DCR |
+| `reception` | [when and how the message was received](#reception) | all |
 
-`is_test` is `true` when the report classification of DCR is 7 (Training/Test), and when A1 of DCX and EWSS is 0 (Test). The null message of DCX (`qzss.dcx.null`) has no warning, so its `is_test` is always `false`.
+A key that the message gives no value for is left out. No value is `null`. `areas`, `ellipses` and `instructions` are empty arrays when the type of the report can have them and the message has none.
+
+### Action
+
+| `action` | Meaning | DCR | CAMF |
+|---|---|---|---|
+| `issue` | issues a warning or information | information type 0 | A1 is 1 (Alert) |
+| `update` | updates a warning | | A1 is 2 (Update) |
+| `correction` | corrects an earlier report | information type 1 | |
+| `cancellation` | withdraws an earlier report | information type 2 | |
+| `all_clear` | says that there is no warning, or no longer one | information type 0, and the `state` of every `warning` is `lifted` or `none` | A1 is 3 (All Clear), or a J-Alert cancels the call for evacuation |
+| `test` | is a test | | A1 is 0 (Test), or the instruction says that the message is a test |
+| `unrecognized` | azarashi does not know | another information type, or for the weather another warning state | |
+
+A DCR report can lift some warnings and issue others. Its `action` is then `issue`, and the [`state`](#state) of the `warning` of each area that is lifted is `lifted`.
+
+A J-Alert that cancels the call for evacuation has an instruction (A11) of 129, 130, 131 or 135.
+
+DCR messages for training or a test have the same `action` as real ones. Check `is_test` first.
+
+### Series
+
+`series` is the same for every message about one warning. Use it to find the warning that an update or an all clear is about. It joins with `.` the fields by which the specification tells warnings apart.
+
+| Report | Fields | Example |
+|---|---|---|
+| L-Alert and information from local governments | A2, A3, A4, EX1 | `111.1.36.43213` |
+| J-Alert | A2, A3, A4 | `111.2.95` |
+| EWSS | A2, A3, A4, A6, A7 | `108.4.71.0.2101` |
+
+For example, `111.1.36.43213` is the warning of an earthquake (A4=36) in Uki City (EX1=43213) from L-Alert (A3=1) of Japan (A2=111).
+
+- The fields have no date, so warnings of different days can have the same `series`.
+- A test can have the same `series` as a real warning.
+- A J-Alert has no area in `series`. One warning can come in several messages, each for other areas.
+- DCR, and DCX from outside Japan, have no field that tells which earlier message they are about, and so no `series`.
 
 ### Reception
 
 | Key | Content |
 |---|---|
-| `at` | the reception time in UTC, to the millisecond, ending in `Z` |
-| `satellite` | `{"system": "qzss", "prn": 186}`, or `null` when not known. For EWSS, `system` is `galileo` and `prn` is the number of the Galileo satellite. |
-| `nmea` | the sentence that azarashi made: QZQSM for DCR and DCX, and GARLM for EWSS. It has no newline at the end. |
+| `at` | when the message was received, in UTC and milliseconds |
+| `satellite_prn` | the PRN of the satellite. In EWSS it is the number of the Galileo satellite. It is left out when the input does not tell the satellite. |
+| `nmea` | the sentence that azarashi makes of the message: QZQSM for DCR and DCX, GARLM for EWSS, without the newline |
 
-A QZQSM sentence has the form `$QZQSM,<satellite ID>,<63 hexadecimal digits of the message>*<checksum>`. The satellite ID is the lower six bits of the L1S PRN, written in decimal: 55 for PRN183. When the input does not tell the satellite, the satellite ID is 55. See `satellite` for the satellite that the message came from.
+The parts of the message that the record does not give are in `nmea`. `azarashi.decode(nmea, 'nmea')` gives the report again.
 
-A GARLM sentence has the form `$GARLM,<the first 15 hexadecimal digits of the message>,<hours, minutes and seconds of the reception time>,5,<the other 24 digits>*<checksum>`. It does not have the number of the satellite, so `satellite` is `null` for a report made from one. The hours, minutes and seconds in `nmea` of such a report are those of the sentence that was given.
+The form of a QZQSM sentence is `$QZQSM,<satellite ID>,<message in 63 hex digits>*<checksum>`. The satellite ID is the lower 6 bits of the PRN of L1S in decimal, 55 for PRN 183 for example. It is 55 too when the input does not tell the satellite.
 
-### Texts
+The form of a GARLM sentence is `$GARLM,<first 15 digits of the message>,<hour, minute and second of the reception>,5,<the other 24 digits>*<checksum>`, with the message in hex. It does not tell the satellite, so a report made from a GARLM sentence has no `satellite_prn`.
 
-`texts` holds the text by language code. Its content is the same as that of `report.get_texts()`.
+### Warnings in Force
 
-| Report | `ja` | `en` |
-|---|---|---|
-| DCR | yes | yes |
-| Nankai Trough earthquake information of DCR | yes | no |
-| Northwest Pacific Tsunami information of DCR | no | yes |
-| DCX, EWSS | no | yes |
+To keep a list of the warnings in force, note the following.
 
-`en` does not have the Japanese lines of `str(report)`, marked "(ja)". The Japanese instructions and place names are in `labels.ja` of the codes in `data`.
+DCR:
+
+- One announcement can come in several messages, each for other areas or other warnings. A report of `all_clear` ends only the warnings in it. Another warning or an advisory can remain. Show its `instructions` too, such as those for a tsunami advisory.
+- Keep each warning by its `type`, the area and, except when it is lifted, the code of `warning`.
+- A marine warning can be lifted for a wider area than it was issued for. The area codes that end in `00` are such areas: `3100` has `3110` to `3140` in it.
+- A warning can end without a message that lifts it, as a tornado advisory (竜巻注意情報) does.
+- A report of `cancellation` has the content of the report that it withdraws.
+
+CAMF:
+
+- A warning is over when `event.duration.max` hours have passed since `event.time`, even when no all clear comes. When the `state` of `event.duration` is `unknown`, wait for the all clear.
+- Once a warning is over, forget its `series`. A later warning can have the same one.
 
 ## Duplicates
 
-Satellites send the same message many times. `message_id` is a string that is the same for messages with the same content, whichever satellite they came from. Two reports have the same `message_id` exactly when they are equal by `==`.
+The same message is broadcast again and again. Messages with the same content have the same `message_id`, whichever satellite they come from. Two reports whose `message_id` is the same are equal with `==`, and the other way round.
 
 ```text
 qzss.dcr:af89a820000324000050400548c5e2c000000003dff8001c000010
@@ -112,492 +183,358 @@ qzss.dcx:0de102111de000000000000000000001134000000000000000
 galileo.ewss:4d848e8835808cbf27865c1ccf026000
 ```
 
-A `message_id` is the system and kind of message, a colon, and `raw` of the report in hexadecimal. `raw` is the following part of the message. The bits left over in the last byte are 0.
+`message_id` is the kind of the message, a colon, and the `raw` of the report in hex. `raw` has the following part of the message, and the unused bits of its last byte are 0.
 
 | Message | Part in `raw` | Length of `raw` |
 |---|---|---|
-| DCR | from the Message Type to Vn (Version Number) | 27 bytes (54 digits) |
+| DCR | from Message Type to Vn (Version Number) | 27 bytes (54 digits) |
 | DCX | from A1 of the CAMF to Vn | 25 bytes (50 digits) |
 | EWSS | from A1 to A18 of the CAMF | 16 bytes (32 digits) |
 
-Different announcements can have the same `message_id` too. The times in a message have no year in DCR, and no date in DCX and EWSS. If all else is the same, these two, for example, have the same `message_id`.
+The times in DCR have no year, and those in DCX and EWSS no date, so two different warnings can have the same `message_id`. If everything else in them is the same, these have:
 
-- DCR: an announcement of 10:00 on 10 March 2026, and one of 10:00 on 10 March 2027
-- DCX and EWSS: a warning in one week that "begins at 13:00 on Monday", and one in the next week that "begins at 13:00 on Monday"
+- DCR: a report issued at 10:00 on March 10, 2026, and one issued at 10:00 on March 10, 2027
+- DCX and EWSS: a warning of a hazard at 13:00 on the Monday of one week, and one at 13:00 on the Monday of the next
 
-`data.report_time.value` of DCR and `data.onset.value` of DCX and EWSS have the year or date completed from the reception time, so they differ between two such announcements. The value of `onset`, however, [changes with the week of reception](#time) even for the same warning. For a warning without an onset (A7 is 0), it is `null`.
+`issued_at` of DCR and `event.time` of DCX and EWSS have the year and the date that azarashi works out from the time of reception, so they differ between such warnings. `event.time` can also [differ for one warning by the week it is received in](#time).
 
-## Series
+## Named Values
 
-`lifecycle` tells whether the report is an issue, a correction, a cancellation, an update or an all clear.
-
-| Report | Code behind it | `lifecycle` |
-|---|---|---|
-| DCR | information type is 0 (Issue) | `issue` |
-| DCR | information type is 1 (Correction) | `correction` |
-| DCR | information type is 2 (Cancellation) | `cancellation` |
-| DCR | an information type that is not in the table | `null` |
-| DCX, EWSS | A1 is 1 (Alert) | `issue` |
-| DCX, EWSS | A1 is 2 (Update) | `update` |
-| DCX, EWSS | A1 is 3 (All Clear) | `all_clear` |
-
-Tests of DCX and EWSS (A1 is 0) and the null message of DCX leave out `lifecycle`.
-
-`key` is a string that tells which warning an update or an all clear is about. Reports about the same warning have the same `key`. It joins with `.` the values of the items by which the specification tells warnings apart.
-
-| Report | What `key` is made of | Example |
-|---|---|---|
-| L-Alert and information from local governments of DCX | A2, A3, A4, EX1 | `111.1.36.43213` |
-| J-Alert of DCX | A2, A3, A4 | `111.2.95` |
-| EWSS | A2, A3, A4, A6, A7 | `108.4.71.0.2101` |
-| Nankai Trough earthquake information of DCR | report time, report classification, information type, kind of information, number of pages | `2026-08-21T01:35Z.7.0.5.27` |
-
-The items are defined in IS-QZSS-DCX for DCX, and in the specification of the CAMF for EWSS.
-
-`111.1.36.43213` in the table is a warning of an earthquake (A4=36) for Uki City in Kumamoto Prefecture (EX1=43213), issued by L-Alert (A3=1) in Japan (A2=111).
-
-`key` has these properties.
-
-- `key` of DCX and EWSS has no date. Another warning on another day can have the same `key`.
-- A test can have the same `key` as a warning. `is_test` tells them apart.
-- One announcement of the Nankai Trough earthquake information comes in several pages. All its pages have the same `key`.
-- Reports that are not in the table have no `key`.
-
-A report with neither `lifecycle` nor `key` leaves out `series`.
-
-## Status
-
-Every code, quantity, time, position and ellipse in `data` has a `status`, which tells what kind of value it is.
-
-| `status` | Meaning |
-|---|---|
-| `valid` | an ordinary value that the specification defines |
-| `assumed` | a fixed value: the depth and magnitude of the assumptive hypocenter in an Earthquake Early Warning |
-| `special` | a value to which the specification gives a special meaning. It is not a number or a time. `labels` has its meaning. |
-| `undefined` | a code that is not in the table |
-
-`special` codes are, for example:
-
-- The value is not known: 「不明 / Unknown」
-- There is no value: 「なし / None」 of a seismic intensity, 「該当情報なし / No data」, 「指示なし / No instruction」
-- A value that the specification assigned to say that there is none: "Not used"
-- JMA sends a value that is not in the table: 「その他の警報 / Other Warning」, 「北海道のその他の市町村」 (other municipalities of Hokkaido) and so on
-- The activity time of a volcano is known only to the month or the year (Du is 6 or 7)
-
-## Codes and Labels
+A value that the message gives as a code is an object with the code and its names.
 
 ```json
-{
-  "status": "valid",
-  "code": "610",
-  "table": "qzss.dcr.tsunami_forecast_region",
-  "labels": {"ja": "高知県", "en": "Kochi Prefecture"}
-}
+{"code": "3", "ja": "津波警報", "en": "Tsunami Warning"}
 ```
 
-`code` is the code as received, and `table` the name of the table that defines it. `code` is a decimal string, in the same form as the keys of the [code tables](#code-tables). This document calls such an object a code object.
-
-`table` is `<name of the specification>.<name of the table>`. A table whose content depends on a country or a version goes on with `.` and the country or version.
-
-| `table` | Table |
+| Key | Content |
 |---|---|
-| `qzss.dcr.<name of the table>` | a DCR table, such as `qzss.dcr.tsunami_height` |
-| `camf.a1_message_type` and others | A1 to A10, A17, C7 to C10 and D1 to D36 of the CAMF |
-| `camf.a3_provider_identifier.country_N` | the providers that country N in A2 assigns |
-| `camf.a11_instruction_library.international.version_V.list_a`, `camf.a11_instruction_library.international.version_V.list_b` | List A and List B of version V of the international library (A9=0) of the CAMF |
-| `camf.a11_instruction_library.country_N.version_V` | version V of the library of country N (A9=1) |
-| `camf.c10_instruction_library_for_second_ellipse.version_V` | the instructions of C10 in version V. The table for V=0 is `camf.c10_instruction_library_for_second_ellipse`, without `.version_0`. |
-| `qzss.dcx.ex1_target_area_code` | the area codes of EX1 of DCX. The area codes of EX9 when EX8=1 are in the same table. |
-| `qzss.dcx.ex2_evacuate_direction_type` | EX2 of DCX |
-| `qzss.dcx.ex9_target_area_code_list` | the prefectures of EX9 of DCX. `code` is the number of the prefecture, from 1 for Hokkaido to 47 for Okinawa, the same as the prefecture code of DCR. |
+| `code` | the code, as a string |
+| `state` | what the value is, when it is not an ordinary one |
+| `ja`, `en` | the names in Japanese and in English. A language without a name is left out. |
+| `grade` | the seismic intensity from `0` to `7`, or the class of long-period ground motion from `1` to `4`. `5-` is 5-lower, `5+` is 5-upper, and `<` is less than, as in `<4`. |
+| `min`, `max`, `value`, `unit` | the [number](#numbers) that the code stands for |
 
-N and V are the code values as transmitted.
+Use `code`, `state` and `grade` in a program, rather than the names. A later version of azarashi can correct the names.
 
-`labels` has the name of the code: `ja` in Japanese and `en` in English. It has only the languages in which there is a name. For an `undefined` code, `labels` is `{}`.
+The codes are those of the specifications, except for the following.
 
-The English of DCR is the wording that JMA publishes. Where JMA has none, azarashi has translated it. The [English Translation Policy](english-translation-policy.md) lists what it translated. A sentence of the notifications on disaster prevention that azarashi translated ends in `(Translated by azarashi)`. The Japanese is the original.
+- The code of a municipality is that of JIS X 0402 in 5 digits, in DCR and in DCX. `43213` is Uki City. DCR also has codes of 7 digits: `0199999` is the other municipalities of Hokkaido.
+- The code of a prefecture has 2 digits, in DCR and in DCX. `01` is Hokkaido.
+- The code of a weather forecast region has 6 digits, and that of a flood forecast region 12.
+- The code of an instruction of the international library is its identifier in the CAMF, such as `IC-A-05`.
 
-These are the `status` and `labels` of codes that stand for "no instruction" and the like.
+The same code can mean something else in another code table. `131` in `instructions` is one thing in DCR and another in a J-Alert.
 
-| Item | Code | `status` | `labels` |
-|---|---|---|---|
-| A11 of the Japanese library | 0 | `special` | `{"ja": "指示なし", "en": "No instruction"}` |
-| List A and List B of the international library, C10 | 0 | `special` | `{"en": "No instruction"}` |
-| List B of the international library | 29, 30 | `undefined` | `{}` |
-| A4, and A3 of Japan, Australia, Fiji and Thailand | 0 | `special` | `{"en": "Not used"}` |
+The English names in DCR are those of the Japan Meteorological Agency. Those that the agency does not have are translations by azarashi, which the [English Translation Policy](english-translation-policy.md) lists. Such a translation in `instructions` ends with `(Translated by azarashi)`. The Japanese is the original.
 
-For a version or a country that azarashi does not support, code 0 is `undefined` too.
+### State
 
-### Instruction
+| `state` | Meaning |
+|---|---|
+| `unrecognized` | the specification does not define this value, or azarashi does not know it. It has no name. |
+| `unknown` | the issuer says that the value is not known |
+| `none` | there is nothing of the kind, such as no tsunami, or a volcano with no warning (level 1) |
+| `no_data` | the message has no such information (該当情報なし) |
+| `other` | a value that the code table does not have, such as その他の警報 (Other Warning) |
+| `lifted` | the warning is lifted |
+| `or_greater` | the upper limit is the lower limit or greater (〜程度以上) |
+| `assumed` | the hypocenter of an Earthquake Early Warning is assumed. `depth` and `magnitude` then have no value. |
+| `arrived` | the tsunami is thought to have arrived |
+| `arrived_or_unknown` | the tsunami has arrived, or its time is not known |
 
-`data.instruction` has the library in A9 (`library`), the version in A10 (`library_version`) and the instruction in A11 (`content`). For the international library (A9=0), `content.list_a` and `content.list_b` are each a code object of five bits. Each has `identifier`, the name of the instruction in the CAMF, such as `IC-A-04` or `IC-B-02`. For a version in A10 that azarashi does not support, `status` of both is `undefined` and `identifier` is `null`. `source.a11` is the integer of the whole ten bits before they are split.
+### Code Tables
 
-For the library of a country (A9=1), `content` is a code object of the whole ten bits. `identifier` and `source` are left out.
-
-## Code Tables
-
-The code tables are one JSON with the names of all codes. Look them up by `table` and `code` of a record. The file is [docs/json/code-tables-v2.json](json/code-tables-v2.json), and in Python `json_code_tables()` gives them.
-
-`status` and `labels` are the same as in a record. The exception is the depth and magnitude of the assumptive hypocenter in an Earthquake Early Warning, which are `valid` in the code tables and `assumed` in a record.
+The code tables have the names of all codes, in one JSON file. The file is [docs/json/code-tables-v3.json](json/code-tables-v3.json), and `json_code_tables()` returns the same.
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "tables": {
-    "qzss.dcr.seismic_intensity_lower_limit": {
+    "qzss.dcr.tsunami_warning_code": {
       "source": "...",
       "codes": {
-        "1": {"status": "valid", "labels": {"ja": "震度0", "en": "Seismic intensity of 0"}},
-        "15": {"status": "special", "labels": {"ja": "不明", "en": "Unknown"}}
+        "1": {"state": "none", "ja": "津波なし", "en": "No Tsunami"},
+        "2": {"state": "lifted", "ja": "警報解除", "en": "Warning Lifted"},
+        "3": {"ja": "津波警報", "en": "Tsunami Warning"},
+        "4": {"ja": "大津波警報", "en": "Major Tsunami Warning"},
+        "5": {"ja": "大津波警報：発表", "en": "Major Tsunami Warning: Issued"},
+        "15": {"state": "other", "ja": "その他の警報", "en": "Other Warning"}
       }
     }
   }
 }
 ```
 
-| Key | Content |
+`source` is the table in the specification. `codes` has what a record gives beside each code. Two values of `state` come from another field of the message and are not in the tables: `assumed`, and `lifted` for the weather.
+
+In the schema, the `description` of a value names its code table. The tables of CAMF fields that depend on the country or the library are as follows.
+
+| Code table | Content |
 |---|---|
-| `source` | the table of the specification that defines the codes |
-| `codes` | `status` and `labels` of each code in the table. `status` is `valid` or `special`. |
+| `camf.a3_provider_identifier.country_N` | the issuers of the country N (A2) |
+| `camf.a11_instruction_library.international.list_a`, `camf.a11_instruction_library.international.list_b` | the instructions of List A and List B of the international library |
+| `camf.a11_instruction_library.country_111` | the instructions of the Japanese library |
 
-A larger code does not mean a larger value. For example, code 15 of the domestic tsunami height, 「その他の津波の高さ / Other Tsunami Height」, does not stand for a height above code 6, 「10m超 / Over 10 m」. To compare values, use `value` and `range` of the [quantity](#quantities).
+`camf.a4_hazard_type` also has the `type`, the `category` and the `definition` of each hazard.
 
-The code tables do not have the tables of a country or a version that azarashi does not support. In a record, a code of such a table has the `status` `undefined` and the `labels` `{}`.
+A greater code does not mean a greater value. For example, 15 of the tsunami height, その他の津波の高さ (Other Tsunami Height), is not higher than 6, 10m超 (Over 10 m). Compare numbers with [`min` and `max`](#numbers).
 
-## Quantities
-
-A value whose code stands for a number, such as a depth or a height, is a code object with the number added.
+## Numbers
 
 ```json
-{
-  "status": "valid",
-  "value": 40,
-  "unit": "km",
-  "code": "40",
-  "table": "qzss.dcr.depth_of_hypocenter",
-  "labels": {"ja": "40km", "en": "40 km"}
-}
+{"value": 40, "unit": "km"}
 ```
 
-| Key | Content |
-|---|---|
-| `value` | the one number that the code stands for |
-| `range` | the range that the code stands for: `{"lower": number, "upper": number}`. A side that is open is `null`. |
-| `unit` | the unit in UCUM. `Cel` is ℃, and `"1"` is a number without a unit, such as a magnitude or a factor. |
-| `relative_to` | for a factor or a relative angle, what the value is relative to: an item of the same record. A message without a main ellipse does not have the item. Only D4 and C7 to C9 of the CAMF have it. |
+An exact number has `value` and `unit`. A code that stands for a range has `min` and `max`, and one without the other when the range is open.
 
-An object never has both `value` and `range`. For a `special` code such as 「不明 / Unknown」, and for an `undefined` code, `value` is `null`. For a `valid` code that no number expresses, such as "Huge" and "High" of the Northwest Pacific tsunami height, both `value` and `range` are left out. Whether a range includes its ends is told by the wording of `labels`, such as "less than" and "over".
+```json
+{"code": "3", "min": 1, "max": 3, "unit": "m", "ja": "3m", "en": "3 m"}
+```
 
-There is one exception. Code 126 of the magnitude of a hypocenter, 「不明(8.0より大きい) / Unknown (Over 8.0)」, has the `status` `special` and the `range` `{"lower": 8, "upper": null}`.
+`unit` is a unit of the UCUM: `km`, `m`, `cm`, `km/h`, `m/s`, `mm/h`, `hPa`, `h`, `min`, `dB` or `Cel`, which is °C. A number without a unit, such as a magnitude, has no `unit`. Whether a range includes its ends is in the names. A code that stands for no number, such as `Huge` for the height of a tsunami, has names only.
 
 ### Tsunami Height
 
-These are the classes and ranges of a domestic tsunami. h is the height of the tsunami in metres.
+The heights of `qzss.dcr.tsunami` are the following, where h is the height in meters.
 
-| Code | Label | Range |
+| Code | Name | Range |
 |---|---|---|
-| 1 | 0.2m未満 / Less than 0.2 m | h < 0.2 |
-| 2 | 1m / 1 m | 0.2 ≤ h ≤ 1 |
-| 3 | 3m / 3 m | 1 < h ≤ 3 |
-| 4 | 5m / 5 m | 3 < h ≤ 5 |
-| 5 | 10m / 10 m | 5 < h ≤ 10 |
-| 6 | 10m超 / Over 10 m | 10 < h |
-| 13 / 14 | 該当情報なし / No data, 不明 / Unknown | `special`, `value` is `null` |
-| 15 | その他の津波の高さ / Other Tsunami Height | `special`, `value` is `null` |
+| 1 | 0.2m未満 (Less than 0.2 m) | h < 0.2 |
+| 2 | 1m | 0.2 ≤ h ≤ 1 |
+| 3 | 3m | 1 < h ≤ 3 |
+| 4 | 5m | 3 < h ≤ 5 |
+| 5 | 10m | 5 < h ≤ 10 |
+| 6 | 10m超 (Over 10 m) | 10 < h |
 
-The limits of the ranges are those of [JMA's classes of height](https://www.jma.go.jp/jma/kishou/know/jishin/joho/tsunamiinfo.html) (in Japanese).
-
-For codes 1 to 4 of the Northwest Pacific tsunami height, `range` is the range in the table of the specification, such as 0.3 to 1. `range` of 508, "More than 10m", is `{"lower": 10, "upper": null}`. `status` of 511, "Unknown", is `special`.
+The ranges are [those of the Japan Meteorological Agency](https://www.jma.go.jp/jma/kishou/know/jishin/joho/tsunamiinfo.html).
 
 ### Hazard Details
 
-Of the details by hazard in the CAMF, D1 to D36, the twelve items that stand for a number or a range of numbers have the same form.
+The details of a hazard in the CAMF (D1 to D36) are in `event` by these keys.
 
-| Item | Form | Unit |
+| Field | Key | Unit |
 |---|---|---|
-| D1 magnitude | `range` | `1` |
-| D3 direction from the centre of the main ellipse to the epicentre | `value` | `deg` |
-| D4 distance from the centre of the main ellipse to the epicentre | `value` | `1`, in lengths of the semi-major axis of the main ellipse. In km it is `value` × `main_ellipse.value.semi_major_axis_km`. |
-| D5 wave height | `range` | `m` |
-| D6 temperature | `range` | `Cel` (℃) |
-| D8 wind speed | `range` | `km/h` |
-| D9 rainfall | `range` | `mm/h` |
-| D13 visibility | `range` | `m` |
-| D14 snow depth | `range` | `cm` |
-| D26 cases per 100,000 inhabitants | `range` | `1` |
-| D27 noise | `range` | `dB` |
-| D29 estimated duration of an outage | `range` | `min` |
+| D1 | `magnitude` | |
+| D5 | `wave_height` | `m` |
+| D6 | `temperature` | `Cel` |
+| D8 | `wind_speed` | `km/h` |
+| D9 | `rainfall` | `mm/h` |
+| D13 | `visibility` | `m` |
+| D14 | `snow_depth` | `cm` |
+| D26 | `cases_per_100000` | |
+| D27 | `noise` | `dB` |
+| D29 | `outage_duration` | `min` |
 
-The tables of the specification have ranges with a gap between one and the next, such as `1.0-1.9` and `2.0-2.9`. azarashi closes the gaps: the upper limit of a range is the lower limit of the next. For example, `range` of "1.0-1.9" in D1 is `{"lower": 1.0, "upper": 2.0}`, and that of "6km/h < v < 11km/h" in D8 is `{"lower": 6, "upper": 12}`. D26, a whole number of people, keeps the ranges of the specification.
+These are ranges. In some tables of the specification the ranges have gaps, as in `1.0-1.9` and `2.0-2.9`. azarashi takes the start of the next range as the end, so the first has a `min` of 1 and a `max` of 2. D26, a number of people, keeps the numbers of the specification.
 
-Items whose unit differs within a table are given in one unit: visibility in metres, and the duration of an outage in minutes.
+The other fields are names. D2 is the seismic intensity of Japan, with `grade`.
 
-The seismic coefficient in D2 is a grade of the Japanese seismic intensity scale, such as 5 lower and 5 upper, so azarashi gives it as a code and not as a number. The other items that are not in the table above are classes and not numbers, and are given as codes too.
+| Fields | Keys |
+|---|---|
+| D2, D7, D10, D11, D12 | `intensity`, `hurricane_category`, `damage_category`, `tornado_probability`, `hail_scale` |
+| D15, D16, D17, D18, D19 | `flood_severity`, `lightning_intensity`, `fog_level`, `drought_level`, `avalanche_level` |
+| D20, D21, D22, D23, D24 | `ash_fall`, `geomagnetic_scale`, `terrorism_threat_level`, `fire_risk_level`, `water_quality` |
+| D25, D28, D30, D31, D32 | `uv_index`, `air_quality`, `nuclear_event_scale`, `chemical_type`, `biohazard_level` |
+| D33, D34, D35, D36 | `biohazard_type`, `explosive_type`, `infection`, `typhoon_category` |
+
+D3 and D4 are in [`place`](#event).
 
 ## Time
 
 ```json
-{
-  "status": "valid",
-  "value": "2026-08-21T00:01:00Z",
-  "precision": "minute",
-  "source": {"day": 21, "hour": 0, "minute": 1}
-}
+{"at": "2026-08-21T00:01:00Z"}
 ```
 
-| Key | Content |
-|---|---|
-| `value` | the date and time in UTC, ending in `Z`. `null` unless `status` is `valid`. |
-| `precision` | how precisely the time is known: `minute`, `hour` or `day` |
-| `labels` | what a `special` time means |
-| `source` | the part of the message that has the time. It is there whatever the `status`. |
+`at` is a time in UTC. The value of `issued_at` is a string of the same form. When the fields of the message are not a time, there is a `state` of `unrecognized` and no `at`.
 
-`precision` is there only when `status` is `valid`.
+The messages have no year, and some have no month or week. azarashi works them out from another time.
 
-azarashi completes the year, month or week that a message lacks from these times.
-
-| Field | Possible `status` | `source` | Completed from |
-|---|---|---|---|
-| `report_time` | `valid` | month, day, hour, minute | `reception.at` |
-| `occurrence_time`, `reference_time`, `activity_time` of an ash fall | `valid`, `undefined` | day, hour, minute | `report_time` |
-| `activity_time` of a volcano | `valid`, `special`, `undefined` | day, hour, minute | `report_time` |
-| `arrival` of a tsunami and a Northwest Pacific tsunami | `valid`, `special`, `undefined` | day, hour, minute | `report_time` |
-| `onset` of DCX and EWSS | `valid`, `special`, `undefined` | week, minute of the week | `reception.at` |
-
-When the time in the message has a value that is not a time, `status` is `special` and `labels` has its meaning.
-
-| Field | `labels` |
-|---|---|
-| `arrival` of a tsunami | 「津波到達中と推測 / Tsunami arrival expected」 and 「該当情報なし / No data」 |
-| `arrival` of a Northwest Pacific tsunami | `Arrived or Unknown` |
-| `activity_time` of a volcano | the name of Du when it is 6 or 7, such as `Approximate time (month)` |
-| `onset` of DCX and EWSS | `Not used` (A7 is 0) |
-
-`precision` of `activity_time` of a volcano depends on the ambiguity of the time, Du: `minute` for 0 to 3, `hour` for 4, and `day` for 5. A volcano record always has `activity_time_ambiguity` too. It is the code object of Du, in the table `qzss.dcr.ambiguity_of_activity_time`. The English labels of that table are the words of the DCR specification. There is no Japanese table, so `labels` has no `ja`.
-
-`onset` of DCX and EWSS is worked out from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, `value` can therefore be a week or more after that of the first warning. While A6 and A7 stay the same, keep the first `value`. In DCX, an all clear can have another A7 than its warning.
-
-## Regions, Forecasts and Positions
-
-Items that are repeated for regions are arrays with one object for each region. The elements of `forecasts` of a tsunami always have `region`, `arrival` and `height`. The elements of the arrays of other warnings also have the region and its warning together. Those of `warnings` of a flood are `{region, warning}` too.
-
-`target_regions` of DCX is an array of code objects of regions. When EX1 is 0, `target_regions` is an empty array. Whether a code of EX9 is a prefecture or a municipality depends on EX8. A prefecture is a code of the table `qzss.dcx.ex9_target_area_code_list`, and a municipality one of `qzss.dcx.ex1_target_area_code`, the same as in EX1.
-
-A position of DCR has this form.
-
-```json
-{
-  "status": "valid",
-  "value": {"latitude": 26.6, "longitude": 127.6},
-  "unit": "deg",
-  "source": {
-    "latitude_hemisphere": 0, "latitude_degrees": 26, "latitude_minutes": 36, "latitude_seconds": 0,
-    "longitude_hemisphere": 0, "longitude_degrees": 127, "longitude_minutes": 36, "longitude_seconds": 0
-  }
-}
-```
-
-Latitudes and longitudes are signed: north and east are positive. When the position in the message does not stand for a position, `status` is `undefined` and `value` is `null`. azarashi rounds latitudes and longitudes of DCR to nine decimal places, and the centres of ellipses of DCX and EWSS to six.
-
-An ellipse of DCX and EWSS has this form.
-
-```json
-{
-  "status": "valid",
-  "value": {
-    "centre": {"latitude_deg": 5.11284, "longitude_deg": 95.769926},
-    "semi_major_axis_km": 165.324,
-    "semi_minor_axis_km": 90.407,
-    "azimuth_deg": -45.0
-  },
-  "source": {"centre_latitude": 34629, "centre_longitude": 100404, "semi_major_axis": 22, "semi_minor_axis": 20, "azimuth": 16}
-}
-```
-
-Lengths of axes in `value` are in km, and coordinates and angles in degrees. The unit is at the end of the name of the key. Angles follow the specification: 0 is east, and they grow from east to north. Navigational bearings, unlike these, start from north.
-
-A latitude can go beyond ±90 degrees, and a longitude beyond ±180. The centre of a refined ellipse adds the small corrections of C1 and C2, at most about 0.0024 degrees, to the centre of the main ellipse, so it can go slightly beyond a pole or the longitude of 180 degrees. The longitude of the centre of an additional ellipse is 45 to 225 degrees, as EX4 counts from 45 degrees east. The centre of the hazard is up to 10 degrees away from the centre of the main ellipse, so its latitude goes up to ±100 degrees and its longitude up to ±190. `azimuth_deg` of every ellipse is at least -90 and less than 90 degrees.
-
-`source` of an ellipse holds the transmitted codes that the ellipse was made from. Which fields they are of depends on the ellipse: A12 to A16 for `main_ellipse`, C1 to C4 and A16 for `specific_settings.refined_ellipse`, and EX3 to EX7 for `evacuation.ellipse`.
-
-`specific_settings` has `type`, the code object of A17, and one group of that kind.
-
-| A17 | Group | Content |
+| Value | In the message | Worked out from |
 |---|---|---|
-| 0 | `refined_ellipse` | the refined ellipse |
-| 1 | `hazard_centre` | the centre of the hazard. `value` has `latitude_deg` and `longitude_deg`. `source` has the codes relative to the centre of the main ellipse (C5 and C6). |
-| 2 | `second_ellipse` | a second ellipse made from the main one, as in the table below |
-| 3 | `hazard_details` | details by hazard |
+| `issued_at` of DCR | month, day, hour, minute | `reception.at` |
+| `event.time` and `arrival` of DCR | day, hour, minute | `issued_at` |
+| `event.time` of CAMF | this week or the next, day of the week, hour, minute | `reception.at` |
 
-The second ellipse is made by moving the main ellipse, scaling it, and turning it around the centre of the main ellipse. Its centre is turned too.
+`arrival` is when a tsunami is expected to arrive. In place of a time it can have a `state` of `arrived`, `no_data` or `arrived_or_unknown`, with its names.
 
-| Key | CAMF | Form | Unit | `relative_to` | Meaning |
-|---|---|---|---|---|---|
-| `shift` | C7 | quantity | `1` | `main_ellipse.semi_major_axis` | the distance from the centre of the main ellipse to that of the second. In km it is `value` × `main_ellipse.value.semi_major_axis_km`. `bearing` gives the direction. |
-| `scale_factor` | C8 | quantity | `1` | `main_ellipse` | the factor for the axes. The semi-major axis of the second ellipse is `value` × `semi_major_axis_km`, and the semi-minor axis `value` × `semi_minor_axis_km`. |
-| `bearing` | C9 | quantity | `deg` | `main_ellipse.azimuth` | the angle by which it is turned from the azimuth of the main ellipse. `main_ellipse.value.azimuth_deg` + `value` (from east to north) is both the azimuth of the second ellipse and the direction of its centre from the centre of the main ellipse. |
-| `instruction` | C10 | code | | | the instruction for people in the second ellipse |
+The time of a volcano can be approximate. `approximate` is then `true`, and `precision` is `hour` or `day` when the time is known to the hour or the day only. When only the month or the year is known, there is no `at`, `state` is `unknown`, and `precision` is `month` or `year`.
 
-The JSON does not have the latitude and longitude of the centre of the second ellipse, or the lengths of its axes. Work them out as the table says.
+```json
+{"at": "2026-08-21T02:00:00Z", "approximate": true, "precision": "hour"}
+```
 
-`evacuation` has an additional ellipse, `ellipse`, and the direction to evacuate, `direction`, the code object of EX2.
+`event.time` of DCX and EWSS is counted from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, its `at` can therefore be a week or more after the `at` of the first one. Until the warning is [over](#warnings-in-force), keep the first `at` of the same `message_id` or, in EWSS, of the same `series`. In DCX, an all clear can have another A7 than its warning.
 
-## Report Types and Field Mapping
+## Event
 
-This section shows the `type` of each report class, and the key of the JSON that each field of a report becomes.
+`event` has what happens. Its `type` is a word that DCR, DCX and EWSS share, such as `earthquake`, `tsunami`, `flood` or `heat_wave`. The words of the CAMF are in the table `camf.a4_hazard_type`. DCR has `weather` and `marine` besides.
 
-These fields and methods of a report become keys outside of `data`.
+| Key | Content | Reports |
+|---|---|---|
+| `type` | the kind of event. CAMF without a hazard has none. | DCR, CAMF |
+| `code`, `category` | the code and the category of the hazard (A4) | CAMF |
+| `state` | `none` when A4 is not used, `unrecognized` when azarashi does not know it | CAMF |
+| `time` | when it happens. CAMF without an onset has none. | some of DCR, CAMF |
+| `duration` | how long it lasts | CAMF |
+| `place` | where it happens | some of DCR, CAMF |
 
-| Report | JSON |
+The [details of the hazard](#hazard-details) and the [other keys of DCR](#dcr) are in `event` too.
+
+`place` is one of these.
+
+| `place.type` | Content | Reports |
+|---|---|---|
+| `epicenter` | `code` and names of the region of the epicenter. A hypocenter report also has `position`. | DCR |
+| `volcano` | `code` and names of the volcano | DCR |
+| `typhoon_center` | `position` of the center of the typhoon | DCR |
+| `hazard_center` | `position` of the center of the hazard (C5, C6) | CAMF |
+| `epicenter_offset` | the epicenter, by its `offset` from the center of the first ellipse: `azimuth_deg` (D3) and `distance_km` (D4). The specification does not say which direction an azimuth of 0 is. | CAMF |
+
+`position` has `latitude` and `longitude` in degrees, with north and east positive. When the fields of a DCR message are not a position, it has a `state` of `unrecognized` instead.
+
+## Areas
+
+Each element of `areas` is an area with what the message says of it: its `type`, `code` and names, and one warning or one time. An area with two warnings comes twice.
+
+```json
+{
+  "type": "tsunami_forecast_region",
+  "code": "610",
+  "ja": "高知県",
+  "en": "Kochi Prefecture",
+  "wave_height": {"code": "3", "min": 1, "max": 3, "unit": "m", "ja": "3m", "en": "3 m"},
+  "arrival": {"at": "2026-08-21T01:05:00Z"}
+}
+```
+
+| `type` | Area | Code table |
+|---|---|---|
+| `municipality` | a municipality | `qzss.dcr.local_government` in DCR, `qzss.dcx.ex1_target_area_code` in DCX |
+| `prefecture` | a prefecture | `qzss.dcr.prefecture` in DCR, `qzss.dcx.ex1_target_area_code` in DCX |
+| `eew_forecast_region` | a region of Earthquake Early Warnings | `qzss.dcr.eew_forecast_region` |
+| `tsunami_forecast_region` | a coast of Japan | `qzss.dcr.tsunami_forecast_region` |
+| `coastal_region` | a coast of the northwest Pacific | `qzss.dcr.coastal_region` |
+| `weather_forecast_region` | a prefecture or a part of one | `qzss.dcr.weather_forecast_region` |
+| `flood_forecast_region` | a river | `qzss.dcr.flood_forecast_region` |
+| `marine_forecast_region` | a sea | `qzss.dcr.marine_forecast_region` |
+
+Compare `code` together with `type`. `37` is Kagawa Prefecture as a `prefecture`, and Shimane as an `eew_forecast_region`.
+
+DCX can also give a ward of a city, such as `01101`, Chuo Ward of Sapporo City. DCR gives the city, `01100`.
+
+`areas` of L-Alert, J-Alert and information from local governments has municipalities and prefectures. **When the record has `ellipses` too, the warning is for the people in the ellipses, and not for the whole of the areas.** When `areas` is empty and there are no ellipses, the message does not specify the area.
+
+DCX from outside Japan and EWSS have no `areas`. Their warnings are for the people in the ellipses who are in the country of `issuer.country`. When the `issuer.country` is not a place, such as `EU Organisations`, go by the ellipses alone.
+
+## Ellipses
+
+`ellipses` has the areas that the warning is for, `evacuate_to` those to go to, and `evacuate_from` those to leave.
+
+```json
+{
+  "latitude": 44.406043,
+  "longitude": 8.945686,
+  "semi_major_axis_km": 1.439,
+  "semi_minor_axis_km": 1.322,
+  "bearing_deg": 95.625
+}
+```
+
+`latitude` and `longitude` are the center, in degrees. `bearing_deg` is the direction of the major axis in degrees clockwise from north, from 0 to less than 180. The azimuth in the CAMF is counted from east to north, so the two are different numbers.
+
+| Ellipse in the message | In the record |
 |---|---|
-| `timestamp` | `reception.at` |
-| `satellite_prn` | `reception.satellite` |
-| `nmea` | `reception.nmea` |
-| `raw` | `message_id` |
-| `get_texts()` | `texts` |
+| main ellipse (A12 to A16) | the first of `ellipses`. When the message refines it (C1 to C4), this is the refined one. |
+| second ellipse (C7 to C10) with an instruction | the second of `ellipses`, with its own `instructions` |
+| second ellipse with no instruction | `evacuate_to` |
+| additional ellipse (EX2 to EX7) with "Head to the additional target area range." | `evacuate_to` |
+| additional ellipse with "Leave the additional target area range." | `evacuate_from` |
+
+People who are in the second of `ellipses` and not in the first follow its `instructions`. All others follow the `instructions` of the record.
+
+`evacuate_to` and `evacuate_from` are instructions too, which go together with the `instructions` of the record. A record can have one of them while its `instructions` are empty.
+
+The second ellipse is worked out from the main one on a sphere.
+
+## Report Types
+
+The keys of a record in this section are beside those that every DCR report or every CAMF warning has.
 
 ### DCR
 
-`data` of every DCR record has these keys.
-
-| Report | Key in `data` |
-|---|---|
-| `version` | `version` |
-| `report_time` | `report_time` |
-| `report_classification_no` | `report_classification` |
-| `information_type_no` | `information_type` |
-
-`type` stands for the kind of disaster (`disaster_category_no`).
-
-`version` of DCR is always `{"status": "valid", "value": 1}`.
-
-`code` of a code object of DCR is the value of the `_raw` or `_no` field of the report as a decimal string. `labels` corresponds to the field of the report for display, such as `magnitude`.
-
-Depending on the kind of disaster, `data` also has these keys.
-
-| Class | `type` | Keys in `data` |
+| Class | `type` | Keys |
 |---|---|---|
-| `dcr.EarthquakeEarlyWarning` | `qzss.dcr.earthquake_early_warning` | `occurrence_time`, `depth`, `magnitude`, `epicenter`, `intensity_lower`, `intensity_upper`, `long_period_ground_motion_lower`, `long_period_ground_motion_upper`, `target_regions`, `notifications` |
-| `dcr.Hypocenter` | `qzss.dcr.hypocenter` | `occurrence_time`, `depth`, `magnitude`, `epicenter`, `position`, `notifications` |
-| `dcr.SeismicIntensity` | `qzss.dcr.seismic_intensity` | `occurrence_time`, `observations` (its elements have `region`, `intensity`) |
-| `dcr.NankaiTroughEarthquake` | `qzss.dcr.nankai_trough_earthquake` | `information_serial`, `page` (it has `number`, `total`, `content_hex`) |
-| `dcr.Tsunami` | `qzss.dcr.tsunami` | `warning`, `notifications`, `forecasts` (its elements have `region`, `height`, `arrival`) |
-| `dcr.NorthwestPacificTsunami` | `qzss.dcr.northwest_pacific_tsunami` | `tsunamigenic_potential`, `forecasts` (its elements have `region`, `height`, `arrival`) |
-| `dcr.Volcano` | `qzss.dcr.volcano` | `volcano`, `warning`, `activity_time`, `activity_time_ambiguity`, `target_regions` |
-| `dcr.AshFall` | `qzss.dcr.ash_fall` | `volcano`, `warning_type`, `activity_time`, `forecasts` (its elements have `region`, `elapsed_time`, `warning`) |
-| `dcr.Weather` | `qzss.dcr.weather` | `warning_state`, `warnings` (its elements have `region`, `warning`) |
-| `dcr.Flood` | `qzss.dcr.flood` | `warnings` (its elements have `region`, `warning`) |
-| `dcr.Typhoon` | `qzss.dcr.typhoon` | `reference_time`, `reference_time_type`, `elapsed_time`, `number`, `scale_category`, `intensity_category`, `position`, `central_pressure`, `maximum_wind_speed`, `maximum_gust_wind_speed` |
-| `dcr.Marine` | `qzss.dcr.marine` | `warnings` (its elements have `region`, `warning`) |
+| `dcr.EarthquakeEarlyWarning` | `qzss.dcr.earthquake_early_warning` | `event`: `time`, `place`, `depth`, `magnitude`, `expected_intensity`, `expected_long_period_motion`; `areas`; `instructions` |
+| `dcr.Hypocenter` | `qzss.dcr.hypocenter` | `event`: `time`, `place`, `depth`, `magnitude`; `instructions` |
+| `dcr.SeismicIntensity` | `qzss.dcr.seismic_intensity` | `event`: `time`; `areas` with `intensity` |
+| `dcr.NankaiTroughEarthquake` | `qzss.dcr.nankai_trough_earthquake` | `warning`, `page`, `text` |
+| `dcr.Tsunami` | `qzss.dcr.tsunami` | `warning`; `areas` with `wave_height` and `arrival`; `instructions` |
+| `dcr.NorthwestPacificTsunami` | `qzss.dcr.northwest_pacific_tsunami` | `warning`; `areas` with `wave_height` and `arrival` |
+| `dcr.Volcano` | `qzss.dcr.volcano` | `warning`; `event`: `time`, `place`; `areas` |
+| `dcr.AshFall` | `qzss.dcr.ash_fall` | `event`: `time`, `place`, `basis`; `areas` with `warning` and `after` |
+| `dcr.Weather` | `qzss.dcr.weather` | `areas` with `warning` |
+| `dcr.Flood` | `qzss.dcr.flood` | `areas` with `warning` |
+| `dcr.Typhoon` | `qzss.dcr.typhoon` | `event`: `number`, `time`, `basis`, `lead`, `place`, `size`, `strength`, `central_pressure`, `max_wind`, `max_gust` |
+| `dcr.Marine` | `qzss.dcr.marine` | `areas` with `warning` |
 
-The limits of long-period ground motion are a `special` code object when the code is 0, 「該当情報なし / No data」.
+- `expected_intensity` and `expected_long_period_motion` have `lower` and `upper`. A message without information on long-period ground motion has no `expected_long_period_motion`.
+- `basis` of an ash fall is whether the information is preliminary (速報) or detailed (詳細). `after` is the time from `event.time` to the ash fall.
+- `basis` of a typhoon is whether its values are an analysis, an estimate or a forecast. `time` is the time of the position and the strength. It is the reference time of the message plus `lead`.
 
 ### CAMF
 
-`data` of a DCX warning and of EWSS has keys for the items of the [CAMF](camf.md). Every warning has the keys from A1 to A11.
+Every warning of DCX and EWSS has `action`, `issuer`, `severity`, `event` and `instructions`, and `title` unless the hazard is not used or not known.
 
-| Item of the CAMF | Key in `data` |
-|---|---|
-| A1 | `message_type` |
-| A2 | `country` |
-| A3 | `provider` |
-| A4 | `hazard` |
-| A5 | `severity` |
-| A6, A7 | `onset` |
-| A8 | `duration` |
-| A9, A10, A11 | `instruction` |
-| A12 to A16 | `main_ellipse` |
-| A17, C1 to C4 | `specific_settings.refined_ellipse` |
-| A17, C5, C6 | `specific_settings.hazard_centre` |
-| A17, C7 to C10 | `specific_settings.second_ellipse` |
-| A17, D1 to D36 | `specific_settings.hazard_details`. A key is the name of the field of the report without `d1_` and the like: `d1_magnitude_on_richter_scale` is `magnitude_on_richter_scale`. The twelve items that stand for numbers are quantities, the others codes. |
-
-`message_type` is A1 of the CAMF, not the Message Type of L1S (43 or 44).
-
-`hazard` has three code objects, `type`, `category` and `definition`. They look up the one code of A4 in three tables, so `code` is the same in all three.
-
-### DCX
-
-Depending on the class, `data` has these keys.
-
-| Class | `type` | Keys besides those from A1 to A11 and `version` |
+| Class | `type` | Keys |
 |---|---|---|
-| `dcx.NullMsg` | `qzss.dcx.null` | none. `data` is `{}`, without the keys from A1 to A11 and `version` either. |
-| `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`, `specific_settings` |
-| `dcx.LAlert` | `qzss.dcx.l_alert` | `target_regions`, `specific_settings`, and `main_ellipse` when the message has it |
-| `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
-| `dcx.MTInfo` | `qzss.dcx.mt_info` | `target_regions`, `specific_settings`, and `main_ellipse` and `evacuation` when the message has them |
-| `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`, `specific_settings` |
+| `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `ellipses`, `evacuate_to` |
+| `dcx.LAlert` | `qzss.dcx.l_alert` | `series`, `areas`, `ellipses`, `evacuate_to` |
+| `dcx.JAlert` | `qzss.dcx.j_alert` | `series`, `areas` |
+| `dcx.MTInfo` | `qzss.dcx.mt_info` | `series`, `areas`, `ellipses`, `evacuate_to`, `evacuate_from` |
+| `dcx.Unknown` | `qzss.dcx.unknown` | `ellipses`, `evacuate_to` |
+| `ewss.EmergencyWarning` | `galileo.ewss.emergency_warning` | `series`, `ellipses`, `evacuate_to` |
 
-There is a `specific_settings` only when the message uses A17.
+`instructions` has up to two instructions from the international library, one of List A and one of List B, or one from the Japanese library. For a library or a version that azarashi does not have, it has the whole of A11 as `code` with a `state` of `unrecognized`.
 
-The items that only DCX has go to these keys.
-
-| Item of DCX | Key in `data` |
-|---|---|
-| Vn | `version` |
-| EX1 | `target_regions` |
-| EX2 to EX7 | `evacuation` |
-| EX8, EX9 | `target_regions` |
-| SDMT and SDM (the satellite designation mask), EX10 (spare), and extended fields that a kind of message does not use | not in the output. The bits are in `reception.nmea`. |
-
-`version` is `{"status": …, "value": …}`. How `status` is decided depends on the class.
-
-- L-Alert, J-Alert and information from local governments: `valid` when `value` is 1, which the specification defines, and otherwise `undefined`.
-- Information from organizations outside Japan: always `valid`.
-- DCX of an unknown kind: always `undefined`.
-
-`evacuation` is left out when EX3 to EX7 of the additional ellipse are all 0.
-
-### EWSS
-
-| Class | `type` | Keys in `data` |
-|---|---|---|
-| `ewss.EmergencyWarning` | `galileo.ewss.emergency_warning` | the keys from A1 to A11, `main_ellipse`, `specific_settings` |
-
-`main_ellipse` and `specific_settings` are always there. There is no `version`, because EWSS has no Vn.
-
-The bits of the 160 of EWSS that are not CAMF (the message code, the LRC and spare bits) are not in the output. The bits are in `reception.nmea`.
-
-## Corrections, Cancellations and All Clears
-
-An update or an all clear of L-Alert, J-Alert, the information from local governments and EWSS has the same `series.key` as the warning it is about. Corrections and cancellations of DCR, and information from organizations outside Japan, have no item that ties them to the report they are about.
-
-Cancellations and all clears are in these items.
-
-| Report | Item | Value |
-|---|---|---|
-| DCR | `series.lifecycle` | `cancellation` (information type is 2) |
-| DCX, EWSS | `series.lifecycle` | `all_clear` (A1 is 3) |
-| Weather | `data.warning_state` | code 2, 「解除 / Cancel」 |
-| Tsunami | `data.warning` | code 2, 「警報解除 / Warning Lifted」 |
-| Flood | `data.warnings[].warning` | code 1, 「警報解除 / Warning Lifted」 |
-| Marine | `data.warnings[].warning` | code 0, 「海上警報解除 / Marine Warning Lifted」 |
+A null message (`dcx.NullMsg`, `qzss.dcx.null`) has no warning. Its record has `schema_version`, `type`, `message_id`, `is_test` and `reception` only.
 
 ## Nankai Trough Pages
 
-`data.page` of a record is one page. `content_hex` has its text, the bytes of the UTF-8 in hexadecimal. A character can be cut at the end of a page, so join the pages in the order of their numbers and remove the bytes of `00` before you turn them into a string. The pages of an announcement have the same `series.key`.
+Information on a Nankai Trough earthquake is a text in several messages, each of which has one page.
 
-`texts.ja` has the text put together from the pages received by the time of the conversion. It is the whole text once all pages are there.
+```json
+{"number": 1, "total": 27, "data": "e58d97e6b5b7e38388e383a9e38395e6b2bf", "announcement": "2026-08-21T01:35Z.7.0.5.27"}
+```
+
+| Key of `page` | Content |
+|---|---|
+| `number`, `total` | the number of this page, and how many there are |
+| `data` | the text of this page, in UTF-8 and hex |
+| `announcement` | the same for every page of one text |
+| `state` | `unrecognized` when `number` is not one of the pages. There is then no `announcement`. |
+
+`text.ja` is the whole text. It is there when azarashi had received every page by the time the record was made.
+
+To put the text together from records, join the `data` of the pages that have the same `announcement` in the order of `number`, remove the bytes `00`, and then decode it. A character can go on in the next page.
 
 ## Validation and Versioning
 
-To validate a record, give `json_schema()` to a validation library. Enable the validation of formats too. `to_json_dict()` does not validate. The schema validates only the form. It does not validate that a lower limit is not above the upper one, or that a name belongs to its code.
+To validate a record, give `json_schema()` to a validator, and make it check `format` too. `to_json_dict()` does not validate. The schema cannot check whether `min` is below `max`, or whether the names are those of the code.
 
-`$id` of the schema is `urn:azarashi:report:2`. It refers to no other schema.
+The `$id` of the schema is `urn:azarashi:report:3`. It refers to no other schema. Each type of report is in its `$defs` under the name of the class.
 
-`schema_version` is the version of the JSON format, a number apart from the version of azarashi. It is raised in these cases.
+`schema_version` is the version of this form, and not that of azarashi. It goes up when
 
-- The meaning, the form or the unit of an existing key changes
-- An existing key gets a new value, such as a new kind of `status` or `lifecycle`
-- A key is removed
+- the meaning, the form or the unit of a key changes
+- a key can have a value it could not have before, such as a new `state` or `action`
+- a key is removed
 
-It is not raised for these changes. Write programs so that a key or a `type` that they do not know is not an error.
+It stays the same when
 
-- A key or a kind of report is added
-- A new code is added to the code tables
-- Wording for display is corrected
+- a key or a type of report is added
+- a code is added to a code table, or a word to `event.type`
+- the wording of a name is corrected
 
-The support for [EWSS](ewss.md) is experimental, so records whose `type` begins with `galileo.` can change without a new `schema_version`. The schemas up to 0.17.1 do not accept EWSS records, nor L-Alert records that have both `main_ellipse` and `target_regions`.
+Write your program so that a key or a `type` it does not know is not an error.
 
-What is kept compatible is `report.to_json_dict()`, `report.to_ndjson()`, `azarashi.json_schema()`, `azarashi.json_code_tables()` and `azarashi.JsonValue`. The names in `azarashi.json` are not.
+The support for [EWSS](ewss.md) is experimental, so the form of a record whose `type` begins with `galileo.` can change while `schema_version` stays the same.

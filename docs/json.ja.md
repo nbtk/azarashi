@@ -2,14 +2,14 @@
 
 [English](json.md) | 日本語
 
-# JSON Output v2
+# JSON Output v3
 
 レポートを JSON に変換したときのフォーマットのリファレンスです。JSON は、レポートの `to_json_dict()` と `to_ndjson()`、または azarashi コマンドの `--json` オプションで出力できます。全体の構造は [Record](#record) を参照してください。
 
-- [JSON Schema](../azarashi/json/schemas/report-v2.schema.json): 19種類すべてのレポートを定義しています。Draft 2020-12 に準拠しています。
-- [コード表](json/code-tables-v2.json): すべてのコードの名称
-- [出力例（整形済み）](json/report-v2.examples.pretty.json)
-- [出力例（NDJSON）](json/report-v2.examples.ndjson)
+- [JSON Schema](../azarashi/json/schemas/report-v3.schema.json): 19種類すべてのレポートを定義しています。Draft 2020-12 に準拠しています。
+- [コード表](json/code-tables-v3.json): すべてのコードの名称
+- [出力例（整形済み）](json/report-v3.examples.pretty.json)
+- [出力例（NDJSON）](json/report-v3.examples.ndjson)
 
 ## API
 
@@ -42,65 +42,136 @@ $ azarashi ublox --input /dev/ttyUSB0 --json --unique
 
 ## Record
 
+以下は、地震の警報を解除する L-Alert のレコードです。
+
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "type": "qzss.dcx.l_alert",
-  "is_test": false,
   "message_id": "qzss.dcx:cde14816c7200000000000000000002a334000000000000010",
-  "series": {"lifecycle": "all_clear", "key": "111.1.36.43213"},
+  "is_test": false,
+  "action": "all_clear",
+  "series": "111.1.36.43213",
+  "title": {"en": "Earthquake"},
+  "issuer": {
+    "code": "1",
+    "en": "Foundation for MultiMedia Communications",
+    "country": {"code": "111", "en": "Japan"}
+  },
+  "severity": {"code": "0", "state": "unknown", "en": "Unknown"},
+  "event": {
+    "type": "earthquake",
+    "code": "36",
+    "category": "GEO",
+    "time": {"at": "2026-03-06T01:10:00Z"},
+    "duration": {"code": "0", "state": "unknown", "en": "Unknown"}
+  },
+  "areas": [
+    {"type": "municipality", "code": "43213", "ja": "熊本県宇城市", "en": "Uki City, Kumamoto Prefecture"}
+  ],
+  "ellipses": [],
+  "instructions": [],
   "reception": {
     "at": "2026-03-07T06:00:00.000Z",
-    "satellite": {"system": "qzss", "prn": 185},
+    "satellite_prn": 185,
     "nmea": "$QZQSM,57,C6B084CDE14816C7200000000000000000002A33400000000000001112B9590*70"
-  },
-  "texts": {"en": "### DCX Message - L-Alert ###\n..."},
-  "data": {"...": "..."}
+  }
 }
 ```
 
-キーが存在しない場合と、値が `null` の場合では、意味が異なります。
+レコードのキーは以下のとおりです。「CAMF」は、共通のフォーマットを使用する DCX の警報と EWSS を指します。A1 や A2 は、[CAMF](camf.ja.md) のフィールドの名前です。
 
-- キーが存在しない場合: その項目は、このレコードには該当しません。例えば、緊急地震速報には `series.key` がありません。
-- 値が `null` の場合: その項目は該当しますが、値が不明です。例えば、入力に衛星の情報が含まれない場合、`reception.satellite` は `null` になります。
-
-| キー | 項目 | 内容 |
+| キー | 内容 | レポート |
 |---|---|---|
-| `schema_version` | フォーマットのバージョン | 整数 `2` |
-| `type` | レポートの種類 | `qzss.dcr.tsunami` などの識別子 |
-| `is_test` | 訓練/試験かどうか | 真偽値 |
-| `message_id` | メッセージの識別子 | `==` で等しいレポートは同じ値になります。[Duplicates](#duplicates) を参照してください。 |
-| `series` | ほかのメッセージとの関連 | [Series](#series) を参照してください。関連のないレポートには存在しません。 |
-| `reception` | 受信時刻と衛星 | 受信ごとに変わる値 |
-| `texts` | テキスト | 言語ごとのテキスト |
-| `data` | デコード結果 | レポートの種類ごとに異なる項目 |
+| `schema_version` | フォーマットのバージョン。整数 `3` | すべて |
+| `type` | [レポートの種類](#report-types) | すべて |
+| `message_id` | メッセージの識別子。[Duplicates](#duplicates) を参照してください。 | すべて |
+| `is_test` | 訓練/試験のメッセージかどうか | すべて |
+| `action` | 発表、解除など、[メッセージの働き](#action) | DCR、CAMF |
+| `series` | メッセージの対象となる[警報の識別子](#series) | CAMF |
+| `title` | 災害の名称。CAMF では英語のみ | DCR、CAMF |
+| `issuer` | 警報の発表機関。`country` は国名 | DCR、CAMF |
+| `issued_at` | 警報の発表時刻 | DCR |
+| `format_version` | azarashi が対応していないフォーマットのバージョン。このキーがあるメッセージは、正しく解釈できていないことがあります。 | DCR、CAMF |
+| `priority` | 通報区分（優先度）。訓練/試験のメッセージには存在しません。 | DCR |
+| `severity` | 災害の深刻度。`level` は `moderate`、`severe`、`extreme` のいずれか | CAMF |
+| `warning` | メッセージ全体に適用される警報 | DCR の一部 |
+| `event` | [災害の種類、時刻、場所](#event) | DCR、CAMF |
+| `areas` | [対象地域](#areas)と、地域ごとの警報 | DCR と CAMF の一部 |
+| `ellipses` | 警報の対象範囲を表す[楕円](#ellipses) | CAMF |
+| `evacuate_to` | 避難先を表す[楕円](#ellipses) | CAMF |
+| `evacuate_from` | 離れるべき範囲を表す[楕円](#ellipses) | CAMF の一部 |
+| `instructions` | 取るべき行動の指示文 | DCR の一部、CAMF |
+| `page`、`text` | 南海トラフ地震に関連する情報の本文。[Nankai Trough Pages](#nankai-trough-pages) を参照してください。 | DCR の一部 |
+| `reception` | [受信時刻と衛星](#reception) | すべて |
 
-`is_test` は、DCR では通報区分が 7（訓練/試験）、DCX と EWSS では A1 が 0（Test）のときに `true` になります。DCX の空メッセージ（`qzss.dcx.null`）には警報が含まれないため、`is_test` は常に `false` です。
+メッセージに値が含まれない項目は、キーが存在しません。値が `null` になることはありません。`areas`、`ellipses`、`instructions` は、レポートの種類がその項目に対応していて、メッセージに値が含まれない場合、空の配列になります。
+
+### Action
+
+| `action` | 意味 | DCR | CAMF |
+|---|---|---|---|
+| `issue` | 警報や情報の発表 | 情報形態が 0 | A1 が 1（Alert） |
+| `update` | 警報の更新 | | A1 が 2（Update） |
+| `correction` | 以前のレポートの訂正 | 情報形態が 1 | |
+| `cancellation` | 以前のレポートの取消 | 情報形態が 2 | |
+| `all_clear` | 警報の解除、または警報がないことの通知 | 情報形態が 0 で、すべての `warning` の `state` が `lifted` または `none` | A1 が 3（All Clear）、または避難の呼びかけを解除する J-Alert |
+| `test` | テスト | | A1 が 0（Test）、または指示文がテストであることを示す |
+| `unrecognized` | azarashi が対応していない値 | 情報形態、または気象の警報状態が未定義の値 | |
+
+DCR では、1つのレポートに警報の解除と発表の両方が含まれることがあります。この場合、`action` は `issue` になり、解除された地域の `warning` の [`state`](#state) が `lifted` になります。
+
+避難の呼びかけを解除する J-Alert の指示文（A11）は、129、130、131、135 のいずれかです。
+
+DCR の訓練/試験のメッセージの `action` は、実際の警報と同じ値になります。先に `is_test` を確認してください。
+
+### Series
+
+`series` は、同じ警報に関するメッセージで同じ値になります。更新や解除のメッセージがどの警報に対するものかを調べるときに使用してください。値は、仕様書で警報の識別に使うと定められた項目を `.` で連結したものです。
+
+| レポート | 項目 | 例 |
+|---|---|---|
+| L-Alert、地方公共団体からの情報 | A2、A3、A4、EX1 | `111.1.36.43213` |
+| J-Alert | A2、A3、A4 | `111.2.95` |
+| EWSS | A2、A3、A4、A6、A7 | `108.4.71.0.2101` |
+
+例えば `111.1.36.43213` は、日本（A2=111）の L-Alert（A3=1）から配信された、熊本県宇城市（EX1=43213）の地震（A4=36）の警報を表します。
+
+- これらの項目には日付が含まれないため、別の日に発表された警報の `series` が一致することがあります。
+- テストの `series` が、実際の警報の `series` と一致することがあります。
+- J-Alert の `series` には、地域が含まれません。1つの警報が、対象地域ごとに複数のメッセージに分かれることがあります。
+- DCR と、国外の機関からの DCX には、以前のメッセージを特定できる項目がないため、`series` がありません。
 
 ### Reception
 
 | キー | 内容 |
 |---|---|
-| `at` | 受信時刻（UTC）。ミリ秒単位で、末尾は `Z` |
-| `satellite` | `{"system": "qzss", "prn": 186}`。不明な場合は `null`。EWSS では `system` が `galileo` になり、`prn` は Galileo の衛星番号です。 |
+| `at` | 受信時刻（UTC、ミリ秒単位） |
+| `satellite_prn` | 衛星の PRN。EWSS では Galileo の衛星番号です。入力に衛星の情報が含まれない場合は存在しません。 |
 | `nmea` | azarashi が生成したセンテンス。DCR と DCX では QZQSM、EWSS では GARLM です。末尾の改行は含みません。 |
 
-QZQSM センテンスのフォーマットは `$QZQSM,<衛星 ID>,<63桁の16進数のメッセージ>*<チェックサム>` です。衛星 ID は L1S の PRN の下位6ビットを10進数で表したもので、例えば PRN183 では 55 になります。入力に衛星の情報が含まれない場合、衛星 ID は 55 になります。受信した衛星は `satellite` で確認してください。
+レコードに含まれない項目も、`nmea` には含まれています。`azarashi.decode(nmea, 'nmea')` で元のレポートを復元できます。
 
-GARLM センテンスのフォーマットは `$GARLM,<メッセージの先頭15桁>,<受信時刻の時分秒>,5,<メッセージの残り24桁>*<チェックサム>` です。メッセージは16進数で表します。GARLM センテンスには衛星の情報が含まれないため、GARLM から作成したレポートの `satellite` は `null` になります。このレポートの `nmea` の時分秒は、入力したセンテンスの値のままです。
+QZQSM センテンスのフォーマットは `$QZQSM,<衛星 ID>,<63桁の16進数のメッセージ>*<チェックサム>` です。衛星 ID は L1S の PRN の下位6ビットを10進数で表したもので、例えば PRN183 では 55 になります。入力に衛星の情報が含まれない場合も、衛星 ID は 55 になります。
 
-### Texts
+GARLM センテンスのフォーマットは `$GARLM,<メッセージの先頭15桁>,<受信時刻の時分秒>,5,<メッセージの残り24桁>*<チェックサム>` です。メッセージは16進数で表します。GARLM センテンスには衛星の情報が含まれないため、GARLM から作成したレポートには `satellite_prn` がありません。
 
-`texts` には、言語コードをキーとしてテキストが格納されます。内容は `report.get_texts()` と同じです。
+### Warnings in Force
 
-| レポート | `ja` | `en` |
-|---|---|---|
-| DCR | あり | あり |
-| DCR（南海トラフ地震に関連する情報） | あり | なし |
-| DCR（北西太平洋津波情報） | なし | あり |
-| DCX、EWSS | なし | あり |
+発表中の警報の一覧を管理するときは、以下の点に注意してください。
 
-`str(report)` で `(ja)` の行に併記される日本語は、`en` には含まれません。日本語の指示文と地名は、`data` の各コードの `labels.ja` で取得できます。
+DCR:
+
+- 1つの発表が、地域や警報ごとに複数のメッセージに分かれることがあります。`action` が `all_clear` のレポートで解除されるのは、そのレポートに含まれる警報だけです。ほかの警報や注意報が残っていることがあります。津波注意報の指示文などが含まれるため、`instructions` も表示してください。
+- 警報は、`type`、地域、`warning` のコードの組み合わせごとに管理してください。解除の場合は、`type` と地域だけで対象の警報を探してください。
+- 海上警報は、発表時より広い海域を単位として解除されることがあります。コードの末尾が `00` の海域がこれに当たります。例えば `3100` には、`3110` から `3140` までの海域が含まれます。
+- 竜巻注意情報のように、解除のメッセージが送信されないまま終わるものもあります。
+- `action` が `cancellation` のレポートには、取り消されたレポートの内容が含まれます。
+
+CAMF:
+
+- `event.time` から `event.duration.max` 時間が過ぎた時点で、解除のメッセージを受信していなくても、警報は終わりです。`event.duration` の `state` が `unknown` の場合は、解除のメッセージを待ってください。
+- 警報が終わったら、保存した `series` を破棄してください。後の別の警報が、同じ `series` になることがあります。
 
 ## Duplicates
 
@@ -125,174 +196,106 @@ DCR の日時には年が、DCX と EWSS の日時には日付が含まれない
 - DCR: 2026年3月10日10時0分の発表と、2027年3月10日10時0分の発表
 - DCX と EWSS: ある週の月曜日13時0分に発生する災害の警報と、翌週の月曜日13時0分に発生する災害の警報
 
-DCR の `data.report_time.value` と、DCX、EWSS の `data.onset.value` には、受信時刻をもとに補完した年や日付が含まれているため、上のような2つの発表では値が異なります。ただし `onset` の値は、同じ警報でも[受信した週によって変わることがあります](#time)。発生日時の指定がない警報（A7 が 0）では、`onset` の値は `null` になります。
+DCR の `issued_at` と、DCX、EWSS の `event.time` には、受信時刻をもとに補完した年や日付が含まれているため、上のような2つの発表では値が異なります。ただし `event.time` は、同じ警報でも[受信した週によって変わることがあります](#time)。
 
-## Series
+## Named Values
 
-`lifecycle` は、レポートが発表、訂正、取消、更新、解除のどれに該当するかを示します。
-
-| レポート | 元のコード | `lifecycle` |
-|---|---|---|
-| DCR | 情報形態が 0（発表） | `issue` |
-| DCR | 情報形態が 1（訂正） | `correction` |
-| DCR | 情報形態が 2（取消） | `cancellation` |
-| DCR | 未定義の情報形態 | `null` |
-| DCX、EWSS | A1 が 1（Alert） | `issue` |
-| DCX、EWSS | A1 が 2（Update） | `update` |
-| DCX、EWSS | A1 が 3（All Clear） | `all_clear` |
-
-DCX と EWSS のテスト（A1 が 0）と、DCX の空メッセージには `lifecycle` がありません。
-
-`key` は、更新や解除のメッセージがどの警報に対するものかを識別するための文字列です。同じ警報に関するレポートは、`key` が一致します。`key` は、仕様書で警報の識別に使うと定められた項目の値を `.` で連結したものです。
-
-| レポート | `key` に使われる項目 | 例 |
-|---|---|---|
-| DCX（L-Alert、地方公共団体からの情報） | A2、A3、A4、EX1 | `111.1.36.43213` |
-| DCX（J-Alert） | A2、A3、A4 | `111.2.95` |
-| EWSS | A2、A3、A4、A6、A7 | `108.4.71.0.2101` |
-| DCR（南海トラフ地震に関連する情報） | 発表時刻、通報区分、情報形態、地震関連情報の種類、総ページ数 | `2026-08-21T01:35Z.7.0.5.27` |
-
-警報の識別に使う項目は、DCX では IS-QZSS-DCX、EWSS では CAMF の仕様書で規定されています。
-
-例えば `111.1.36.43213` は、日本（A2=111）の L-Alert（A3=1）から配信された、熊本県宇城市（EX1=43213）の地震（A4=36）の警報を表します。
-
-`key` には以下の特徴があります。
-
-- DCX と EWSS の `key` には日付が含まれないため、別の日に発表された警報と一致することがあります。
-- テストのレポートの `key` が、実際の警報の `key` と一致することがあります。両者は `is_test` で区別できます。
-- 南海トラフ地震に関連する情報は、1つの発表が複数のページに分割されています。同じ発表のページは `key` が一致します。
-- 上の表にないレポートには `key` がありません。
-
-`lifecycle` と `key` のどちらもないレポートには、`series` がありません。
-
-## Status
-
-`data` に含まれるコード、数量、時刻、位置、楕円には `status` があります。`status` は値の種類を表します。
-
-| `status` | 意味 |
-|---|---|
-| `valid` | 仕様書で定義されている通常の値 |
-| `assumed` | 固定値。緊急地震速報の仮定震源要素（仕様書の assumptive hypocenter）の深さとマグニチュード |
-| `special` | 仕様書で特別な意味が割り当てられた値。数値や時刻ではありません。意味は `labels` で確認できます。 |
-| `undefined` | コード表に定義のない値 |
-
-`special` には、以下のようなものがあります。
-
-- 不明な値: 「不明 / Unknown」
-- 該当する値がないことを示すコード: 震度の「なし / None」、「該当情報なし / No data」「指示なし / No instruction」
-- 仕様書で未使用とされている値: 「Not used」
-- コード表にない値の代わりに気象庁が使用する値: 「その他の警報」「北海道のその他の市町村」など
-- 月または年までしか判明していない火山の活動時刻（Du が 6 または 7）
-
-## Codes and Labels
+メッセージにコードで含まれる値は、コードと名称を持つオブジェクトになります。
 
 ```json
-{
-  "status": "valid",
-  "code": "610",
-  "table": "qzss.dcr.tsunami_forecast_region",
-  "labels": {"ja": "高知県", "en": "Kochi Prefecture"}
-}
+{"code": "3", "ja": "津波警報", "en": "Tsunami Warning"}
 ```
 
-`code` は受信したコード、`table` はそのコードが定義されている表の名前です。`code` は10進数の文字列で、[コード表](#code-tables)のキーに対応しています。このドキュメントでは、このオブジェクトをコードオブジェクトと呼びます。
-
-`table` のフォーマットは `<仕様の名前>.<表の名前>` です。国やバージョンによって内容が異なる表では、末尾に `.` で区切って国とバージョンが付きます。
-
-| `table` | 内容 |
+| キー | 内容 |
 |---|---|
-| `qzss.dcr.<表の名前>` | DCR の表（`qzss.dcr.tsunami_height` など） |
-| `camf.a1_message_type` など | CAMF の A1〜A10、A17、C7〜C10、D1〜D36 |
-| `camf.a3_provider_identifier.country_N` | 国 N（A2）の A3 |
-| `camf.a11_instruction_library.international.version_V.list_a`、`camf.a11_instruction_library.international.version_V.list_b` | 国際ライブラリ（A9=0）のバージョン V の List A と List B |
-| `camf.a11_instruction_library.country_N.version_V` | 国 N の国別ライブラリ（A9=1）のバージョン V |
-| `camf.c10_instruction_library_for_second_ellipse.version_V` | C10 の指示文のバージョン V。V が 0 の場合は `.version_0` が付かず、`camf.c10_instruction_library_for_second_ellipse` になります。 |
-| `qzss.dcx.ex1_target_area_code` | DCX の EX1 の地域コード。EX8=1 のときの EX9 にも使用されます。 |
-| `qzss.dcx.ex2_evacuate_direction_type` | DCX の EX2 |
-| `qzss.dcx.ex9_target_area_code_list` | DCX の EX9 の都道府県コード。`code` は 1（北海道）から 47（沖縄県）までで、DCR の都道府県コードと同じです。 |
+| `code` | コード（文字列） |
+| `state` | 通常の値ではない場合に、その種類を表します。 |
+| `ja`、`en` | 日本語と英語の名称。名称がない言語のキーは存在しません。 |
+| `grade` | 震度（`0`〜`7`）、または長周期地震動階級（`1`〜`4`）。`5-` は5弱、`5+` は5強を表します。`<4` のように `<` が付く場合は「未満」を表します。 |
+| `min`、`max`、`value`、`unit` | コードが表す[数値](#numbers) |
 
-N と V は、受信したコードの値です。
+プログラムで値を判定するときは、名称ではなく `code`、`state`、`grade` を使用してください。名称は、azarashi の今後のバージョンで修正されることがあります。
 
-`labels` はコードの名称です。日本語の名称は `ja`、英語の名称は `en` に格納されます。名称がない言語のキーは存在しません。`status` が `undefined` のコードでは、`labels` は `{}` になります。
+`code` は、以下を除いて仕様書のコードと同じです。
 
-DCR の英訳には気象庁の公式訳を使用し、公式訳がないものは azarashi が独自に翻訳しています。独自訳の一覧は [English Translation Policy](english-translation-policy.md) にあります。防災事項の独自訳には、末尾に `(Translated by azarashi)` が付きます。原文は日本語です。
+- 市町村のコードは、DCR と DCX で共通の5桁の JIS X 0402 のコードです。例えば `43213` は熊本県宇城市です。DCR には7桁のコードもあり、`0199999` は「北海道のその他の市町村」です。
+- 都道府県のコードは、DCR と DCX で共通の2桁のコードです。例えば `01` は北海道です。
+- 府県予報区のコードは6桁、洪水予報区域のコードは12桁です。
+- 国際ライブラリの指示文のコードは、`IC-A-05` などの CAMF の識別子です。
 
-「指示なし」など、値がないことを示すコードの `status` と `labels` は以下のとおりです。
+同じコードでも、コード表が異なれば意味が異なります。例えば、`instructions` の `131` は、DCR と J-Alert で異なる指示文を表します。
 
-| 項目 | コード | `status` | `labels` |
-|---|---|---|---|
-| A11（日本のライブラリ） | 0 | `special` | `{"ja": "指示なし", "en": "No instruction"}` |
-| A11（国際ライブラリの List A、List B）、C10 | 0 | `special` | `{"en": "No instruction"}` |
-| A11（国際ライブラリの List B） | 29、30 | `undefined` | `{}` |
-| A4、および日本、オーストラリア、フィジー、タイの A3 | 0 | `special` | `{"en": "Not used"}` |
+DCR の英語の名称には気象庁の公式訳を使用し、公式訳がないものは azarashi が独自に翻訳しています。独自訳の一覧は [English Translation Policy](english-translation-policy.md) にあります。`instructions` の独自訳には、末尾に `(Translated by azarashi)` が付きます。原文は日本語です。
 
-azarashi が対応していない国やバージョンでは、コード 0 も `undefined` になります。
+### State
 
-### Instruction
+| `state` | 意味 |
+|---|---|
+| `unrecognized` | 仕様書に定義がない値、または azarashi が対応していない値。名称はありません。 |
+| `unknown` | 発表機関が不明とした値 |
+| `none` | 該当するものがないことを表す値。「津波なし」や、警報が発表されていない火山（レベル1）など |
+| `no_data` | 該当情報なし |
+| `other` | コード表にない値の代わりに使用される値。「その他の警報」など |
+| `lifted` | 警報の解除 |
+| `or_greater` | 上限が下限と同じか、それより大きいことを表す値（〜程度以上） |
+| `assumed` | 緊急地震速報の仮定震源要素。`depth` と `magnitude` には値がありません。 |
+| `arrived` | 津波到達中と推測 |
+| `arrived_or_unknown` | 津波が到達済み、または到達時刻が不明 |
 
-`data.instruction` には、A9 のライブラリ（`library`）、A10 のバージョン（`library_version`）、A11 の指示文（`content`）が格納されます。国際ライブラリ（A9=0）では、`content.list_a` と `content.list_b` に、それぞれ5ビットのコードを表すコードオブジェクトが格納されます。各オブジェクトの `identifier` は、CAMF で定義された指示文の識別子（`IC-A-04`、`IC-B-02` など）です。A10 のバージョンに対応していない場合は、両方のオブジェクトの `status` が `undefined`、`identifier` が `null` になります。`source.a11` は、分割前の10ビットの値です。
+### Code Tables
 
-国別ライブラリ（A9=1）では、`content` に10ビットのコードを表すコードオブジェクトが格納されます。`identifier` と `source` はありません。
-
-## Code Tables
-
-コード表は、すべてのコードの名称をまとめた1つの JSON ファイルです。レコードの `table` と `code` をキーにして参照できます。ファイルは [docs/json/code-tables-v2.json](json/code-tables-v2.json) にあり、Python では `json_code_tables()` で取得できます。
-
-`status` と `labels` は、レコードの値と同じです。ただし、緊急地震速報の仮定震源要素の深さとマグニチュードは、コード表では `valid`、レコードでは `assumed` になります。
+コード表は、すべてのコードの名称をまとめた1つの JSON ファイルです。ファイルは [docs/json/code-tables-v3.json](json/code-tables-v3.json) にあり、Python では `json_code_tables()` で取得できます。
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "tables": {
-    "qzss.dcr.seismic_intensity_lower_limit": {
+    "qzss.dcr.tsunami_warning_code": {
       "source": "...",
       "codes": {
-        "1": {"status": "valid", "labels": {"ja": "震度0", "en": "Seismic intensity of 0"}},
-        "15": {"status": "special", "labels": {"ja": "不明", "en": "Unknown"}}
+        "1": {"state": "none", "ja": "津波なし", "en": "No Tsunami"},
+        "2": {"state": "lifted", "ja": "警報解除", "en": "Warning Lifted"},
+        "3": {"ja": "津波警報", "en": "Tsunami Warning"},
+        "4": {"ja": "大津波警報", "en": "Major Tsunami Warning"},
+        "5": {"ja": "大津波警報：発表", "en": "Major Tsunami Warning: Issued"},
+        "15": {"state": "other", "ja": "その他の警報", "en": "Other Warning"}
       }
     }
   }
 }
 ```
 
-| キー | 内容 |
+`source` は仕様書の表番号です。`codes` には、レコードで `code` と一緒に出力される値が格納されています。`state` のうち、`assumed` と気象の `lifted` は、メッセージの別の項目で決まるため、コード表には含まれません。
+
+JSON Schema の `description` には、その値のコード表の名前が書かれています。国やライブラリによって内容が異なる CAMF の項目のコード表は以下のとおりです。
+
+| コード表 | 内容 |
 |---|---|
-| `source` | 仕様書の表番号 |
-| `codes` | コードごとの `status` と `labels`。`status` は `valid` または `special` です。 |
+| `camf.a3_provider_identifier.country_N` | 国 N（A2）の発表機関 |
+| `camf.a11_instruction_library.international.list_a`、`camf.a11_instruction_library.international.list_b` | 国際ライブラリの List A と List B の指示文 |
+| `camf.a11_instruction_library.country_111` | 日本のライブラリの指示文 |
 
-コードの大小関係は、値の大小関係と一致しません。例えば、国内津波の高さのコード 15「その他の津波の高さ」は、コード 6「10m超」より高いことを意味しません。値を比較する場合は、[数量](#quantities)の `value` または `range` を使用してください。
+`camf.a4_hazard_type` には、災害の `type`、`category`、`definition`（定義）も含まれます。
 
-azarashi が対応していない国やバージョンの表は、コード表に含まれません。該当するコードは、レコードでは `status` が `undefined`、`labels` が `{}` になります。
+コードの大小関係は、値の大小関係と一致しません。例えば、津波の高さのコード 15「その他の津波の高さ」は、コード 6「10m超」より高いことを意味しません。数値は [`min` と `max`](#numbers) で比較してください。
 
-## Quantities
-
-深さや高さなど、数値を表すコードには、コードオブジェクトに数値の情報が追加されます。
+## Numbers
 
 ```json
-{
-  "status": "valid",
-  "value": 40,
-  "unit": "km",
-  "code": "40",
-  "table": "qzss.dcr.depth_of_hypocenter",
-  "labels": {"ja": "40km", "en": "40 km"}
-}
+{"value": 40, "unit": "km"}
 ```
 
-| キー | 内容 |
-|---|---|
-| `value` | 単一の数値 |
-| `range` | 数値の範囲。`{"lower": 下限, "upper": 上限}` の形式で、上限または下限がない場合は `null` |
-| `unit` | UCUM の単位。`Cel` は ℃、`"1"` は無次元量（マグニチュードや倍率など） |
-| `relative_to` | 倍率や相対角度の基準。同じレコード内の項目を示します。主楕円のないメッセージには、その項目がありません。CAMF の D4 と C7〜C9 にのみ存在します。 |
+単一の数値は `value` と `unit` で表します。範囲を表すコードには `min` と `max` があり、下限または上限がない場合は一方だけになります。
 
-1つのオブジェクトに `value` と `range` の両方が含まれることはありません。「不明」などの `special` のコードと、`undefined` のコードでは、`value` は `null` になります。北西太平洋津波の高さの `Huge` や `High` のように、数値で表せない `valid` のコードには、`value` も `range` もありません。範囲の境界値を含むかどうかは、`labels` の「未満」や「超」などの表現で判断してください。
+```json
+{"code": "3", "min": 1, "max": 3, "unit": "m", "ja": "3m", "en": "3 m"}
+```
 
-例外として、震源のマグニチュードのコード 126「不明(8.0より大きい)」は、`status` が `special`、`range` が `{"lower": 8, "upper": null}` になります。
+`unit` は UCUM の単位で、`km`、`m`、`cm`、`km/h`、`m/s`、`mm/h`、`hPa`、`h`、`min`、`dB`、`Cel`（℃）のいずれかです。マグニチュードなど、単位のない数値には `unit` がありません。範囲の境界値を含むかどうかは、名称で確認してください。津波の高さの `Huge` など、数値で表せないコードには名称だけがあります。
 
 ### Tsunami Height
 
-国内津波の高さのコードと範囲は以下のとおりです。h は津波の高さ（m）です。
+`qzss.dcr.tsunami` の津波の高さのコードと範囲は以下のとおりです。h は津波の高さ（m）です。
 
 | コード | 名称 | 範囲 |
 |---|---|---|
@@ -302,302 +305,236 @@ azarashi が対応していない国やバージョンの表は、コード表�
 | 4 | 5m | 3 < h ≤ 5 |
 | 5 | 10m | 5 < h ≤ 10 |
 | 6 | 10m超 | 10 < h |
-| 13 / 14 | 該当情報なし / 不明 | `special`、`value` は `null` |
-| 15 | その他の津波の高さ | `special`、`value` は `null` |
 
 範囲の境界は[気象庁の高さ区分](https://www.jma.go.jp/jma/kishou/know/jishin/joho/tsunamiinfo.html)に対応しています。
 
-北西太平洋津波の高さのコード 1〜4 では、`range` は仕様書の表の範囲（0.3〜1 など）になります。コード 508 `More than 10m` の `range` は `{"lower": 10, "upper": null}` です。コード 511 `Unknown` の `status` は `special` です。
-
 ### Hazard Details
 
-CAMF の災害別詳細（D1〜D36）のうち、数値を表す以下の12項目も同じフォーマットで出力されます。
+CAMF の災害別詳細（D1〜D36）は、以下のキーで `event` に格納されます。
 
 | 項目 | キー | 単位 |
 |---|---|---|
-| D1 マグニチュード | `range` | `1` |
-| D3 主楕円の中心から震央への方位角 | `value` | `deg` |
-| D4 主楕円の中心から震央までの距離 | `value` | `1`（主楕円の長半径に対する倍率）。km に換算するには `value` × `main_ellipse.value.semi_major_axis_km` を計算してください。 |
-| D5 波の高さ | `range` | `m` |
-| D6 気温 | `range` | `Cel`（℃） |
-| D8 風速 | `range` | `km/h` |
-| D9 降水量 | `range` | `mm/h` |
-| D13 視程 | `range` | `m` |
-| D14 積雪深 | `range` | `cm` |
-| D26 10万人あたりの患者数 | `range` | `1` |
-| D27 騒音 | `range` | `dB` |
-| D29 停電などの推定継続時間 | `range` | `min` |
+| D1 | `magnitude` | |
+| D5 | `wave_height` | `m` |
+| D6 | `temperature` | `Cel` |
+| D8 | `wind_speed` | `km/h` |
+| D9 | `rainfall` | `mm/h` |
+| D13 | `visibility` | `m` |
+| D14 | `snow_depth` | `cm` |
+| D26 | `cases_per_100000` | |
+| D27 | `noise` | `dB` |
+| D29 | `outage_duration` | `min` |
 
-仕様書の表には、`1.0-1.9` と `2.0-2.9` のように範囲が連続していないものがあります。azarashi は、範囲が連続するように、上限を次の範囲の下限に合わせます。例えば、D1 の「1.0-1.9」の `range` は `{"lower": 1.0, "upper": 2.0}`、D8 の「6km/h < v < 11km/h」の `range` は `{"lower": 6, "upper": 12}` になります。人数を表す D26 は整数なので、仕様書の範囲をそのまま使用します。
+これらの値は範囲です。仕様書の表には、`1.0-1.9` と `2.0-2.9` のように範囲が連続していないものがあります。azarashi は次の範囲の下限を上限とするため、`1.0-1.9` の `min` は 1、`max` は 2 になります。人数を表す D26 では、仕様書の数値をそのまま使用します。
 
-仕様書の表に複数の単位が混在している項目は、1つの単位に統一されます。視程はメートル、停電などの継続時間は分です。
+ほかの項目には名称だけがあります。D2 は日本の震度階級で、`grade` もあります。
 
-D2 は日本の震度階級（5弱、5強など）で表されるため、数量ではなくコードとして出力されます。上の表にないほかの項目も数値ではないため、コードとして出力されます。
+| 項目 | キー |
+|---|---|
+| D2、D7、D10、D11、D12 | `intensity`、`hurricane_category`、`damage_category`、`tornado_probability`、`hail_scale` |
+| D15、D16、D17、D18、D19 | `flood_severity`、`lightning_intensity`、`fog_level`、`drought_level`、`avalanche_level` |
+| D20、D21、D22、D23、D24 | `ash_fall`、`geomagnetic_scale`、`terrorism_threat_level`、`fire_risk_level`、`water_quality` |
+| D25、D28、D30、D31、D32 | `uv_index`、`air_quality`、`nuclear_event_scale`、`chemical_type`、`biohazard_level` |
+| D33、D34、D35、D36 | `biohazard_type`、`explosive_type`、`infection`、`typhoon_category` |
+
+D3 と D4 は [`place`](#event) に格納されます。
 
 ## Time
 
 ```json
-{
-  "status": "valid",
-  "value": "2026-08-21T00:01:00Z",
-  "precision": "minute",
-  "source": {"day": 21, "hour": 0, "minute": 1}
-}
+{"at": "2026-08-21T00:01:00Z"}
 ```
 
-| キー | 内容 |
-|---|---|
-| `value` | 日時（UTC）。末尾は `Z`。`status` が `valid` でない場合は `null` |
-| `precision` | 時刻の精度（`minute`、`hour`、`day` のいずれか） |
-| `labels` | `special` の時刻の意味 |
-| `source` | メッセージに含まれる時刻の値。`status` にかかわらず、必ず存在します。 |
+`at` は日時（UTC）です。`issued_at` の値は、同じフォーマットの文字列です。メッセージの値が時刻として正しくない場合は、`at` の代わりに `state` が `unrecognized` になります。
 
-`precision` は、`status` が `valid` の場合にのみ存在します。
+メッセージには年が含まれず、月や週が含まれないものもあります。azarashi は、以下の時刻をもとにこれらを補完します。
 
-メッセージに含まれない年や月、週は、以下の時刻をもとに補完されます。
-
-| 項目 | `status` | `source` | 補完に使用する時刻 |
-|---|---|---|---|
-| `report_time` | `valid` | 月、日、時、分 | `reception.at` |
-| `occurrence_time`、`reference_time`、降灰の `activity_time` | `valid`、`undefined` | 日、時、分 | `report_time` |
-| 火山の `activity_time` | `valid`、`special`、`undefined` | 日、時、分 | `report_time` |
-| 津波と北西太平洋津波の `arrival` | `valid`、`special`、`undefined` | 日、時、分 | `report_time` |
-| DCX と EWSS の `onset` | `valid`、`special`、`undefined` | 週、曜日と時刻（分単位の通し番号） | `reception.at` |
-
-時刻以外の意味を持つ値を受信した場合、`status` は `special` になり、その意味が `labels` に格納されます。
-
-| 項目 | `labels` |
-|---|---|
-| 津波の `arrival` | 「津波到達中と推測」「該当情報なし」とその英訳 |
-| 北西太平洋津波の `arrival` | `Arrived or Unknown` |
-| 火山の `activity_time` | Du が 6 または 7 のときの Du の名称（`Approximate time (month)` など） |
-| DCX と EWSS の `onset` | `Not used`（A7 が 0） |
-
-火山の `activity_time` の `precision` は、活動時刻の曖昧さ（Du）で決まります。Du が 0〜3 の場合は `minute`、4 の場合は `hour`、5 の場合は `day` です。火山のレコードには、Du のコードオブジェクト `activity_time_ambiguity` も必ず含まれます。表は `qzss.dcr.ambiguity_of_activity_time` です。この表の `labels` は DCR の仕様書の英語表記で、日本語（`ja`）はありません。
-
-DCX と EWSS の `onset` は、受信した週を基準に計算した値です。A6 には「今週」か「翌週」かの情報しかなく、同じ警報は同じ A6 と A7 のまま繰り返し送信されます。EWSS では、更新や解除のメッセージの A6 と A7 も同じ値です。そのため、週をまたいで受信すると、`value` が最初の警報より1週間以上あとの日時になることがあります。A6 と A7 が同じ間は、最初に受信したレコードの `value` を使ってください。DCX では、解除のメッセージの A7 が元の警報と異なることがあります。
-
-## Regions, Forecasts and Positions
-
-地域ごとの情報は、1つの地域を1つのオブジェクトで表した配列で出力されます。津波の `forecasts` の要素には、`region`、`arrival`、`height` が必ず含まれます。ほかの警報の配列も、地域と警報の内容を1つの要素にまとめています。例えば、洪水の `warnings` の要素は `{region, warning}` です。
-
-DCX の `target_regions` は、地域のコードオブジェクトの配列です。EX1 が 0 の場合は、空の配列になります。EX9 のコードは、EX8 の値によって都道府県または市町村を表します。都道府県の場合は `qzss.dcx.ex9_target_area_code_list`、市町村の場合は EX1 と同じ `qzss.dcx.ex1_target_area_code` の表が使用されます。
-
-DCR の位置のフォーマットは以下のとおりです。
-
-```json
-{
-  "status": "valid",
-  "value": {"latitude": 26.6, "longitude": 127.6},
-  "unit": "deg",
-  "source": {
-    "latitude_hemisphere": 0, "latitude_degrees": 26, "latitude_minutes": 36, "latitude_seconds": 0,
-    "longitude_hemisphere": 0, "longitude_degrees": 127, "longitude_minutes": 36, "longitude_seconds": 0
-  }
-}
-```
-
-緯度と経度は符号付きの数値で、北緯と東経が正の値です。受信したコードが有効な位置を表していない場合は、`status` が `undefined`、`value` が `null` になります。DCR の緯度と経度は小数点以下9桁、DCX と EWSS の楕円の中心は小数点以下6桁に丸められます。
-
-DCX と EWSS の楕円のフォーマットは以下のとおりです。
-
-```json
-{
-  "status": "valid",
-  "value": {
-    "centre": {"latitude_deg": 5.11284, "longitude_deg": 95.769926},
-    "semi_major_axis_km": 165.324,
-    "semi_minor_axis_km": 90.407,
-    "azimuth_deg": -45.0
-  },
-  "source": {"centre_latitude": 34629, "centre_longitude": 100404, "semi_major_axis": 22, "semi_minor_axis": 20, "azimuth": 16}
-}
-```
-
-`value` の軸の長さの単位は km、座標と角度の単位は度です。キーのサフィックスが単位を示しています。角度は仕様書の定義に従い、東を0度として反時計回りを正とします。北を基準とする一般的な方位角とは異なります。
-
-緯度は ±90 度、経度は ±180 度の範囲を超えることがあります。補正楕円の中心は、主楕円の中心に C1 と C2 の補正値（最大で約0.0024度）を加えて計算するため、極や経度180度をわずかに超えることがあります。追加楕円の中心の経度は、EX4 が東経45度を基準としているため、45〜225度の範囲になります。災害の中心は主楕円の中心から最大10度離れるため、緯度は ±100 度、経度は ±190 度の範囲になります。`azimuth_deg` は、すべての楕円で -90 度以上 90 度未満です。
-
-楕円の `source` は、受信したコードの値です。対応するフィールドは楕円によって異なります。`main_ellipse` は A12〜A16、`specific_settings.refined_ellipse` は C1〜C4 と A16、`evacuation.ellipse` は EX3〜EX7 です。
-
-`specific_settings` には、A17 のコードオブジェクト `type` と、その値に対応する以下のいずれか1つが含まれます。
-
-| A17 | キー | 内容 |
+| 値 | メッセージに含まれる項目 | 補完に使用する時刻 |
 |---|---|---|
-| 0 | `refined_ellipse` | 補正楕円 |
-| 1 | `hazard_centre` | 災害の中心。`value` のキーは `latitude_deg` と `longitude_deg`。`source` は主楕円の中心に対する相対位置のコード（C5、C6） |
-| 2 | `second_ellipse` | 主楕円をもとにした第二楕円。詳細は下の表を参照してください。 |
-| 3 | `hazard_details` | 災害別詳細 |
+| DCR の `issued_at` | 月、日、時、分 | `reception.at` |
+| DCR の `event.time` と `arrival` | 日、時、分 | `issued_at` |
+| CAMF の `event.time` | 今週か翌週か、曜日、時、分 | `reception.at` |
 
-第二楕円は、主楕円を移動、拡大したあと、主楕円の中心を軸に回転させたものです。第二楕円の中心も一緒に回転します。
+`arrival` は津波の到達予想時刻です。時刻の代わりに、`state`（`arrived`、`no_data`、`arrived_or_unknown`）とその名称が格納されることがあります。
 
-| キー | CAMF | 種類 | 単位 | `relative_to` | 内容 |
-|---|---|---|---|---|---|
-| `shift` | C7 | 数量 | `1` | `main_ellipse.semi_major_axis` | 主楕円の中心から第二楕円の中心までの距離。km に換算するには `value` × `main_ellipse.value.semi_major_axis_km` を計算してください。方向は `bearing` で決まります。 |
-| `scale_factor` | C8 | 数量 | `1` | `main_ellipse` | 軸の長さの倍率。第二楕円の長半径は `value` × `semi_major_axis_km`、短半径は `value` × `semi_minor_axis_km` |
-| `bearing` | C9 | 数量 | `deg` | `main_ellipse.azimuth` | 主楕円の方位角からの回転角。`main_ellipse.value.azimuth_deg` + `value` が第二楕円の方位角になります。主楕円の中心から第二楕円の中心への方向も、この角度と一致します。 |
-| `instruction` | C10 | コード | | | 第二楕円の範囲にいる人への指示文 |
+火山の活動時刻は、おおよその時刻であることがあります。この場合、`approximate` が `true` になります。時または日までしか判明していない場合は、`precision` が `hour` または `day` になります。月または年までしか判明していない場合は `at` がなく、`state` が `unknown`、`precision` が `month` または `year` になります。
 
-第二楕円の中心の座標と軸の長さは JSON に含まれません。上の表の式で計算してください。
+```json
+{"at": "2026-08-21T02:00:00Z", "approximate": true, "precision": "hour"}
+```
 
-`evacuation` には、追加楕円 `ellipse` と、避難方向 `direction`（EX2 のコードオブジェクト）が含まれます。
+DCX と EWSS の `event.time` は、受信した週を基準に計算した値です。A6 には「今週」か「翌週」かの情報しかなく、同じ警報は同じ A6 と A7 のまま繰り返し送信されます。EWSS では、更新や解除のメッセージの A6 と A7 も同じ値です。そのため、週をまたいで受信すると、`at` が、最初に受信したレコードの `at` より1週間以上あとの日時になることがあります。[警報が終わる](#warnings-in-force)までは、`message_id`（EWSS では `series`）が同じレコードのうち、最初に受信したレコードの `at` を使ってください。DCX では、解除のメッセージの A7 が元の警報と異なることがあります。
 
-## Report Types and Field Mapping
+## Event
 
-レポートのクラスと `type`、レポートのフィールドと JSON のキーの対応を示します。
+`event` は災害の内容を表します。`type` は、`earthquake`、`tsunami`、`flood`、`heat_wave` など、DCR、DCX、EWSS で共通の識別子です。CAMF で使用する識別子は、`camf.a4_hazard_type` の表にあります。DCR では、ほかに `weather` と `marine` も使用します。
 
-以下のフィールドとメソッドは、`data` 以外のキーに対応します。
+| キー | 内容 | レポート |
+|---|---|---|
+| `type` | 災害の種類。災害の指定がない CAMF には存在しません。 | DCR、CAMF |
+| `code`、`category` | 災害のコードとカテゴリー（A4） | CAMF |
+| `state` | A4 が未使用の場合は `none`、azarashi が対応していない値の場合は `unrecognized` | CAMF |
+| `time` | 発生時刻。発生時刻の指定がない CAMF には存在しません。 | DCR の一部、CAMF |
+| `duration` | 継続時間 | CAMF |
+| `place` | 発生場所 | DCR の一部、CAMF |
 
-| レポート | JSON |
+`event` には、[災害別詳細](#hazard-details)と、[DCR の種類ごとのキー](#dcr)も含まれます。
+
+`place` は以下のいずれかです。
+
+| `place.type` | 内容 | レポート |
+|---|---|---|
+| `epicenter` | 震央地名の `code` と名称。震源のレポートには `position` もあります。 | DCR |
+| `volcano` | 火山の `code` と名称 | DCR |
+| `typhoon_center` | 台風の中心の `position` | DCR |
+| `hazard_center` | 災害の中心の `position`（C5、C6） | CAMF |
+| `epicenter_offset` | 震央の位置。1番目の楕円の中心からの `offset` で表します。`azimuth_deg`（D3）は方位角、`distance_km`（D4）は距離です。方位角 0 の方向は、仕様書に記載がありません。 | CAMF |
+
+`position` の `latitude` と `longitude` の単位は度で、北緯と東経が正の値です。DCR のメッセージの値が位置として正しくない場合は、代わりに `state` が `unrecognized` になります。
+
+## Areas
+
+`areas` の要素には、地域の `type`、`code`、名称と、その地域に対する警報または時刻が1つ含まれます。1つの地域に2つの警報がある場合は、同じ地域の要素が2つになります。
+
+```json
+{
+  "type": "tsunami_forecast_region",
+  "code": "610",
+  "ja": "高知県",
+  "en": "Kochi Prefecture",
+  "wave_height": {"code": "3", "min": 1, "max": 3, "unit": "m", "ja": "3m", "en": "3 m"},
+  "arrival": {"at": "2026-08-21T01:05:00Z"}
+}
+```
+
+| `type` | 地域 | コード表 |
+|---|---|---|
+| `municipality` | 市町村 | DCR は `qzss.dcr.local_government`、DCX は `qzss.dcx.ex1_target_area_code` |
+| `prefecture` | 都道府県 | DCR は `qzss.dcr.prefecture`、DCX は `qzss.dcx.ex1_target_area_code` |
+| `eew_forecast_region` | 緊急地震速報の予報区 | `qzss.dcr.eew_forecast_region` |
+| `tsunami_forecast_region` | 津波予報区 | `qzss.dcr.tsunami_forecast_region` |
+| `coastal_region` | 北西太平洋の沿岸地域 | `qzss.dcr.coastal_region` |
+| `weather_forecast_region` | 府県予報区 | `qzss.dcr.weather_forecast_region` |
+| `flood_forecast_region` | 洪水予報区域（河川） | `qzss.dcr.flood_forecast_region` |
+| `marine_forecast_region` | 海上予報区 | `qzss.dcr.marine_forecast_region` |
+
+`code` は、`type` と組み合わせて比較してください。例えば `37` は、`prefecture` では香川県、`eew_forecast_region` では島根を表します。
+
+DCX では、札幌市中央区（`01101`）のような政令指定都市の区も対象になります。DCR では、札幌市（`01100`）のように市が対象になります。
+
+L-Alert、J-Alert、地方公共団体からの情報の `areas` は、市町村または都道府県です。**`ellipses` にも楕円がある場合、警報の対象は楕円の範囲にいる人です。`areas` の地域全体ではありません。** `areas` が空の配列で、楕円もない場合は、メッセージに対象地域の指定がありません。
+
+国外の機関からの DCX と EWSS には `areas` がありません。警報の対象は、楕円の範囲にいる人のうち、`issuer.country` の国にいる人です。`EU Organisations` のように `issuer.country` が場所を表さない場合は、楕円の範囲だけで判断してください。
+
+## Ellipses
+
+`ellipses` は警報の対象範囲、`evacuate_to` は避難先、`evacuate_from` は離れるべき範囲です。
+
+```json
+{
+  "latitude": 44.406043,
+  "longitude": 8.945686,
+  "semi_major_axis_km": 1.439,
+  "semi_minor_axis_km": 1.322,
+  "bearing_deg": 95.625
+}
+```
+
+`latitude` と `longitude` は中心の座標で、単位は度です。`bearing_deg` は長軸の方位角で、北を 0 度として時計回りに、0 度以上 180 度未満の値で表します。CAMF の方位角は東から北に向かって数えるため、この値とは異なります。
+
+| メッセージの楕円 | レコードのキー |
 |---|---|
-| `timestamp` | `reception.at` |
-| `satellite_prn` | `reception.satellite` |
-| `nmea` | `reception.nmea` |
-| `raw` | `message_id` |
-| `get_texts()` | `texts` |
+| 主楕円（A12〜A16） | `ellipses` の1番目。メッセージに補正値（C1〜C4）がある場合は、補正後の楕円です。 |
+| 指示文がある第二楕円（C7〜C10） | `ellipses` の2番目。専用の `instructions` があります。 |
+| 指示文がない第二楕円 | `evacuate_to` |
+| 「Head to the additional target area range.」の追加楕円（EX2〜EX7） | `evacuate_to` |
+| 「Leave the additional target area range.」の追加楕円 | `evacuate_from` |
+
+`ellipses` の2番目の楕円の範囲だけにいる人は、その楕円の `instructions` に従います。それ以外の人は、レコードの `instructions` に従います。
+
+`evacuate_to` と `evacuate_from` も、避難の指示です。レコードの `instructions` と合わせて使用してください。`instructions` が空の配列で、どちらかだけがあるレコードもあります。
+
+第二楕円は、地球を球とみなして主楕円から計算しています。
+
+## Report Types
+
+このセクションの表には、DCR のすべてのレポート、または CAMF のすべての警報に共通するキー以外のキーを示します。
 
 ### DCR
 
-DCR のすべてのレコードの `data` には、以下のキーが含まれます。
-
-| レポート | `data` のキー |
-|---|---|
-| `version` | `version` |
-| `report_time` | `report_time` |
-| `report_classification_no`（通報区分） | `report_classification` |
-| `information_type_no`（情報形態） | `information_type` |
-
-災害種別（`disaster_category_no`）は `type` で示されます。
-
-DCR の `version` は、常に `{"status": "valid", "value": 1}` です。
-
-DCR のコードオブジェクトの `code` は、レポートの `_raw` または `_no` のフィールドの値を10進数の文字列にしたものです。`magnitude` などのヒューマンリーダブルなフィールドは、`labels` に対応します。
-
-災害種別ごとに、以下のキーも含まれます。
-
-| クラス | `type` | `data` のキー |
+| クラス | `type` | キー |
 |---|---|---|
-| `dcr.EarthquakeEarlyWarning` | `qzss.dcr.earthquake_early_warning` | `occurrence_time`、`depth`、`magnitude`、`epicenter`、`intensity_lower`、`intensity_upper`、`long_period_ground_motion_lower`、`long_period_ground_motion_upper`、`target_regions`、`notifications` |
-| `dcr.Hypocenter` | `qzss.dcr.hypocenter` | `occurrence_time`、`depth`、`magnitude`、`epicenter`、`position`、`notifications` |
-| `dcr.SeismicIntensity` | `qzss.dcr.seismic_intensity` | `occurrence_time`、`observations`（要素のキーは `region`、`intensity`） |
-| `dcr.NankaiTroughEarthquake` | `qzss.dcr.nankai_trough_earthquake` | `information_serial`、`page`（キーは `number`、`total`、`content_hex`） |
-| `dcr.Tsunami` | `qzss.dcr.tsunami` | `warning`、`notifications`、`forecasts`（要素のキーは `region`、`height`、`arrival`） |
-| `dcr.NorthwestPacificTsunami` | `qzss.dcr.northwest_pacific_tsunami` | `tsunamigenic_potential`、`forecasts`（要素のキーは `region`、`height`、`arrival`） |
-| `dcr.Volcano` | `qzss.dcr.volcano` | `volcano`、`warning`、`activity_time`、`activity_time_ambiguity`、`target_regions` |
-| `dcr.AshFall` | `qzss.dcr.ash_fall` | `volcano`、`warning_type`、`activity_time`、`forecasts`（要素のキーは `region`、`elapsed_time`、`warning`） |
-| `dcr.Weather` | `qzss.dcr.weather` | `warning_state`、`warnings`（要素のキーは `region`、`warning`） |
-| `dcr.Flood` | `qzss.dcr.flood` | `warnings`（要素のキーは `region`、`warning`） |
-| `dcr.Typhoon` | `qzss.dcr.typhoon` | `reference_time`、`reference_time_type`、`elapsed_time`、`number`、`scale_category`、`intensity_category`、`position`、`central_pressure`、`maximum_wind_speed`、`maximum_gust_wind_speed` |
-| `dcr.Marine` | `qzss.dcr.marine` | `warnings`（要素のキーは `region`、`warning`） |
+| `dcr.EarthquakeEarlyWarning` | `qzss.dcr.earthquake_early_warning` | `event`（`time`、`place`、`depth`、`magnitude`、`expected_intensity`、`expected_long_period_motion`）、`areas`、`instructions` |
+| `dcr.Hypocenter` | `qzss.dcr.hypocenter` | `event`（`time`、`place`、`depth`、`magnitude`）、`instructions` |
+| `dcr.SeismicIntensity` | `qzss.dcr.seismic_intensity` | `event`（`time`）、`areas`（`intensity`） |
+| `dcr.NankaiTroughEarthquake` | `qzss.dcr.nankai_trough_earthquake` | `warning`、`page`、`text` |
+| `dcr.Tsunami` | `qzss.dcr.tsunami` | `warning`、`areas`（`wave_height`、`arrival`）、`instructions` |
+| `dcr.NorthwestPacificTsunami` | `qzss.dcr.northwest_pacific_tsunami` | `warning`、`areas`（`wave_height`、`arrival`） |
+| `dcr.Volcano` | `qzss.dcr.volcano` | `warning`、`event`（`time`、`place`）、`areas` |
+| `dcr.AshFall` | `qzss.dcr.ash_fall` | `event`（`time`、`place`、`basis`）、`areas`（`warning`、`after`） |
+| `dcr.Weather` | `qzss.dcr.weather` | `areas`（`warning`） |
+| `dcr.Flood` | `qzss.dcr.flood` | `areas`（`warning`） |
+| `dcr.Typhoon` | `qzss.dcr.typhoon` | `event`（`number`、`time`、`basis`、`lead`、`place`、`size`、`strength`、`central_pressure`、`max_wind`、`max_gust`） |
+| `dcr.Marine` | `qzss.dcr.marine` | `areas`（`warning`） |
 
-長周期地震動階級の上限と下限がコード 0「該当情報なし」の場合は、`special` のコードオブジェクトになります。
+- `expected_intensity` と `expected_long_period_motion` には、下限の `lower` と上限の `upper` があります。長周期地震動の情報がないメッセージには、`expected_long_period_motion` がありません。
+- 降灰の `basis` は、速報か詳細かを表します。`after` は、`event.time` から降灰までの時間です。
+- 台風の `basis` は、値が実況、推定、予報のどれかを表します。`time` は、位置や強さがいつの時点のものかを表します。この時刻は、メッセージに含まれる基点時刻（予報などの基準となる時刻）に、`lead` の時間を加えたものです。
 
 ### CAMF
 
-DCX の警報と EWSS のレコードの `data` には、[CAMF](camf.ja.md) の項目に対応する以下のキーが含まれます。A1 から A11 までのキーは、すべての警報に含まれます。
+DCX の警報と EWSS には、必ず `action`、`issuer`、`severity`、`event`、`instructions` があります。`title` は、災害の指定がない場合と、azarashi が対応していない災害の場合には存在しません。
 
-| CAMF の項目 | `data` のキー |
-|---|---|
-| A1 | `message_type` |
-| A2 | `country` |
-| A3 | `provider` |
-| A4 | `hazard` |
-| A5 | `severity` |
-| A6、A7 | `onset` |
-| A8 | `duration` |
-| A9、A10、A11 | `instruction` |
-| A12〜A16 | `main_ellipse` |
-| A17、C1〜C4 | `specific_settings.refined_ellipse` |
-| A17、C5〜C6 | `specific_settings.hazard_centre` |
-| A17、C7〜C10 | `specific_settings.second_ellipse` |
-| A17、D1〜D36 | `specific_settings.hazard_details`。キーは、レポートのフィールド名から `d1_` などのプレフィックスを除いたものです。例えば `d1_magnitude_on_richter_scale` は `magnitude_on_richter_scale` になります。数値を表す12項目は数量、それ以外はコードとして出力されます。 |
-
-`message_type` は CAMF の A1 です。L1S の Message Type（43、44）ではありません。
-
-`hazard` には、`type`、`category`、`definition` の3つのコードオブジェクトが含まれます。いずれも同じ A4 のコードを、種類、カテゴリー、定義の表でそれぞれ参照したものなので、`code` は同じ値になります。
-
-### DCX
-
-クラスごとの `data` のキーは以下のとおりです。
-
-| クラス | `type` | `data` のキー（A1 から A11 までのキーと `version` を除く） |
+| クラス | `type` | キー |
 |---|---|---|
-| `dcx.NullMsg` | `qzss.dcx.null` | なし。A1 から A11 までのキーと `version` もなく、`data` は `{}` になります。 |
-| `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `main_ellipse`、`specific_settings` |
-| `dcx.LAlert` | `qzss.dcx.l_alert` | `target_regions`、`specific_settings`、`main_ellipse`（楕円がある場合） |
-| `dcx.JAlert` | `qzss.dcx.j_alert` | `target_regions` |
-| `dcx.MTInfo` | `qzss.dcx.mt_info` | `target_regions`、`specific_settings`、`main_ellipse`（楕円がある場合）、`evacuation`（追加楕円がある場合） |
-| `dcx.Unknown` | `qzss.dcx.unknown` | `main_ellipse`、`specific_settings` |
+| `dcx.OutsideJapan` | `qzss.dcx.outside_japan` | `ellipses`、`evacuate_to` |
+| `dcx.LAlert` | `qzss.dcx.l_alert` | `series`、`areas`、`ellipses`、`evacuate_to` |
+| `dcx.JAlert` | `qzss.dcx.j_alert` | `series`、`areas` |
+| `dcx.MTInfo` | `qzss.dcx.mt_info` | `series`、`areas`、`ellipses`、`evacuate_to`、`evacuate_from` |
+| `dcx.Unknown` | `qzss.dcx.unknown` | `ellipses`、`evacuate_to` |
+| `ewss.EmergencyWarning` | `galileo.ewss.emergency_warning` | `series`、`ellipses`、`evacuate_to` |
 
-`specific_settings` は、メッセージで A17 が使用されている場合にのみ存在します。
+`instructions` は、国際ライブラリでは List A と List B から1つずつ、最大2つの指示文です。日本のライブラリでは1つです。azarashi が対応していないライブラリやバージョンでは、A11 全体の値が `code`、`state` が `unrecognized` になります。
 
-DCX 独自の項目は、以下のキーに対応します。
-
-| DCX の項目 | `data` のキー |
-|---|---|
-| Vn | `version` |
-| EX1 | `target_regions` |
-| EX2〜EX7 | `evacuation` |
-| EX8〜EX9 | `target_regions` |
-| SDMT、SDM（衛星指定マスク）、EX10（予備）、使用されない拡張領域 | 出力されません。元のビット列は `reception.nmea` で確認できます。 |
-
-`version` のフォーマットは `{"status": …, "value": …}` です。`status` はクラスによって以下のように決まります。
-
-- L-Alert、J-Alert、地方公共団体からの情報: `value` が仕様書で定められた 1 の場合は `valid`、それ以外の場合は `undefined` です。
-- 国外の機関からの情報: 常に `valid` です。
-- 種類が不明な DCX: 常に `undefined` です。
-
-追加楕円の EX3〜EX7 がすべて 0 の場合、`evacuation` は存在しません。
-
-### EWSS
-
-| クラス | `type` | `data` のキー |
-|---|---|---|
-| `ewss.EmergencyWarning` | `galileo.ewss.emergency_warning` | A1 から A11 までのキー、`main_ellipse`、`specific_settings` |
-
-`main_ellipse` と `specific_settings` は必ず存在します。EWSS には Vn がないため、`version` はありません。
-
-160ビットのメッセージのうち、CAMF 以外の部分（メッセージコード、LRC、予備）は出力されません。元のビット列は `reception.nmea` で確認できます。
-
-## Corrections, Cancellations and All Clears
-
-DCX（L-Alert、J-Alert、地方公共団体からの情報）と EWSS の更新と解除の `series.key` は、対象の警報と同じ値になります。DCR の訂正と取消、国外の機関からの情報には、元のレポートを特定できる項目がありません。
-
-取消と解除は、以下の項目に入ります。
-
-| レポート | 項目 | 値 |
-|---|---|---|
-| DCR | `series.lifecycle` | `cancellation`（情報形態が 2） |
-| DCX、EWSS | `series.lifecycle` | `all_clear`（A1 が 3） |
-| 気象 | `data.warning_state` | コード 2「解除」 |
-| 津波 | `data.warning` | コード 2「警報解除」 |
-| 洪水 | `data.warnings[].warning` | コード 1「警報解除」 |
-| 海上 | `data.warnings[].warning` | コード 0「海上警報解除」 |
+空メッセージ（`dcx.NullMsg`、`qzss.dcx.null`）には警報が含まれません。レコードのキーは、`schema_version`、`type`、`message_id`、`is_test`、`reception` だけです。
 
 ## Nankai Trough Pages
 
-`data.page` には1ページ分の本文が含まれます。`content_hex` は、UTF-8 でエンコードされた本文の16進数表記です。文字の途中でページが分割されることがあるため、すべてのページを番号順に連結し、`00` のバイトを取り除いてからデコードしてください。同じ発表のページは `series.key` が一致します。
+南海トラフ地震に関連する情報の本文は、複数のメッセージに分割されています。1つのメッセージには1ページ分の本文が含まれます。
 
-`texts.ja` には、JSON に変換した時点で受信済みのページから復元した本文が格納されます。すべてのページを受信済みであれば、完全な本文になります。
+```json
+{"number": 1, "total": 27, "data": "e58d97e6b5b7e38388e383a9e38395e6b2bf", "announcement": "2026-08-21T01:35Z.7.0.5.27"}
+```
+
+| `page` のキー | 内容 |
+|---|---|
+| `number`、`total` | ページ番号と総ページ数 |
+| `data` | このページの本文。UTF-8 でエンコードしたものを16進数で表します。 |
+| `announcement` | 同じ本文のページで同じ値になる識別子 |
+| `state` | `number` がページ番号として正しくない場合は `unrecognized`。この場合、`announcement` は存在しません。 |
+
+`text.ja` は本文の全文です。レコードを作成した時点で、azarashi がすべてのページを受信済みの場合にのみ存在します。
+
+レコードから本文を復元するには、`announcement` が同じページの `data` を `number` の順に連結し、`00` のバイトを取り除いてからデコードしてください。文字の途中でページが分割されることがあります。
 
 ## Validation and Versioning
 
-レコードを検証するには、`json_schema()` をバリデーションライブラリに渡してください。`format` の検証も有効にしてください。`to_json_dict()` 自体は検証を行いません。また、下限が上限以下であることや、コードと名称の対応は、スキーマでは検証できません。
+レコードを検証するには、`json_schema()` をバリデーションライブラリに渡してください。`format` の検証も有効にしてください。`to_json_dict()` 自体は検証を行いません。また、`min` が `max` より小さいことや、コードと名称の対応は、スキーマでは検証できません。
 
-スキーマの `$id` は `urn:azarashi:report:2` です。外部のスキーマは参照していません。
+スキーマの `$id` は `urn:azarashi:report:3` です。外部のスキーマは参照していません。レポートの種類ごとの定義は、`$defs` にクラス名で格納されています。
 
 `schema_version` は JSON フォーマットのバージョンで、azarashi 本体のバージョンとは独立しています。以下の変更があったときに更新されます。
 
 - 既存のキーの意味、フォーマット、単位の変更
-- 既存のキーが取り得る値の追加（`status` や `lifecycle` の種類の追加など）
+- 既存のキーが取り得る値の追加（`state` や `action` の種類の追加など）
 - キーの削除
 
-以下の変更では更新されません。未知のキーや `type` があってもエラーにならないように実装してください。
+以下の変更では更新されません。
 
 - キーやレポートの種類の追加
-- コード表へのコードの追加
-- 名称やテキストの表記の修正
+- コード表へのコードの追加と、`event.type` の種類の追加
+- 名称の表記の修正
 
-[EWSS](ewss.ja.md) のサポートは実験的なものであるため、`type` が `galileo.` で始まるレコードのフォーマットは、`schema_version` を更新せずに変更することがあります。バージョン 0.17.1 以前のスキーマは、EWSS のレコードと、`main_ellipse` と `target_regions` の両方を含む L-Alert のレコードに対応していません。
+未知のキーや `type` があってもエラーにならないように実装してください。
 
-互換性を維持する対象は、`report.to_json_dict()`、`report.to_ndjson()`、`azarashi.json_schema()`、`azarashi.json_code_tables()`、`azarashi.JsonValue` です。`azarashi.json` 以下のモジュールは対象外です。
+[EWSS](ewss.ja.md) のサポートは実験的なものであるため、`type` が `galileo.` で始まるレコードのフォーマットは、`schema_version` を更新せずに変更することがあります。
