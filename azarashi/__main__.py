@@ -129,6 +129,7 @@ def main() -> int:
                                    unique=args.unique,
                                    timestamp=args.time,
                                    message_types=message_types)
+            stream.has_given(report.message_type)
             if args.json:
                 try:
                     record = report.to_ndjson()  # built before it is written: stdout gets whole records only

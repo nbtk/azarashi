@@ -17,6 +17,10 @@ _EWSS = re.compile(f'{re.escape(GARLM_HEADER)},[^,]*,[^,]*,{MESSAGE_CODE:X},')  
 _pending_sentences: ReaderStore[list[str]] = ReaderStore(list)  # the sentences of a line not handed out yet
 
 
+def is_ewss(sentence: str) -> bool:
+    return _EWSS.match(sentence) is not None
+
+
 def nmea_message_extractor(reader: Callable[..., str | bytes],
                                     reader_args: tuple[Any, ...] = (),
                                     ewss: bool = False) -> str:
@@ -30,5 +34,5 @@ def nmea_message_extractor(reader: Callable[..., str | bytes],
         else:
             line, text = msg, msg.decode(errors='replace')  # line noise must not stop the stream; the checksum rejects it
         clock.read(line)
-        pending.extend(part for part in _BEGINNING.split(text) if part.startswith(QZQSM_HEADER) or ewss and _EWSS.match(part))
+        pending.extend(part for part in _BEGINNING.split(text) if part.startswith(QZQSM_HEADER) or ewss and is_ewss(part))
     return pending.pop(0)

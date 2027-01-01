@@ -9,21 +9,27 @@ from .definitions.nmea import GARLM_HEADER, QZQSM_HEADER, checksum
 from .definitions.qzss.ubx import GNSS_ID, L1S_SIGNAL_ID
 from .definitions.ubx import DATA_AT, ENVELOPE, GNSS_ID_AT, RXM_SFRBX_HEADER, SIG_ID_AT, is_checksum_valid
 from .streams.data_time import DataClock
+from .streams.nmea import is_ewss
 
 SECONDS = 60
 _BLOCK = 65536  # bytes that are looked through at a time
-_LONGEST = 1024  # bytes of a block that are looked through again, as a frame can end in the next one
+#: bytes of the longest frame that is looked at. As many of a block are looked through again, as a frame can end in the next one
+_LONGEST = 1024
 
 #: the signal that carries each kind of message
 _SIGNALS = {'DCR': 'L1S of QZSS', 'DCX': 'L1S of QZSS', 'EWSS': 'E1-B of Galileo'}
 
-_SENTENCE = re.compile(rb'(\$[A-Z]{5}),[ -#%-)+-~]*\*([0-9A-F]{2})')
+#: the sentences that carry each kind of message. A GARLM sentence of SAR carries none
+_SENTENCES = {'DCR': QZQSM_HEADER, 'DCX': QZQSM_HEADER, 'EWSS': f'{GARLM_HEADER} of EWSS'}
+
+_SENTENCE = re.compile(rb'(\$[A-Z]{5}),[ -#%-)+-~]*\*([0-9A-Fa-f]{2})')
 _FRAME = re.compile(rb'\xb5\x62')
 
 
 def _sentences(data: bytes) -> set[str]:
-    """The headers of the NMEA sentences with a right checksum."""
-    return {match[1].decode() for match in _SENTENCE.finditer(data) if checksum(match[0][1:-3]) == int(match[2], 16)}
+    """What the NMEA sentences with a right checksum are, each kind once."""
+    return {_SENTENCES['EWSS'] if is_ewss(match[0].decode()) else match[1].decode()
+            for match in _SENTENCE.finditer(data) if checksum(match[0][1:-3]) == int(match[2], 16)}
 
 
 def _signals(data: bytes) -> set[str]:
@@ -31,7 +37,10 @@ def _signals(data: bytes) -> set[str]:
     found: set[str] = set()
     for match in _FRAME.finditer(data):
         start = match.start()
-        frame = data[start:start + ENVELOPE + int.from_bytes(data[start + 4:start + 6], 'little')]
+        length = ENVELOPE + int.from_bytes(data[start + 4:start + 6], 'little')
+        if length > _LONGEST:
+            continue
+        frame = data[start:start + length]
         kind = 'UBX'
         if frame.startswith(RXM_SFRBX_HEADER) and len(frame) > DATA_AT:
             kind = 'SFRBX'
@@ -56,7 +65,9 @@ class InputWatch:
                  tell: Callable[[str], None]) -> None:
         self._stream = stream
         self._msg_format = msg_format
+        self._sentences = {_SENTENCES[kind] for kind in message_types}
         self._needed = [kind for kind in message_types if named or kind != 'EWSS']
+        self._is_named = named
         self._tell = tell
         self._is_serial = hasattr(stream, 'baudrate')
         self._data = bytearray()
@@ -91,6 +102,15 @@ class InputWatch:
         self._end()
         self._stream.close()
 
+    def has_given(self, message_type: str) -> None:
+        """Take note of a message that came. Only the signals of the other kinds that the user named are still looked for."""
+        if self._is_over:
+            return
+        with self._lock:
+            self._needed = [kind for kind in self._needed if _SIGNALS[kind] != _SIGNALS[message_type]]
+            if self._msg_format != 'ublox' or not self._is_named or not self._needed:
+                self._end()
+
     def tell_at_end(self) -> None:
         if self._has_data:
             self._tell_once('in the input')
@@ -119,7 +139,7 @@ class InputWatch:
 
     def _is_enough(self) -> bool:
         if self._msg_format == 'nmea':
-            return bool(self._found & {QZQSM_HEADER, GARLM_HEADER})
+            return bool(self._found & self._sentences)
         return self._msg_format == 'ublox' and not self._without_signal() and not self._is_time_missing()
 
     def _without_signal(self) -> list[str]:
@@ -144,7 +164,7 @@ class InputWatch:
         found = self._found
         if not self._has_data:
             return 'data', 'check ' + ('the connection and the power of the receiver' if self._is_serial else 'what sends it')
-        if self._msg_format != 'nmea' and found & {QZQSM_HEADER, GARLM_HEADER}:
+        if self._msg_format != 'nmea' and found & self._sentences:
             return 'message', 'the data has QZQSM or GARLM sentences; give nmea as the format'
         has_frames = bool(found & {'SFRBX', *_SIGNALS.values()})
         if self._msg_format != 'ublox' and has_frames:
@@ -154,6 +174,8 @@ class InputWatch:
         if not found:
             return 'message', 'the data is neither NMEA nor UBX; check the ' + ('baud rate (-b)' if self._is_serial else 'format')
         if self._msg_format == 'nmea':
+            if self._sentences == {_SENTENCES['EWSS']}:  # none comes while there is no warning
+                return None
             return 'message', 'the data has no QZQSM or GARLM sentence; check the antenna and the settings of the receiver'
         if not has_frames:
             return 'message', 'the data has no UBX-RXM-SFRBX; turn on its output in the receiver'

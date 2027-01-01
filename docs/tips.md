@@ -8,7 +8,7 @@ This document collects common problems and what to do about them.
 
 ## Nothing Is Printed
 
-When no message has come for 60 seconds, the azarashi command and the transmitter print one line that says what is missing and what the data has instead, and go on receiving. With a file, they print it at the end.
+When no message has come in the first 60 seconds, the azarashi command and the transmitter print one line that says what is missing and what the data has instead, and go on receiving. With a file, they print it at the end.
 
 | Line | What to do |
 |---|---|
@@ -18,13 +18,13 @@ When no message has come for 60 seconds, the azarashi command and the transmitte
 | `no UBX-RXM-SFRBX` | Turn on the output of UBX-RXM-SFRBX as in [Preparation](preparation.md). |
 | `no QZQSM or GARLM sentence` | Put the antenna where it has a clear view of the sky. Check in the manual of the receiver that the output of QZQSM is turned on. |
 | `no signal for` | Put the antenna where it has a clear view of the sky. After power-on, wait a few minutes. If the line comes again when you run the command again, turn on the signal as in [Preparation](preparation.md). |
-| `no time for EWSS` | Turn on the output of the NMEA sentence RMC or of UBX-NAV-PVT as in [Preparation](preparation.md). |
+| `no time for EWSS` | After power-on, wait a few minutes. If the line comes again when you run the command again, turn on the output of the NMEA sentence RMC or of UBX-NAV-PVT as in [Preparation](preparation.md). |
 
 While there is no warning, no EWSS message comes. The signal of EWSS and the time are checked only when you name `ewss` in `--message-types`.
 
 ## UnicodeDecodeError
 
-When a stream is open in text mode, broken data can raise the following exception. Open files in binary mode, as in `open(path, 'rb')`.
+When your program has read from a stream in text mode and then gives it to azarashi, broken data can raise the following exception. Open files in binary mode, as in `open(path, 'rb')`.
 ```
 [UnicodeDecodeError] 'utf-8' codec can't decode byte 0xNN in position XX: ~
 ```

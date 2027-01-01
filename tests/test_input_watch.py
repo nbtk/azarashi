@@ -2,6 +2,7 @@
 import io
 import sys
 import threading
+import time
 
 import pytest
 
@@ -13,19 +14,28 @@ from azarashi.network import transmitter
 from ewss import ITALY
 from ewss import pages
 from ewss import rmc
+from ewss import timed
 from ewss import warning
+from qzqsm import nmea_checksum
 from qzqsm import sfrbx
 from qzqsm import ubx
+from qzqsm import with_fields
 from samples import EEW
 
 ALL = ('DCR', 'DCX', 'EWSS')
 L1S = sfrbx(EEW)
 E1B = b''.join(warning(**ITALY))
 OTHER_SFRBX = sfrbx(EEW, sig=0)  # L1 C/A of QZSS
+EWSS_WARNING = timed(warning(**ITALY))  # with the time, as a warning needs it
 NMEA = rmc(0)
 NO_TIME = b'$GNVTG,,T,,M,0.010,N,0.019,K,A*3A\r\n'
 QZQSM = EEW.encode() + b'\r\n'
 NOISE = bytes(range(256)) * 20
+GARLM = azarashi.decode(E1B, 'ublox').nmea.encode() + b'\r\n'
+_SAR = 'GARLM,04D848E8835808C,111015.00,1,BF27'
+SAR = f'${_SAR}*{nmea_checksum(_SAR)}\r\n'.encode()
+SMALL = with_fields(EEW.replace(',55,', ',08,'), [])  # its checksum is 0D
+SMALL = (SMALL[:-2] + SMALL[-2:].lower()).encode() + b'\r\n'
 
 BAUD = 'no message in the input: the data is neither NMEA nor UBX; check the format'
 SFRBX = 'no message in the input: the data has no UBX-RXM-SFRBX; turn on its output in the receiver'
@@ -57,6 +67,8 @@ def _told(data, msg_format, message_types=ALL, named=False, size=700):
     ('ublox', NMEA, [SFRBX]),
     ('ublox', ubx(b'\x01\x07', bytes(92)), [SFRBX]),
     ('ublox', QZQSM, [AS_NMEA]),
+    ('ublox', GARLM, [AS_NMEA]),
+    ('ublox', NMEA + SAR, [SFRBX]),
     ('ublox', OTHER_SFRBX, [NO_L1S]),
     ('ublox', NMEA + E1B, [NO_L1S]),  # nothing is shown but for a warning of EWSS
     ('ublox', L1S, []),
@@ -66,6 +78,9 @@ def _told(data, msg_format, message_types=ALL, named=False, size=700):
     ('nmea', NMEA, [NO_SENTENCE]),
     ('nmea', NMEA + L1S, [AS_UBLOX]),
     ('nmea', NMEA + QZQSM, []),
+    ('nmea', NMEA + GARLM, []),
+    ('nmea', NMEA + SAR, [NO_SENTENCE]),
+    ('nmea', SMALL, []),
     ('hex', NMEA + L1S, [AS_UBLOX]),
     ('hex', QZQSM, [AS_NMEA]),
     ('hex', b'no message\n', []),  # the command reports the line itself
@@ -84,6 +99,8 @@ def test_what_is_told_of_an_input_without_messages(msg_format, data, expected):
     (('DCR', 'EWSS'), NMEA + E1B, [SIGNAL.format('DCR', 'L1S of QZSS')]),
     (ALL, NMEA + OTHER_SFRBX, [SIGNAL.format('DCR, DCX, EWSS', 'L1S of QZSS and no E1-B of Galileo')]),
     (('DCR', 'DCX'), L1S, []),
+    (('EWSS',), NMEA + QZQSM + L1S, [NO_E1B]),  # a sentence of another kind is no help
+    (('EWSS',), QZQSM + E1B + NO_TIME, [TIME]),
 ])
 def test_the_signals_of_the_kinds_that_were_named_are_looked_for(message_types, data, expected):
     assert _told(data, 'ublox', message_types, named=True) == expected
@@ -142,6 +159,37 @@ def test_the_command_says_nothing_of_messages_that_it_was_told_to_leave_out(monk
     monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(L1S)))
     assert main() == 0
     assert capsys.readouterr() == ('', 'Encountered EOF\n\n')
+
+
+@pytest.mark.parametrize('options, expected', [
+    ([], ''),  # a warning of EWSS came, so the input is right
+    (['--json'], ''),
+    (['-m', 'dcr,ewss'], '# ' + SIGNAL.format('DCR', 'L1S of QZSS') + '\n\n'),
+])
+def test_what_is_told_after_a_message_came(monkeypatch, capsys, options, expected):
+    monkeypatch.setattr(sys, 'argv', ['azarashi', 'ublox', *options])
+    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(EWSS_WARNING)))
+    assert main() == 0
+    out, err = capsys.readouterr()
+    assert out and err == f'{expected}Encountered EOF\n\n'
+
+
+def test_the_transmitter_says_nothing_after_a_message_came(monkeypatch, caplog):
+    monkeypatch.setattr(sys, 'argv', ['transmitter', '-d', '127.0.0.1', '-t', 'ublox'])
+    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(EWSS_WARNING)))
+    assert transmitter.main() == 0
+    assert [r for r in caplog.records if r.levelname == 'WARNING'] == []
+
+
+@pytest.mark.parametrize('data', [NMEA, NMEA + QZQSM])
+def test_sentences_without_a_warning_of_ewss_are_no_fault(data):
+    assert _told(data, 'nmea', ('EWSS',), named=True) == []
+
+
+def test_many_false_headers_do_not_hold_up_the_input():
+    began = time.monotonic()
+    assert _told(b'\xb5\x62' * 33_000, 'ublox') == [BAUD]
+    assert time.monotonic() - began < 5  # it took half a minute
 
 
 def test_the_transmitter_tells_it_too(monkeypatch, caplog):

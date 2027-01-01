@@ -63,6 +63,18 @@ class Transmitter:
         decode_stream(source, msg_format=msg_format, callback=self.handler, unique=unique, message_types=message_types)
 
 
+class _WatchedTransmitter(Transmitter):
+    """Tells the watch on the input of the messages that it sends."""
+
+    def __init__(self, watch: InputWatch, dst_host: str, dst_port: int) -> None:
+        super().__init__(dst_host, dst_port)
+        self._watch = watch
+
+    def handler(self, report: Report) -> None:
+        self._watch.has_given(report.message_type)
+        super().handler(report)
+
+
 @quiet_on_interrupt
 def main() -> int:
     configure_logging()
@@ -87,7 +99,7 @@ def main() -> int:
                         named='message_types' in args, tell=logger.warning)
 
     try:
-        xmitter = Transmitter(dst_host=args.dst_host, dst_port=args.dst_port)
+        xmitter = _WatchedTransmitter(stream, dst_host=args.dst_host, dst_port=args.dst_port)
     except (OSError, UnicodeError, OverflowError) as e:  # e.g. a host name that cannot be resolved
         logger.error(f'[{type(e).__name__}] {e}')
         return 1
