@@ -294,12 +294,14 @@ def _device_examples():
     for document in DOCUMENTS:
         text = (ROOT / document).read_text(encoding='utf-8')
         for i, (language, body) in enumerate(re.findall(r'```(\w*)\n(.*?)```', text, re.S)):
-            if language == 'python' and 'serial.Serial' in body and 'while ' in body:
+            if language == 'python' and 'serial.Serial' in body and '>>>' not in body:
                 found[f'{document} block {i}'] = body
     return found
 
 
 DEVICE_EXAMPLES = _device_examples()
+#: the short ones, which do not say what to do when the device is gone
+LEFT_BY_AN_EXCEPTION = [where for where, body in DEVICE_EXAMPLES.items() if 'iter_stream' in body and 'except' not in body]
 
 
 class _Streaming(_Pulled):
@@ -351,6 +353,8 @@ def _run_example(where, body, monkeypatch, device=_Pulled):
         exited = e.code
     except _Enough:  # the ones that reconnect
         pass
+    except azarashi.AzarashiDisconnectedError as e:  # a for loop over iter_stream() raises it, and the program ends
+        exited = e
     finally:  # an example that handles signals must not keep handling this process's
         for number, handler in handlers.items():
             signal.signal(number, handler)
@@ -360,9 +364,9 @@ def _run_example(where, body, monkeypatch, device=_Pulled):
 
 
 def test_the_documented_examples_that_open_a_device_are_all_found():
-    # the loop of each README, and the Minimal Loop, pySerial, Reconnect, Timeout, Several Receivers and Field
+    # the loop of each README, that of decode_stream(), and the Minimal Loop, pySerial, Reconnect, Timeout, Several Receivers and Field
     # Receiver examples
-    assert len(DEVICE_EXAMPLES) == 8, list(DEVICE_EXAMPLES)
+    assert len(DEVICE_EXAMPLES) == 9, list(DEVICE_EXAMPLES)
 
 
 @pytest.mark.parametrize('where', list(DEVICE_EXAMPLES))
@@ -374,6 +378,7 @@ def test_a_documented_example_handles_the_device_being_pulled_out(where, monkeyp
     except _Spun as e:
         pytest.fail(f'{where} kept reading the device that was pulled out: {e}')
     assert device.reads > 1  # the example really did read the device
+    assert isinstance(device.exited, Exception) is (where in LEFT_BY_AN_EXCEPTION)
 
 
 def test_the_documented_reconnect_example_reopens_the_same_device(monkeypatch, capsys):
@@ -499,11 +504,10 @@ def test_a_socket_read_with_a_timeout_resumes_through_pyserial(idle_socket):
 
 
 @pytest.mark.parametrize('mistake', ['unknown_format', 'net', 'missing_reader'])
-def test_minimal_loop_stops_at_once_on_a_mistake_in_the_call(mistake, monkeypatch, capsys):
+def test_the_loop_of_decode_stream_stops_at_once_on_a_mistake_in_the_call(mistake, monkeypatch, capsys):
     # the documented loop catches the three classes that say how to go on, so a wrong call gets
     # through on the first try instead of being retried; counting calls catches a relapse into that
-    section = (ROOT / 'docs/api.md').read_text(encoding='utf-8').split('### Minimal Loop\n', 1)[1]
-    body = re.search(r'```python\n(.*?)```', section, re.S).group(1)
+    body = next(body for body in DEVICE_EXAMPLES.values() if 'except azarashi.AzarashiStopReading:\n            break' in body)
     decode_stream = azarashi.decode_stream
     calls, devices = [], []
 
@@ -517,7 +521,7 @@ def test_minimal_loop_stops_at_once_on_a_mistake_in_the_call(mistake, monkeypatc
 
     monkeypatch.setattr(azarashi, 'decode_stream', guarded)
     with pytest.raises(azarashi.AzarashiFixTheCall):
-        _run_example('Minimal Loop with configuration error', body, monkeypatch)
+        _run_example('a loop with a configuration error', body, monkeypatch)
     assert len(calls) == 1
     assert all(device.reads == 0 and device.reopens == 0 for device in devices)
 

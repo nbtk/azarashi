@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from . import reports
 from .api import decode
 from .api import decode_stream
+from .api import iter_stream
 from .api import reset_reading_state
 from .exceptions import AzarashiArgumentTypeError
 from .exceptions import AzarashiDecodeError
@@ -28,6 +29,7 @@ del TYPE_CHECKING
 __all__ = [
     'decode',
     'decode_stream',
+    'iter_stream',
     'reset_reading_state',
 
     'json_schema',

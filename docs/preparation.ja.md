@@ -50,6 +50,11 @@ RAM に書き込むと、即座にボーレートが切り替わります。以�
 $ azarashi ublox -f /dev/ttyS0 -b 38400
 ```
 
+EWSS のメッセージは、警報が出ていない間は届きません。EWSS を受信できる状態であることを確認するには、EWSS だけを指定してコマンドを実行します。Galileo の信号または時刻がない場合は、60秒後に[不足しているものが表示されます](tips.ja.md#nothing-is-printed)。何も表示されなければ、どちらも届いています。
+```shell
+$ azarashi ublox -f /dev/ttyS0 -b 38400 --message-types ewss
+```
+
 ### Checking the Settings
 
 メッセージを受信できない場合は、`-g` オプションで現在の設定を確認してください。

@@ -8,6 +8,7 @@ from .tables import TABLES, UNRECOGNIZED
 from .values import compact, dcr_position, time, utc
 from ..definitions.camf.a2_country_region_name import JAPAN
 from ..definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_kind, has_arrived, is_no_data
+from ..definitions.qzss.dcr.no_warning import WEATHER_WARNING_STATE
 from ..reports.base import DayHourMinute
 
 Part = dict[str, Any]
@@ -163,7 +164,7 @@ def _ash_fall(report: Any) -> Part:
 
 
 def _weather(report: Any) -> Part:
-    state = "lifted" if report.weather_warning_state_raw == 2 else None
+    state = WEATHER_WARNING_STATE.get(report.weather_warning_state_raw)
     return {"areas": _areas("weather_forecast_region", "weather_forecast_region", report.weather_forecast_regions_raw,
                             warning=[_value("weather_related_disaster_sub_category", code, state)
                                      for code in report.weather_related_disaster_sub_categories_raw])}
@@ -211,34 +212,19 @@ _PARTS: Mapping[str, Callable[[Any], Part]] = {
     "Marine": _marine,
 }
 
-_ACTIONS = ("issue", "correction", "cancellation")
-
-
-def _action(name: str, report: Any, parts: Part) -> str:
-    """What the message does. An issue that says only that there is no warning, or no longer one, is an all clear."""
-    information_type: int = report.information_type_no
-    if information_type >= len(_ACTIONS) or name == "Weather" and report.weather_warning_state_raw not in (1, 2):
-        return UNRECOGNIZED
-    action = _ACTIONS[information_type]
-    warnings = [part["warning"] for part in (parts, *parts.get("areas", [])) if "warning" in part]
-    if action == "issue" and warnings and all(warning.get("state") in ("lifted", "none") for warning in warnings):
-        return "all_clear"
-    return action
-
 
 def dcr_parts(name: str, report: Any) -> Part:
     """Everything a record of DCR has between its message_id and its reception."""
     parts = _PARTS[name](report)
-    is_test = report.report_classification_no == 7
     return compact(
-        is_test=is_test,
-        action=_action(name, report, parts),
+        is_test=report.is_test,
+        action=report.action,
         title={"ja": report.disaster_category, "en": report.disaster_category_en},
         issuer={"ja": "気象庁", "en": "Japan Meteorological Agency",
                 "country": TABLES["camf.a2_country_region_name"].value(JAPAN)},
         issued_at=utc(report.report_time),
         format_version=None if report.version == 1 else {"code": str(report.version), "state": UNRECOGNIZED},
-        priority=None if is_test else _value("report_classification", report.report_classification_no),
+        priority=None if report.is_test else _value("report_classification", report.report_classification_no),
         warning=parts.get("warning"),
         event={"type": DCR_EVENT_TYPES[name], **parts.get("event", {})},
         areas=parts.get("areas"),

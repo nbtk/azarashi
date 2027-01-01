@@ -72,6 +72,11 @@ next_report = azarashi.decode_stream(lines, message_types='EWSS')
 next_report = azarashi.decode_stream(lines, message_types=('DCR',))
 next_report = azarashi.decode_stream(lines, ignore_dcx=False)  # deprecated
 
+errors: list[azarashi.AzarashiReadOn] = []
+for each in azarashi.iter_stream(lines, 'hex', unique=3600, message_types=['DCR', 'DCX'], on_error=errors.append):
+    handler(each)
+next_report = next(azarashi.iter_stream(lines))
+
 Transmitter('ff02::1', 2112).start(lines, 'nmea', unique=True, message_types={'DCX', 'EWSS'})
 Receiver(bind_iface='eth0').start(callback=print, callback_args=['one', 2])
 Receiver(bind_iface='eth0').start(callback=handler, message_types=['DCR', 'DCX', 'EWSS'])

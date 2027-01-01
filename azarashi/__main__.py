@@ -19,6 +19,7 @@ from azarashi.api import MessageTypes
 from azarashi.api import data_time
 from azarashi.exceptions import escaped
 from azarashi.input_stream import open_streams
+from azarashi._input_watch import InputWatch
 from azarashi.reports import Report
 
 
@@ -116,7 +117,8 @@ def main() -> int:
     args, message_types = _arguments()
     _set_up_output(args.json)
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
-    stream = open_streams(args.input, args.baudrate, args.record)
+    stream = InputWatch(open_streams(args.input, args.baudrate, args.record), args.msg_format, message_types,
+                        named='message_types' in args, tell=lambda text: _print_to_stderr(f'# {text}'))
 
     def now() -> str:
         return _utc(args.time or data_time(stream, args.msg_format) or datetime.datetime.now(datetime.UTC))
@@ -140,6 +142,7 @@ def main() -> int:
         except AzarashiReadOn as e:
             _print_error(e, now())
         except EOFError as e:
+            stream.tell_at_end()
             _print_to_stderr(str(e))
             stream.close()
             return 0

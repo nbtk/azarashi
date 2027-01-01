@@ -55,15 +55,15 @@ def test_reports_written_in_english_give_their_text():
     assert nwp.get_text('ja') is None
 
 
-def test_dcx_gives_its_english_lines_only():
+def test_dcx_gives_its_japanese_lines_unless_english_is_asked_for():
     dcx = [r for r in _reports() if r.message_type == 'DCX']
     japanese = [r for r in dcx if JAPANESE.search(str(r))]
-    assert japanese, 'no DCX report with Japanese lines to check'
+    assert japanese and len(japanese) < len(dcx), 'DCX reports with and without Japanese lines are needed'
     for report in dcx:
-        assert report.get_text() == report.get_text('en')
-        assert report.get_text() == '\n'.join(line for line in str(report).splitlines() if ' (ja): ' not in line)
-        assert not JAPANESE.search(report.get_text())
-        assert report.get_text('ja') is None
+        assert report.get_text('en') == '\n'.join(line for line in str(report).splitlines() if ' (ja): ' not in line)
+        assert not JAPANESE.search(report.get_text('en'))
+        assert report.get_text('ja') == (str(report) if report in japanese else None)
+        assert report.get_text('ja', 'en') == str(report)
 
 
 @pytest.mark.parametrize('sentence, languages', [
@@ -84,11 +84,12 @@ def test_every_text_of_every_report():
     for report in _reports():
         texts = report.get_texts()
         assert texts and all(texts.values())
+        assert report.get_text() == next(iter(texts.values())) == str(report)
         assert texts == {language: text for language in ('ja', 'en') if (text := report.get_text(language)) is not None}
         if isinstance(report, Nankai):
             assert list(texts) == ['ja']  # no English for the Nankai Trough information
         elif report.message_type == 'DCX':
-            assert list(texts) == ['en']
+            assert list(texts) == (['ja', 'en'] if ' (ja): ' in str(report) else ['en'])
 
 
 def test_a_report_gives_its_own_language_without_one_named():

@@ -97,6 +97,14 @@ class HexDecoder(_MessageDecoder):
         return self._report(int(self.sentence, 16), _time_of_day(self.timestamp))
 
 
+class PacketDecoder(_MessageDecoder):
+    """Decodes the message of a UDP packet."""
+
+    def decode(self, message: bytes, satellite_prn: int | None, satellite_svid: int | None) -> EmergencyWarning:
+        return self._report(int.from_bytes(message, 'big'), _time_of_day(self.timestamp),
+                            satellite_prn=satellite_prn, satellite_svid=satellite_svid)
+
+
 class Decoder(_MessageDecoder):
     """Decodes the eight UBX-RXM-SFRBX frames of one EWSS message, joined in the order they were received."""
 

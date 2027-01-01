@@ -1,4 +1,5 @@
 """Frame decoder tests: NMEA, hex, net and u-blox framing, and the checks shared by every message."""
+import json
 import random
 from datetime import UTC, datetime
 
@@ -71,7 +72,7 @@ def test_text_formats_take_a_line_of_bytes(msg, msg_format):  # as pySerial's re
 @pytest.mark.parametrize('msg, msg_format, message', [
     (b'\xff' * 76, 'nmea', 'Checksum Not Found'),
     (b'\xff' * 63, 'hex', 'Invalid Message'),
-    ('7' + '0' * 32, 'net', 'Invalid Sentence'),  # a datagram is bytes
+    ('7' + '0' * 32, 'net', 'Invalid Packet: expected bytes'),
 ])
 def test_wrong_kind_of_input_is_a_decoder_error(msg, msg_format, message):
     assert _error(msg, msg_format) == message
@@ -93,19 +94,83 @@ def test_hex_rejects(msg, message):
 def test_hex_has_no_satellite():
     report = azarashi.decode(EEW_HEX + '\n', 'hex')
     assert (report.satellite_id, report.satellite_prn, report.satellite_svid) == (None, None, None)
-    assert report.nmea == EEW  # written as from PRN183
+    assert report.nmea == with_fields(EEW.replace(',55,', ',00,'), [])
     assert report == azarashi.decode(EEW)
+    again = azarashi.decode(report.nmea)
+    assert (again.satellite_id, again.satellite_prn, again.nmea) == (None, None, report.nmea)
 
 
 # net
 
+PACKET = {'message_type': 'DCR', 'message': EEW_HEX, 'timestamp': '2025-12-30T06:53:15.5Z', 'satellite_prn': 185, 'satellite_svid': 3}
+
+
+def packet(**changes):
+    """The packet with other values, or without the keys whose value is ... ."""
+    return json.dumps({key: value for key, value in (PACKET | changes).items() if value is not ...}).encode()
+
+
+def test_net_takes_a_packet():
+    report = azarashi.decode(packet(), 'net')
+    assert report == azarashi.decode(EEW)
+    assert report.timestamp == datetime(2025, 12, 30, 6, 53, 15, 500000, UTC)
+    assert (report.satellite_id, report.satellite_prn, report.satellite_svid) == (57, 185, 3)
+    assert report.sentence == packet().decode()
+
+
+def test_net_takes_a_packet_without_what_is_not_known_and_with_what_a_later_version_adds():
+    stamp = datetime.now(UTC)
+    report = azarashi.decode(packet(timestamp=..., satellite_prn=..., satellite_svid=..., new={'a': [1]}), 'net')
+    assert report == azarashi.decode(EEW) and stamp <= report.timestamp <= datetime.now(UTC)
+    assert (report.satellite_id, report.satellite_prn, report.satellite_svid) == (None, None, None)
+
+
+@pytest.mark.parametrize('sent, given, expected', [
+    ('2025-12-30T15:53:15+09:00', None, datetime(2025, 12, 30, 6, 53, 15, tzinfo=UTC)),
+    ('2025-12-30T15:53:15Z', datetime(2026, 1, 2, tzinfo=UTC), datetime(2026, 1, 2, tzinfo=UTC)),  # what the caller gives comes first
+])
+def test_the_time_of_a_packet(sent, given, expected):
+    assert azarashi.decode(packet(timestamp=sent), 'net', timestamp=given).timestamp == expected
+
+
+@pytest.mark.parametrize('sent', ['1970-01-01T00:00:00Z', '2000-01-01T00:00:00Z', '9999-01-01T00:00:00Z'])
+def test_the_time_of_a_clock_that_is_not_set_is_not_taken(sent):
+    stamp = datetime.now(UTC)
+    assert stamp <= azarashi.decode(packet(timestamp=sent), 'net').timestamp <= datetime.now(UTC)
+
+
 @pytest.mark.parametrize('msg, message', [
-    (bytes((55,)) + bytes(31), 'Too Short Sentence: expected 33 bytes, but got 32'),
     (b'', 'Empty Message'),
+    (bytes((55,)) + bytes(31), 'Invalid Packet: not JSON'),
+    (EEW.encode(), 'Invalid Packet: not JSON'),
+    (b'{"message_type":"DCR"', 'Invalid Packet: not JSON'),
+    (b'{"a":' * 5000, 'Invalid Packet: not JSON'),
+    (b'{"satellite_prn":' + b'1' * 5000 + b'}', 'Invalid Packet: not JSON'),  # more digits than Python converts
+    (b'{\xff}', 'Invalid Packet: not JSON'),
+    (b'{}', 'Unknown message_type: None'),
+    (packet(message_type='SAR'), "Unknown message_type: 'SAR'"),
+    (packet(message_type=['DCR']), "Unknown message_type: ['DCR']"),
+    (packet(message_type='DCX'), 'The message_type is DCX, but the Message is DCR'),
+    (packet(message_type='EWSS'), 'Invalid message: expected 40 hexadecimal digits'),
+    (packet(message=...), 'Invalid message: expected 63 hexadecimal digits'),
+    (packet(message=EEW_HEX + '0'), 'Invalid message: expected 63 hexadecimal digits'),
+    (packet(message=EEW_HEX[:-1] + ' '), 'Invalid message: expected 63 hexadecimal digits'),
+    (packet(message=EEW_HEX[:-1] + '\n'), 'Invalid message: expected 63 hexadecimal digits'),
+    (packet(satellite_prn='185'), "Invalid satellite_prn: expected 129 to 255, but got '185'"),
+    (packet(satellite_prn=True), 'Invalid satellite_prn: expected 129 to 255, but got True'),
+    (packet(satellite_prn=57), 'Invalid satellite_prn: expected 129 to 255, but got 57'),
+    (packet(satellite_svid=True), 'Invalid satellite_svid: expected 0 to 255, but got True'),
+    (packet(satellite_svid=-1), 'Invalid satellite_svid: expected 0 to 255, but got -1'),
+    (packet(timestamp='2025-12-30T06:53:15'), "Invalid timestamp: '2025-12-30T06:53:15'"),
+    (packet(timestamp='yesterday'), "Invalid timestamp: 'yesterday'"),
+    (packet(timestamp=1767077595), 'Invalid timestamp: 1767077595'),
+    (packet(timestamp='0001-01-01T00:00:00+09:00'), "Invalid timestamp: '0001-01-01T00:00:00+09:00'"),
 ])
 def test_net_rejects(msg, message):
     assert _error(msg, 'net') == message
 
+
+# the packets of azarashi 0.17
 
 def test_net_carries_the_satellite():
     report = azarashi.decode(bytes((58,)) + azarashi.decode(EEW).message, 'net')
@@ -118,12 +183,6 @@ def test_a_satellite_id_can_be_the_byte_of_white_space(satellite_id):
     report = azarashi.decode(bytes((satellite_id,)) + azarashi.decode(EEW).message, 'net')
     assert report.satellite_id == satellite_id
     assert azarashi.decode(report.nmea).nmea == report.nmea
-
-
-@pytest.mark.parametrize('more', [b'\n', b'\x00' * 8, b' more of a later version'])
-def test_net_passes_over_what_follows_the_message(more):
-    datagram = bytes((58,)) + azarashi.decode(EEW).message
-    assert azarashi.decode(datagram + more, 'net').sentence == datagram
 
 
 def test_net_takes_the_prn_for_the_satellite_id():
@@ -192,7 +251,7 @@ def test_ublox_satellite(sv, satellite_prn):
     satellite_id = None if satellite_prn is None else satellite_prn & 0x3f
     assert (report.satellite_prn, report.satellite_id) == (satellite_prn, satellite_id)
     assert report.satellite_svid == sv  # what the receiver said, whether or not it has a PRN number
-    assert report.nmea.startswith(f'$QZQSM,{satellite_id or 55},')  # 55 stands in for an unknown satellite
+    assert report.nmea.startswith(f'$QZQSM,{satellite_id or 0:02},')  # 00 is for an unknown satellite
 
 
 def test_ublox_ignores_extra_data_words():

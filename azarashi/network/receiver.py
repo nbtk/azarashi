@@ -3,6 +3,7 @@ import logging
 import socket
 import sys
 from collections.abc import Callable
+from datetime import UTC, datetime
 from pprint import pformat
 from typing import Any
 
@@ -69,9 +70,10 @@ class Receiver:
             if self.addr_info[0] == socket.AF_INET6:  # :: is to take IPv4 too, which Windows does not do unless told
                 sock.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
             sock.bind(self.addr_info[-1])
+            logger.info('listening on %s port %s', *self.addr_info[-1][:2])
             history = History(sock, unique) if unique else None
             while True:
-                payload = sock.recv(65535)[:256]  # with a buffer of 256, a longer datagram is an error on Windows
+                payload = sock.recv(65535)
                 try:
                     report = decode(payload, 'net')
                 except AzarashiDecodeError as e:
@@ -80,13 +82,13 @@ class Receiver:
                     continue
                 if report.message_type not in chosen:
                     continue
-                received = report.timestamp  # the callback may change that of the report
-                keys = [] if history is None else history.begin(report)
+                arrived = datetime.now(UTC)  # the clocks of the senders can differ
+                keys = [] if history is None else history.begin(report, arrived)
                 if history is not None and not keys:
                     continue
                 callback(report, *callback_args, **callback_kwargs)
                 if history is not None:
-                    history.end(keys, received)
+                    history.end(keys, arrived)
 
 
 def _simple_handler(report: Report) -> None:

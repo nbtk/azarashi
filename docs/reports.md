@@ -58,14 +58,18 @@ Every report has the following fields. The table is for DCR and DCX. The [EWSS d
 | `satellite_svid` | `int \| None` | the number a u-blox receiver gives the satellite |
 | `preamble` | `str \| None` | the preamble of L1S: `'A'`, `'B'` or `'C'` |
 | `message_type` | `str` | `'DCR'`, `'DCX'` or `'EWSS'` |
+| `is_test` | `bool` | whether the message is for training or a test |
+| `action` | `str \| None` | [what the message does](json.md#action): `'issue'`, `'update'`, `'correction'`, `'cancellation'`, `'all_clear'`, `'test'` or `'unrecognized'`. It is `None` for a null message of DCX. |
 
 `message_header`, `satellite_id` and `satellite_prn` are `None` for a message without a header or a satellite, as in the `hex` format. `satellite_svid` has a value only when the message came from a u-blox receiver.
+
+Before your program acts on a report, check `is_test` first, and then `action`. A DCR report for training or a test has the same `action` as a real one.
 
 ## Text
 
 `str(report)` turns a report into text. To choose the language, use `get_text()`.
 ```python
-report.get_text()            # the text in the default language
+report.get_text()            # the text in the default language, the same as str(report)
 report.get_text('en')        # the English text, or None
 report.get_text('en', 'ja')  # the English text, or the Japanese one if there is none
 report.get_texts()           # the text in every language: {'ja': '…', 'en': '…'}
@@ -77,10 +81,11 @@ The default language and the time zone of the times in the text depend on the re
 | DCR | Japanese | English | JST | 8月21日9時4分 (Japanese), 09:04 JST, 21 Aug. (English) |
 | Nankai Trough earthquake information of DCR | Japanese | none | JST | 8月21日9時4分 |
 | Northwest Pacific Tsunami information of DCR | English | none | UTC | --08-21T00:04Z |
-| DCX, EWSS | English | none | UTC | 2026-09-17T01:00:00Z |
+| DCX with Japanese | English, with lines in Japanese (`ja`) | English | UTC | 2026-09-17T01:00:00Z |
+| DCX without Japanese, EWSS | English | none | UTC | 2026-09-17T01:00:00Z |
 
 - The English of DCR is the wording that JMA publishes. Where JMA has none, azarashi has translated it. See the [English Translation Policy](english-translation-policy.md) for the details.
-- When the instructions and target areas of a DCX text also have Japanese, `str(report)` has lines marked "(ja)" with it. `get_text('en')` does not have them.
+- A DCX text gives the instruction and the target areas in Japanese too, in lines marked "(ja)", when the message has them. `get_text('ja')` gives this text, and `get_text('en')` gives the text without these lines.
 - The activity time of a volcano is shown as the UTC date when only the date is known.
 
 ## Construction, Mutation and Subclassing

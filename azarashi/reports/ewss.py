@@ -21,6 +21,8 @@ class EmergencyWarning(MessageBase, AlertFields):
                  **kwargs: Any) -> None:
         super().__init__(preamble=None, message_type='EWSS', **kwargs)
         self.camf = camf
+        self.action = camf.action()
+        self.is_test = self.action == 'test'
         set_fields(self, kwargs)
 
     def _content(self) -> bytes:
@@ -34,6 +36,6 @@ class EmergencyWarning(MessageBase, AlertFields):
 
     def _text(self, japanese: bool) -> str:
         """The report in English, with the Japanese of the fields that have it when japanese is set."""
-        header = '### EWSS Message ###\n' + test_line(self.camf)
+        header = '### EWSS Message ###\n' + test_line(self.is_test)
         return (header + self._text_of_a1_to_a11(self.camf, japanese) + self._text_of_a12_to_a16()
                 + self._text_of_a17_to_a18(self.camf)).removesuffix('\n')

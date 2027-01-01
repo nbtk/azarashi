@@ -1,12 +1,13 @@
 import argparse
+import json
 import logging
 import socket
 import sys
+from datetime import UTC
 
 from ..reports import Report
-from ..reports.ewss import EmergencyWarning
 from .log import configure_logging
-from ..definitions.qzss.l1s import UNKNOWN_SATELLITE_ID
+from ..decoders.net import DIGITS
 from ..input_stream import open_streams
 from ..exceptions import AzarashiReadOn
 from ..exceptions import AzarashiReopenStream
@@ -15,6 +16,7 @@ from ..api import StreamFormat
 from ..api import QzssDcrStream
 from ..api import decode_stream
 from .._legacy.arguments import takes_msg_type
+from .._input_watch import InputWatch
 from .._options import add_input
 from .._options import add_message_types
 from .._options import add_unique
@@ -22,6 +24,18 @@ from .._options import chosen_message_types
 from .._options import quiet_on_interrupt
 
 logger = logging.getLogger(__name__)
+
+
+def packet_of(report: Report) -> bytes:
+    """The UDP packet from which the receiver makes the same report."""
+    fields = {
+        'message_type': report.message_type,
+        'message': report.message.hex().upper()[:DIGITS[report.message_type]],
+        'timestamp': report.timestamp.astimezone(UTC).isoformat(timespec='microseconds').replace('+00:00', 'Z'),
+        'satellite_prn': report.satellite_prn,
+        'satellite_svid': report.satellite_svid,
+    }
+    return json.dumps({key: value for key, value in fields.items() if value is not None}, separators=(',', ':')).encode()
 
 
 class Transmitter:
@@ -35,12 +49,7 @@ class Transmitter:
         with socket.socket(self.addr_info[0], self.addr_info[1]) as sock:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
             logger.info(report.nmea)
-            if isinstance(report, EmergencyWarning):
-                packet = report.nmea.encode()
-            else:
-                satellite_id = UNKNOWN_SATELLITE_ID if report.satellite_id is None else report.satellite_id
-                packet = bytes((satellite_id,)) + report.message
-            sock.sendto(packet, self.addr_info[-1])
+            sock.sendto(packet_of(report), self.addr_info[-1])
 
     @takes_msg_type
     def start(self, stream: QzssDcrStream | None = None, msg_format: StreamFormat = 'ublox',
@@ -74,7 +83,8 @@ def main() -> int:
         args.msg_format = args.msg_type
     message_types = chosen_message_types(parser, args, args.msg_format)
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
-    stream = open_streams(args.input, args.baudrate, args.record)
+    stream = InputWatch(open_streams(args.input, args.baudrate, args.record), args.msg_format, message_types,
+                        named='message_types' in args, tell=logger.warning)
 
     try:
         xmitter = Transmitter(dst_host=args.dst_host, dst_port=args.dst_port)
@@ -87,6 +97,7 @@ def main() -> int:
         except AzarashiReadOn as e:
             logger.warning(f'[{type(e).__name__}] {e}')
         except EOFError as e:
+            stream.tell_at_end()
             logger.info(f'{e}')
             break
         except AzarashiReopenStream as e:  # the device is gone (e.g. unplugged); retrying would spin

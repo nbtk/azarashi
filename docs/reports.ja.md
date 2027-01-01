@@ -58,8 +58,12 @@ DCX と EWSS では、メッセージで使用されていないフィールド�
 | `satellite_svid` | `int \| None` | u-blox の受信機が出力する衛星番号（svId） |
 | `preamble` | `str \| None` | L1S のプリアンブル（`'A'`、`'B'`、`'C'` のいずれか） |
 | `message_type` | `str` | `'DCR'`、`'DCX'`、`'EWSS'` のいずれか |
+| `is_test` | `bool` | 訓練またはテストのメッセージかどうか |
+| `action` | `str \| None` | [メッセージの働き](json.ja.md#action)（`'issue'`、`'update'`、`'correction'`、`'cancellation'`、`'all_clear'`、`'test'`、`'unrecognized'` のいずれか）。DCX の空メッセージでは `None` |
 
-`hex` フォーマットのようにヘッダーや衛星の情報を含まない入力では、`message_header`、`satellite_id`、`satellite_prn` は `None` になります。`satellite_svid` は u-blox からの入力でのみ設定されます。
+`hex` フォーマットのようにヘッダーや衛星の情報を含まない入力では、`message_header`、`satellite_id`、`satellite_prn` は `None` になります。`satellite_svid` は u-blox の受信機で受信したメッセージでのみ設定されます。
+
+プログラムでレポートを処理するときは、先に `is_test` を確認し、次に `action` を確認してください。DCR の訓練/試験のレポートの `action` は、実際の警報と同じ値になります。
 
 ## Text
 
@@ -77,10 +81,11 @@ report.get_texts()           # すべての言語: {'ja': '…', 'en': '…'}
 | DCR | 日本語 | 英語 | JST | 8月21日9時4分（日本語）、09:04 JST, 21 Aug.（英語） |
 | DCR（南海トラフ地震に関連する情報） | 日本語 | なし | JST | 8月21日9時4分 |
 | DCR（北西太平洋津波情報） | 英語 | なし | UTC | --08-21T00:04Z |
-| DCX、EWSS | 英語 | なし | UTC | 2026-09-17T01:00:00Z |
+| DCX（日本語を含むもの） | 日本語の行を含む英語（`ja`） | 英語 | UTC | 2026-09-17T01:00:00Z |
+| DCX（日本語を含まないもの）、EWSS | 英語 | なし | UTC | 2026-09-17T01:00:00Z |
 
 - DCR の英訳には気象庁の公式訳を使用し、公式訳がないものは azarashi が独自に翻訳しています。詳細は [English Translation Policy](english-translation-policy.md) を参照してください。
-- DCX のテキストでは、指示文と対象地域に日本語がある場合、`str(report)` の `(ja)` の行に日本語も含まれます。`get_text('en')` には含まれません。
+- DCX のテキストでは、指示文と対象地域に日本語がある場合、`(ja)` の行に日本語も表示されます。`get_text('ja')` はこのテキストを返し、`get_text('en')` は `(ja)` の行を除いたテキストを返します。
 - 火山の活動時刻は、日付までしかわからない場合に限り、UTC の日付で表示されます。
 
 ## Construction, Mutation and Subclassing

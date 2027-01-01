@@ -18,10 +18,10 @@ azarashi は、Galileo OS SIS ICD が定めるメッセージのレイアウト�
 
 | フィールド | EWSS での内容 |
 |---|---|
-| `sentence` | 8ページ分の UBX-RXM-SFRBX フレームを連結したもの、または入力された `$GARLM` センテンスや16進数文字列 |
+| `sentence` | 8ページ分の UBX-RXM-SFRBX フレームを連結したもの、または入力された `$GARLM` センテンス、16進数文字列、UDP パケット |
 | `message` | 160ビットのメッセージ（20バイト） |
 | `raw` | 122ビットの CAMF（16バイト） |
-| `satellite_prn`、`satellite_svid` | Galileo の衛星番号（1〜36）。`$GARLM` センテンスまたは16進数文字列を入力した場合と、[Transmitter](network.ja.md#transmitter) から受信した場合は `None` |
+| `satellite_prn`、`satellite_svid` | Galileo の衛星番号（1〜36）。`$GARLM` センテンスまたは16進数文字列を入力した場合は `None` |
 | `nmea` | `$GARLM` センテンス |
 | `satellite_id`、`preamble` | 常に `None`（みちびき専用の項目） |
 | `message_type` | `'EWSS'` |
@@ -30,7 +30,7 @@ azarashi は、Galileo OS SIS ICD が定めるメッセージのレイアウト�
 
 ## Handling Warnings
 
-`a1_message_type` が `Test` のメッセージは、ほかの値が実際の警報と同じでも、実際の警報ではありません。`a11_international_library_a_code` が `IC-A-30` のメッセージと、`camf.a10` が 0 で `a4_hazard_type` が `Test alert` のメッセージも同様です。JSON では、いずれも `is_test` が `true` になります。
+`is_test` が `True` のメッセージは、ほかの値が実際の警報と同じでも、実際の警報ではありません。`a1_message_type` が `Alert` でも、指示文や災害の種類がテストであることを示している場合があるため、`a1_message_type` だけでは判断できません。
 
 警報の対象は、主楕円の範囲内で、かつ A2 の国・地域にいる人です。楕円が国境を越えている場合、国境の向こう側にいる人は対象になりません。
 
@@ -94,6 +94,8 @@ C4 - Refined length of semi minor axis: 1.322
  'preamble': None,
  'message_type': 'EWSS',
  'camf': CAMF(a1=0, a2=108, a3=4, a4=71, a5=1, a6=0, a7=2101, a8=2, a9=0, a10=0, a11=140, a12=48935, a13=68792, a14=7, a15=6, a16=30, a17=0, a18=2432, c1=0, c2=4, c3=6, c4=0),
+ 'action': 'test',
+ 'is_test': True,
  'a1_message_type': 'Test',
  'a2_country_region_name': 'Italy',
  'a3_provider_identifier': 'Undefined Provider Identifier (Code: 4)',

@@ -21,7 +21,8 @@ Place name of epicenter: Adjacent Sea of Okinawa Main Island
 Latitude and longitude: N 26°36´00˝, E 127°36´00˝
 Depth: 40 km
 Magnitude: 4.2
-{'coordinates_of_hypocenter': '北緯26度36分0秒 東経127度36分0秒',
+{'action': 'issue',
+ 'coordinates_of_hypocenter': '北緯26度36分0秒 東経127度36分0秒',
  'coordinates_of_hypocenter_raw': {'lat_d': 26,
                                    'lat_m': 36,
                                    'lat_ns': 0,
@@ -38,6 +39,7 @@ Magnitude: 4.2
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': False,
  'magnitude': '4.2',
  'magnitude_raw': 42,
  'message': b'S\xad\x14T\x02\x00\x03\\\x00\x00\xa8\x01\x14*\xd4\x86\xa4\x00\xff \x00\x00\x00\x00\x00\x00\x00\x12'
@@ -99,7 +101,8 @@ Seismic intensity upper limit: or greater
 Maximum expected Long-Period Ground Motion lower limit: Long-Period Ground Motion class of 2
 Maximum expected Long-Period Ground Motion upper limit: Long-Period Ground Motion class of 2
 Shimane, Okayama, Hiroshima, Yamaguchi, Kagawa, Ehime, Kochi, Fukuoka, Saga, Nagasaki, Kumamoto, Oita, Miyazaki, Kagoshima, Chugoku, Shikoku, Kyushu
-{'assumptive': False,
+{'action': 'issue',
+ 'assumptive': False,
  'depth_of_hypocenter': '10km',
  'depth_of_hypocenter_raw': 10,
  'disaster_category': '緊急地震速報',
@@ -126,6 +129,7 @@ Shimane, Okayama, Hiroshima, Yamaguchi, Kagawa, Ehime, Kochi, Fukuoka, Saga, Nag
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'long_period_ground_motion_lower_limit': '長周期地震動階級2',
  'long_period_ground_motion_lower_limit_raw': 3,
  'long_period_ground_motion_upper_limit': '長周期地震動階級2',
@@ -185,7 +189,8 @@ Place name of epicenter: Hyuganada Sea
 Latitude and longitude: N 32°42´00˝, E 132°06´00˝
 Depth: 40 km
 Magnitude: 6.4
-{'coordinates_of_hypocenter': '北緯32度42分0秒 東経132度6分0秒',
+{'action': 'issue',
+ 'coordinates_of_hypocenter': '北緯32度42分0秒 東経132度6分0秒',
  'coordinates_of_hypocenter_raw': {'lat_d': 32,
                                    'lat_m': 42,
                                    'lat_ns': 0,
@@ -202,6 +207,7 @@ Magnitude: 6.4
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'magnitude': '6.4',
  'magnitude_raw': 64,
  'message': b'\x9a\xaf\x94T"\x80\x03\x88\x00\x00\xa8E\x14@\xc5\xc8*\x01\x080\x00\x00\x00\x00\x00\x00\x00\x13'
@@ -296,12 +302,14 @@ Saga Prefecture
 
 Seismic intensity: 4
 Kagoshima Prefecture
-{'disaster_category': '震度',
+{'action': 'issue',
+ 'disaster_category': '震度',
  'disaster_category_en': 'Seismic Intensity',
  'disaster_category_no': 3,
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'S\xaf\x9cT"\x80\x05B,\xb2Z\xe7u\xa8\xd4\xca\x85J\xb8\x00\x00\x00\x00\x00\x00\x00\x00\x13\xa6\xd9\xb5\xc0',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -382,7 +390,8 @@ Kochi Prefecture
 Estimated initial tsunami arrival time: 10:05 JST, 21 Aug.
 Estimated maximum tsunami height: 3 m
 Miyazaki Prefecture
-{'disaster_category': '津波',
+{'action': 'issue',
+ 'disaster_category': '津波',
  'disaster_category_en': 'Tsunami',
  'disaster_category_no': 5,
  'expected_tsunami_arrival_time_types': ['津波の到達予想時刻', '津波の到達予想時刻', '津波の到達予想時刻'],
@@ -398,6 +407,7 @@ Miyazaki Prefecture
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xacT"\x80\x01\xe8\xf6|0E9`\x11Nb\x04S\xbe\x00\x00\x00\x00\x00\x00\x00\x10.\xb3o@',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -462,6 +472,7 @@ EX1 - Target area (ja): 熊本県宇城市
  'a7_hazard_onset_time_of_week': 'FRIDAY - 01:10 AM',
  'a8_hazard_duration': 'Unknown',
  'a9_type_of_library': 'Country/region library',
+ 'action': 'all_clear',
  'camf': {'a1': 3,
           'a10': 0,
           'a11': 0,
@@ -502,6 +513,7 @@ EX1 - Target area (ja): 熊本県宇城市
  'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
+ 'is_test': False,
  'message': b'\xc6\xb0\x84\xcd\xe1H\x16\xc7 \x00\x00\x00\x00\x00\x00\x00\x00\x00*3@\x00\x00\x00\x00\x00\x00\x11'
             b'\x12\xb9Y\x00',
  'message_header': '$QZQSM',
@@ -590,7 +602,8 @@ Bungo Strait Coast of Oita Prefecture
 Estimated initial tsunami arrival time: 10:25 JST, 21 Aug.
 Estimated maximum tsunami height: 3 m
 Miyazaki Prefecture
-{'disaster_category': '津波',
+{'action': 'issue',
+ 'disaster_category': '津波',
  'disaster_category_en': 'Tsunami',
  'disaster_category_no': 5,
  'expected_tsunami_arrival_time_types': ['津波の到達予想時刻', '津波の到達予想時刻', '津波の到達予想時刻', '津波の到達予想時刻'],
@@ -609,6 +622,7 @@ Miyazaki Prefecture
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xacT,\x80\x01\xe8\xf6|0Y9`\x16Nb\x05\x93\xbb\xc1d\xef\x80\x00\x00\x00\x12^RN\x80',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -651,7 +665,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (1) [1/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -659,6 +674,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\x9a\xaf\xa4T1\x80\x02\xf2\xc6\xcb\xf3Z\xdb\xf1\xc1\xc4q\xc1\xd4\xf1\xc1\xca\xf3Y_\x82\xd8\x13'
             b'\x95\xd2\xdc\x80',
  'message_header': '$QZQSM',
@@ -689,7 +705,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (26) [2/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -697,6 +714,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'S\xaf\xa4T1\x80\x02\xf1\xc0\xd4q\xc0\xd1\xf1\xc0\xd3q\xc0\xc7\xf1\xc0\xd0q\xc0\xca\xb4\xd8\x10&#\x84\x00',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -726,7 +744,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (25) [3/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -734,6 +753,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf1\xc0\xcf\xf4\xccYs\xc0\xde\xf2\xd7\xdfr\xdf\xceq\xc1I2\xd8\x10\xba3\xcb\x00',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -763,7 +783,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (24) [4/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -771,6 +792,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf1\xc0\xc5\xf1\xc0\xc8\xf3\xd6\xc4\xf1\xc0\xd5\xf2\xdf\xceq\xc0\xcc0\xd8\x11'
             b'a\x97\x13\x00',
  'message_header': '$QZQSM',
@@ -801,7 +823,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (23) [5/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -809,6 +832,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\x9a\xaf\xa4T1\x80\x02\xf1\xc0\xd4\xf1\xc0\xc5\xf1\xc1D\xf1\xc0\xd7r\xc8\xdeq\xc0\xd9\xae\xd8\x11'
             b'\xda\xbe\xc6\xc0',
  'message_header': '$QZQSM',
@@ -839,7 +863,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (22) [6/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -847,6 +872,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'S\xaf\xa4T1\x80\x02\xf2\xddNq\xc1BtC\xd5sY]\xf2^\xc9\xf1\xc0\xd5,\xd8\x12g\xdbw@',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -876,7 +902,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (21) [7/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -884,6 +911,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf1\xc0\xcc\xf1\xc0Ar]\xc5r\xdfFq\xc0\xd7sJ_\xaa\xd8\x12\xc9\x7f\x15\x00',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -913,7 +941,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (20) [8/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -921,6 +950,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf1\xc0\xd4t@A\xf1\xc0\xc4q\xc1D\xf1\xc1Fq\xc0\xdf(\xd8\x13\x94\xe6\x12@',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -950,7 +980,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (19) [9/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -958,6 +989,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\x9a\xaf\xa4T1\x80\x02\xf4\xd5\xccq\xc0\xdfq\xc0\xd1\xf1\xc0\xd3q\xc0\xc2q\xc1E\xa6\xd8\x10\x12T\xae\x00',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -987,7 +1019,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (18) [10/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -995,6 +1028,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'S\xaf\xa4T1\x80\x02\xf1\xc0\xdc\xf1\xc0\xd3s\xcd\xdcr\xd7\xdfs\xcdBq\xc0\xd5\xa4\xd8\x10\x81\x1b\xe6@',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1024,7 +1058,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (17) [11/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1032,6 +1067,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf1\xc0\xc6r\xdc\xd9\xf2\xdc\\sL\xc1q\xc0\xd5\xf3W\xca"\xd8\x119!k\x00',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1061,7 +1097,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (16) [12/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1069,6 +1106,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf1\xc0\xd7s\xcc\xdds\xcaO\xf2\xc7\xd7\xf4A\xde\xf3@S\xa0\xd8\x11\xcd\xab\xb4@',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1098,7 +1136,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (15) [13/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1106,6 +1145,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\x9a\xaf\xa4T1\x80\x02\xf1\xc0@\xf2\xd2S\xf4SG\xf3TP\xf2\xceXt\xceC\x9e\xd8\x12Dx\xf6\x00',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1135,7 +1175,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (14) [14/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1143,6 +1184,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'S\xaf\xa4T1\x80\x02\xf2\xd7Mt\xceC\xf3]Hr\xcf\xcf\xf1\xc0\xd3\xf1\xc0\xd7\x9c\xd8\x12\xf9W\x1e\x80',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1172,7 +1214,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (13) [15/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1180,6 +1223,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf1\xc1\xd4\xf1\xc1\xca\xf2\xceXt\xceC\xf1\xc0\xd7sA\xd9\x9a\xd8\x13\\\xd9\x05@',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1209,7 +1253,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (12) [16/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1217,6 +1262,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf1\xc1Dq\xc1Eq\xc0@\xf2\xc6\xcb\xf3Z\xdb\xf1\xc1\xc4\x18\xd8\x10:7\xd2\x80',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1246,7 +1292,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (11) [17/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1254,6 +1301,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\x9a\xaf\xa4T1\x80\x02\xf1\xc0\xdc\xf1\xc1Eq\xc0\xd7s\xcc\xdds\xcaO\xf1\xc0\xd5\x96\xd8\x10\x88\xaa\x8c@',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1283,7 +1331,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (10) [18/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1291,6 +1340,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'S\xaf\xa4T1\x80\x02\xf1\xc1E\xf1\xc1Cq\xc0\xd1\xf1\xc0\xc7\xf1\xc1Eq\xc0\xcc\x94\xd8\x11\x1f\x1f\x08\xc0',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1320,7 +1370,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (9) [19/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1328,6 +1379,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf4\xc0Mr\xdc\\q\xc0\xd4q\xc0\xd7\xf3\xca\xd8q\xc0\xd5\x12\xd8\x11\x99\xab\xed\x80',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1357,7 +1409,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (8) [20/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1365,6 +1418,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf1\xc1Fq\xc0\xdfq\xc0\xcc\xf1\xc0Aq\xc0\xc9\xf1\xc0\xd7\x10\xd8\x12O\xdee\x80',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1394,7 +1448,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (7) [21/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1402,6 +1457,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\x9a\xaf\xa4T1\x80\x02\xf1\xc0\xc9\xf1\xc0\xd4q\xc0\xc6sGTr\xd7Mq\xc0\xca\x8e\xd8\x12\xf0"\xcb\xc0',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1431,7 +1487,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (6) [22/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1439,6 +1496,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'S\xaf\xa4T1\x80\x02\xf3\xcc\xdds\xcaO\xf1\xc0\xcb\xf1\xc0\xd3q\xc0\xc2q\xc1E\x8c\xd8\x13I\xb6I@',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1468,7 +1526,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (5) [23/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1476,6 +1535,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf1\xc0\xc7\xf1\xc1Eq\xc0\xcc\xf1\xc0\xdc\xf1\xc1Eq\xc0\xc6\n\xd8\x13\xff\x9e\x1b@',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1505,7 +1565,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (4) [24/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1513,6 +1574,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf1\xc0\xd7\xf3\xca\xd8q\xc0\xd5q\xc1E\xf1\xc1Cq\xc0\xd1\x88\xd8\x10\xa1\xf21\x00',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1542,7 +1604,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (3) [25/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1550,6 +1613,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\x9a\xaf\xa4T1\x80\x02\xf2\xd1A\xf3\xca\xc6q\xc0\xd3\xf4\xc0Mr\xdc\\q\xc0\xd4\x06\xd8\x11\x17V\xf0\x80',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1579,7 +1643,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 受信中 (2) [26/27]
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1587,6 +1652,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'S\xaf\xa4T1\x80\x02\xf1\xc0\xc2q\xc0\xd7q\xc1\xcb\xf1\xc1\xd6q\xc1\xdeq\xc1\xc4\x04\xd8\x11'
             b'\xb3\xd1\xb2\x80',
  'message_header': '$QZQSM',
@@ -1617,7 +1683,8 @@ NankaiTroughEarthquake
 発表時刻: 8月21日10時35分
 地震関連情報: 巨大地震注意
 南海トラフ沿いのプレート境界で通常とは異なるゆっくりすべりが発生していることが推定されます。この通常とは異なるゆっくりすべりの発生により、南海トラフ地震の想定震源域では、大規模地震の発生可能性が平常時に比べて相対的に高まっていると考えられます。今後の政府や自治体などからの呼びかけ等に応じた防災対応をとってください。
-{'disaster_category': '南海トラフ地震',
+{'action': 'issue',
+ 'disaster_category': '南海トラフ地震',
  'disaster_category_en': 'Nankai Trough Earthquake',
  'disaster_category_no': 4,
  'information_serial_code': '巨大地震注意',
@@ -1625,6 +1692,7 @@ NankaiTroughEarthquake
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xa4T1\x80\x02\xf1\xc0\xc2q\xc0A\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x006\xd8\x12'
             b'=\xd1\x81\xc0',
  'message_header': '$QZQSM',
@@ -1693,7 +1761,8 @@ Bungo Strait Coast of Oita Prefecture
 Estimated initial tsunami arrival time: 10:35 JST, 21 Aug.
 Estimated maximum tsunami height: 3 m
 Miyazaki Prefecture
-{'disaster_category': '津波',
+{'action': 'all_clear',
+ 'disaster_category': '津波',
  'disaster_category_en': 'Tsunami',
  'disaster_category_no': 5,
  'expected_tsunami_arrival_time_types': ['津波の到達予想時刻', '津波の到達予想時刻', '津波の到達予想時刻', '津波の到達予想時刻'],
@@ -1712,6 +1781,7 @@ Miyazaki Prefecture
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xacT1\x80\x01\x9c\x00\x00 c9`\x18\xceb\x063\xbb\xc1\x8c\xef\x80\x00\x00\x00\x12\xe2\xe2\xc4\xc0',
  'message_header': '$QZQSM',
  'message_type': 'DCR',
@@ -1761,7 +1831,8 @@ Activity time: 11:10 JST, 21 Aug.
 Warning code: Volcanic eruptions
 
 Aso City, Kumamoto Prefecture, Takamori Town, Kumamoto Prefecture, Minamiaso Village, Kumamoto Prefecture
-{'activity_time': datetime.datetime(2026, 8, 21, 2, 10, tzinfo=datetime.timezone.utc),
+{'action': 'issue',
+ 'activity_time': datetime.datetime(2026, 8, 21, 2, 10, tzinfo=datetime.timezone.utc),
  'activity_time_raw': {'day': 21, 'hour': 2, 'minute': 10},
  'ambiguity_of_activity_time_no': 0,
  'disaster_category': '火山',
@@ -1770,6 +1841,7 @@ Aso City, Kumamoto Prefecture, Takamori Town, Kumamoto Prefecture, Minamiaso Vil
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'local_governments': ['熊本県阿蘇市', '熊本県高森町', '熊本県南阿蘇村'],
  'local_governments_raw': [4321400, 4342800, 4343300],
  'message': b'\x9a\xaf\xc4TE\x00\x05DSA\xf7\x83\xe0\xf1\t\x10B\x120 \x00\x00\x00\x00\x00\x00\x00\x12\xfbF\xe1@',
@@ -1837,7 +1909,8 @@ Takamori Town, Kumamoto Prefecture
 Expected ash fall time: 1 hour
 Warning code: Low ash fall
 Minamiaso Village, Kumamoto Prefecture
-{'activity_time': datetime.datetime(2026, 8, 21, 2, 10, tzinfo=datetime.timezone.utc),
+{'action': 'issue',
+ 'activity_time': datetime.datetime(2026, 8, 21, 2, 10, tzinfo=datetime.timezone.utc),
  'activity_time_raw': {'day': 21, 'hour': 2, 'minute': 10},
  'ash_fall_warning_codes': ['少量の降灰', '少量の降灰', '少量の降灰'],
  'ash_fall_warning_codes_raw': [1, 1, 1],
@@ -1851,6 +1924,7 @@ Minamiaso Village, Kumamoto Prefecture
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'local_governments': ['熊本県阿蘇市', '熊本県高森町', '熊本県南阿蘇村'],
  'local_governments_raw': [4321400, 4342800, 4343300],
  'message': b'\xc6\xaf\xccTE\x00\x05DR>\xe4\xc1\xf0x&\x12 \x810\x91\x81\x00\x00\x00\x00\x00\x00\x13\x19\x9c\xce@',
@@ -1924,7 +1998,8 @@ Minamiaso Village, Kumamoto Prefecture
 Expected ash fall time: 2 hours
 Warning code: Low ash fall
 Aso City, Kumamoto Prefecture
-{'activity_time': datetime.datetime(2026, 8, 21, 2, 20, tzinfo=datetime.timezone.utc),
+{'action': 'issue',
+ 'activity_time': datetime.datetime(2026, 8, 21, 2, 20, tzinfo=datetime.timezone.utc),
  'activity_time_raw': {'day': 21, 'hour': 2, 'minute': 20},
  'ash_fall_warning_codes': ['やや多量の降灰', 'やや多量の降灰', '少量の降灰', '少量の降灰'],
  'ash_fall_warning_codes_raw': [2, 2, 1, 1],
@@ -1938,6 +2013,7 @@ Aso City, Kumamoto Prefecture
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'local_governments': ['熊本県阿蘇市', '熊本県高森町', '熊本県南阿蘇村', '熊本県阿蘇市'],
  'local_governments_raw': [4321400, 4342800, 4343300, 4321400],
  'message': b'\x9a\xaf\xccTJ\x00\x05D\xa4>\xe5A\xf0x*\x12 \x810\x91\x81\x11\x83\xe0\xf0\x00\x00\x10bq\xcc\xc0',
@@ -2011,7 +2087,8 @@ Aso City, Kumamoto Prefecture
 Expected ash fall time: 3 hours
 Warning code: Low ash fall
 Takamori Town, Kumamoto Prefecture
-{'activity_time': datetime.datetime(2026, 8, 21, 2, 20, tzinfo=datetime.timezone.utc),
+{'action': 'issue',
+ 'activity_time': datetime.datetime(2026, 8, 21, 2, 20, tzinfo=datetime.timezone.utc),
  'activity_time_raw': {'day': 21, 'hour': 2, 'minute': 20},
  'ash_fall_warning_codes': ['少量の降灰', '少量の降灰', '少量の降灰', '少量の降灰'],
  'ash_fall_warning_codes_raw': [1, 1, 1, 1],
@@ -2025,6 +2102,7 @@ Takamori Town, Kumamoto Prefecture
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'local_governments': ['熊本県高森町', '熊本県南阿蘇村', '熊本県阿蘇市', '熊本県高森町'],
  'local_governments_raw': [4342800, 4343300, 4321400, 4342800],
  'message': b'\xc6\xaf\xccTJ\x00\x05D\xa4>\xe8\xc2D\x10F\x120#0|\x1e\x19\x84\x88 \x00\x00\x10\xbd\xe8%\x80',
@@ -2098,7 +2176,8 @@ Takamori Town, Kumamoto Prefecture
 Expected ash fall time: 4 hours
 Warning code: Low ash fall
 Minamiaso Village, Kumamoto Prefecture
-{'activity_time': datetime.datetime(2026, 8, 21, 2, 20, tzinfo=datetime.timezone.utc),
+{'action': 'issue',
+ 'activity_time': datetime.datetime(2026, 8, 21, 2, 20, tzinfo=datetime.timezone.utc),
  'activity_time_raw': {'day': 21, 'hour': 2, 'minute': 20},
  'ash_fall_warning_codes': ['少量の降灰', '少量の降灰', '少量の降灰', '少量の降灰'],
  'ash_fall_warning_codes_raw': [1, 1, 1, 1],
@@ -2112,6 +2191,7 @@ Minamiaso Village, Kumamoto Prefecture
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'local_governments': ['熊本県南阿蘇村', '熊本県阿蘇市', '熊本県高森町', '熊本県南阿蘇村'],
  'local_governments_raw': [4343300, 4321400, 4342800, 4343300],
  'message': b'S\xaf\xccTJ\x00\x05D\xa4>\xec\xc2F\x04\x86\x0f\x83\xc40\x91\x04!\x84\x8c\x08\x00\x00\x10\xef%\x8e\x00',
@@ -2185,7 +2265,8 @@ Minamiaso Village, Kumamoto Prefecture
 Expected ash fall time: 6 hours
 Warning code: Low ash fall
 Aso City, Kumamoto Prefecture
-{'activity_time': datetime.datetime(2026, 8, 21, 2, 20, tzinfo=datetime.timezone.utc),
+{'action': 'issue',
+ 'activity_time': datetime.datetime(2026, 8, 21, 2, 20, tzinfo=datetime.timezone.utc),
  'activity_time_raw': {'day': 21, 'hour': 2, 'minute': 20},
  'ash_fall_warning_codes': ['少量の降灰', '少量の降灰', '少量の降灰', '少量の降灰'],
  'ash_fall_warning_codes_raw': [1, 1, 1, 1],
@@ -2199,6 +2280,7 @@ Aso City, Kumamoto Prefecture
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'local_governments': ['熊本県阿蘇市', '熊本県高森町', '熊本県南阿蘇村', '熊本県阿蘇市'],
  'local_governments_raw': [4321400, 4342800, 4343300, 4321400],
  'message': b'\x9a\xaf\xccTJ\x00\x05D\xa4>\xf4\xc1\xf0x\xa6\x12 \x850\x91\x811\x83\xe0\xf0\x00\x00\x11\x06E\xb6\x00',
@@ -2256,7 +2338,8 @@ Takamori Town, Kumamoto Prefecture
 Expected ash fall time: 6 hours
 Warning code: Low ash fall
 Minamiaso Village, Kumamoto Prefecture
-{'activity_time': datetime.datetime(2026, 8, 21, 2, 20, tzinfo=datetime.timezone.utc),
+{'action': 'issue',
+ 'activity_time': datetime.datetime(2026, 8, 21, 2, 20, tzinfo=datetime.timezone.utc),
  'activity_time_raw': {'day': 21, 'hour': 2, 'minute': 20},
  'ash_fall_warning_codes': ['少量の降灰', '少量の降灰'],
  'ash_fall_warning_codes_raw': [1, 1],
@@ -2270,6 +2353,7 @@ Minamiaso Village, Kumamoto Prefecture
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'local_governments': ['熊本県高森町', '熊本県南阿蘇村'],
  'local_governments_raw': [4342800, 4343300],
  'message': b'S\xaf\xccTJ\x00\x05D\xa4>\xf8\xc2D\x10\xc6\x120 \x00\x00\x00\x00\x00\x00\x00\x00\x00\x11\xb0\xbd\t@',
@@ -2339,12 +2423,14 @@ Chiba Prefecture
 
 Disaster sub-category: Heavy Rain Emergency Warning (Announcement)
 Tokyo
-{'disaster_category': '気象',
+{'action': 'issue',
+ 'disaster_category': '気象',
  'disaster_category_en': 'Weather',
  'disaster_category_no': 10,
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\x9a\xaf\xd4TQ\x80\x01\x118\x80\x11_\x90\x11\x86\xa0\x11\xad\xb0\x11\xd4\xc0\x11\xfb\xd0\x00\x00\x10'
             b'\xa5\xb0\xd2\x80',
  'message_header': '$QZQSM',
@@ -2417,12 +2503,14 @@ Saitama Prefecture
 
 Disaster sub-category: Landslide Alert Information (Announcement)
 Chiba Prefecture
-{'disaster_category': '気象',
+{'action': 'issue',
+ 'disaster_category': '気象',
  'disaster_category_en': 'Weather',
  'disaster_category_no': 10,
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\xc6\xaf\xd4TQ\x80\x01\x12"\xe0\xb98\x80\xb9_\x90\xb9\x86\xa0\xb9\xad\xb0\xb9\xd4\xc0\x00\x00\x10'
             b'\xeaJ&\x80',
  'message_header': '$QZQSM',
@@ -2471,12 +2559,14 @@ Tokyo
 
 Disaster sub-category: Landslide Alert Information (Announcement)
 Kanagawa Prefecture
-{'disaster_category': '気象',
+{'action': 'issue',
+ 'disaster_category': '気象',
  'disaster_category_en': 'Weather',
  'disaster_category_no': 10,
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'S\xaf\xd4TQ\x80\x01\xb9\xfb\xd0\xba"\xe0\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x11'
             b'\x1f\xb3\x9f@',
  'message_header': '$QZQSM',
@@ -2519,7 +2609,8 @@ Report time: 11:35 JST, 21 Aug.
 
 Warning level: Information to provide a warning on flooding
 Kinugawa River
-{'disaster_category': '洪水',
+{'action': 'issue',
+ 'disaster_category': '洪水',
  'disaster_category_en': 'Flood',
  'disaster_category_no': 11,
  'flood_forecast_regions': ['鬼怒川(栃木県・茨城県)'],
@@ -2529,6 +2620,7 @@ Kinugawa River
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\x9a\xaf\xdcTQ\x80\x01`\xa8\xf5R\x86\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x11'
             b'W\xeb\xce\x00',
  'message_header': '$QZQSM',
@@ -2565,7 +2657,8 @@ Report time: 11:50 JST, 21 Aug.
 
 Warning level: Warning Lifted
 Kinugawa River
-{'disaster_category': '洪水',
+{'action': 'all_clear',
+ 'disaster_category': '洪水',
  'disaster_category_en': 'Flood',
  'disaster_category_no': 11,
  'flood_forecast_regions': ['鬼怒川(栃木県・茨城県)'],
@@ -2575,6 +2668,7 @@ Kinugawa River
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': True,
  'message': b'\x9a\xaf\xdcTY\x00\x00\xe0\xa8\xf5R\x86\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x10'
             b'\xff6{\x80',
  'message_header': '$QZQSM',
@@ -2624,6 +2718,7 @@ EX1 - Target area (ja): 千葉県千葉市
  'a7_hazard_onset_time_of_week': 'FRIDAY - 09:35 AM',
  'a8_hazard_duration': 'Unknown',
  'a9_type_of_library': 'Country/region library',
+ 'action': 'issue',
  'camf': {'a1': 1,
           'a10': 0,
           'a11': 0,
@@ -2664,6 +2759,7 @@ EX1 - Target area (ja): 千葉県千葉市
  'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
+ 'is_test': False,
  'message': b'\x9a\xb0DM\xe1\x94\x98\xc0 \x00\x00\x00\x00\x00\x00\x00\x00\x00\x0b\xd1\x00\x00\x00\x00\x00\x00\x00\x11'
             b'\xa7\xac\x8f\x80',
  'message_header': '$QZQSM',
@@ -2710,7 +2806,8 @@ Place name of epicenter: Off the east Coast of Hachijojima Island
 Latitude and longitude: N 33°42´00˝, E 140°30´00˝
 Depth: 60 km
 Magnitude: 5.5
-{'coordinates_of_hypocenter': '北緯33度42分0秒 東経140度30分0秒',
+{'action': 'issue',
+ 'coordinates_of_hypocenter': '北緯33度42分0秒 東経140度30分0秒',
  'coordinates_of_hypocenter_raw': {'lat_d': 33,
                                    'lat_m': 42,
                                    'lat_ns': 0,
@@ -2727,6 +2824,7 @@ Magnitude: 5.5
  'information_type': '発表',
  'information_type_en': 'Issue',
  'information_type_no': 0,
+ 'is_test': False,
  'magnitude': '5.5',
  'magnitude_raw': 55,
  'message': b'S\xad\x14U\x82\x00\x03\\\x00\x00\xab\x02\x1e7v\xc8j\x01\x18\xf0\x00\x00\x00\x00\x00\x00\x00\x11'
@@ -2784,6 +2882,7 @@ EX1 - Target area (ja): 千葉県千葉市
  'a7_hazard_onset_time_of_week': 'FRIDAY - 00:07 PM',
  'a8_hazard_duration': 'Unknown',
  'a9_type_of_library': 'Country/region library',
+ 'action': 'all_clear',
  'camf': {'a1': 3,
           'a10': 0,
           'a11': 0,
@@ -2824,6 +2923,7 @@ EX1 - Target area (ja): 千葉県千葉市
  'ignore_ex1': False,
  'ignore_ex2_to_ex7': True,
  'ignore_ex8_to_ex9': True,
+ 'is_test': False,
  'message': b'\x9a\xb0`\xcd\xe1\x94\x19X \x00\x00\x00\x00\x00\x00\x00\x00\x00\x0b\xd1\x00\x00\x00\x00\x00\x00\x00\x11'
             b'\x80\xdf\x99@',
  'message_header': '$QZQSM',

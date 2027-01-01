@@ -10,6 +10,7 @@ from typing import Any
 
 from .hazard_types import CAMF_HAZARD_TYPES
 from .quantities import PROFILES, number
+from ..definitions.qzss.dcr import no_warning
 from ..definitions.camf import c10_instruction_library_for_second_ellipse as c10
 from ..definitions.camf.a10_library_version import READABLE_VERSION
 from ..definitions.camf.a11_library import InternationalLibrary, JapaneseLibrary, a11_library
@@ -124,13 +125,13 @@ DCR_TABLES = [
          more={code: {"grade": grade} for code, grade in enumerate(("<4", *_INTENSITIES[4:]), 1)}),
     _dcr("prefecture", "Table 4.1.2-16", spell=_digits(2)),
     _dcr("information_serial_code", "Table 4.1.2-19"),
-    _dcr("tsunami_warning_code", "Table 4.1.2-22", {1: "none", 2: "lifted"}),
+    _dcr("tsunami_warning_code", "Table 4.1.2-22", no_warning.TSUNAMI_WARNING),
     _dcr("tsunami_height", "Table 4.1.2-23", {13: "no_data", 14: "unknown"}),
     _dcr("tsunami_forecast_region", "Table 4.1.2-24"),
-    _dcr("tsunamigenic_potential", "Table 4.1.2-27", {0: "none", 7: "other"}),
+    _dcr("tsunamigenic_potential", "Table 4.1.2-27", {**no_warning.TSUNAMIGENIC_POTENTIAL, 7: "other"}),
     _dcr("northwest_pacific_tsunami_height", "Table 4.1.2-27a", {511: "unknown"}),
     _dcr("coastal_region", "Table 4.1.2-28", {99: "unknown", 100: "other"}),
-    _dcr("volcanic_warning_code", "Table 4.1.2-31", {11: "none", 21: "none", 35: "none"}),  # as the one that is lifted
+    _dcr("volcanic_warning_code", "Table 4.1.2-31", no_warning.VOLCANIC_WARNING),
     _dcr("volcano_name", "Table 4.1.2-32"),
     _dcr("local_government", "Table 4.1.2-33", spell=dcr_municipality_code),
     _dcr("ash_fall_warning_type", "Table 4.1.2-35 (Dw1)"),
@@ -138,7 +139,7 @@ DCR_TABLES = [
     _dcr("ash_fall_warning_code", "Table 4.1.2-36"),
     _dcr("weather_related_disaster_sub_category", "Table 4.1.2-40"),
     _dcr("weather_forecast_region", "Table 4.1.2-41", spell=_digits(6)),
-    _dcr("flood_warning_level", "Table 4.1.2-44", {1: "lifted"}),
+    _dcr("flood_warning_level", "Table 4.1.2-44", no_warning.FLOOD_WARNING),
     _dcr("flood_forecast_region", "Table 4.1.2-45", spell=_digits(12)),
     _dcr("typhoon_reference_time_type", "Table 4.1.2-47 (Dt)"),
     _dcr("typhoon_elapsed_time_from_reference_time", "Table 4.1.2-47 (Du)"),
@@ -148,7 +149,7 @@ DCR_TABLES = [
     _dcr("typhoon_central_pressure", "Table 4.1.2-47 (Pr)"),
     _dcr("typhoon_maximum_wind_speed", "Table 4.1.2-47 (W1)", {0: "unknown"}),
     _dcr("typhoon_maximum_gust_wind_speed", "Table 4.1.2-47 (W2)", {0: "unknown"}),
-    _dcr("marine_warning_code", "Table 4.1.2-52", {0: "lifted"}),
+    _dcr("marine_warning_code", "Table 4.1.2-52", no_warning.MARINE_WARNING),
     _dcr("marine_forecast_region", "Table 4.1.2-53"),
 ]
 

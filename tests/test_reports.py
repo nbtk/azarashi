@@ -10,6 +10,7 @@ from azarashi.reports.base import MessagePartial
 from qzqsm import with_fields
 from samples import EEW
 from samples import L_ALERT
+from test_dcx import J_ALERT
 from test_declared_types import REPORTS
 
 
@@ -179,3 +180,55 @@ def test_a_time_in_another_zone_is_kept_in_utc():
     params['activity_time'] = datetime.datetime(2026, 3, 1, 9, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=9)))
     kept = reports.dcr.Volcano(**params).activity_time
     assert kept == datetime.datetime(2026, 3, 1, 0, 0, tzinfo=datetime.UTC) and kept.tzinfo is datetime.UTC
+
+
+# ---- is_test and action
+
+def test_every_report_says_whether_it_is_a_test_and_what_it_does_as_its_json_does():
+    seen = set()
+    for report in REPORTS:
+        record = report.to_json_dict()
+        assert (report.is_test, report.action) == (record['is_test'], record.get('action'))
+        seen.add(report.action)
+        params = report.get_params()
+        assert (params['is_test'], params['action']) == (report.is_test, report.action)
+    assert seen >= {'issue', 'all_clear', 'test', None}
+
+
+@pytest.mark.parametrize('fields, is_test, action', [
+    ([(24, 2, 1), (40, 7, 95), (70, 10, 122)], False, 'issue'),
+    ([(24, 2, 2), (40, 7, 95), (70, 10, 122)], False, 'update'),
+    ([(24, 2, 3), (40, 7, 95), (70, 10, 122)], False, 'all_clear'),
+    ([(24, 2, 1), (40, 7, 95), (70, 10, 129)], False, 'all_clear'),  # it cancels the call for evacuation
+    ([(24, 2, 1), (40, 7, 95), (70, 10, 126)], True, 'test'),  # the instruction says that it is a test
+    ([(24, 2, 1)], True, 'test'),  # the hazard does
+    ([(24, 2, 0), (40, 7, 95), (70, 10, 129)], True, 'test'),
+])
+def test_what_a_j_alert_does_is_told_by_more_than_its_type(fields, is_test, action):
+    report = azarashi.decode(with_fields(J_ALERT, fields))
+    assert type(report) is azarashi.reports.dcx.JAlert
+    assert (report.is_test, report.action) == (is_test, action)
+
+
+@pytest.mark.parametrize('classification, information_type, is_test, action', [
+    (1, 0, False, 'issue'), (1, 1, False, 'correction'), (1, 2, False, 'cancellation'), (1, 3, False, 'unrecognized'),
+    (7, 0, True, 'issue'), (7, 2, True, 'cancellation')])
+def test_what_a_dcr_report_does(classification, information_type, is_test, action):
+    report = azarashi.decode(with_fields(EEW, [(14, 3, classification), (41, 2, information_type)]))
+    assert (report.is_test, report.action) == (is_test, action)
+
+
+@pytest.mark.parametrize('name, field, codes, action', [
+    ('NorthwestPacificTsunami', 'tsunamigenic_potential_raw', 0, 'all_clear'),
+    ('NorthwestPacificTsunami', 'tsunamigenic_potential_raw', 1, 'issue'),
+    ('Flood', 'flood_warning_levels_raw', [1, 1], 'all_clear'),
+    ('Flood', 'flood_warning_levels_raw', [1, 2], 'issue'),
+    ('Flood', 'flood_warning_levels_raw', [], 'issue'),
+    ('Marine', 'marine_warning_codes_raw', [0, 0], 'all_clear'),
+    ('Marine', 'marine_warning_codes_raw', [0, 20], 'issue'),
+    ('Marine', 'marine_warning_codes_raw', [], 'issue'),
+])
+def test_a_report_that_says_only_that_there_is_no_warning_is_an_all_clear(name, field, codes, action):
+    report = next(r for r in REPORTS if type(r).__name__ == name)
+    made = type(report)(**report.get_params() | {'information_type_no': 0, field: codes})
+    assert made.action == action

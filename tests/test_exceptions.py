@@ -208,4 +208,6 @@ def test_errors_of_a_dcr_message_show_its_qzqsm_sentence(msg_format, received):
     sentence = with_fields(EEW, [(214, 6, 0)])  # a version the decoder does not take
     with pytest.raises(azarashi.AzarashiInvalidMessageError) as excinfo:
         azarashi.decode(received(sentence), msg_format)
+    if msg_format in ('hex', 'ublox'):  # the input does not tell a satellite with a PRN number
+        sentence = with_fields(sentence.replace(',55,', ',00,'), [])
     assert str(excinfo.value) == f'Unsupported JMA-DC Report Version: 0 -> {sentence}'

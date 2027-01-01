@@ -24,7 +24,7 @@ import pytest
 import azarashi
 from azarashi.__main__ import main
 from azarashi.network.receiver import Receiver
-from azarashi.network.transmitter import Transmitter
+from azarashi.network.transmitter import Transmitter, packet_of
 from samples import EEW, L_ALERT
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -78,7 +78,7 @@ def test_the_examples_print_what_they_say(document):
 
 def test_every_example_is_covered_or_known_not_to_be():
     counted = {document: len(list(_examples(document))) for document in DOCUMENTS}
-    assert counted == {'README.md': 1, 'README.ja.md': 1, 'docs/api.md': 1, 'docs/dcr.md': 3, 'docs/dcx.md': 3, 'docs/ewss.md': 3}
+    assert counted == {'README.md': 1, 'README.ja.md': 1, 'docs/api.md': 1, 'docs/dcr.md': 3, 'docs/dcx.md': 5, 'docs/ewss.md': 3}
     skipped = [(document, i) for document in DOCUMENTS
                for i, (language, body) in enumerate(_blocks(document))
                if language == 'python' and '>>>' in body and NEEDS_A_DEVICE in body]
@@ -183,6 +183,7 @@ EVERY_DOCUMENT = ['README.md', 'README.ja.md', *sorted(path.relative_to(ROOT).as
 #: the blocks that show how a function is called; test_the_signatures_shown_are_the_functions_own holds them
 SIGNATURES = {('docs/api.md', 'azarashi.decode(msg,'): {'azarashi.decode': azarashi.decode},
               ('docs/api.md', 'azarashi.decode_stream(stream,'): {'azarashi.decode_stream': azarashi.decode_stream},
+              ('docs/api.md', 'azarashi.iter_stream(stream,'): {'azarashi.iter_stream': azarashi.iter_stream},
               ('docs/api.md', 'azarashi.reset_reading_state(stream,'):
                   {'azarashi.reset_reading_state': azarashi.reset_reading_state},
               ('docs/network.md', 'Receiver(bind_addr='): {'Receiver': Receiver, 'Receiver.start': Receiver.start},
@@ -222,7 +223,7 @@ def test_every_python_example_is_run_or_known_not_to_be():
         for i, (language, body) in enumerate(blocks):
             if language == 'python' and '>>>' in body:
                 accounted |= {(document, i), (document, i + 1)}  # a doctest, and the output that follows it
-            elif language == 'python' and 'serial.Serial' in body and 'while ' in body:
+            elif language == 'python' and 'serial.Serial' in body and 'import serial' in body:
                 accounted.add((document, i))  # run by test_disconnect.py against a device that is pulled out
     for document, marker in [*SIGNATURES, *RUN]:
         body = _block(document, marker)
@@ -263,9 +264,7 @@ def test_the_io_stream_example_reads_a_recording_to_the_end(tmp_path, monkeypatc
     frames = gzip.decompress((ROOT / 'tests/ublox_260924.ubx.gz').read_bytes())[:200_000]
     (tmp_path / 'qzss.ubx').write_bytes(frames)
     monkeypatch.chdir(tmp_path)
-    exits = []
-    _run('docs/api.md', "open('qzss.ubx', mode='rb')", {'exit': exits.append})
-    assert exits == [0]
+    _run('docs/api.md', "open('qzss.ubx', mode='rb')")
     assert '防災気象情報' in capsys.readouterr().out
 
 
@@ -295,8 +294,16 @@ def test_the_json_example_gives_a_record_the_schema_and_the_tables(capsys):
     assert names['schema']['$id'] == 'urn:azarashi:report:3' and names['tables']['tables']
 
 
+@pytest.mark.parametrize('document', ['docs/network.md', 'docs/network.ja.md'])
+def test_the_example_packets_are_what_the_transmitter_sends(document):
+    packets = re.findall(r'```json\n(.*)\n```', (ROOT / document).read_text(encoding='utf-8'))
+    reports = [azarashi.decode(packet.encode(), 'net') for packet in packets]
+    assert [report.message_type for report in reports] == ['DCR', 'EWSS']
+    assert [packet_of(report).decode() for report in reports] == packets
+
+
 def test_the_network_example_prints_what_it_receives(monkeypatch, capsys):
-    datagrams = [bytes([57]) + azarashi.decode(sentence).message for sentence in (EEW, L_ALERT)]
+    datagrams = [packet_of(azarashi.decode(sentence)) for sentence in (EEW, L_ALERT)]
 
     class Socket(io.BytesIO):
         def setsockopt(self, *option):

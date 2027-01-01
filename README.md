@@ -139,36 +139,25 @@ In a program, pass a message to `decode()`, which returns a report. `print()` sh
 >>> report.message_type, report.a2_country_region_name, report.a4_hazard_type
 ('EWSS', 'Italy', 'Heat wave')
 ```
-To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. With `unique=True`, the same message is passed on only once. To receive only some kinds of messages, name them, such as `message_types='DCR'` or `message_types=('DCR', 'DCX')`.
+To keep receiving, use `iter_stream()` in a `for` loop. Open a serial device with pySerial and pass it in. With `unique=True`, the same message is given only once. To receive only some kinds of messages, name them, such as `message_types='DCR'` or `message_types=('DCR', 'DCX')`.
+
+While there is no DCX alert, null messages (`dcx.NullMsg`), which carry no alert, are given too. To handle alerts only, tell them by `isinstance(report, azarashi.reports.dcx.NullMsg)` and pass over them.
 ```python
 import azarashi
 import serial
 
-def show(report):
-    print(report.get_text('en', 'ja'))  # in Japanese when the report has no English
-
 with serial.Serial('/dev/ttyS0', 38400) as ser:
-    while True:
-        try:
-            azarashi.decode_stream(ser, msg_format='ublox', callback=show, unique=True)
-        except azarashi.AzarashiReadOn as e:
-            print(f'# [{type(e).__name__}] {e}')
-        except azarashi.AzarashiReopenStream as e:
-            print(f'# [{type(e).__name__}] {e}')
-            break
-        except azarashi.AzarashiStopReading:
-            break
+    for report in azarashi.iter_stream(ser, 'ublox', unique=True):
+        print(report.get_text('en', 'ja'))  # in Japanese when the report has no English
 ```
 
 ### Exceptions
 
-The three exception classes in the example above say what to do next.
+- A message that cannot be decoded, for example because it was damaged, is written to `logging` as a warning, and the next message follows.
+- At the end of the data, such as the end of a file, the loop ends.
+- When the stream can no longer be used, for example because a USB device was unplugged, the loop raises `AzarashiReopenStream`. Close the stream and open it again. [Reconnect](https://github.com/nbtk/azarashi/blob/main/docs/api.md#reconnect) has an example.
 
-- `AzarashiReadOn`: there is no report this time. The message was damaged, for example, or is of a kind azarashi does not support. Call `decode_stream()` again to go on to the next message.
-- `AzarashiReopenStream`: the stream can no longer be used, for example because a USB device was unplugged. Close the stream and open it again.
-- `AzarashiStopReading`: the data has ended, for example at the end of a file.
-
-What is actually raised is a specific class that inherits from one of the three, such as `AzarashiDisconnectedError`. Exceptions that call for a change in the program, for example for a wrong argument, are not among the three. See [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md) for the details.
+See [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md) for the other exceptions, and for `decode_stream()`, with which you handle every exception yourself.
 
 ### Languages
 

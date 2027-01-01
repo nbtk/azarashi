@@ -75,5 +75,5 @@ def sfrbx(nmea: str, *, gnss: int = 5, sv: int = 0, sig: int = 1, num_words: int
 
 
 def datagram(nmea: str) -> bytes:
-    """A datagram of the net format carrying the message of a QZQSM sentence, after its satellite id."""
+    """A packet of azarashi 0.17 with the message of a QZQSM sentence, after its satellite id."""
     return bytes((int(nmea.split(',')[1]),)) + bytes.fromhex(hex_message(nmea) + '0')
