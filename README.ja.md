@@ -139,7 +139,7 @@ $ azarashi ublox -f /dev/ttyS0 -b 38400 -u
 >>> report.message_type, report.a2_country_region_name, report.a4_hazard_type
 ('EWSS', 'Italy', 'Heat wave')
 ```
-連続して受信する場合は `decode_stream()` を使います。シリアルポートは pySerial で開いて渡してください。メッセージをデコードするたびに `callback` が呼び出されます。`unique=True` を指定すると、同じメッセージは1回だけ渡されます。一部の種類だけを受信する場合は、`message_types='DCR'` や `message_types=('DCR', 'DCX')` のように指定してください。
+連続して受信する場合は、`iter_stream()` を `for` 文で使います。シリアルポートは pySerial で開いて渡してください。`unique=True` を指定すると、同じメッセージは1回だけ渡されます。一部の種類だけを受信する場合は、`message_types='DCR'` や `message_types=('DCR', 'DCX')` のように指定してください。
 
 DCX の警報が出ていない間は、警報を含まない空メッセージ（`dcx.NullMsg`）も渡されます。警報だけを処理する場合は、`isinstance(report, azarashi.reports.dcx.NullMsg)` で見分けて無視してください。
 ```python
@@ -147,27 +147,17 @@ import azarashi
 import serial
 
 with serial.Serial('/dev/ttyS0', 38400) as ser:
-    while True:
-        try:
-            azarashi.decode_stream(ser, msg_format='ublox', callback=print, unique=True)
-        except azarashi.AzarashiReadOn as e:
-            print(f'# [{type(e).__name__}] {e}')
-        except azarashi.AzarashiReopenStream as e:
-            print(f'# [{type(e).__name__}] {e}')
-            break
-        except azarashi.AzarashiStopReading:
-            break
+    for report in azarashi.iter_stream(ser, 'ublox', unique=True):
+        print(report)
 ```
 
 ### Exceptions
 
-上の例で捕捉している3つの例外は、それぞれ取るべき対応を示しています。
+- 破損しているなどの理由でデコードできないメッセージは、`logging` に警告として出力し、次のメッセージに進みます。
+- ファイルの終端に達したときなど、データが終わるとループも終わります。
+- USB デバイスが取り外されたときなど、ストリームが使えなくなると `AzarashiReopenStream` が送出されます。ストリームを閉じて、開き直してください。サンプルコードは [Reconnect](https://github.com/nbtk/azarashi/blob/main/docs/api.ja.md#reconnect) を参照してください。
 
-- `AzarashiReadOn`: 破損したメッセージや未対応のメッセージを受信したときなどに送出されます。`decode_stream()` を再度呼び出せば、次のメッセージから処理を続けられます。
-- `AzarashiReopenStream`: USB デバイスが取り外されたときなど、ストリームが使えなくなったときに送出されます。ストリームを開き直してください。
-- `AzarashiStopReading`: ファイルの終端に達したときなど、入力が終了したときに送出されます。
-
-実際に送出されるのは、`AzarashiDisconnectedError` など、これらのサブクラスです。引数の誤りなど、プログラムの修正が必要なエラーはこの3つには含まれません。詳細は [API](https://github.com/nbtk/azarashi/blob/main/docs/api.ja.md) を参照してください。
+その他の例外と、すべての例外を自分で処理する `decode_stream()` については、[API](https://github.com/nbtk/azarashi/blob/main/docs/api.ja.md) を参照してください。
 
 ### Languages
 

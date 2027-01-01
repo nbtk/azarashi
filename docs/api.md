@@ -4,7 +4,7 @@ English | [日本語](api.ja.md)
 
 # API
 
-This document describes the functions and exceptions for using azarashi from a program. Use [`decode()`](#decode) to decode one message, and [`decode_stream()`](#decode_stream) to keep decoding the data of a receiver or a file.
+This document describes the functions and exceptions for using azarashi from a program. Use [`decode()`](#decode) to decode one message, and [`iter_stream()`](#iter_stream) to keep decoding the data of a receiver or a file.
 
 ## decode()
 
@@ -99,6 +99,50 @@ This example opens a serial device with pySerial and gives each decoded report t
 >>> azarashi.decode_stream(ser, msg_format='ublox', callback=print)
 ```
 
+This example calls `decode_stream()` again and again, and handles the exceptions itself.
+```python
+import azarashi
+import sys
+import serial
+
+with serial.Serial('/dev/ttyS0', 9600) as ser:
+    while True:
+        try:
+            azarashi.decode_stream(ser, 'ublox', print)
+        except azarashi.AzarashiReadOn as e:
+            print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
+        except azarashi.AzarashiReopenStream as e:
+            print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
+            break
+        except azarashi.AzarashiStopReading:
+            break
+```
+A message that could not be decoded is caught in the `except azarashi.AzarashiReadOn` clause, and the next message follows. If you do not need the output, the clause can be just `pass`. The three clauses work the same in any order.
+
+## iter_stream()
+
+```python
+azarashi.iter_stream(stream, msg_format='nmea', *, unique=False, timestamp=None, message_types=None, on_error=None)
+```
+`iter_stream()` gives the reports of a stream one after another in a `for` loop. The loop ends at the end of the data. [Minimal Loop](#minimal-loop) has an example.
+
+- `on_error`: a function that takes an exception. It is called with the exception of each message that could not be decoded, and the next message follows. By default the exception is written to the logger `azarashi` of `logging` as a warning. A program that does not set up `logging` shows it on the standard error.
+- The other arguments are those of [`decode_stream()`](#decode_stream).
+
+| What happened | What the loop does |
+|---|---|
+| A message could not be decoded ([AzarashiReadOn](#azarashireadon)) | calls `on_error` and goes on |
+| A read timed out ([AzarashiTimeoutError](#azarashitimeouterror)) | goes on waiting |
+| The data ended ([AzarashiStopReading](#azarashistopreading)) | ends |
+| The stream can no longer be used ([AzarashiReopenStream](#azarashireopenstream)) | raises the exception |
+| The call is wrong ([AzarashiFixTheCall](#azarashifixthecall)) | raises the exception |
+
+- To open the stream again, catch `AzarashiReopenStream` around the loop, as in [Reconnect](#reconnect). Do not catch `OSError` there. The program's own failures inside the loop, such as a full disk, are an `OSError` too.
+- To stop at the first message that cannot be decoded, give an `on_error` that raises the exception.
+- With a stream made by `socket.makefile()`, the loop also ends when the other end closes the connection. To keep receiving, connect again after the loop.
+- With `unique`, a report counts as received when the loop gets it. If handling it fails, the same message is not given again when it is sent again. To have it given again, use the `callback` of `decode_stream()`.
+- To do something else while no message comes, use `decode_stream()` as in [Timeout](#timeout).
+
 ## reset_reading_state()
 
 ```python
@@ -169,7 +213,7 @@ More classes that tell what happened may be added. If you catch the four, you ne
 
 AzarashiReadOn says that there is no report this time. The stream can still be used, so call `decode_stream()` again. A message that could not be decoded is lost, and the next one follows. After a timeout, the rest of the message is received.
 
-[Minimal Loop](#minimal-loop) has an example.
+[`decode_stream()`](#decode_stream) has an example.
 
 ## AzarashiDecodeError
 
@@ -325,22 +369,12 @@ An EWSS report is not a `dcx.AlertBase`. To use the warnings of EWSS too, check 
 This is the shortest program that keeps receiving.
 ```python
 import azarashi
-import sys
 import serial
 
 with serial.Serial('/dev/ttyS0', 9600) as ser:
-    while True:
-        try:
-            azarashi.decode_stream(ser, 'ublox', print)
-        except azarashi.AzarashiReadOn as e:
-            print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-        except azarashi.AzarashiReopenStream as e:
-            print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-            break
-        except azarashi.AzarashiStopReading:
-            break
+    for report in azarashi.iter_stream(ser, 'ublox'):
+        print(report)
 ```
-A message that could not be decoded is caught in the `except azarashi.AzarashiReadOn` clause, and the next message follows. If you do not need the output, the clause can be just `pass`. The three clauses work the same in any order.
 
 To keep receiving after a device is plugged in again, see the example in [Reconnect](#reconnect). To do something else at each timeout, see the one in [Timeout](#timeout).
 
@@ -349,23 +383,10 @@ To keep receiving after a device is plugged in again, see the example in [Reconn
 This example replays a recorded file.
 ```python
 import azarashi
-import sys
 
-def example():
-    with open('qzss.ubx', mode='rb') as f:
-        while True:
-            try:
-                azarashi.decode_stream(f, msg_format='ublox', callback=print)
-            except azarashi.AzarashiDecodeError as e:
-                print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-            except azarashi.AzarashiStopReading as e:
-                print(f'{e}', file=sys.stderr)
-                return 0
-            except Exception as e:
-                print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-                return 1
-
-exit(example())
+with open('qzss.ubx', mode='rb') as f:
+    for report in azarashi.iter_stream(f, 'ublox'):
+        print(report)
 ```
 
 ### pySerial
@@ -373,28 +394,12 @@ exit(example())
 This example opens a serial port with [pySerial](https://pyserial.readthedocs.io/en/latest/) and shows the fields of the reports it receives.
 ```python
 import azarashi
-import sys
 import serial
 import pprint
 
-def handler(report):
-    pprint.pprint(report.get_params())
-
-def example():
-    with serial.Serial('/dev/ttyS0', 9600) as ser:
-        while True:
-            try:
-                azarashi.decode_stream(ser, 'ublox', handler, unique=True)
-            except azarashi.AzarashiDecodeError as e:
-                print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-            except azarashi.AzarashiStopReading as e:
-                print(f'{e}', file=sys.stderr)
-                return 0
-            except Exception as e:
-                print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-                return 1
-
-exit(example())
+with serial.Serial('/dev/ttyS0', 9600) as ser:
+    for report in azarashi.iter_stream(ser, 'ublox', unique=True):
+        pprint.pprint(report.get_params())
 ```
 
 ### Reconnect
@@ -406,26 +411,20 @@ import sys
 import time
 import serial
 
-def example():
-    ser = serial.Serial('/dev/ttyS0', 9600)
-    while True:
+ser = serial.Serial('/dev/ttyS0', 9600)
+while True:
+    try:
+        for report in azarashi.iter_stream(ser, 'ublox', unique=True):
+            print(report)
+        break  # the data has ended
+    except azarashi.AzarashiReopenStream as e:
+        print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
+        ser.close()
+        time.sleep(1)  # wait for the device to come back
         try:
-            azarashi.decode_stream(ser, 'ublox', print, unique=True)
-        except azarashi.AzarashiReopenStream as e:
-            print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-            ser.close()
-            time.sleep(1)  # wait for the device to come back
-            try:
-                ser.open()  # the same object, so it still remembers the duplicates
-            except Exception as not_back_yet:  # pySerial also raises termios.error, which is not an OSError
-                print(f'# [{type(not_back_yet).__name__}] {not_back_yet}', file=sys.stderr)
-        except azarashi.AzarashiReadOn as e:
-            print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-        except azarashi.AzarashiStopReading as e:
-            print(f'{e}', file=sys.stderr)
-            return 0
-
-exit(example())
+            ser.open()  # the same object, so it still remembers the duplicates
+        except Exception as not_back_yet:  # pySerial also raises termios.error, which is not an OSError
+            print(f'# [{type(not_back_yet).__name__}] {not_back_yet}', file=sys.stderr)
 ```
 
 ### Timeout

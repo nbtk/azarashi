@@ -183,6 +183,7 @@ EVERY_DOCUMENT = ['README.md', 'README.ja.md', *sorted(path.relative_to(ROOT).as
 #: the blocks that show how a function is called; test_the_signatures_shown_are_the_functions_own holds them
 SIGNATURES = {('docs/api.md', 'azarashi.decode(msg,'): {'azarashi.decode': azarashi.decode},
               ('docs/api.md', 'azarashi.decode_stream(stream,'): {'azarashi.decode_stream': azarashi.decode_stream},
+              ('docs/api.md', 'azarashi.iter_stream(stream,'): {'azarashi.iter_stream': azarashi.iter_stream},
               ('docs/api.md', 'azarashi.reset_reading_state(stream,'):
                   {'azarashi.reset_reading_state': azarashi.reset_reading_state},
               ('docs/network.md', 'Receiver(bind_addr='): {'Receiver': Receiver, 'Receiver.start': Receiver.start},
@@ -222,7 +223,7 @@ def test_every_python_example_is_run_or_known_not_to_be():
         for i, (language, body) in enumerate(blocks):
             if language == 'python' and '>>>' in body:
                 accounted |= {(document, i), (document, i + 1)}  # a doctest, and the output that follows it
-            elif language == 'python' and 'serial.Serial' in body and 'while ' in body:
+            elif language == 'python' and 'serial.Serial' in body and 'import serial' in body:
                 accounted.add((document, i))  # run by test_disconnect.py against a device that is pulled out
     for document, marker in [*SIGNATURES, *RUN]:
         body = _block(document, marker)
@@ -263,9 +264,7 @@ def test_the_io_stream_example_reads_a_recording_to_the_end(tmp_path, monkeypatc
     frames = gzip.decompress((ROOT / 'tests/ublox_260924.ubx.gz').read_bytes())[:200_000]
     (tmp_path / 'qzss.ubx').write_bytes(frames)
     monkeypatch.chdir(tmp_path)
-    exits = []
-    _run('docs/api.md', "open('qzss.ubx', mode='rb')", {'exit': exits.append})
-    assert exits == [0]
+    _run('docs/api.md', "open('qzss.ubx', mode='rb')")
     assert '防災気象情報' in capsys.readouterr().out
 
 

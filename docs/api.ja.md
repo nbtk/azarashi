@@ -4,7 +4,7 @@
 
 # API
 
-azarashi の関数と例外のリファレンスです。1つのメッセージをデコードする場合は [`decode()`](#decode) を、受信機やファイルから連続して読み込む場合は [`decode_stream()`](#decode_stream) を使います。
+azarashi の関数と例外のリファレンスです。1つのメッセージをデコードする場合は [`decode()`](#decode) を、受信機やファイルから連続して読み込む場合は [`iter_stream()`](#iter_stream) を使います。
 
 ## decode()
 
@@ -99,6 +99,50 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 >>> azarashi.decode_stream(ser, msg_format='ublox', callback=print)
 ```
 
+`decode_stream()` を繰り返し呼び出し、例外を自分で処理する例です。
+```python
+import azarashi
+import sys
+import serial
+
+with serial.Serial('/dev/ttyS0', 9600) as ser:
+    while True:
+        try:
+            azarashi.decode_stream(ser, 'ublox', print)
+        except azarashi.AzarashiReadOn as e:
+            print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
+        except azarashi.AzarashiReopenStream as e:
+            print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
+            break
+        except azarashi.AzarashiStopReading:
+            break
+```
+デコードに失敗したメッセージは `except azarashi.AzarashiReadOn` で捕捉し、次のメッセージに進みます。エラーを表示する必要がなければ `pass` だけでも構いません。3つの `except` 節の順序は動作に影響しません。
+
+## iter_stream()
+
+```python
+azarashi.iter_stream(stream, msg_format='nmea', *, unique=False, timestamp=None, message_types=None, on_error=None)
+```
+ストリームのレポートを `for` 文で1件ずつ取得します。データが終わると、ループも終わります。サンプルコードは [Minimal Loop](#minimal-loop) を参照してください。
+
+- `on_error`: 例外を引数に取る関数です。デコードに失敗したメッセージごとに例外を渡して呼び出し、次のメッセージに進みます。省略すると、例外を `logging` のロガー `azarashi` に警告として出力します。`logging` を設定していないプログラムでは、標準エラー出力に表示されます。
+- 他の引数は [`decode_stream()`](#decode_stream) と同じです。
+
+| 発生したこと | ループの動作 |
+|---|---|
+| メッセージのデコードに失敗した（[AzarashiReadOn](#azarashireadon)） | `on_error` を呼び出し、次へ進む |
+| 読み込みがタイムアウトした（[AzarashiTimeoutError](#azarashitimeouterror)） | 待ち続ける |
+| データが終わった（[AzarashiStopReading](#azarashistopreading)） | 終わる |
+| ストリームが使えなくなった（[AzarashiReopenStream](#azarashireopenstream)） | 例外を送出する |
+| 呼び出し方に誤りがある（[AzarashiFixTheCall](#azarashifixthecall)） | 例外を送出する |
+
+- ストリームを開き直す場合は、[Reconnect](#reconnect) のように、ループの外側で `AzarashiReopenStream` を捕捉してください。`OSError` では捕捉しないでください。ディスクの空き不足など、ループの中で起きたプログラム自身のエラーも `OSError` です。
+- デコードに失敗した時点で停止する場合は、受け取った例外を送出する関数を `on_error` に指定してください。
+- `socket.makefile()` で作成したストリームでは、相手が接続を閉じたときにもループが終わります。受信を続ける場合は、ループの後で接続し直してください。
+- `unique` を指定すると、ループがレポートを取得した時点で受信済みになります。その後の処理に失敗しても、再送された同じメッセージは取得できません。もう一度取得する必要がある場合は、`decode_stream()` の `callback` を使用してください。
+- メッセージが届かない間に別の処理を行う場合は、[Timeout](#timeout) のように `decode_stream()` を使用してください。
+
 ## reset_reading_state()
 
 ```python
@@ -169,7 +213,7 @@ AzarashiException
 
 レポートを取得できなかったことを示す基底クラスです。ストリームは引き続き使用できるため、`decode_stream()` を再度呼び出してください。デコードに失敗したメッセージは失われ、次のメッセージに進みます。タイムアウトの場合は、メッセージの続きから受信します。
 
-サンプルコードは [Minimal Loop](#minimal-loop) を参照してください。
+サンプルコードは [`decode_stream()`](#decode_stream) を参照してください。
 
 ## AzarashiDecodeError
 
@@ -325,22 +369,12 @@ EWSS のレポートは `dcx.AlertBase` を継承していません。EWSS の�
 連続して受信する最小限のプログラムです。
 ```python
 import azarashi
-import sys
 import serial
 
 with serial.Serial('/dev/ttyS0', 9600) as ser:
-    while True:
-        try:
-            azarashi.decode_stream(ser, 'ublox', print)
-        except azarashi.AzarashiReadOn as e:
-            print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-        except azarashi.AzarashiReopenStream as e:
-            print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-            break
-        except azarashi.AzarashiStopReading:
-            break
+    for report in azarashi.iter_stream(ser, 'ublox'):
+        print(report)
 ```
-デコードに失敗したメッセージは `except azarashi.AzarashiReadOn` で捕捉し、次のメッセージに進みます。エラーを表示する必要がなければ `pass` だけでも構いません。3つの `except` 節の順序は動作に影響しません。
 
 デバイスの抜き差しに対応する場合は [Reconnect](#reconnect) を、タイムアウト時に別の処理を行う場合は [Timeout](#timeout) を参照してください。
 
@@ -349,23 +383,10 @@ with serial.Serial('/dev/ttyS0', 9600) as ser:
 記録したファイルを再生する例です。
 ```python
 import azarashi
-import sys
 
-def example():
-    with open('qzss.ubx', mode='rb') as f:
-        while True:
-            try:
-                azarashi.decode_stream(f, msg_format='ublox', callback=print)
-            except azarashi.AzarashiDecodeError as e:
-                print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-            except azarashi.AzarashiStopReading as e:
-                print(f'{e}', file=sys.stderr)
-                return 0
-            except Exception as e:
-                print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-                return 1
-
-exit(example())
+with open('qzss.ubx', mode='rb') as f:
+    for report in azarashi.iter_stream(f, 'ublox'):
+        print(report)
 ```
 
 ### pySerial
@@ -373,28 +394,12 @@ exit(example())
 [pySerial](https://pyserial.readthedocs.io/en/latest/) でシリアルポートを開き、受信したレポートのフィールドを表示する例です。
 ```python
 import azarashi
-import sys
 import serial
 import pprint
 
-def handler(report):
-    pprint.pprint(report.get_params())
-
-def example():
-    with serial.Serial('/dev/ttyS0', 9600) as ser:
-        while True:
-            try:
-                azarashi.decode_stream(ser, 'ublox', handler, unique=True)
-            except azarashi.AzarashiDecodeError as e:
-                print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-            except azarashi.AzarashiStopReading as e:
-                print(f'{e}', file=sys.stderr)
-                return 0
-            except Exception as e:
-                print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-                return 1
-
-exit(example())
+with serial.Serial('/dev/ttyS0', 9600) as ser:
+    for report in azarashi.iter_stream(ser, 'ublox', unique=True):
+        pprint.pprint(report.get_params())
 ```
 
 ### Reconnect
@@ -406,26 +411,20 @@ import sys
 import time
 import serial
 
-def example():
-    ser = serial.Serial('/dev/ttyS0', 9600)
-    while True:
+ser = serial.Serial('/dev/ttyS0', 9600)
+while True:
+    try:
+        for report in azarashi.iter_stream(ser, 'ublox', unique=True):
+            print(report)
+        break  # データが終わりました。
+    except azarashi.AzarashiReopenStream as e:
+        print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
+        ser.close()
+        time.sleep(1)  # デバイスの復帰を待ちます。
         try:
-            azarashi.decode_stream(ser, 'ublox', print, unique=True)
-        except azarashi.AzarashiReopenStream as e:
-            print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-            ser.close()
-            time.sleep(1)  # デバイスの復帰を待ちます。
-            try:
-                ser.open()  # 同じオブジェクトを開き直し、重複判定を引き継ぎます。
-            except Exception as not_back_yet:  # pySerial は OSError ではない termios.error も送出します。
-                print(f'# [{type(not_back_yet).__name__}] {not_back_yet}', file=sys.stderr)
-        except azarashi.AzarashiReadOn as e:
-            print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
-        except azarashi.AzarashiStopReading as e:
-            print(f'{e}', file=sys.stderr)
-            return 0
-
-exit(example())
+            ser.open()  # 同じオブジェクトを開き直し、重複判定を引き継ぎます。
+        except Exception as not_back_yet:  # pySerial は OSError ではない termios.error も送出します。
+            print(f'# [{type(not_back_yet).__name__}] {not_back_yet}', file=sys.stderr)
 ```
 
 ### Timeout
