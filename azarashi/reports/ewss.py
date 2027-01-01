@@ -3,7 +3,7 @@ from typing import Any
 
 from ..definitions.galileo.ewss import camf_of
 from .base import MessageBase
-from .camf import CAMF, AlertFields, set_fields, test_line
+from .camf import CAMF, AlertFields, set_fields, test_line, texts_of
 
 
 class EmergencyWarning(MessageBase, AlertFields):
@@ -32,7 +32,7 @@ class EmergencyWarning(MessageBase, AlertFields):
         return self._text(japanese=True)
 
     def _texts(self) -> dict[str, str]:
-        return {'en': self._text(japanese=False)}
+        return texts_of(self._text(japanese=True), self._text(japanese=False))
 
     def _text(self, japanese: bool) -> str:
         """The report in English, with the Japanese of the fields that have it when japanese is set."""

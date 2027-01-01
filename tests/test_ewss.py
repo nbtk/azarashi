@@ -208,6 +208,7 @@ def test_the_japanese_library_is_marked_only_in_the_whole_text():
     report = azarashi.decode(b''.join(warning(**{**ITALY, 'a2': 111, 'a9': 1, 'a11': 126})), 'ublox')
     assert report.a11_japanese_library and '(ja): ' in str(report)
     assert '(ja): ' not in report.get_text('en')
+    assert report.get_text() == report.get_text('ja') == str(report) and list(report.get_texts()) == ['ja', 'en']
 
 
 def _record(**fields):

@@ -4,7 +4,7 @@
 
 # Reports
 
-`decode()` と `decode_stream()` が返すレポートオブジェクトのリファレンスです。関数の使い方は [API](api.ja.md) を参照してください。
+`decode()`、`iter_stream()`、`decode_stream()` で取得するレポートオブジェクトのリファレンスです。関数の使い方は [API](api.ja.md) を参照してください。
 
 ## Kinds of Reports
 
@@ -81,16 +81,16 @@ report.get_texts()           # すべての言語: {'ja': '…', 'en': '…'}
 | DCR | 日本語 | 英語 | JST | 8月21日9時4分（日本語）、09:04 JST, 21 Aug.（英語） |
 | DCR（南海トラフ地震に関連する情報） | 日本語 | なし | JST | 8月21日9時4分 |
 | DCR（北西太平洋津波情報） | 英語 | なし | UTC | --08-21T00:04Z |
-| DCX（日本語を含むもの） | 日本語の行を含む英語（`ja`） | 英語 | UTC | 2026-09-17T01:00:00Z |
-| DCX（日本語を含まないもの）、EWSS | 英語 | なし | UTC | 2026-09-17T01:00:00Z |
+| DCX、EWSS（日本語を含むもの） | 日本語の行を含む英語（`ja`） | 英語 | UTC | 2026-09-17T01:00:00Z |
+| DCX、EWSS（日本語を含まないもの） | 英語 | なし | UTC | 2026-09-17T01:00:00Z |
 
 - DCR の英訳には気象庁の公式訳を使用し、公式訳がないものは azarashi が独自に翻訳しています。詳細は [English Translation Policy](english-translation-policy.md) を参照してください。
-- DCX のテキストでは、指示文と対象地域に日本語がある場合、`(ja)` の行に日本語も表示されます。`get_text('ja')` はこのテキストを返し、`get_text('en')` は `(ja)` の行を除いたテキストを返します。
+- DCX と EWSS のテキストでは、指示文と対象地域に日本語がある場合、`(ja)` の行に日本語も表示されます。`get_text('ja')` はこのテキストを返し、`get_text('en')` は `(ja)` の行を除いたテキストを返します。
 - 火山の活動時刻は、日付までしかわからない場合に限り、UTC の日付で表示されます。
 
 ## Construction, Mutation and Subclassing
 
-レポートの作成には `decode()` または `decode_stream()` を使ってください。コンストラクタの引数はバージョンによって変わることがあります。
+レポートの作成には `decode()`、`iter_stream()`、`decode_stream()` のいずれかを使ってください。コンストラクタの引数はバージョンによって変わることがあります。
 
 レポートのフィールドは変更できますが、ほかのフィールドには反映されません。例えば `magnitude` を変更しても、`magnitude_raw`、`message`、`raw`、`nmea` は元の値のままです。JSON は `magnitude_raw` から生成されるため、こちらも変わりません。
 

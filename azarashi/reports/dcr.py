@@ -747,7 +747,7 @@ class Weather(Base):
                  weather_forecast_regions_raw: list[int],
                  **kwargs: Any) -> None:
         super().__init__(**kwargs)
-        self._set_all_clear(weather_warning_state_raw in no_warning.WEATHER_WARNING_STATE)
+        self._set_all_clear(bool(weather_forecast_regions_raw) and weather_warning_state_raw in no_warning.WEATHER_WARNING_STATE)
         if weather_warning_state_raw not in (1, 2):
             self.action = 'unrecognized'
         self.weather_warning_state = weather_warning_state

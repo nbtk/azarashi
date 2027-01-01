@@ -3,7 +3,7 @@ from typing import Any
 
 from .base import MessageBase
 from .camf import CAMF as CommonCAMF
-from .camf import AlertFields, set_fields, test_line
+from .camf import AlertFields, set_fields, test_line, texts_of
 
 
 class CAMF(CommonCAMF):
@@ -84,8 +84,7 @@ class AlertBase(Base, AlertFields):
         return self._text(japanese=True)
 
     def _texts(self) -> dict[str, str]:
-        text, english = self._text(japanese=True), self._text(japanese=False)
-        return {'en': english} if text == english else {'ja': text, 'en': english}
+        return texts_of(self._text(japanese=True), self._text(japanese=False))
 
     def _text(self, japanese: bool) -> str:
         """The report in English, with the Japanese of the fields that have it when japanese is set."""
