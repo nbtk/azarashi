@@ -113,6 +113,9 @@ table has no English.
 - **Flood forecast regions** (`flood_forecast_region`): the dictionary names a region by its river
   system, where the DCR adds the prefectural region in brackets. A comma sets a river system apart
   from its river, where the dictionary uses spaces.
+  Where different rivers have the same English, the prefectures in the DCR's brackets follow the
+  name, as in Arakawa River (Fukushima Prefecture). These are Arakawa River, Nakagawa River and
+  Koto River.
 - **Notifications** (`notification_on_disaster_prevention`) 107, 109, 121 to 124, 131, 132 and
   141 are put together from the dictionary's sentences; 111 is the dictionary's English for the
   same sentence with 検潮所で, which its English leaves out.
