@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 import warnings
+import zipfile
 from datetime import UTC, datetime
 
 import pytest
@@ -394,3 +395,91 @@ def test_it_gives_no_warning_of_its_own():
 def test_null_messages_are_given_too():
     reports = azarashi.iter_stream(io.BytesIO(RECORDING), 'ublox')
     assert any(isinstance(report, dcx.NullMsg) for report in itertools.islice(reports, 500))
+
+
+# what the reading must not lose or use up
+
+@needs_pty
+@pytest.mark.parametrize('timeout', [0, 0.001])
+def test_a_port_that_does_not_wait_does_not_use_up_the_cpu(timeout):
+    import tty
+    master, slave = os.openpty()
+    tty.setraw(slave)
+    reports = []
+    with serial.Serial(os.ttyname(slave), timeout=timeout) as port:
+        def read():
+            for report in azarashi.iter_stream(port, 'ublox'):
+                reports.append(report)
+                return
+        thread = threading.Thread(target=read, daemon=True)
+        used = time.process_time()
+        thread.start()
+        time.sleep(1)
+        used = time.process_time() - used
+        os.write(master, sfrbx(EEW))
+        thread.join(5)
+    os.close(master)
+    os.close(slave)
+    assert reports == [azarashi.decode(EEW)]
+    assert used < 0.5
+
+
+NOISY = f'{EEW}\n'.encode() + b'$GNG\xff\xfeA\n' + f'{L_ALERT}\n'.encode()
+
+
+def _types(stream, msg_format='nmea', **options):
+    return [report.message_type for report in azarashi.iter_stream(stream, msg_format, **options)]
+
+
+def test_line_noise_in_a_text_stream_loses_no_message(tmp_path):
+    path = tmp_path / 'messages.log'
+    path.write_bytes(NOISY)
+    with open(path, encoding='utf-8') as f:
+        assert _types(f) == ['DCR', 'DCX']
+    with open(path, encoding='utf-8') as f:
+        assert azarashi.decode_stream(f).message_type == 'DCR'
+        assert azarashi.decode_stream(f).message_type == 'DCX'
+
+
+def test_a_text_stream_keeps_its_encoding_and_what_the_program_has_read(tmp_path):
+    path = tmp_path / 'messages.log'
+    path.write_text(f'title\n{EEW}\n{L_ALERT}\n', encoding='utf-16')
+    with open(path, encoding='utf-16') as f:
+        assert _types(f) == ['DCR', 'DCX']
+    with open(path, encoding='utf-16') as f:
+        assert f.readline() == 'title\n'
+        assert _types(f) == ['DCR', 'DCX'] and f.errors == 'strict'
+
+
+class _Interrupted(io.RawIOBase):
+    """A stream whose read raises once, when it comes to a place in the data."""
+
+    def __init__(self, data, at, error):
+        self._data, self._at, self._error = io.BytesIO(data), at, error
+
+    def readable(self):
+        return True
+
+    def read(self, size=-1):
+        if self._error is not None and self._data.tell() == self._at:
+            error, self._error = self._error, None
+            raise error
+        return self._data.read(size)
+
+
+@pytest.mark.parametrize('error', [KeyboardInterrupt, RuntimeError])
+@pytest.mark.parametrize('at', range(len(sfrbx(EEW))))
+def test_an_exception_while_a_frame_is_read_loses_nothing(at, error):
+    stream, kinds = _Interrupted(sfrbx(EEW) + sfrbx(L_ALERT), at, error()), []
+    with pytest.raises(error):
+        for report in azarashi.iter_stream(stream, 'ublox'):
+            kinds.append(report.message_type)
+    assert kinds + _types(stream, 'ublox') == ['DCR', 'DCX']
+
+
+@pytest.mark.parametrize('msg_format, data', [('ublox', sfrbx(EEW) + sfrbx(L_ALERT)), ('nmea', f'{EEW}\n{L_ALERT}\n'.encode())])
+def test_a_file_in_a_zip_archive_is_read(tmp_path, msg_format, data):
+    with zipfile.ZipFile(tmp_path / 'recordings.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr('recording', data)
+    with zipfile.ZipFile(tmp_path / 'recordings.zip') as archive, archive.open('recording') as f:
+        assert _types(f, msg_format) == ['DCR', 'DCX']

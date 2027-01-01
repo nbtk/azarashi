@@ -1,6 +1,10 @@
+import contextlib
+import inspect
+import io
 import logging
 import numbers
 import threading
+import time
 import warnings
 from collections.abc import Callable, Collection, Hashable, Iterable, Iterator
 from decimal import Decimal
@@ -235,6 +239,26 @@ _EXTRACTORS: dict[str, Callable[..., str | bytes]] = {
 }
 
 
+def _read1_arguments(read1: Callable[..., Any]) -> tuple[Any, ...]:
+    """read1() of a file in a zip archive, unlike the others, needs a size."""
+    if inspect.ismethod(read1):  # the others are not written in Python
+        try:
+            inspect.signature(read1).bind()
+        except TypeError:
+            return (-1,)
+    return ()
+
+
+def _replace_undecodable(stream: QzssDcrStream) -> None:
+    """Let line noise through a text stream, as through a binary one. The checksum rejects it.
+
+    The error that it raises instead would also lose the lines after it that have been read ahead.
+    """
+    if isinstance(stream, io.TextIOWrapper) and stream.errors == 'strict':
+        with contextlib.suppress(io.UnsupportedOperation):  # the program has read from it before
+            stream.reconfigure(errors='replace')
+
+
 def _select_reader(stream: QzssDcrStream, msg_format: str) -> tuple[Callable[..., Any], tuple[Any, ...]]:
     """The method that reads a stream in a format, and its arguments."""
     if msg_format == 'net':
@@ -247,7 +271,7 @@ def _select_reader(stream: QzssDcrStream, msg_format: str) -> tuple[Callable[...
         raise AzarashiArgumentTypeError(f'readline() does not exist: {type(stream)}')
     for owner in (stream, getattr(stream, 'buffer', None)):  # the buffer of a text stream, such as sys.stdin
         if callable(read1 := getattr(owner, 'read1', None)):
-            return read1, ()
+            return read1, _read1_arguments(read1)
     if callable(read := getattr(stream, 'read', None)):
         return read, (1,)  # positional: raw streams (io.FileIO, SocketIO) reject read(size=1)
     raise AzarashiArgumentTypeError(f'Neither read() nor read1() exists: {type(stream)}')
@@ -315,6 +339,8 @@ def decode_stream(stream: QzssDcrStream,
 
     lock = stream_lock(stream)
     reading_lock = _reader_lock(reader)
+    with lock:
+        _replace_undecodable(stream)
     while True:
         with lock:  # the state of a stream belongs to one thread at a time, message by message
             with reading_lock:  # shared buffers must yield one complete frame at a time
@@ -347,6 +373,10 @@ def _log(error: AzarashiReadOn) -> None:
     logging.getLogger('azarashi').warning('[%s] %s', type(error).__name__, error)
 
 
+#: seconds. A read that times out sooner did not wait, as on a port with timeout=0, so the loop waits in its place
+_SHORTEST_WAIT = 0.01
+
+
 class _Reports:
     """The reports of a stream, one after another. After an exception it goes on, which a generator does not."""
 
@@ -360,10 +390,12 @@ class _Reports:
 
     def __next__(self) -> Report:
         while not self._has_ended:
+            began = time.monotonic()
             try:
                 return self._read()
-            except AzarashiTimeoutError:
-                pass  # the rest of the message is still to come
+            except AzarashiTimeoutError:  # the rest of the message is still to come
+                if time.monotonic() - began < _SHORTEST_WAIT:
+                    time.sleep(_SHORTEST_WAIT)
             except AzarashiReadOn as e:
                 self._on_error(e)
             except AzarashiStopReading:

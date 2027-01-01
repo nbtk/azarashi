@@ -45,7 +45,9 @@ def _find_header(buf: bytearray, reader: Callable[..., bytes | None], reader_arg
     while matched < len(header):
         try:
             byte = _pop(1, buf, reader, reader_args)[0]
-        except INCOMPLETE:
+        except AzarashiReopenStream:
+            raise
+        except BaseException:  # also of the program, such as Ctrl-C while the stream is read
             buf[:0] = header[:matched]  # a later call resumes from the partial header
             raise
         if byte == header[matched]:
@@ -76,6 +78,9 @@ def _read_frame(buf: bytearray, reader: Callable[..., bytes | None], reader_args
                 failures.get(reader)[:] = [e]
             return None
         buf[:0] = RXM_SFRBX_HEADER + length  # a later call resumes this frame
+        raise
+    except BaseException:
+        buf[:0] = RXM_SFRBX_HEADER + length
         raise
     return RXM_SFRBX_HEADER + length + payload
 

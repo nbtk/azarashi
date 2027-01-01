@@ -244,7 +244,8 @@ AzarashiTimeoutError is raised when the time runs out before a message has come,
 **To receive over a TCP socket, do not combine `socket.makefile()` with `settimeout()`.** After one timeout, that file object can no longer be used, and [AzarashiReopenStream](#azarashireopenstream) is raised. Use `socket://` of pySerial instead.
 ```python
 port = serial.serial_for_url('socket://192.168.1.10:2000', timeout=1)
-azarashi.decode_stream(port, 'ublox', print)
+for report in azarashi.iter_stream(port, 'ublox'):
+    print(report)
 ```
 
 It does not inherit from `TimeoutError` or `OSError` of Python. A program that reconnects in `except OSError` does not reconnect for a timeout.

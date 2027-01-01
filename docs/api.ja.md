@@ -244,7 +244,8 @@ AzarashiException
 **TCP ソケットを使用する場合は、`socket.makefile()` と `settimeout()` を組み合わせないでください。** 一度タイムアウトするとファイルオブジェクトが使用できなくなり、[AzarashiReopenStream](#azarashireopenstream) が送出されます。代わりに pySerial の `socket://` を使用してください。
 ```python
 port = serial.serial_for_url('socket://192.168.1.10:2000', timeout=1)
-azarashi.decode_stream(port, 'ublox', print)
+for report in azarashi.iter_stream(port, 'ublox'):
+    print(report)
 ```
 
 Python の `TimeoutError` と `OSError` は継承していません。そのため、`except OSError` で再接続するプログラムでも、タイムアウトでは再接続しません。
