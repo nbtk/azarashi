@@ -39,7 +39,7 @@ A message that is not DCR, DCX or EWSS raises [AzarashiInvalidMessageError](#aza
 ```python
 azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, messages=None)
 ```
-- `stream`: the stream to decode. Open a serial device with pySerial, and a file with `open(path, 'rb')`.
+- `stream`: the stream to decode. Open a serial device with pySerial, and a file with `open(path, 'rb')`. Give the pySerial port itself, not one wrapped in `io.BufferedReader` or `io.TextIOWrapper`. Through a wrapper, a timeout looks like the end of the data.
 - `msg_format`: the format of the stream, one of those in the table below. The default is `nmea`.
 - `callback`: a function that takes a report. With it, `decode_stream()` calls `callback(report, *callback_args, **callback_kwargs)` for each report, until an exception is raised. Without it, `decode_stream()` returns the first report and ends.
 - `callback_args`, `callback_kwargs`: the arguments to give to `callback`.
@@ -74,8 +74,9 @@ Duplicates are judged by these rules.
 
 - Received messages are remembered for each stream object. When the same message comes on two streams, it is received once on each.
 - Only the latest 256 messages are remembered.
+- An update of a DCX or EWSS warning can say the same as an earlier one, for example when the severity is raised, lowered and raised again. With `True`, the later one is ignored when it comes within 24 hours of the earlier one. To receive it, give a number of seconds that is longer than the interval at which the message is repeated.
 - A report for which `callback` raised an exception is not remembered. The next time the same message comes, `callback` is called again.
-- The time is measured by the `timestamp` of the reports. If you give `timestamp` to `decode_stream()`, that time stands still, so the same message is never received again.
+- The time is measured by the `timestamp` of the reports. If you give `timestamp` to `decode_stream()`, that time stands still, so the same message is not received again however long the gap is.
 - When a page on another stream completes the [Nankai Trough earthquake information](dcr.md#dcrnankaitroughearthquake), a page that has come before is received once more.
 
 ### Reception Time
@@ -86,7 +87,7 @@ The reception time is in `timestamp` of a report. The years and days that the da
 2. The date and time in the stream. They come from the RMC sentence with `nmea`, from the RMC sentence or the UBX-NAV-PVT frame with `ublox`, and from the GPS time of each record with `l1s`.
 3. The current time. It is also used until the first date and time have come.
 
-Give `timestamp` when you replay a [recording](cli.md#record-and-replay) that has no date and time in it. Every report then has the same time, so do not give it for live reception. It cannot be given with `l1s`.
+Give `timestamp` when you replay a [recording](cli.md#record-and-replay) that has no date and time in it. Every report then has the same time, so do not give it for live reception. It cannot be given with `l1s`. EWSS cannot be received with `ublox` from a recording without the date and time, even with `timestamp`.
 
 ### Example
 
@@ -104,7 +105,7 @@ This example opens a serial device with pySerial and gives each decoded report t
 azarashi.reset_reading_state(stream, msg_format='nmea')
 ```
 
-`reset_reading_state()` throws away data that has been received only in part. It keeps what `unique` remembers of duplicates.
+`reset_reading_state()` throws away data that has been received only in part, and messages that have been read from the stream and not yet returned. It keeps what `unique` remembers of duplicates.
 
 Use it when you stop receiving in the middle and open the same stream object again. Without it, data from before and after can be joined into a broken message.
 
@@ -178,12 +179,13 @@ AzarashiDecodeError says that a message could not be decoded. It is the parent o
 
 AzarashiInvalidMessageError is raised for a message that is not valid.
 
-- The checksum, the CRC or the length is wrong
+- The checksum, the CRC, the LRC or the length is wrong
 - The message is empty
 - The message is not DCR, DCX or EWSS
 - The version or the kind of disaster of DCR is one that azarashi does not support
 - The report time of DCR is not a valid time
 - The eight frames of an EWSS message are not pages in a row, or the receiver gave no time for them
+- A part of an L1S archive is damaged, or the time of a record does not follow that of the records before it
 
 A value that is not in a code table does not raise it by itself. Such a value is in the report under a name such as `火山(コード番号：999)`, volcano (code number: 999).
 
@@ -220,6 +222,8 @@ The next two classes tell what happened. After either, opening the stream again 
 ### AzarashiDisconnectedError
 
 AzarashiDisconnectedError is raised when the device or the other end of a connection is gone: for example, when a USB serial device is pulled out or a TCP connection is reset.
+
+It is not raised when the other machine loses power or the network is cut, because no notice of that arrives. `decode_stream()` then keeps waiting. Open `socket://` with a `timeout`, and open the stream again when AzarashiTimeoutError has been raised for a while, such as a minute, without a message in between.
 
 ### AzarashiStreamClosedError
 
@@ -407,7 +411,7 @@ def example():
             time.sleep(1)  # wait for the device to come back
             try:
                 ser.open()  # the same object, so it still remembers the duplicates
-            except OSError as not_back_yet:
+            except Exception as not_back_yet:  # pySerial also raises termios.error, which is not an OSError
                 print(f'# [{type(not_back_yet).__name__}] {not_back_yet}', file=sys.stderr)
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
@@ -565,7 +569,8 @@ def main():
     while True:
         try:
             port.open()
-        except OSError as e:
+        except Exception as e:  # pySerial also raises termios.error, which is not an OSError
+            port.close()  # socket:// can be left open when opening fails
             seconds = BACKOFF[min(attempt, len(BACKOFF) - 1)]
             logger.warning('[%s] %s: opening again in %d seconds', type(e).__name__, e, seconds)
             attempt += 1
@@ -579,6 +584,7 @@ def main():
             port.close()
         if code is not None:
             return code
+        time.sleep(BACKOFF[0])  # a port can open and fail at once again and again
 
 if __name__ == '__main__':
     sys.exit(main())

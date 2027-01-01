@@ -1,20 +1,9 @@
-from datetime import UTC, datetime
 from typing import Any, Generic, TypeVar
 
 from .context import Frame, Message
+from ...definitions.qzss.l1s import content_of
 from ...reports import Report
 from ...exceptions import AzarashiNotImplementedError
-
-
-class InputDecoder:
-    """Mutable input parsing state with one normalized reception timestamp."""
-
-    message: bytes
-
-    def __init__(self, sentence: str | bytes, *, timestamp: datetime | None = None) -> None:
-        self.sentence = sentence
-        self.raw = b''
-        self.timestamp = (datetime.now(UTC) if timestamp is None else timestamp).astimezone(UTC)
 
 
 _Context = TypeVar('_Context', bound=Frame)
@@ -37,15 +26,14 @@ class ContextDecoder(Generic[_Context]):
     def nmea(self) -> str:
         return self.context.nmea if isinstance(self.context, Message) else ''
 
-    def extract_field(self, slider: int, size: int) -> int:
-        field = bytearray(self.context.message[slider >> 3:(slider + size >> 3) + 1])
-        field[0] = field[0] & (2 ** (8 - (slider & 7)) - 1)
-        return int.from_bytes(field, 'big') >> (8 - (slider + size & 7))
+    def extract_field(self, position: int, size: int) -> int:
+        """size bits from a position in the message, counted from 0."""
+        message = self.context.message
+        return int.from_bytes(message, 'big') >> (8 * len(message) - position - size) & (1 << size) - 1
 
     @property
     def raw(self) -> bytes:
-        start = 3 if self.context.message[1] >> 2 == 44 else 1
-        return self.context.message[start:27] + bytes((self.context.message[27] & 0xF0,))
+        return content_of(self.context.message)
 
     def get_params(self) -> dict[str, Any]:
         # only the fields that the decoder has set

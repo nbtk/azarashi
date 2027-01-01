@@ -1,5 +1,7 @@
 from ..code_table import CodeTable
 
+JAPAN = 111
+
 a2_country_region_name = CodeTable(
     {
         0: "Afghanistan",

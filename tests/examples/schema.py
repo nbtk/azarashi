@@ -449,7 +449,6 @@ schema = {
 }
 
 
-
 def schema_text():
     """The schema as the package gives it."""
     return json.dumps(schema, ensure_ascii=False, indent=2) + '\n'

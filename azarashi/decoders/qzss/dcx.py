@@ -3,26 +3,46 @@ from .base import ContextDecoder
 from .context import Message
 from ..camf.alert import AlertDecoder
 from ..camf.geometry import semi_axis
+from ...definitions.camf.a2_country_region_name import JAPAN
 from ...definitions.qzss.dcx.ex1_target_area_code import ex1_target_area_code_en
 from ...definitions.qzss.dcx.ex1_target_area_code import ex1_target_area_code_ja
 from ...definitions.qzss.dcx.ex2_evacuate_direction_type import ex2_evacuate_direction_type
-from ...definitions.qzss.dcx.ex9_target_area_code import EX9_PREFECTURE_BITS
+from ...definitions.qzss.dcx.ex9_target_area_code import ex9_prefectures
 from ...definitions.qzss.dcx.ex9_target_area_code import ex9_target_area_code_en
 from ...definitions.qzss.dcx.ex9_target_area_code import ex9_target_area_code_ja
 from ...definitions.qzss.dcx.message_type import MessageType
-from ...definitions.qzss.dcx.message_type import message_type
 
 CAMF_START = 24  # the bit of the L1S message at which the 122 bits of the CAMF begin
 
-# the fields that are 0 in a null message. A2 is not among them, as it is Japan there too
+#: the fields that are 0 in a null message. A2 is not among them, as it is Japan there too. EX8 to EX10 are the same
+#: bits as EX1 to EX7
 _NULL_MSG_FIELDS = (
     'a1', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9', 'a10', 'a11',
     'a12', 'a13', 'a14', 'a15', 'a16', 'a17', 'a18',
     'ex1', 'ex2', 'ex3', 'ex4', 'ex5', 'ex6', 'ex7', 'vn',
 )
 
+#: by the provider (A3) of a message of Japan
+_PROVIDERS = {
+    1: MessageType.L_ALERT,  # the Foundation for MultiMedia Communications
+    2: MessageType.J_ALERT,  # the Fire and Disaster Management Agency
+    3: MessageType.J_ALERT,  # the related ministries
+    4: MessageType.LOCAL_GOV,  # local governments
+}
+
+#: NULL_MSG is not here, as its report has no alert to decode
+_REPORTS: dict[MessageType, type[dcx.Base]] = {
+    MessageType.OUTSIDE_JAPAN: dcx.OutsideJapan,
+    MessageType.L_ALERT: dcx.LAlert,
+    MessageType.J_ALERT: dcx.JAlert,
+    MessageType.LOCAL_GOV: dcx.MTInfo,
+    MessageType.UNKNOWN: dcx.Unknown,
+}
+
 
 class Decoder(AlertDecoder, ContextDecoder[Message]):
+    """Decodes the DCX part of an L1S message. The order in which attributes are set is their order in get_params()."""
+
     def extract_camf(self, position: int, size: int) -> int:
         return self.extract_field(CAMF_START + position, size)
 
@@ -31,26 +51,26 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
         self._extract_camf_fields(camf)
         self._decode_satellite_designation(camf)
 
-        dcx_message_type = self._detect_message_type(camf)
-        self.dcx_message_type = message_type[dcx_message_type]
-        self._set_field_flags(dcx_message_type, camf)
-        if dcx_message_type == MessageType.NULL_MSG:
+        message_type = self._detect_message_type(camf)
+        self.dcx_message_type = message_type.value
+        self._set_field_flags(message_type, camf)
+        if message_type == MessageType.NULL_MSG:
             return dcx.NullMsg(**self.get_params())
 
         self.decode_a1_to_a11(camf, self.context.timestamp)
-        if self.ignore_a12_to_a16 is False:
+        if not self.ignore_a12_to_a16:
             self.decode_a12_to_a16(camf)
-        if self.ignore_a17_to_a18 is False:
-            self.decode_a17_to_a18(camf, has_ellipse=self.ignore_a12_to_a16 is False)
-        if self.ignore_ex1 is False:
+        if not self.ignore_a17_to_a18:
+            self.decode_a17_to_a18(camf, has_ellipse=not self.ignore_a12_to_a16)
+        if not self.ignore_ex1:
             self._decode_ex1(camf)
-        if self.ignore_ex2_to_ex7 is False:
+        if not self.ignore_ex2_to_ex7:
             self._decode_ex2_to_ex7(camf)
-        if self.ignore_ex8_to_ex9 is False:
+        if not self.ignore_ex8_to_ex9:
             self._decode_ex8_to_ex9(camf)
 
         self.dcx_version = camf.vn
-        return self._build_report(dcx_message_type)
+        return _REPORTS[message_type](**self.get_params())
 
     def _extract_camf_fields(self, camf: dcx.CAMF) -> None:
         camf.sdmt = self.extract_field(14, 1)
@@ -63,6 +83,7 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
         camf.ex5 = self.extract_field(197, 5)
         camf.ex6 = self.extract_field(202, 5)
         camf.ex7 = self.extract_field(207, 7)
+        # a J-Alert has EX8 to EX10 in the place of EX1 to EX7
         camf.ex8 = self.extract_field(146, 1)
         camf.ex9 = self.extract_field(147, 64)
         camf.ex10 = self.extract_field(211, 3)
@@ -82,53 +103,22 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
     def _detect_message_type(self, camf: dcx.CAMF) -> MessageType:
         if all(getattr(camf, field) == 0 for field in _NULL_MSG_FIELDS):
             return MessageType.NULL_MSG
-        elif camf.a2 == 111:  # Japan
-            if camf.a3 == 1:  # the Foundation for MultiMedia Communications
-                return MessageType.L_ALERT
-            elif camf.a3 == 2 or camf.a3 == 3:  # the Fire and Disaster Management Agency, and the related ministries
-                return MessageType.J_ALERT
-            elif camf.a3 == 4:  # local governments
-                return MessageType.LOCAL_GOV
-            else:
-                return MessageType.UNKNOWN
-        else:  # outside Japan
+        if camf.a2 != JAPAN:
             return MessageType.OUTSIDE_JAPAN
+        return _PROVIDERS.get(camf.a3, MessageType.UNKNOWN)
 
-    def _set_field_flags(self, dcx_message_type: MessageType, camf: dcx.CAMF) -> None:
-        self.ignore_a12_to_a16 = False
-        self.ignore_a17_to_a18 = False
-        self.ignore_ex1 = False
-        self.ignore_ex2_to_ex7 = False
-        self.ignore_ex8_to_ex9 = False
+    def _set_field_flags(self, message_type: MessageType, camf: dcx.CAMF) -> None:
         no_ellipse = camf.a12 == camf.a13 == camf.a14 == camf.a15 == camf.a16 == 0
-        if dcx_message_type == MessageType.OUTSIDE_JAPAN:
-            self.ignore_ex1 = True
-            self.ignore_ex2_to_ex7 = True
-            self.ignore_ex8_to_ex9 = True
-        elif dcx_message_type == MessageType.L_ALERT:
-            self.ignore_a12_to_a16 = no_ellipse
-            self.ignore_ex2_to_ex7 = True
-            self.ignore_ex8_to_ex9 = True
-        elif dcx_message_type == MessageType.J_ALERT:
-            self.ignore_a12_to_a16 = True
-            self.ignore_a17_to_a18 = True
-            self.ignore_ex1 = True
-            self.ignore_ex2_to_ex7 = True
-        elif dcx_message_type == MessageType.LOCAL_GOV:
-            self.ignore_a12_to_a16 = no_ellipse
-            if camf.ex3 == camf.ex4 == camf.ex5 == camf.ex6 == camf.ex7 == 0:
-                self.ignore_ex2_to_ex7 = True
-            self.ignore_ex8_to_ex9 = True
-        elif dcx_message_type == MessageType.NULL_MSG:
-            self.ignore_a12_to_a16 = True
-            self.ignore_a17_to_a18 = True
-            self.ignore_ex1 = True
-            self.ignore_ex2_to_ex7 = True
-            self.ignore_ex8_to_ex9 = True
-        else:
-            self.ignore_ex1 = True
-            self.ignore_ex2_to_ex7 = True
-            self.ignore_ex8_to_ex9 = True
+        no_evacuation = camf.ex3 == camf.ex4 == camf.ex5 == camf.ex6 == camf.ex7 == 0
+        area_by_code = message_type in (MessageType.L_ALERT, MessageType.LOCAL_GOV)
+        area_by_list = message_type == MessageType.J_ALERT
+        null = message_type == MessageType.NULL_MSG
+
+        self.ignore_a12_to_a16 = area_by_list or null or area_by_code and no_ellipse
+        self.ignore_a17_to_a18 = area_by_list or null
+        self.ignore_ex1 = not area_by_code
+        self.ignore_ex2_to_ex7 = message_type != MessageType.LOCAL_GOV or no_evacuation
+        self.ignore_ex8_to_ex9 = not area_by_list
 
     def _decode_ex1(self, camf: dcx.CAMF) -> None:
         if camf.ex1 == 0:
@@ -149,31 +139,11 @@ class Decoder(AlertDecoder, ContextDecoder[Message]):
     def _decode_ex8_to_ex9(self, camf: dcx.CAMF) -> None:
         if camf.ex8 == 0:
             self.ex8_target_area_list_type = 'Prefecture code'
+            keys = [1 << bit for bit in ex9_prefectures(camf.ex9)]
+            en, ja = ex9_target_area_code_en, ex9_target_area_code_ja
         else:
             self.ex8_target_area_list_type = 'Cities, towns and villages code'
-        self.ex9_target_area_list: list[str] = []
-        self.ex9_target_area_list_ja: list[str] = []
-        if camf.ex8 == 0:  # prefectures
-            for bit in range(EX9_PREFECTURE_BITS):  # the bits' own order, not the order of the table
-                key = 1 << bit
-                if key & camf.ex9 >> 17:
-                    self.ex9_target_area_list.append(ex9_target_area_code_en[key])
-                    self.ex9_target_area_list_ja.append(ex9_target_area_code_ja[key])
-        else:  # municipalities
-            for i in range(4):
-                key = self.extract_field(147 + i * 16, 16)
-                if key != 0:
-                    self.ex9_target_area_list.append(ex1_target_area_code_en[key])
-                    self.ex9_target_area_list_ja.append(ex1_target_area_code_ja[key])
-
-    def _build_report(self, dcx_message_type: MessageType) -> dcx.Base:
-        if dcx_message_type == MessageType.OUTSIDE_JAPAN:
-            return dcx.OutsideJapan(**self.get_params())
-        elif dcx_message_type == MessageType.L_ALERT:
-            return dcx.LAlert(**self.get_params())
-        elif dcx_message_type == MessageType.J_ALERT:
-            return dcx.JAlert(**self.get_params())
-        elif dcx_message_type == MessageType.LOCAL_GOV:
-            return dcx.MTInfo(**self.get_params())
-        else:
-            return dcx.Unknown(**self.get_params())
+            keys = [key for i in range(4) if (key := self.extract_field(147 + i * 16, 16)) != 0]
+            en, ja = ex1_target_area_code_en, ex1_target_area_code_ja
+        self.ex9_target_area_list = [en[key] for key in keys]
+        self.ex9_target_area_list_ja = [ja[key] for key in keys]

@@ -34,7 +34,6 @@
   ["qzss.dcr.typhoon_elapsed_time_from_reference_time", "typhoon_elapsed_time_from_reference_time_en", "372a62ca53f0c5f50ee44fa31652f3b948b597cfba9f08ebef26477119f405bf"],
   ["camf.a2_country_region_name", "a2_country_region_name", "f4a20c53b119ecc8ad9be57df6f5e5935eabc9fd00a476c3389f010fbf2a6f39"],
   ["camf.a1_message_type", "a1_message_type", "57a49d8877e1af3fb13d7d96e7796391db27510a70a158b3f0fa4067c6a2a74a"],
-  ["qzss.l1s", "satellite_prn", "c37b938c12f54bdcbb23841fe57ece7ec7ee1171e728a275615490a2e6b6de7f"],
   ["camf.a10_library_version", "a10_library_version", "056873d4b5a1e4d908d2cf3cb9757d082bf70db2f27b785a6c9f6e326559acbc"],
   ["qzss.dcr.marine_warning_code", "marine_warning_code", "545ce22fbd8c1f55b721ec64f8d11d965fd93eab311fcc48345591e657f2b390"],
   ["qzss.dcr.marine_warning_code", "marine_warning_code_en", "b95ee115a72e279155457ec61eef816ed3201cb4cdff79dbcc00ebaab17a9755"],
@@ -46,7 +45,6 @@
   ["qzss.dcr.weather_related_disaster_sub_category", "weather_related_disaster_sub_category_en", "8dfa12bdd2059c955560527e010b3e3ca08301947c7ba65b7f3b357ffab43522"],
   ["qzss.dcr.eew_magnitude", "eew_magnitude", "a92d36b56a87685a11a8fb502a0f0fc90f904416b8c16463283d22b15293d7f4"],
   ["qzss.dcr.eew_magnitude", "eew_magnitude_en", "7ca8cd5f453076ebf89365754b9d10e44be8cf94159f3f44b04806d57678a171"],
-  ["qzss.dcx.message_type", "message_type", "cb2702a22fc6db91c6d024495f5cce8b354f2b0b7b52b1162ec6304bc13372b0"],
   ["qzss.l1s", "preambles", "1350c65f6e9ca823bb8e1394757e5dfbcadf8097a4a45cda03a1ad22219cbd75"],
   ["camf.c10_instruction_library_for_second_ellipse", "c10_instruction_library_for_second_ellipse_code", "3d34c93d5b0e29bd0340ae084d7fe91766474a47054cc7f78c76a3dae785e02f"],
   ["camf.c10_instruction_library_for_second_ellipse", "c10_instruction_library_for_second_ellipse", "a42ec829031d06bf36323cb7d02fb60467cfcc533e6ed92a0878a2d511754023"],
@@ -174,5 +172,6 @@
   ["camf.c9_bearing_angle_of_second_ellipse", "c9_bearing_angle_of_second_ellipse", "d266a15111e638851eb5f6aa6baf15695ecd72a4f8f6ec63da9e7c01e7386ff8"],
   ["camf.c9_bearing_angle_of_second_ellipse", "c9_bearing_angle_of_second_ellipse_value", "16bccb595b662854727bd1f0dc4d15d2bc2342028404fa57eb01df4e5d5ce7ac"],
   ["camf.d_fields", "d3_azimuth_from_centre_of_main_ellipse_to_epicentre_value", "e7c85d63091d2e7967aa9dafade916ed4e004f89bbcad4e55a990f0059a46d9d"],
-  ["camf.d_fields", "d4_vector_length_between_centre_of_main_ellipse_and_epicentre_value", "8194653ad46e9c051424d07c7f2ef6766a7ecce52365781bc20b3164c2b282b3"]
+  ["camf.d_fields", "d4_vector_length_between_centre_of_main_ellipse_and_epicentre_value", "8194653ad46e9c051424d07c7f2ef6766a7ecce52365781bc20b3164c2b282b3"],
+  ["qzss.dcx.ex2_evacuate_direction_type", "ex2_evacuate_direction_type", "758a1b4ef7d25e3d48eabd0d1a4d0bdbaf244eec64aa76881449578b26071cf7"]
 ]

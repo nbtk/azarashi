@@ -40,11 +40,11 @@ CAMF（Common Alert Message Format）は、[DCX](dcx.ja.md) と [EWSS](ewss.ja.m
 | `a16_ellipse_azimuth` | `float \| None` | 主楕円の方位角（度）。東を0度として反時計回り |
 | `a17_type_of_specific_settings` | `str \| None` | 追加情報の種類。C と D のどのフィールドが使用されるかを示します。 |
 
-`a6a7_hazard_onset_datetime` は、受信した週を基準に計算した値です。A6 には「今週」か「翌週」かの情報しかなく、更新や解除のメッセージでも A6 と A7 は元の値のまま送信されます。そのため、週をまたいで受信すると、最初の警報より1週間以上あとの日時になることがあります。
+`a6a7_hazard_onset_datetime` は、受信した週を基準に計算した値です。A6 には「今週」か「翌週」かの情報しかなく、同じ警報は同じ A6 と A7 のまま繰り返し送信されます。EWSS では、更新や解除のメッセージの A6 と A7 も同じ値です。そのため、週をまたいで受信すると、最初の警報より1週間以上あとの日時になることがあります。A6 と A7 が同じ間は、最初に受信したレポートの日時を使ってください。DCX では、解除のメッセージの A7 が元の警報と異なることがあります。
 
 A12 から A16 は主楕円を表します。
 
-A11 は、災害時に取るべき行動を示す指示文です。国際ライブラリでは List A と List B からそれぞれ1つ、日本のライブラリでは1つの指示文が選択されます。
+A11 は、災害時に取るべき行動を示す指示文です。国際ライブラリでは List A と List B からそれぞれ1つ、日本のライブラリでは1つの指示文が選択されます。国際ライブラリで指示がない場合、識別子は `IC-A-01` または `IC-B-01`、指示文は空文字列になります。List A と List B の両方に指示がない場合は、`a11_international_library` も空文字列になります。
 
 国際ライブラリの #1 と日本のライブラリの #1 に対応しています。未対応のライブラリの場合、`a11_` で始まるフィールドはすべて `None` になり、`str(report)` は `A11 - Instruction: Unsupported library (A9: 0, A10: 1, A11: 97)` のように受信したコードを表示します。
 
@@ -57,7 +57,7 @@ A11 は、災害時に取るべき行動を示す指示文です。国際ライ�
 | `c3_refined_length_of_semi_major_axis` | `float \| None` | 主楕円の長半径（km）。A14 より高精度 |
 | `c4_refined_length_of_semi_minor_axis` | `float \| None` | 主楕円の短半径（km）。A15 より高精度 |
 | `c5_latitude_of_centre_of_hazard` | `float \| None` | 災害の中心の緯度（度） |
-| `c6_longitude_of_centre_of_hazard` | `float \| None` | 災害の中心の経度（度） |
+| `c6_longitude_of_centre_of_hazard` | `float \| None` | 災害の中心の経度（度）。±180 度を超えることがあります。184.8 は西経 175.2 度です。 |
 | `c7_shift_of_second_ellipse_centre` | `int \| None` | 主楕円の中心から第二楕円の中心までの距離（主楕円の長半径に対する倍率） |
 | `c8_homothetic_factor_of_second_ellipse` | `float \| None` | 第二楕円の拡大率（主楕円の軸の長さに対する倍率） |
 | `c9_bearing_angle_of_second_ellipse` | `float \| None` | 第二楕円の回転角（度）。主楕円の方位角からの相対値 |
@@ -65,6 +65,8 @@ A11 は、災害時に取るべき行動を示す指示文です。国際ライ�
 | `c10_instruction_library_for_second_ellipse` | `str \| None` | 第二楕円の範囲にいる人への指示文 |
 
 第二楕円は、主楕円を移動、拡大、回転させたものです。方位角は `a16_ellipse_azimuth` と `c9_bearing_angle_of_second_ellipse` の和になります。主楕円の中心から第二楕円の中心への方向も、この角度と一致します。
+
+第二楕円の意味は2通りあります。C10 が `IC-C-01`（指示なし）の場合、第二楕円は避難先となる安全な場所を表します。`IC-A-03` の指示文にある "the area plotted in yellow" は、この場所のことです。C10 がそれ以外の場合、第二楕円は災害の周辺の地域を表し、C10 はそこにいる人への指示文です。両方の楕円の範囲にいる人は、A11 の指示に従います。
 
 C10 の指示文も、未対応のバージョンでは `None` になります。`str(report)` は `C10 - Instruction library for second ellipse: Unsupported library (A10: 1, C10: 7)` のように受信したコードを表示します。
 
@@ -74,7 +76,7 @@ C10 の指示文も、未対応のバージョンでは `None` になります�
 |---|---|---|
 | `d1_magnitude_on_richter_scale` | `str \| None` | 地震のマグニチュード |
 | `d2_seismic_coefficient` | `str \| None` | 震度階級 |
-| `d3_azimuth_from_centre_of_main_ellipse_to_epicentre` | `float \| None` | 主楕円の中心から見た震央の方位（度） |
+| `d3_azimuth_from_centre_of_main_ellipse_to_epicentre` | `float \| None` | 主楕円の中心から見た震央の方位（度）。どの方向を0度とするかは、仕様書に記載がありません。 |
 | `d4_vector_length_between_centre_of_main_ellipse_and_epicentre` | `float \| None` | 主楕円の中心から震央までの距離（主楕円の長半径に対する倍率） |
 | `d5_wave_height` | `str \| None` | 波の高さ |
 | `d6_temperature_range` | `str \| None` | 気温 |

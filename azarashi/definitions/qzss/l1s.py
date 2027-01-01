@@ -1,16 +1,5 @@
 from ..code_table import CodeTable
 
-satellite_prn = CodeTable(
-    {
-        55: "PRN183",
-        56: "PRN184",
-        57: "PRN185",
-        58: "PRN186",
-        61: "PRN189",
-    },
-    undefined="Undefined PRN (Code: %d)"
-)
-
 preambles = CodeTable(
     {
         0x53: "A",
@@ -27,3 +16,15 @@ message_types = CodeTable(
     },
     undefined=None
 )
+
+
+UNKNOWN_SATELLITE_ID = 55  # PRN183, for a sentence or a datagram when the satellite is not known
+
+
+def content_of(message: bytes) -> bytes:
+    """What a message says, without what differs from one satellite or copy to another.
+
+    That is DCR from the message type on, and DCX from the CAMF on, after the designation mask.
+    """
+    start = 3 if message[1] >> 2 == 44 else 1
+    return message[start:27] + bytes((message[27] & 0xF0,))

@@ -1,3 +1,7 @@
+def escaped(sentence: bytes) -> str:
+    return "b'" + ''.join(rf'\x{byte:02X}' for byte in sentence) + "'"
+
+
 class AzarashiException(Exception):
     """The parent of every exception that azarashi raises.
 
@@ -15,7 +19,7 @@ class AzarashiException(Exception):
         if not sentence:  # an empty one would leave a dangling arrow
             return self.message
         elif type(sentence) is bytes:
-            sentence = "b'" + ''.join(r'\x%02X' % c for c in sentence) + "'"
+            sentence = escaped(sentence)
         elif type(sentence) is not str:
             sentence = str(sentence)
         return f'{self.message} -> {sentence}'

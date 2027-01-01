@@ -178,6 +178,19 @@ class _FullDiskThatFailsToClose(_FullDisk):
         raise OSError(28, 'No space left on device')
 
 
+class _FullDiskForText(io.StringIO):
+    def write(self, text):
+        raise OSError(28, 'No space left on device')
+
+
+def test_a_warning_that_cannot_be_written_does_not_stop_decoding(monkeypatch):
+    monkeypatch.setattr(sys, 'stderr', _FullDiskForText())
+    record = _FullDisk(len(FRAME))
+    stream = RecordingStream(io.BytesIO(FRAME * 3), record)
+    assert [azarashi.decode_stream(stream, 'ublox') for _ in range(3)] == [azarashi.decode(EEW)] * 3
+    assert record.closed
+
+
 def test_a_record_file_that_cannot_be_closed_does_not_stop_decoding(capsys):
     record = _FullDiskThatFailsToClose(len(FRAME))
     stream = RecordingStream(io.BytesIO(FRAME * 2), record)

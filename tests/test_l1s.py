@@ -1,6 +1,7 @@
 """The L1S archive: a byte of PRN, then a record of GPS time and L1S message for each second."""
 import datetime
 import io
+import random
 import sys
 
 import pytest
@@ -9,13 +10,15 @@ import azarashi
 from azarashi import __main__ as cli
 from azarashi.decoders.l1s import Decoder
 from azarashi.decoders.l1s import _gps_to_utc
+from qzqsm import set_fields
+from qzqsm import with_crc
 from samples import EEW
 from samples import L_ALERT
 
 PRN = 184  # QZS-2
 WEEK, SECOND = 2436, 345618  # 2026-09-17 00:00:00 UTC, 18 seconds of GPS time ahead of it
 START = datetime.datetime(2026, 9, 17, tzinfo=datetime.UTC)
-AUGMENTATION = bytes((0x53, 50 << 2)) + bytes(30)  # message type 50: not a DCR or DCX message
+AUGMENTATION = (with_crc(set_fields(0, [(0, 8, 0x53), (8, 6, 50)])) << 6).to_bytes(32, 'big')  # message type 50: not DCR or DCX
 
 
 def _record(message, second=SECOND, week=WEEK):
@@ -127,6 +130,93 @@ def test_records_out_of_step_are_reported_once_and_the_reading_goes_on(cut):
     assert reports[-2:] == [azarashi.decode(EEW)] * 2
     assert [r.timestamp for r in reports[-2:]] == [START + datetime.timedelta(seconds=i) for i in (4, 5)]
     assert sum(e.startswith('Record Out of Step After GPS Week 2436 Second') for e in errors) == 1
+
+
+@pytest.mark.parametrize('damaged', [0, 1, 5])
+@pytest.mark.parametrize('bit', range(32))
+def test_a_damaged_time_does_not_lose_the_records_after_it(damaged, bit):
+    records = [_record(_message(EEW), SECOND + i) for i in range(10)]
+    records[damaged] = (int.from_bytes(records[damaged], 'big') ^ 1 << bit + 8 * 32).to_bytes(36, 'big')
+    reports, errors = _read_all(io.BytesIO(archive(*records)))
+    sound = {START + datetime.timedelta(seconds=i) for i in range(10)}
+    assert len(sound - {report.timestamp for report in reports}) <= 2  # the damaged one, and one after it
+    assert len(errors) <= 2
+
+
+def _lost(damage, count=60, second=SECOND):
+    """How many records are not read when damage() has changed the list of them, and the errors."""
+    records = [_record(_message(EEW), second + i) for i in range(count)]
+    damage(records)
+    reports, errors = _read_all(io.BytesIO(archive(*records)))
+    sound = {_gps_to_utc(WEEK, second + i) for i in range(count)}
+    return len(sound - {report.timestamp for report in reports}), errors
+
+
+@pytest.mark.parametrize('at', range(6))
+@pytest.mark.parametrize('damaged', [0, 1, 5])
+def test_a_byte_lost_or_added_does_not_lose_the_records_after_it(at, damaged):
+    for second in range(0, 604800 - 60, 604800 // 12):
+        for added in (None, b'\0', b'\x55', b'\xff'):
+            def damage(records, added=added):
+                records[damaged] = records[damaged][:at] + (added or b'') + records[damaged][at + (added is None):]
+            lost, errors = _lost(damage, second=second)
+            assert lost <= 2 and 1 <= len(errors) <= lost + 1
+
+
+def test_a_damaged_part_does_not_lose_the_records_after_it():
+    rnd = random.Random(1)
+    for _ in range(150):
+        start, size, new = rnd.randrange(36 * 8), rnd.randrange(1, 60), rnd.choice([0, rnd.randrange(60)])
+
+        def damage(records, start=start, size=size, new=new):
+            data = bytearray(b''.join(records))
+            data[start:start + size] = rnd.randbytes(new)
+            records[:] = [bytes(data)]
+        touched = (start + size - 1) // 36 - start // 36 + 1
+        lost, errors = _lost(damage)
+        assert lost <= touched + 2 and len(errors) <= touched + 2
+
+
+@pytest.mark.parametrize('count', [1, 2, 5])
+@pytest.mark.parametrize('damaged', [0, 3])
+@pytest.mark.parametrize('filling', [b'\0', b'\xff'])
+def test_records_overwritten_with_one_byte_do_not_lose_the_records_after_them(filling, damaged, count):
+    def damage(records):
+        records[damaged:damaged + count] = [filling * 36] * count
+    lost, errors = _lost(damage)
+    assert lost == count and len(errors) <= 1
+
+
+@pytest.mark.parametrize('seed', range(8))
+def test_a_damaged_first_record_does_not_lose_the_second(seed):
+    def damage(records):
+        records[0] = random.Random(seed).randbytes(36)
+    lost, errors = _lost(damage)
+    assert lost == 1 and len(errors) <= 1
+
+
+@pytest.mark.parametrize('data', [random.Random(2).randbytes(30000), bytes(3000), b'This is a text. ' * 200], ids=['random', 'zeros', 'text'])
+def test_a_file_that_is_no_archive_gives_an_error(data):
+    reports, errors = _read_all(io.BytesIO(data))
+    assert reports == [] and 1 <= len(errors) <= 2 and 'Record Out of Step at the Start of the Archive' in errors
+
+
+def test_another_archive_on_the_same_stream_after_a_disconnection_begins_with_its_prn():
+    class Device:
+        def __init__(self):
+            self.data = io.BytesIO()
+
+        def read(self, size):
+            if data := self.data.read(size):
+                return data
+            raise OSError('the device was unplugged')
+
+    device = Device()
+    for prn, second in ((184, SECOND), (189, SECOND - 5000)):
+        device.data = io.BytesIO(archive(*(_record(_message(EEW), second + i) for i in range(3)), prn=prn))
+        assert [azarashi.decode_stream(device, 'l1s').satellite_prn for _ in range(3)] == [prn] * 3
+        with pytest.raises(azarashi.AzarashiDisconnectedError):
+            azarashi.decode_stream(device, 'l1s')
 
 
 def test_a_record_with_a_preamble_the_spec_does_not_define_is_read():

@@ -112,7 +112,7 @@ def test_the_receiver_warns_about_the_ignore_arguments(monkeypatch):
 
     class Socket:
         __enter__ = __exit__ = lambda self, *args: self if not args else None
-        bind = recvfrom = lambda self, *args: (b'', None)
+        bind = recv = lambda self, *args: b''
 
     monkeypatch.setattr(receiver, 'decode', decode)
     monkeypatch.setattr(receiver.socket, 'socket', lambda *args: Socket())

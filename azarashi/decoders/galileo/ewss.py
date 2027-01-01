@@ -4,24 +4,18 @@ from functools import reduce
 from typing import Any
 
 from ...definitions.galileo import ewss as layout
-from ...definitions.nmea import GARLM_HEADER
-from ...definitions.ubx import RXM_SFRBX_HEADER, is_checksum_valid
+from ...definitions.nmea import GARLM_HEADER, checksum
+from ...definitions.ubx import ENVELOPE, RXM_SFRBX_HEADER, SV_ID_AT, is_checksum_valid
 from ...exceptions import AzarashiInvalidMessageError
 from ...reports.camf import CAMF
 from ...reports.ewss import EmergencyWarning
 from ..camf.alert import AlertDecoder
 from .inav import Part, are_in_a_row, is_e1b, part_of
 
-_ENVELOPE = len(RXM_SFRBX_HEADER) + 2 + 2  # the header, the length and the checksum around a payload
 #: the 160 bits of a message in a sentence: 60 in the field of the beacon, 4 in that of the code, and 96 in the body
 _BEACON_DIGITS, _BODY_DIGITS = 15, 24
 HEX_DIGITS = layout.MESSAGE_BITS // 4
-_GARLM = re.compile(r'\$GARLM,([0-9A-Fa-f]*),(\d{6}(?:\.\d+)?|),([0-9A-Fa-f]),([0-9A-Fa-f]*)\*([0-9A-Fa-f]{2})')
-
-
-def _checksum(sentence: str) -> int:
-    """The checksum of an NMEA sentence, given without its $ and what follows the *."""
-    return reduce(lambda summed, byte: summed ^ byte, sentence.encode(), 0)
+_GARLM = re.compile(r'\$GARLM,([0-9A-Fa-f]*),([0-9]{6}(?:\.[0-9]+)?|),([0-9A-Fa-f]),([0-9A-Fa-f]*)\*([0-9A-Fa-f]{2})')
 
 
 def _time_of_day(time: datetime) -> str:
@@ -31,8 +25,8 @@ def _time_of_day(time: datetime) -> str:
 def _garlm(message: bytes, time: str) -> str:
     digits = message.hex().upper()
     code = digits[_BEACON_DIGITS]
-    sentence = f'{GARLM_HEADER[1:]},{digits[:_BEACON_DIGITS]},{time},{code},{digits[_BEACON_DIGITS + 1:]}'
-    return f'${sentence}*{_checksum(sentence):02X}'
+    sentence = f'{GARLM_HEADER},{digits[:_BEACON_DIGITS]},{time},{code},{digits[_BEACON_DIGITS + 1:]}'
+    return f'{sentence}*{checksum(sentence[1:]):02X}'
 
 
 class _MessageDecoder(AlertDecoder):
@@ -81,11 +75,11 @@ class SentenceDecoder(_MessageDecoder):
         match = _GARLM.fullmatch(self.sentence)
         if match is None:
             raise AzarashiInvalidMessageError('Invalid Sentence', self)
-        beacon, time, code, body, checksum = match.groups()
-        summed = _checksum(self.sentence[1:-3])
-        if summed != int(checksum, 16):
-            raise AzarashiInvalidMessageError(f'Checksum Mismatch: expected {summed:02X}, but got {checksum.upper()}', self)
-        self._check_code(int(code, 16))
+        beacon, time, code, body, transmitted = match.groups()
+        expected = checksum(self.sentence[1:-3])
+        if int(transmitted, 16) != expected:
+            raise AzarashiInvalidMessageError(f'Checksum Mismatch: expected {expected:02X}, but got {transmitted.upper()}', self)
+        self._check_code(int(code, 16))  # before the lengths, which differ in the messages of SAR
         if len(beacon) != _BEACON_DIGITS or len(body) != _BODY_DIGITS:
             raise AzarashiInvalidMessageError(
                 f'An EWSS Message is {_BEACON_DIGITS} and {_BODY_DIGITS} Hex Digits, but got {len(beacon)} and {len(body)}', self)
@@ -111,7 +105,7 @@ class Decoder(_MessageDecoder):
     def decode(self) -> EmergencyWarning:
         frames = self._frames()
         message = reduce(lambda bits, part: bits << layout.PART_BITS | part.data, self._parts(frames), 0)
-        svid = frames[0][7]
+        svid = frames[0][SV_ID_AT]
         return self._report(message, _time_of_day(self.timestamp), message_header=RXM_SFRBX_HEADER, satellite_prn=svid, satellite_svid=svid)
 
     def _frames(self) -> list[bytes]:
@@ -119,14 +113,14 @@ class Decoder(_MessageDecoder):
         start = 0
         while start < len(self.sentence):
             # the length is that of an empty payload when it is cut short
-            end = start + _ENVELOPE + int.from_bytes(self.sentence[start + 4:start + 6], 'little')
+            end = start + ENVELOPE + int.from_bytes(self.sentence[start + 4:start + 6], 'little')
             frames.append(self.sentence[start:end])
             start = end
         if len(frames) != layout.PARTS:
             raise AzarashiInvalidMessageError(
                 f'An EWSS Message is {layout.PARTS} Galileo frames joined, but got {len(frames)}', self)
         for number, frame in enumerate(frames, 1):
-            if (not frame.startswith(RXM_SFRBX_HEADER) or not is_e1b(frame) or frame[7] != frames[0][7]
+            if (not frame.startswith(RXM_SFRBX_HEADER) or not is_e1b(frame) or frame[SV_ID_AT] != frames[0][SV_ID_AT]
                     or not is_checksum_valid(frame)):
                 raise AzarashiInvalidMessageError(
                     f'Frame {number} is not an E1-B Frame of the Same Satellite with a Right Checksum', self)

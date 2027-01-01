@@ -39,7 +39,7 @@ DCR、DCX、EWSS 以外のメッセージを渡すと、[AzarashiInvalidMessageE
 ```python
 azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(), callback_kwargs=None, unique=False, ignore_dcr=None, ignore_dcx=None, timestamp=None, messages=None)
 ```
-- `stream`: 入力ストリームです。シリアルポートは pySerial で、ファイルは `open(path, 'rb')` で開いて渡してください。
+- `stream`: 入力ストリームです。シリアルポートは pySerial で、ファイルは `open(path, 'rb')` で開いて渡してください。pySerial のポートは、`io.BufferedReader` や `io.TextIOWrapper` で包まずにそのまま渡してください。包むと、タイムアウトがデータの終わりと判定されます。
 - `msg_format`: ストリームのフォーマットです。以下の表の値を指定できます。デフォルトは `nmea` です。
 - `callback`: コールバック関数です。指定した場合、メッセージをデコードするたびに `callback(report, *callback_args, **callback_kwargs)` を呼び出し、例外が発生するまで処理を続けます。指定しない場合は、最初にデコードしたレポートを返します。
 - `callback_args`、`callback_kwargs`: コールバック関数に渡す引数とキーワード引数です。
@@ -74,8 +74,9 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 
 - 受信済みのメッセージはストリームオブジェクトごとに管理されます。2つのストリームで同じメッセージを受信した場合は、それぞれで1回ずつ処理されます。
 - 判定の対象は直近の256件です。
+- DCX と EWSS の警報の更新は、以前の更新と同じ内容になることがあります。例えば、深刻度が引き上げられ、引き下げられたあと、再び引き上げられた場合です。`True` を指定すると、24時間以内に再び受信した同じ内容の更新は無視されます。受信するには、メッセージが繰り返される間隔より長い秒数を指定してください。
 - コールバック関数が例外を送出した場合、そのメッセージは受信済みとして扱われません。同じメッセージを再び受信すると、もう一度コールバック関数が呼び出されます。
-- 経過時間はレポートの `timestamp` から計算されます。`decode_stream()` に `timestamp` を指定した場合は時刻が進まないため、同じメッセージが再び処理されることはありません。
+- 経過時間はレポートの `timestamp` から計算されます。`decode_stream()` に `timestamp` を指定した場合は時刻が進まないため、どれだけ間隔が空いても、同じメッセージが再び処理されることはありません。
 - [南海トラフ地震に関連する情報](dcr.ja.md#dcrnankaitroughearthquake)は、ほかのストリームで受信したページによって本文が完成した場合、受信済みのページでももう一度処理されます。
 
 ### Reception Time
@@ -86,7 +87,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 2. ストリームに日付と時刻が含まれている場合は、それを使用します。`nmea` では RMC センテンス、`ublox` では RMC センテンスまたは UBX-NAV-PVT、`l1s` ではレコードごとの GPS 時刻が対象です。
 3. どちらもない場合は、現在時刻を使用します。ストリームから最初の日付と時刻を受信するまでの間も同様です。
 
-`timestamp` は、日付と時刻を含まない[記録データ](cli.ja.md#record-and-replay)を再生するときに指定してください。すべてのレポートの受信時刻が同じ値になるため、リアルタイムに受信する場合は指定しないでください。`l1s` では指定できません。
+`timestamp` は、日付と時刻を含まない[記録データ](cli.ja.md#record-and-replay)を再生するときに指定してください。すべてのレポートの受信時刻が同じ値になるため、リアルタイムに受信する場合は指定しないでください。`l1s` では指定できません。`ublox` の EWSS は、日付と時刻を含まない記録データからは `timestamp` を指定しても受信できません。
 
 ### Example
 
@@ -104,7 +105,7 @@ azarashi.decode_stream(stream, msg_format='nmea', callback=None, callback_args=(
 azarashi.reset_reading_state(stream, msg_format='nmea')
 ```
 
-`reset_reading_state()` は、受信途中のデータを破棄します。`unique` の重複判定に使われる受信済みメッセージの情報は保持されます。
+`reset_reading_state()` は、受信途中のデータと、ストリームから読み込み済みでまだ返していないメッセージを破棄します。`unique` の重複判定に使われる受信済みメッセージの情報は保持されます。
 
 受信を中断し、同じストリームオブジェクトを開き直すときに使用します。呼び出さずに開き直すと、中断前後のデータがつながり、破損したメッセージになることがあります。
 
@@ -178,12 +179,13 @@ AzarashiException
 
 メッセージが不正な場合に送出されます。
 
-- チェックサム、CRC、長さのいずれかが正しくないとき
+- チェックサム、CRC、LRC、長さのいずれかが正しくないとき
 - メッセージが空のとき
 - DCR、DCX、EWSS 以外のメッセージのとき
 - DCR のバージョンまたは災害種別に対応していないとき
 - DCR の発表時刻が不正なとき
 - EWSS の8つのフレームが連続したページでないとき、または受信機が時刻を出力していないとき
+- L1S アーカイブの一部が破損しているとき、またはレコードの時刻がそれより前のレコードの時刻とつながらないとき
 
 コード表に定義のない値が含まれているだけでは送出されません。該当する値は `火山(コード番号：999)` のような文字列になります。
 
@@ -220,6 +222,8 @@ pySerial の `serial.SerialException` は AzarashiReopenStream に変換され�
 ### AzarashiDisconnectedError
 
 デバイスまたは接続先が失われたときに送出されます。USB シリアルデバイスの取り外しや、TCP 接続のリセットなどが該当します。
+
+接続先の電源断やネットワークの断線は通知されないため、この例外は送出されません。`decode_stream()` は待ち続けます。`socket://` は `timeout` を指定して開き、メッセージを受信しないまま AzarashiTimeoutError が1分程度続いたら、ストリームを開き直してください。
 
 ### AzarashiStreamClosedError
 
@@ -407,7 +411,7 @@ def example():
             time.sleep(1)  # デバイスの復帰を待ちます。
             try:
                 ser.open()  # 同じオブジェクトを開き直し、重複判定を引き継ぎます。
-            except OSError as not_back_yet:
+            except Exception as not_back_yet:  # pySerial は OSError ではない termios.error も送出します。
                 print(f'# [{type(not_back_yet).__name__}] {not_back_yet}', file=sys.stderr)
         except azarashi.AzarashiReadOn as e:
             print(f'# [{type(e).__name__}] {e}', file=sys.stderr)
@@ -565,7 +569,8 @@ def main():
     while True:
         try:
             port.open()
-        except OSError as e:
+        except Exception as e:  # pySerial は OSError ではない termios.error も送出します。
+            port.close()  # socket:// は、開くのに失敗しても開いたままになることがあります。
             seconds = BACKOFF[min(attempt, len(BACKOFF) - 1)]
             logger.warning('[%s] %s: %d秒後に開き直します', type(e).__name__, e, seconds)
             attempt += 1
@@ -579,6 +584,7 @@ def main():
             port.close()
         if code is not None:
             return code
+        time.sleep(BACKOFF[0])  # 開いた直後の失敗が繰り返されることがあります。
 
 if __name__ == '__main__':
     sys.exit(main())

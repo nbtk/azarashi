@@ -215,6 +215,29 @@ def test_a_stream_that_fails_midway_through_a_frame_is_a_stream_error():
         azarashi.decode_stream(HalfFrame(), msg_format='ublox')
 
 
+@pytest.mark.parametrize('says_so_once', [False, True], ids=['device', 'connection'])
+def test_sound_frames_behind_a_damaged_length_are_read_before_the_stream_error(says_so_once):
+    class Device(io.BytesIO):
+        read1 = None
+        has_failed = False
+
+        def read(self, size=-1):
+            data = super().read(size)
+            if data or self.has_failed and says_so_once:  # a connection that was reset looks like one that ended then
+                return data
+            self.has_failed = True
+            raise OSError('the device was unplugged')
+
+    damaged = bytearray(FRAME)
+    damaged[5] ^= 2  # the length, by 512 bytes more
+    device = Device(bytes(damaged) + FRAME * 5)
+    assert [azarashi.decode_stream(device, 'ublox') for _ in range(5)] == [azarashi.decode(EEW)] * 5
+    with pytest.raises(azarashi.AzarashiDisconnectedError):
+        azarashi.decode_stream(device, 'ublox')
+    device.seek(0)  # opened again
+    assert azarashi.decode_stream(device, 'ublox') == azarashi.decode(EEW)
+
+
 class _Spun(BaseException):
     """Raised at the read that proves an example kept reading a device that is gone. No example may catch it."""
 

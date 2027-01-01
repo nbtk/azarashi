@@ -7,19 +7,19 @@ import math
 from datetime import UTC, datetime
 from itertools import pairwise
 from collections.abc import Mapping
-from typing import Any, Literal, TypeAlias, cast
+from typing import Any, TypeAlias, cast
 
 from .. import reports
-from ..definitions.camf.a11_library import a11_library
+from ..definitions.camf.a11_library import InternationalLibrary, a11_library
 from ..definitions.camf.a7_hazard_onset_time_of_week import a7_hazard_onset_time_of_week_not_used_en
 from ..definitions.camf.c7_shift_of_second_ellipse_centre import c7_shift_of_second_ellipse_centre_value
 from ..definitions.camf.c8_homothetic_factor_of_second_ellipse import c8_homothetic_factor_of_second_ellipse_value
 from ..definitions.camf.c9_bearing_angle_of_second_ellipse import c9_bearing_angle_of_second_ellipse_value
 from ..definitions.camf.d_fields import d3_azimuth_from_centre_of_main_ellipse_to_epicentre_value
 from ..definitions.camf.d_fields import d4_vector_length_between_centre_of_main_ellipse_and_epicentre_value
-from ..definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_kind
+from ..definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_kind, has_arrived, is_no_data
 from ..definitions.qzss.dcr.latitude_and_longitude import is_position
-from ..definitions.qzss.dcx.ex9_target_area_code import EX9_PREFECTURE_BITS
+from ..definitions.qzss.dcx.ex9_target_area_code import ex9_prefectures
 from ..exceptions import AzarashiArgumentTypeError
 from ..reports.base import Coordinates, DayHourMinute
 from .tables import B4_NAMES, TABLES, Table, instruction, prefecture_code, provider, second_ellipse_instruction
@@ -27,16 +27,10 @@ from .tables import B4_NAMES, TABLES, Table, instruction, prefecture_code, provi
 JsonValue: TypeAlias = str | int | float | bool | None | list["JsonValue"] | dict[str, "JsonValue"]
 
 
-def utc(value: datetime) -> str:
+def utc(value: datetime, timespec: str = "auto") -> str:
     if value.tzinfo is None:
         raise ValueError("Naive datetime")
-    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
-
-
-def utc_milliseconds(value: datetime) -> str:
-    if value.tzinfo is None:
-        raise ValueError("Naive datetime")
-    return value.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    return value.astimezone(UTC).isoformat(timespec=timespec).replace("+00:00", "Z")
 
 
 Range: TypeAlias = tuple[float | None, float | None]  # (lower, upper), None where it is open
@@ -78,6 +72,10 @@ PROFILES: dict[str, Profile] = {
     "qzss.dcr.typhoon_maximum_gust_wind_speed": ({i: i for i in range(15, 106)}, {}, "m/s"),
     "qzss.dcr.expected_ash_fall_time": ({i: i for i in range(1, 7)}, {}, "h"),
     "qzss.dcr.typhoon_elapsed_time_from_reference_time": ({i: i for i in range(128)}, {}, "h"),
+    # the second ellipse, made from the main one
+    "camf.c7_shift_of_second_ellipse_centre": (c7_shift_of_second_ellipse_centre_value, {}, "1"),
+    "camf.c8_homothetic_factor_of_second_ellipse": (c8_homothetic_factor_of_second_ellipse_value, {}, "1"),
+    "camf.c9_bearing_angle_of_second_ellipse": (c9_bearing_angle_of_second_ellipse_value, {}, "deg"),
     # the details of B4 that are numbers or ranges, by the numbers in their names
     "camf.d1_magnitude_on_richter_scale": ({}, _from(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0), "1"),
     "camf.d3_azimuth_from_centre_of_main_ellipse_to_epicentre": (
@@ -90,10 +88,6 @@ PROFILES: dict[str, Profile] = {
         {},
         "1",
     ),
-    # the second ellipse, made from the main one
-    "camf.c7_shift_of_second_ellipse_centre": (c7_shift_of_second_ellipse_centre_value, {}, "1"),
-    "camf.c8_homothetic_factor_of_second_ellipse": (c8_homothetic_factor_of_second_ellipse_value, {}, "1"),
-    "camf.c9_bearing_angle_of_second_ellipse": (c9_bearing_angle_of_second_ellipse_value, {}, "deg"),
     "camf.d5_wave_height": ({}, _up_to(0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0), "m"),
     "camf.d6_temperature_range": ({}, _up_to(*range(-30, 36, 5), 45), "Cel"),
     "camf.d8_wind_speed": ({}, _up_to(1, 6, 12, 20, 31, 40, 51, 62, 75, 89, 103, 118, floor=0), "km/h"),
@@ -183,13 +177,12 @@ def _arrival(report: Any, i: int, domestic: bool) -> dict[str, Any]:
     dt = report.expected_tsunami_arrival_times[i]
     raw = report.expected_tsunami_arrival_times_raw[i]
     source = _day_hour_minute(raw)
-    arrived = (raw["hour"], raw["minute"]) == (31, 63)
     if dt is not None:
         return _time(dt, source)
-    if domestic and (arrived or (raw["day"], raw["hour"], raw["minute"]) == (0, 30, 62)):
+    if domestic and (has_arrived(raw) or is_no_data(raw)):
         ja, en = expected_tsunami_arrival_time_kind(raw, False)
         return _no_time("special", source, {"ja": ja, "en": en})
-    if not domestic and arrived:  # arrived, or its time unknown
+    if not domestic and has_arrived(raw):  # arrived, or its time unknown
         return _no_time("special", source, {"en": report.expected_tsunami_arrival_time_types_en[i]})
     return _no_time("undefined", source)
 
@@ -228,6 +221,7 @@ def _dcr(table: str, n: int, assumed: bool = False) -> dict[str, Any]:
     return quantity(t, n, assumed) if t.name in PROFILES else t.code(n)
 
 
+#: (the key in data, the attribute of the report, the code table)
 COMMON = [
     ("report_classification", "report_classification_no", "report_classification"),
     ("information_type", "information_type_no", "information_type"),
@@ -268,20 +262,17 @@ SINGLES = {
     ],
     "Weather": [("warning_state", "weather_warning_state_raw", "weather_warning_state")],
     "Typhoon": [
-        (out, src + "_raw", table)
-        for out, src, table in [
-            ("number", "typhoon_number", "typhoon_number"),
-            ("scale_category", "typhoon_scale_category", "typhoon_scale_category"),
-            ("intensity_category", "typhoon_intensity_category", "typhoon_intensity_category"),
-            ("central_pressure", "central_pressure", "typhoon_central_pressure"),
-            ("maximum_wind_speed", "maximum_wind_speed", "typhoon_maximum_wind_speed"),
-            ("maximum_gust_wind_speed", "maximum_gust_wind_speed", "typhoon_maximum_gust_wind_speed"),
-            ("reference_time_type", "reference_time_type", "typhoon_reference_time_type"),
-            ("elapsed_time", "elapsed_time_from_reference_time", "typhoon_elapsed_time_from_reference_time"),
-        ]
+        ("number", "typhoon_number_raw", "typhoon_number"),
+        ("scale_category", "typhoon_scale_category_raw", "typhoon_scale_category"),
+        ("intensity_category", "typhoon_intensity_category_raw", "typhoon_intensity_category"),
+        ("central_pressure", "central_pressure_raw", "typhoon_central_pressure"),
+        ("maximum_wind_speed", "maximum_wind_speed_raw", "typhoon_maximum_wind_speed"),
+        ("maximum_gust_wind_speed", "maximum_gust_wind_speed_raw", "typhoon_maximum_gust_wind_speed"),
+        ("reference_time_type", "reference_time_type_raw", "typhoon_reference_time_type"),
+        ("elapsed_time", "elapsed_time_from_reference_time_raw", "typhoon_elapsed_time_from_reference_time"),
     ],
 }
-LISTS = {
+LISTS = {  # the key in data, and the columns of its rows
     "SeismicIntensity": (
         "observations",
         [("region", "prefectures_raw", "prefecture"), ("intensity", "seismic_intensities_raw", "seismic_intensity")],
@@ -338,49 +329,36 @@ TIMES = {  # the key in data, and the time the report holds
     "AshFall": ("activity_time", "activity_time"),
     "Typhoon": ("reference_time", "reference_time"),
 }
-DCR_TYPES = [
-    "EarthquakeEarlyWarning",
-    "Hypocenter",
-    "SeismicIntensity",
-    "NankaiTroughEarthquake",
-    "Tsunami",
-    "NorthwestPacificTsunami",
-    "Volcano",
-    "AshFall",
-    "Weather",
-    "Flood",
-    "Typhoon",
-    "Marine",
-]
-DCX_TYPES = ["NullMsg", "OutsideJapan", "LAlert", "JAlert", "MTInfo", "Unknown"]
-EWSS_TYPES = ["EmergencyWarning"]
-TYPE_NAMES = dict(
-    zip(
-        DCR_TYPES + DCX_TYPES + EWSS_TYPES,
-        [
-            "qzss.dcr.earthquake_early_warning",
-            "qzss.dcr.hypocenter",
-            "qzss.dcr.seismic_intensity",
-            "qzss.dcr.nankai_trough_earthquake",
-            "qzss.dcr.tsunami",
-            "qzss.dcr.northwest_pacific_tsunami",
-            "qzss.dcr.volcano",
-            "qzss.dcr.ash_fall",
-            "qzss.dcr.weather",
-            "qzss.dcr.flood",
-            "qzss.dcr.typhoon",
-            "qzss.dcr.marine",
-            "qzss.dcx.null",
-            "qzss.dcx.outside_japan",
-            "qzss.dcx.l_alert",
-            "qzss.dcx.j_alert",
-            "qzss.dcx.mt_info",
-            "qzss.dcx.unknown",
-            "galileo.ewss.emergency_warning",
-        ],
-        strict=True,
-    )
-)
+#: the class of a report, and the type of its record
+TYPE_NAMES = {
+    "EarthquakeEarlyWarning": "qzss.dcr.earthquake_early_warning",
+    "Hypocenter": "qzss.dcr.hypocenter",
+    "SeismicIntensity": "qzss.dcr.seismic_intensity",
+    "NankaiTroughEarthquake": "qzss.dcr.nankai_trough_earthquake",
+    "Tsunami": "qzss.dcr.tsunami",
+    "NorthwestPacificTsunami": "qzss.dcr.northwest_pacific_tsunami",
+    "Volcano": "qzss.dcr.volcano",
+    "AshFall": "qzss.dcr.ash_fall",
+    "Weather": "qzss.dcr.weather",
+    "Flood": "qzss.dcr.flood",
+    "Typhoon": "qzss.dcr.typhoon",
+    "Marine": "qzss.dcr.marine",
+    "NullMsg": "qzss.dcx.null",
+    "OutsideJapan": "qzss.dcx.outside_japan",
+    "LAlert": "qzss.dcx.l_alert",
+    "JAlert": "qzss.dcx.j_alert",
+    "MTInfo": "qzss.dcx.mt_info",
+    "Unknown": "qzss.dcx.unknown",
+    "EmergencyWarning": "galileo.ewss.emergency_warning",
+}
+DCR_TYPES = [name for name, type_name in TYPE_NAMES.items() if type_name.startswith("qzss.dcr.")]
+DCX_TYPES = [name for name, type_name in TYPE_NAMES.items() if type_name.startswith("qzss.dcx.")]
+EWSS_TYPES = [name for name, type_name in TYPE_NAMES.items() if type_name.startswith("galileo.ewss.")]
+_REPORT_NAMES: dict[type, str] = {
+    **{getattr(reports.dcr, name): name for name in DCR_TYPES},
+    **{getattr(reports.dcx, name): name for name in DCX_TYPES},
+    **{getattr(reports.ewss, name): name for name in EWSS_TYPES},
+}
 
 #: the precision of a volcano's activity time by its ambiguity Du; 6 and 7 leave no time
 ACTIVITY_PRECISION = ["minute", "minute", "minute", "minute", "hour", "day"]
@@ -414,17 +392,14 @@ def dcr_model(name: str, report: Any) -> dict[str, Any]:
         if name in ("Tsunami", "NorthwestPacificTsunami"):
             for i, item in enumerate(data[out]):
                 item["arrival"] = _arrival(report, i, domestic=name == "Tsunami")
-    for cls, source, table in [
-        ("EarthquakeEarlyWarning", "eew_forecast_regions_raw", "eew_forecast_region"),
-        ("Volcano", "local_governments_raw", "local_government"),
-    ]:
-        if name == cls:
-            data["target_regions"] = [_dcr(table, n) for n in getattr(report, source)]
-    if name in ("Hypocenter", "Typhoon"):
-        data["position"] = _position(
-            getattr(report, "coordinates_of_" + ("hypocenter" if name == "Hypocenter" else "typhoon") + "_raw")
-        )
+    if name == "EarthquakeEarlyWarning":
+        data["target_regions"] = [_dcr("eew_forecast_region", n) for n in report.eew_forecast_regions_raw]
+    if name == "Hypocenter":
+        data["position"] = _position(report.coordinates_of_hypocenter_raw)
+    if name == "Typhoon":
+        data["position"] = _position(report.coordinates_of_typhoon_raw)
     if name == "Volcano":
+        data["target_regions"] = [_dcr("local_government", n) for n in report.local_governments_raw]
         data["activity_time_ambiguity"] = _dcr("ambiguity_of_activity_time", report.ambiguity_of_activity_time_no)
     if name == "NankaiTroughEarthquake":
         data["page"] = {
@@ -477,7 +452,8 @@ def _ellipse(report: Any, which: str) -> dict[str, Any]:
     }
 
 
-XCODES = [
+#: (the key in data, the field of the CAMF, the code table)
+ALERT_CODES = [
     ("message_type", "a1", "a1_message_type"),
     ("country", "a2", "a2_country_region_name"),
     ("severity", "a5", "a5_severity"),
@@ -504,7 +480,7 @@ def _target_regions(report: Any) -> list[dict[str, Any]] | None:
     if not report.ignore_ex8_to_ex9:
         if c.ex8 == 0:
             bits = TABLES["qzss.dcx.ex9_target_area_code_list"]
-            regions = [bits.code(prefecture_code(bit)) for bit in range(EX9_PREFECTURE_BITS) if c.ex9 & 1 << bit + 17]
+            regions = [bits.code(prefecture_code(bit)) for bit in ex9_prefectures(c.ex9)]
         else:
             regions = [area.code(n) for shift in (48, 32, 16, 0) if (n := (c.ex9 >> shift & 65535))]
     return regions
@@ -546,7 +522,7 @@ def _alert(report: Any) -> dict[str, Any]:
     """What a CAMF alert says in A1 to A11, whichever system sent it."""
     c = report.camf
     data: dict[str, Any] = {
-        **{out: _camf(table, getattr(c, field)) for out, field, table in XCODES},
+        **{out: _camf(table, getattr(c, field)) for out, field, table in ALERT_CODES},
         "provider": provider(c.a2).code(c.a3),
         "hazard": {part: _camf("a4_hazard_" + part, c.a4) for part in ("type", "category", "definition")},
     }
@@ -561,15 +537,18 @@ def _alert(report: Any) -> dict[str, Any]:
     }
     if c.a9 == 0:
         library = a11_library(c.a9, c.a2, c.a10)
-        guidance["content"] = {}
-        parts: tuple[Literal["list_a", "list_b"], ...] = ("list_a", "list_b")
-        for part in parts:
-            raw = c.a11 >> 5 if part == "list_a" else c.a11 & 0x1f
-            names = library.identifier if part == "list_a" else library.identifier_b
-            guidance["content"][part] = {
-                **instruction(c.a9, c.a2, c.a10, part=part).code(raw),
-                "identifier": None if names is None else names.get(raw),
-            }
+        international = library if isinstance(library, InternationalLibrary) else None
+        list_a, list_b = c.a11 >> 5, c.a11 & 0x1f
+        guidance["content"] = {
+            "list_a": {
+                **instruction(c.a9, c.a2, c.a10, part="list_a").code(list_a),
+                "identifier": None if international is None else international.list_a_codes.get(list_a),
+            },
+            "list_b": {
+                **instruction(c.a9, c.a2, c.a10, part="list_b").code(list_b),
+                "identifier": None if international is None else international.list_b_codes.get(list_b),
+            },
+        }
         guidance["source"] = {"a11": c.a11}
     else:
         guidance["content"] = instruction(c.a9, c.a2, c.a10).code(c.a11)
@@ -648,11 +627,6 @@ def message_id(name: str, report: Any) -> str:
     return ".".join(TYPE_NAMES[name].split(".")[:2]) + ":" + raw.hex()
 
 
-def texts(report: Any) -> dict[str, str]:
-    result: dict[str, str] = report.get_texts()
-    return result
-
-
 def copy_json(value: Any) -> JsonValue:
     """Detach mutable report values and reject values JSON cannot represent."""
     if value is None or isinstance(value, (str, bool, int)):
@@ -685,10 +659,7 @@ def is_test(name: str, report: Any) -> bool:
 
 
 def report_name(report: reports.Report) -> str:
-    supported = {getattr(reports.dcr, n): n for n in DCR_TYPES}
-    supported.update({getattr(reports.dcx, n): n for n in DCX_TYPES})
-    supported.update({getattr(reports.ewss, n): n for n in EWSS_TYPES})
     for cls in type(report).__mro__:
-        if cls in supported:
-            return supported[cls]
+        if cls in _REPORT_NAMES:
+            return _REPORT_NAMES[cls]
     raise AzarashiArgumentTypeError(f"Unsupported report type: {type(report).__name__}")

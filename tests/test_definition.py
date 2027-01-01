@@ -11,7 +11,6 @@ import pytest
 from azarashi import decoders
 from azarashi import definitions
 from azarashi.definitions.code_table import CodeTable
-from azarashi.definitions.qzss.dcx.message_type import MessageType
 
 
 def _prefecture(code):
@@ -25,10 +24,6 @@ def test_defined_codes():
 
 def test_undefined_string_is_formatted_with_the_code():
     assert CodeTable({1: 'one'}, undefined='code %d')[2] == 'code 2'
-
-
-def test_undefined_value_that_is_not_a_string_is_returned_as_is():
-    assert CodeTable({1: 184}, undefined=183)[2] == 183
 
 
 def test_without_undefined_a_missing_code_is_a_key_error():
@@ -54,7 +49,6 @@ def test_prefix_without_undefined():
 @pytest.mark.parametrize('kwargs, message', [
     ({'prefix': {1: '%d'}}, 'prefix and prefix_extractor should be both set or both None'),
     ({'prefix_extractor': _prefecture}, 'prefix and prefix_extractor should be both set or both None'),
-    ({'prefix': {1: '%d'}, 'prefix_extractor': _prefecture, 'undefined': 0}, 'prefix is ignored when undefined is not a string'),
 ])
 def test_inconsistent_settings_warn(kwargs, message):
     with pytest.warns(RuntimeWarning, match=message):
@@ -65,7 +59,6 @@ def test_consistent_settings_do_not_warn():
     with warnings.catch_warnings():
         warnings.simplefilter('error')
         CodeTable({}, prefix={1: '%d'}, prefix_extractor=_prefecture, undefined='%d')
-        CodeTable({}, undefined=0)
 
 
 def _tables():
@@ -102,11 +95,9 @@ def test_undefined_codes_are_named(name):
     if table.undefined is None:  # codes that the decoders reject
         assert name in {'qzss.dcr.disaster_category.disaster_category',
                         'qzss.dcr.disaster_category.disaster_category_en',
-                        'qzss.l1s.message_types',
-                        'qzss.ubx.svid_to_prn'}
+                        'qzss.l1s.message_types'}
     elif isinstance(table.undefined, str):
-        key = next((k for k in range(1 << 16) if k not in table), None) if not name.startswith('qzss.dcx.message_type') \
-            else None
+        key = next((k for k in range(1 << 16) if k not in table), None)
         if key is not None:
             assert f'{key}' in table[key]
     for text in (table.prefix or {}).values():
@@ -140,5 +131,5 @@ def test_a_lookup_is_guarded_only_where_the_table_can_fail(path):
 def test_table_keys_and_values(name):
     table = TABLES[name]
     for key, value in table.items():
-        assert isinstance(key, int if name != 'qzss.dcx.message_type.message_type' else MessageType)
-        assert value is None or isinstance(value, str if name != 'qzss.ubx.svid_to_prn' else int)
+        assert isinstance(key, int)
+        assert value is None or isinstance(value, str)

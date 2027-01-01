@@ -40,11 +40,11 @@ CAMF, the Common Alert Message Format, is the format of warnings that [DCX](dcx.
 | `a16_ellipse_azimuth` | `float \| None` | the azimuth of the main ellipse, in degrees from east to north |
 | `a17_type_of_specific_settings` | `str \| None` | the kind of details that follow. It decides which of the C or D fields are used. |
 
-`a6a7_hazard_onset_datetime` is worked out from the week of the reception. A6 has only "this week" or "next week", and an update or an all clear is sent with the A6 and A7 of the warning that came first. In one that is received in a later week, the date can therefore be a week or more after that of the first warning.
+`a6a7_hazard_onset_datetime` is worked out from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, the date can therefore be a week or more after that of the first warning. While A6 and A7 stay the same, keep the first date. In DCX, an all clear can have another A7 than its warning.
 
 A12 to A16 give the main ellipse.
 
-A11 is an instruction that says what to do in the disaster. In the international library, one instruction comes from List A and one from List B. In the Japanese library there is one instruction.
+A11 is an instruction that says what to do in the disaster. In the international library, one instruction comes from List A and one from List B. In the Japanese library there is one instruction. When there is no instruction from a list of the international library, the identifier is `IC-A-01` or `IC-B-01` and the instruction is an empty string. When there is none from either, `a11_international_library` is an empty string too.
 
 azarashi supports #1 of the international library and #1 of the Japanese library. For A11 of another library, every field that begins with `a11_` is `None`. `str(report)` then shows the numbers as received, as in `A11 - Instruction: Unsupported library (A9: 0, A10: 1, A11: 97)`.
 
@@ -57,7 +57,7 @@ azarashi supports #1 of the international library and #1 of the Japanese library
 | `c3_refined_length_of_semi_major_axis` | `float \| None` | a finer semi-major axis of the main ellipse, in km |
 | `c4_refined_length_of_semi_minor_axis` | `float \| None` | a finer semi-minor axis of the main ellipse, in km |
 | `c5_latitude_of_centre_of_hazard` | `float \| None` | the latitude of the centre of the hazard, in degrees |
-| `c6_longitude_of_centre_of_hazard` | `float \| None` | the longitude of the centre of the hazard, in degrees |
+| `c6_longitude_of_centre_of_hazard` | `float \| None` | the longitude of the centre of the hazard, in degrees. It can go beyond ±180: 184.8 is 175.2 degrees west. |
 | `c7_shift_of_second_ellipse_centre` | `int \| None` | the distance from the centre of the main ellipse to that of the second one, in lengths of the semi-major axis of the main ellipse |
 | `c8_homothetic_factor_of_second_ellipse` | `float \| None` | the size of the second ellipse: how many times as long its axes are as those of the main ellipse |
 | `c9_bearing_angle_of_second_ellipse` | `float \| None` | the direction of the second ellipse, in degrees from the azimuth of the main ellipse |
@@ -65,6 +65,8 @@ azarashi supports #1 of the international library and #1 of the Japanese library
 | `c10_instruction_library_for_second_ellipse` | `str \| None` | the instruction for people in the second ellipse |
 
 The second ellipse is the main ellipse shifted, scaled and turned. `a16_ellipse_azimuth` plus `c9_bearing_angle_of_second_ellipse` is the azimuth of the second ellipse. It is also the direction in which the centre of the second ellipse lies from that of the main one.
+
+The second ellipse has one of two meanings. When C10 is `IC-C-01`, no instruction, it is a safe place to go to. The text of `IC-A-03` calls it "the area plotted in yellow". With any other instruction it is an area near the hazard, and C10 is the instruction for the people there. People who are in both ellipses follow A11.
 
 The instruction in C10 is `None` too for a version that is not supported. `str(report)` then shows the numbers as received, as in `C10 - Instruction library for second ellipse: Unsupported library (A10: 1, C10: 7)`.
 
@@ -74,7 +76,7 @@ The instruction in C10 is `None` too for a version that is not supported. `str(r
 |---|---|---|
 | `d1_magnitude_on_richter_scale` | `str \| None` | the magnitude of the earthquake |
 | `d2_seismic_coefficient` | `str \| None` | the seismic intensity scale |
-| `d3_azimuth_from_centre_of_main_ellipse_to_epicentre` | `float \| None` | the azimuth of the epicentre from the centre of the main ellipse, in degrees |
+| `d3_azimuth_from_centre_of_main_ellipse_to_epicentre` | `float \| None` | the azimuth of the epicentre from the centre of the main ellipse, in degrees. The specification does not say which direction is 0. |
 | `d4_vector_length_between_centre_of_main_ellipse_and_epicentre` | `float \| None` | the distance from the centre of the main ellipse to the epicentre, in lengths of the semi-major axis of the main ellipse |
 | `d5_wave_height` | `str \| None` | the wave height |
 | `d6_temperature_range` | `str \| None` | the temperature |

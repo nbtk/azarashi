@@ -130,11 +130,9 @@ def _declared(cls):
 
 def test_there_are_reports_of_every_kind():
     kinds = {type(report) for report in REPORTS}
-    concrete = {cls for module in (reports.dcx, reports.dcr) for cls in vars(module).values()
-                if isinstance(cls, type) and cls.__module__.startswith(reports.__name__)
-                and cls.__name__.startswith(('QzssDcReportJma', 'QzssDcx')) and not cls.__name__.endswith('Base')
-                and cls is not reports.dcx.CAMF}
-    assert concrete - kinds == set()
+    concrete = {cls for module in (reports.dcr, reports.dcx, reports.ewss) for cls in vars(module).values()
+                if isinstance(cls, type) and issubclass(cls, reports.base.MessageBase) and not cls.__name__.endswith('Base')}
+    assert concrete == kinds
     assert len(REPORTS) > 400
 
 
@@ -149,7 +147,6 @@ def test_every_attribute_is_declared_and_fits(report):
             if isinstance(descriptor, property) and descriptor.fget is not None:
                 annotation = typing.get_type_hints(descriptor.fget)['return']
                 assert _fits(getattr(report, name), annotation), name
-
 
 
 def test_every_declared_attribute_can_be_read():

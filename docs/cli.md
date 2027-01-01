@@ -44,11 +44,11 @@ options:
 ```
 `-f` takes a serial device or a file. For a serial device, such as `/dev/ttyS0` or `COM3`, also give the baud rate with `-b`.
 
-`-f` also takes a [pySerial URL](https://pyserial.readthedocs.io/en/latest/url_handlers.html). For example, `socket://192.168.1.10:2000` receives from a serial device on another machine through a server such as ser2net. Set the server to pass on the data unchanged (raw), and set the baud rate on the server. With a server that supports RFC 2217, use `rfc2217://`, and set the baud rate with `-b`. `rfc2217://` needs ser2net 4.6.1 or later.
+`-f` also takes a [pySerial URL](https://pyserial.readthedocs.io/en/latest/url_handlers.html). For example, `socket://192.168.1.10:2000` receives from a serial device on another machine through a server such as ser2net. Set the server to pass on the data unchanged (raw), and set the baud rate on the server. With a server that supports RFC 2217, use `rfc2217://`, and set the baud rate with `-b`. `rfc2217://` needs ser2net 4.6.1 or later. When the network is cut or the other machine loses power, the command keeps waiting without an error. To receive for a long time over a network, write a program that [opens the stream again](api.md#azarashidisconnectederror).
 
 By default the command shows DCR, DCX and [EWSS](ewss.md). To show only some of them, give `--messages` one or more of `dcr`, `dcx` and `ewss`, separated by commas, such as `--messages ewss` or `--messages dcr,dcx`. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 
-Satellites send the same message many times. While there is no DCX alert, they also keep sending null messages of DCX. Give `-u` to show the same message only once. It is shown again when it comes after a gap of more than 24 hours.
+Satellites send the same message many times. While there is no DCX alert, they also keep sending null messages of DCX. Give `-u` to show the same message only once. It is shown again when it comes after a gap of more than 24 hours. An update of a warning that says the same as an earlier update is not shown either when it comes within 24 hours of it.
 
 The format of the input is one of `ublox`, `nmea`, `hex` and `l1s`.
 
@@ -80,9 +80,9 @@ For an L1S archive (a file with the extension `.l1s`), which is a record of the 
 ```shell
 $ azarashi l1s -f Q002_20260917.l1s
 ```
-An archive has the PRN of the satellite, and a GPS time and a message for each second. The GPS time gives the reception time, so `--time` cannot be given.
+An archive has the PRN of the satellite, and a GPS time and a message for each second. Give one archive at a time, because the PRN is only at its beginning. The GPS time gives the reception time, so `--time` cannot be given.
 
-Records that are not DCR or DCX are passed over. When a part of the file is damaged, the command prints one error and goes on from the next sound record.
+Records that are not DCR or DCX are passed over. When a part of the file is damaged, the command prints an error and goes on from the next sound record.
 
 ## English
 
@@ -105,7 +105,7 @@ $ azarashi ublox -f qzss.ubx
 ```
 The dates and times in messages are not complete. Those of DCR have no year, and those of DCX and EWSS have only a day of the week and a time. The rest comes from the reception time.
 
-The reception time is [the date and time that the receiver outputs](api.md#reception-time). When the data has them, dates are right whenever you replay it. When it does not, the current time is used. To replay a file recorded in an earlier week or year, give the time of the recording with `--time`.
+The reception time is [the date and time that the receiver outputs](api.md#reception-time). When the data has them, dates are right whenever you replay it. When it does not, the current time is used. To replay a file recorded in an earlier week or year, give the time of the recording with `--time`. EWSS cannot be received from data without the date and time, even with `--time`.
 ```shell
 $ azarashi ublox -f qzss.ubx --time 2026-09-01T12:00:00Z
 ```

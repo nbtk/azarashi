@@ -4,15 +4,15 @@ A table is named `<specification>.<table>`, and a table whose codes change with 
 version goes on with `.<qualifier>`.
 """
 import importlib
-import re
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from ..definitions.camf import d_fields
 from ..definitions.camf.a10_library_version import READABLE_VERSION
-from ..definitions.camf.a11_library import a11_library
+from ..definitions.camf.a11_library import InternationalLibrary, JapaneseLibrary, a11_library
+from ..definitions.camf.a2_country_region_name import JAPAN
 from ..definitions.camf.a3_provider_identifier import a3_provider_identifier_map
+from ..definitions.camf.d_fields import D_FIELDS
 from ..definitions.qzss.dcx.ex1_target_area_code import ex1_target_area_code_en, ex1_target_area_code_ja
 from ..definitions.qzss.dcx.ex2_evacuate_direction_type import ex2_evacuate_direction_type
 from ..definitions.qzss.dcx.ex9_target_area_code import EX9_PREFECTURE_BITS
@@ -34,12 +34,10 @@ class Table:
     en: Mapping[int, Any] | None
     source: str | None  # None where azarashi does not know which specification lists the codes
     special: frozenset[int] = frozenset()  # codes that say a value is unknown, not given, not set or not used
-    reserved: frozenset[int] = frozenset()  # codes the specification has not assigned, left out as undefined
     codes: tuple[int, ...] = field(init=False)
 
     def __post_init__(self) -> None:
-        keys = (set(self.ja or {}) | set(self.en or {})) - self.reserved
-        object.__setattr__(self, "codes", tuple(sorted(keys)))
+        object.__setattr__(self, "codes", tuple(sorted(set(self.ja or {}) | set(self.en or {}))))
 
     def status(self, code: int) -> Status:
         if code not in self.codes:
@@ -48,8 +46,6 @@ class Table:
 
     def labels(self, code: int) -> dict[str, str]:
         """The names of a code, leaving out a language that has none or an empty one."""
-        if code in self.reserved:
-            return {}
         found = {language: table.get(code) for language, table in (("ja", self.ja), ("en", self.en)) if table}
         return {language: text for language, text in found.items() if isinstance(text, str) and text}
 
@@ -131,8 +127,7 @@ def _camf(name: str, source: str, special: tuple[int, ...] = ()) -> Table:
     return Table("camf." + name, None, getattr(tables, name), f"{CAMF} {source}", frozenset(special))
 
 
-B4_NAMES = sorted((n for n in vars(d_fields) if re.fullmatch(r"d\d+_[a-z0-9_]+", n) and not n.endswith("_value")),
-                  key=lambda n: int(n.split("_")[0][1:]))
+B4_NAMES = [attribute for attribute, _, _ in D_FIELDS.values()]
 
 B4_SPECIAL = {"d29_outage_estimated_duration": (13,), "d30_nuclear_event_scale": (0,)}
 
@@ -176,7 +171,6 @@ DCX_TABLES = [
           _prefecture_names(ex9_target_area_code_en), f"{DCX} Table 4.2-25"),
 ]
 
-JAPAN = 111
 
 def provider(country: int) -> Table:
     """The A3 providers a country assigns, empty for a country azarashi has none of."""
@@ -191,17 +185,18 @@ def instruction(library: int, country: int, version: int, *, part: Literal['list
     """The A11 instructions of the library A9 chooses, in the version A10 gives."""
     tables = a11_library(library, country, version)
     if library == 0:
-        names = tables.en if part == 'list_a' else tables.en_b
-        if names is None:
-            return Table(f"camf.a11_instruction_library.international.version_{version}.{part}", None, None, None)
-        return Table(f"camf.a11_instruction_library.international.version_{version}.{part}", None,
-                     {**names, 0: "No instruction"},  # the empty value of a list
-                     f"{CAMF} Annex C 11", frozenset([0]),
-                     reserved=frozenset() if part == 'list_a' else frozenset([29, 30]))
-    source = f"{DCX} Tables 4.2-14 and 4.2-15" if tables.en is not None else None
-    special = (0,) if tables.en is not None else ()  # all bits 0: no instruction
-    return Table(f"camf.a11_instruction_library.country_{country}.version_{version}", tables.ja, tables.en, source,
-                 frozenset(special))
+        name = f"camf.a11_instruction_library.international.version_{version}.{part}"
+        if not isinstance(tables, InternationalLibrary):
+            return Table(name, None, None, None)
+        texts = tables.list_a if part == 'list_a' else tables.list_b
+        return Table(name, None,
+                     {**texts, 0: "No instruction"},  # the empty value of a list
+                     f"{CAMF} Annex C 11", frozenset([0]))
+    name = f"camf.a11_instruction_library.country_{country}.version_{version}"
+    if not isinstance(tables, JapaneseLibrary):
+        return Table(name, None, None, None)
+    return Table(name, tables.ja, tables.en, f"{DCX} Tables 4.2-14 and 4.2-15",
+                 frozenset([0]))  # all bits 0: no instruction
 
 
 def second_ellipse_instruction(version: int) -> Table:

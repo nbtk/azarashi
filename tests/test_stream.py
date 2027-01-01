@@ -119,6 +119,12 @@ def test_hex_from_a_text_stream():
         azarashi.decode_stream(stream, 'hex')
 
 
+def test_a_lost_newline_before_another_kind_of_sentence_does_not_cost_the_message():
+    rmc = '$GNRMC,120000.00,A,3500.0,N,13900.0,E,0.0,0.0,010926,,,A*47'
+    stream = io.StringIO(f'{rmc}{EEW}{rmc}\n')
+    assert azarashi.decode_stream(stream) == azarashi.decode(EEW)
+
+
 def test_hex_line_noise_is_a_decoder_error():
     stream = io.BytesIO(b'\xff\xfe\n' + EEW_HEX.encode() + b'\n')
     with pytest.raises(azarashi.AzarashiInvalidMessageError):

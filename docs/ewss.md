@@ -6,6 +6,10 @@ English | [日本語](ewss.ja.md)
 
 EWSS, the Emergency Warning Satellite Service, broadcasts warnings from Galileo, the European navigation satellite system. The messages are on the E1 signal, and the Galileo OS SIS ICD is their specification. The warnings are written in [CAMF](camf.md), the format that EWSS shares with DCX. There is one report class, `ewss.EmergencyWarning`.
 
+A stream of a u-blox receiver needs the date and time of the receiver too, as [Preparation](preparation.md) shows.
+
+azarashi reads the layout of the message that the Galileo OS SIS ICD gives. The test broadcasts received on 1 December 2026 had another layout. Such a message raises AzarashiInvalidMessageError with `LRC Mismatch`.
+
 **The support for EWSS is experimental, and its interface is not stable.** The arguments and options, the names and values of the fields, and the form of the JSON can change in any version.
 
 ## Fields
@@ -17,12 +21,26 @@ Of [the fields that every report has](reports.md#common-fields), these differ fr
 | `sentence` | the UBX-RXM-SFRBX frames of the eight pages, joined, or the `$GARLM` sentence or the hexadecimal digits that were given |
 | `message` | 20 bytes that hold the 160 bits of the message |
 | `raw` | 16 bytes that hold the 122 bits of the CAMF |
-| `satellite_prn`, `satellite_svid` | the number of the Galileo satellite, from 1 to 36, or `None` when the message came as a `$GARLM` sentence or as hexadecimal digits |
+| `satellite_prn`, `satellite_svid` | the number of the Galileo satellite, from 1 to 36, or `None` when the message came as a `$GARLM` sentence, as hexadecimal digits, or from the [transmitter](network.md#transmitter) |
 | `nmea` | the `$GARLM` sentence that azarashi made |
 | `satellite_id`, `preamble` | `None`. Only QZSS has them. |
 | `message_type` | `'EWSS'` |
 
 The fields of the warning are in [CAMF](camf.md). Those from A12 to A17 always have a value too.
+
+## Handling Warnings
+
+A message whose `a1_message_type` is `Test` is not a real warning, even when its other values are the same as those of one. In JSON, its `is_test` is `true`.
+
+A warning is for the people who are both in the main ellipse and in the country or region of A2. The ellipse can cross a border. The warning is not for the people on the other side.
+
+- The main ellipse is given by A12 to A16. When C1 to C4 have values, use them for its centre and axes, and A16 for its azimuth.
+- When the [second ellipse](camf.md#c-fields) has an instruction other than `IC-C-01`, the warning is also for the people in the second ellipse who are in the country or region of A2. Those who are only in the second ellipse follow C10, not A11.
+- `EU Organisations`, `UN Organisations` and `International` in A2 are not places. For a code that azarashi does not know, `a2_country_region_name` is a text such as `Undefined Country/Region (Code: 300)`, and `status` in JSON is `undefined`. For these, go by the ellipses alone.
+
+An update or an all clear has the same `a2`, `a3`, `a4`, `a6` and `a7` in `report.camf` as the warning it is about. In JSON this is the `key` of [`series`](json.md#series).
+
+A warning can end without an all clear. When `a8_hazard_duration` is not `Unknown`, take the warning as ended when the longest time it gives has passed since the onset. When it is `Unknown`, an all clear is sent at the end. After a warning has ended, forget its values and its onset. A warning in a later week can have the same five values.
 
 ## Example
 

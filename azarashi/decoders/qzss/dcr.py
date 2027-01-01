@@ -6,7 +6,13 @@ from datetime import timedelta
 from ...definitions.qzss.dcr.ash_fall_warning_code import ash_fall_warning_code
 from ...definitions.qzss.dcr.ash_fall_warning_type import ash_fall_warning_type
 from ...definitions.qzss.dcr.coastal_region import coastal_region_en
+from ...definitions.qzss.dcr.day_hour_minute import day_hour_minute_code
 from ...definitions.qzss.dcr.day_hour_minute import days
+from ...definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_kind
+from ...definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_undefined_en
+from ...definitions.qzss.dcr.day_hour_minute import has_arrived
+from ...definitions.qzss.dcr.day_hour_minute import hours
+from ...definitions.qzss.dcr.day_hour_minute import minutes
 from ...definitions.qzss.dcr.depth_of_hypocenter import depth_of_hypocenter
 from ...definitions.qzss.dcr.disaster_category import disaster_category
 from ...definitions.qzss.dcr.disaster_category import disaster_category_en
@@ -14,23 +20,20 @@ from ...definitions.qzss.dcr.eew_forecast_region import eew_forecast_region
 from ...definitions.qzss.dcr.eew_magnitude import eew_magnitude
 from ...definitions.qzss.dcr.epicenter_and_hypocenter import epicenter_and_hypocenter
 from ...definitions.qzss.dcr.expected_ash_fall_time import expected_ash_fall_time
-from ...definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_kind
-from ...definitions.qzss.dcr.day_hour_minute import expected_tsunami_arrival_time_undefined_en
 from ...definitions.qzss.dcr.flood_forecast_region import flood_forecast_region
 from ...definitions.qzss.dcr.flood_warning_level import flood_warning_level
-from ...definitions.qzss.dcr.day_hour_minute import hours
 from ...definitions.qzss.dcr.hypocenter_magnitude import hypocenter_magnitude
 from ...definitions.qzss.dcr.information_serial_code import information_serial_code
 from ...definitions.qzss.dcr.information_type import information_type
 from ...definitions.qzss.dcr.information_type import information_type_en
 from ...definitions.qzss.dcr.latitude_and_longitude import is_position
+from ...definitions.qzss.dcr.latitude_and_longitude import latitude_and_longitude_code
 from ...definitions.qzss.dcr.latitude_and_longitude import latitude_and_longitude_undefined
 from ...definitions.qzss.dcr.local_government import local_government
 from ...definitions.qzss.dcr.long_period_ground_motion_lower_limit import long_period_ground_motion_lower_limit
 from ...definitions.qzss.dcr.long_period_ground_motion_upper_limit import long_period_ground_motion_upper_limit
 from ...definitions.qzss.dcr.marine_forecast_region import marine_forecast_region
 from ...definitions.qzss.dcr.marine_warning_code import marine_warning_code
-from ...definitions.qzss.dcr.day_hour_minute import minutes
 from ...definitions.qzss.dcr.northwest_pacific_tsunami_height import northwest_pacific_tsunami_height_en
 from ...definitions.qzss.dcr.notification_on_disaster_prevention import notification_on_disaster_prevention
 from ...definitions.qzss.dcr.prefecture import prefecture
@@ -56,7 +59,6 @@ from ...definitions.qzss.dcr.volcano_name import volcano_name
 from ...definitions.qzss.dcr.weather_forecast_region import weather_forecast_region
 from ...definitions.qzss.dcr.weather_related_disaster_sub_category import weather_related_disaster_sub_category
 from ...definitions.qzss.dcr.weather_warning_state import weather_warning_state
-from ...definitions.code_table import CodeTable
 from ...exceptions import AzarashiInvalidMessageError
 from ...reports import Report
 from ...reports import dcr
@@ -64,6 +66,11 @@ from ...reports.base import Coordinates
 from ...reports.base import DayHourMinute
 from .base import ContextDecoder
 from .context import Jma, Message
+
+
+def _shift_month(year: int, month: int, months: int) -> tuple[int, int]:
+    years, index = divmod(month - 1 + months, 12)
+    return year + years, index + 1
 
 
 class Decoder(ContextDecoder[Message]):
@@ -75,488 +82,307 @@ class Decoder(ContextDecoder[Message]):
                 self)
 
         rc = self.extract_field(14, 3)
-        self.report_classification = report_classification[rc]
-        self.report_classification_en = report_classification_en[rc]
-        self.report_classification_no = rc
-
         dc = self.extract_field(17, 4)
         try:
-            self.disaster_category = disaster_category[dc]
-            self.disaster_category_en = disaster_category_en[dc]
+            category, category_en = disaster_category[dc], disaster_category_en[dc]
         except KeyError as err:
             raise AzarashiInvalidMessageError(
                 f'Undefined Disaster Category: {dc}',
                 self) from err
-        self.disaster_category_no = dc
-
-        at_mo = self.extract_field(21, 4)
-        if at_mo < 1 or at_mo > 12:
-            raise AzarashiInvalidMessageError(
-                f'Invalid Report Time: {at_mo} as month',
-                self)
-        at_d = self.extract_field(25, 5)
-        if at_d < 1 or at_d > 31:
-            raise AzarashiInvalidMessageError(
-                f'Invalid Report Time: {at_d} as day',
-                self)
-        at_h = self.extract_field(30, 5)
-        if at_h > 23:
-            raise AzarashiInvalidMessageError(
-                f'Invalid Report Time: {at_h} as hour',
-                self)
-        at_mi = self.extract_field(35, 6)
-        if at_mi > 59:
-            raise AzarashiInvalidMessageError(
-                f'Invalid Report Time: {at_mi} as minute',
-                self)
-
-        at_y = self.context.timestamp.year
-        if at_mo - self.context.timestamp.month > 6:
-            at_y -= 1
-        elif self.context.timestamp.month - at_mo > 6:
-            at_y += 1
-
-        if at_mo == 2 and at_d == 29 and not isleap(at_y):  # take the leap day closest to the reception time
-            earlier = next(y for y in range(at_y - 1, at_y - 9, -1) if isleap(y))
-            later = next(y for y in range(at_y + 1, at_y + 9) if isleap(y))
-            at_y = min(earlier, later,
-                       key=lambda y: abs(datetime(y, 2, 29, at_h, at_mi, tzinfo=UTC) - self.context.timestamp))
-        if at_d > monthrange(at_y, at_mo)[1]:
-            raise AzarashiInvalidMessageError(
-                f'Invalid Report Time: {at_d} as day of month {at_mo}',
-                self)
-
-        self.report_time = datetime(year=at_y,
-                                    month=at_mo,
-                                    day=at_d,
-                                    hour=at_h,
-                                    minute=at_mi,
-                                    tzinfo=UTC)
-
+        report_time = self._extract_report_time()
         it = self.extract_field(41, 2)
-        self.information_type = information_type[it]
-        self.information_type_en = information_type_en[it]
-        self.information_type_no = it
 
         next_decoder = _DECODERS.get(dc)
         if next_decoder is None:
             raise AzarashiInvalidMessageError(
-                f'Unsupported Disaster Category: {self.disaster_category}',
+                f'Unsupported Disaster Category: {category}',
                 self)
 
         return next_decoder(Jma(
             **self.context.params(),
             version=self.version,
-            report_classification=self.report_classification,
-            report_classification_en=self.report_classification_en,
-            report_classification_no=self.report_classification_no,
-            disaster_category=self.disaster_category,
-            disaster_category_en=self.disaster_category_en,
-            disaster_category_no=self.disaster_category_no,
-            report_time=self.report_time,
-            information_type=self.information_type,
-            information_type_en=self.information_type_en,
-            information_type_no=self.information_type_no,
+            report_classification=report_classification[rc],
+            report_classification_en=report_classification_en[rc],
+            report_classification_no=rc,
+            disaster_category=category,
+            disaster_category_en=category_en,
+            disaster_category_no=dc,
+            report_time=report_time,
+            information_type=information_type[it],
+            information_type_en=information_type_en[it],
+            information_type_no=it,
         )).decode()
+
+    def _extract_report_time(self) -> datetime:
+        """The report time, with the year that puts its month within six months of the reception."""
+        month = self.extract_field(21, 4)
+        day = self.extract_field(25, 5)
+        hour = self.extract_field(30, 5)
+        minute = self.extract_field(35, 6)
+        for value, valid, unit in ((month, range(1, 13), 'month'), (day, days, 'day'),
+                                   (hour, hours, 'hour'), (minute, minutes, 'minute')):
+            if value not in valid:
+                raise AzarashiInvalidMessageError(
+                    f'Invalid Report Time: {value} as {unit}',
+                    self)
+
+        received = self.context.timestamp
+        year = received.year
+        if month - received.month > 6:
+            year -= 1
+        elif received.month - month > 6:
+            year += 1
+
+        if month == 2 and day == 29 and not isleap(year):  # take the leap day closest to the reception time
+            earlier = next(y for y in range(year - 1, year - 9, -1) if isleap(y))
+            later = next(y for y in range(year + 1, year + 9) if isleap(y))
+            year = min(earlier, later, key=lambda y: abs(datetime(y, 2, 29, hour, minute, tzinfo=UTC) - received))
+        if day > monthrange(year, month)[1]:
+            raise AzarashiInvalidMessageError(
+                f'Invalid Report Time: {day} as day of month {month}',
+                self)
+        return datetime(year, month, day, hour, minute, tzinfo=UTC)
 
 
 class Common(ContextDecoder[Jma]):
-    def extract_day_hour_min_raw(self, slider: int) -> DayHourMinute:
-        return {'day': self.extract_field(slider, 5),
-                'hour': self.extract_field(slider + 5, 5),
-                'minute': self.extract_field(slider + 10, 6)}
+    def extract_entries(self, start: int, size: int, count: int) -> list[int]:
+        """The positions of the entries of a list that are not empty, which is all bits 0."""
+        positions = [start + i * size for i in range(count)]
+        return [position for position in positions if self.extract_field(position, size) != 0]
 
-    def extract_day_hour_min_field(self, slider: int) -> tuple[datetime | None, DayHourMinute]:
-        raw = self.extract_day_hour_min_raw(slider)
-        dt_d, dt_h, dt_mi = raw['day'], raw['hour'], raw['minute']
-        if dt_d not in days or dt_h not in hours or dt_mi not in minutes:
+    def extract_day_hour_min_raw(self, position: int) -> DayHourMinute:
+        return {'day': self.extract_field(position, 5),
+                'hour': self.extract_field(position + 5, 5),
+                'minute': self.extract_field(position + 10, 6)}
+
+    def extract_day_hour_min_field(self, position: int) -> tuple[datetime | None, DayHourMinute]:
+        raw = self.extract_day_hour_min_raw(position)
+        day, hour, minute = raw['day'], raw['hour'], raw['minute']
+        if day not in days or hour not in hours or minute not in minutes:
             return None, raw
 
-        dt_y = self.context.report_time.year
-        dt_mo = self.context.report_time.month
-        if dt_d - self.context.report_time.day > 15:
-            if dt_mo == 1:
-                dt_mo = 12
-                dt_y -= 1
-            else:
-                dt_mo -= 1
-        elif self.context.report_time.day - dt_d > 15:
-            if dt_mo == 12:
-                dt_mo = 1
-                dt_y += 1
-            else:
-                dt_mo += 1
-        if dt_d > monthrange(dt_y, dt_mo)[1]:  # e.g. the 31st taken as a day of February
+        reported = self.context.report_time
+        year, month = reported.year, reported.month
+        if day - reported.day > 15:
+            year, month = _shift_month(year, month, -1)
+        elif reported.day - day > 15:
+            year, month = _shift_month(year, month, 1)
+        if day > monthrange(year, month)[1]:  # e.g. the 31st taken as a day of February
             return None, raw
 
-        return datetime(year=dt_y,
-                        month=dt_mo,
-                        day=dt_d,
-                        hour=dt_h,
-                        minute=dt_mi,
-                        tzinfo=UTC), raw
+        return datetime(year, month, day, hour, minute, tzinfo=UTC), raw
 
-    def extract_local_government(self, slider: int) -> tuple[str, int]:
-        lg = self.extract_field(slider, 23)
-        return local_government[lg], lg
+    def extract_notification_on_disaster_prevention_fields(self, position: int) -> tuple[list[str], list[int]]:
+        codes = [self.extract_field(entry, 9) for entry in self.extract_entries(position, 9, 3)]
+        return [notification_on_disaster_prevention[co] for co in codes], codes
 
-    def extract_notification_on_disaster_prevention_fields(self, slider: int) -> tuple[list[str], list[int]]:
-        notifications: list[str] = []
-        cos: list[int] = []
-        for i in range(3):
-            co = self.extract_field(slider + i * 9, 9)
-            if co == 0:
-                continue
-            notifications.append(notification_on_disaster_prevention[co])
-            cos.append(co)
-        return notifications, cos
-
-    def extract_lat_lon_field(self, slider: int) -> tuple[str, Coordinates]:
+    def extract_lat_lon_field(self, position: int) -> tuple[str, Coordinates]:
         coordinates: Coordinates = {
-            'lat_ns': self.extract_field(slider, 1),
-            'lat_d': self.extract_field(slider + 1, 7),
-            'lat_m': self.extract_field(slider + 8, 6),
-            'lat_s': self.extract_field(slider + 14, 6),
-            'lon_ew': self.extract_field(slider + 20, 1),
-            'lon_d': self.extract_field(slider + 21, 8),
-            'lon_m': self.extract_field(slider + 29, 6),
-            'lon_s': self.extract_field(slider + 35, 6),
+            'lat_ns': self.extract_field(position, 1),
+            'lat_d': self.extract_field(position + 1, 7),
+            'lat_m': self.extract_field(position + 8, 6),
+            'lat_s': self.extract_field(position + 14, 6),
+            'lon_ew': self.extract_field(position + 20, 1),
+            'lon_d': self.extract_field(position + 21, 8),
+            'lon_m': self.extract_field(position + 29, 6),
+            'lon_s': self.extract_field(position + 35, 6),
         }
         if is_position(coordinates):
             return dcr.Base.convert_lat_lon_to_str(coordinates), coordinates
-        return latitude_and_longitude_undefined % self.extract_field(slider, 41), coordinates
+        return latitude_and_longitude_undefined % latitude_and_longitude_code(coordinates), coordinates
 
-    def extract_depth_field(self, slider: int) -> tuple[str, int]:
-        de = self.extract_field(slider, 9)
-        return depth_of_hypocenter[de], de
+    def extract_expected_tsunami_arrival_time_raw(self, position: int) -> DayHourMinute:
+        return {'day': self.extract_field(position, 1),
+                'hour': self.extract_field(position + 1, 5),
+                'minute': self.extract_field(position + 6, 6)}
 
-    def extract_magnitude_field(self, slider: int, magnitudes: CodeTable[int, str]) -> tuple[str, int]:
-        ma = self.extract_field(slider, 7)
-        return magnitudes[ma], ma
-
-    def extract_seismic_epicenter_field(self, slider: int) -> tuple[str, int]:
-        ep = self.extract_field(slider, 10)
-        return epicenter_and_hypocenter[ep], ep
-
-    def extract_expected_tsunami_arrival_time_raw(self, slider: int) -> DayHourMinute:
-        return {'day': self.extract_field(slider, 1),
-                'hour': self.extract_field(slider + 1, 5),
-                'minute': self.extract_field(slider + 6, 6)}
-
-    def extract_expected_tsunami_arrival_time_field(
-            self, slider: int) -> tuple[datetime | None, DayHourMinute, str, str]:
-        """Expected arrival time of JMA-DC Report (Tsunami) with its raw values and type in Japanese and English."""
-        raw = self.extract_expected_tsunami_arrival_time_raw(slider)
-        arrival_time = self.extract_expected_tsunami_arrival_time(slider)
-        return arrival_time, raw, *expected_tsunami_arrival_time_kind(raw, arrival_time is not None)
-
-    def extract_northwest_pacific_tsunami_arrival_time_field(self, slider: int) -> tuple[datetime | None, DayHourMinute, str]:
-        """Expected arrival time of JMA-DC Report (Northwest Pacific Tsunami) with its raw values and type."""
-        raw = self.extract_expected_tsunami_arrival_time_raw(slider)
-        if (raw['hour'], raw['minute']) == (31, 63):  # has arrived or the arrival time is unknown
-            return None, raw, 'Arrived or Unknown'
-        arrival_time = self.extract_expected_tsunami_arrival_time(slider)
-        if arrival_time is None:
-            return None, raw, expected_tsunami_arrival_time_undefined_en % self.extract_field(slider, 12)
-        return arrival_time, raw, 'Expected Tsunami Arrival Time'
-
-    def extract_expected_tsunami_arrival_time(self, slider: int) -> datetime | None:
+    def complete_expected_tsunami_arrival_time(self, raw: DayHourMinute) -> datetime | None:
         """The arrival time, or None when the hour and minute are not a time."""
-        raw = self.extract_expected_tsunami_arrival_time_raw(slider)
         if raw['hour'] not in hours or raw['minute'] not in minutes:
             return None
-
-        ta_dt = self.context.report_time + timedelta(raw['day'])
-
-        return datetime(year=ta_dt.year,
-                        month=ta_dt.month,
-                        day=ta_dt.day,
-                        hour=raw['hour'],
-                        minute=raw['minute'],
-                        tzinfo=UTC)
+        day = self.context.report_time + timedelta(days=raw['day'])
+        return day.replace(hour=raw['hour'], minute=raw['minute'])
 
 
 class EarthquakeEarlyWarning(Common):
     def decode(self) -> dcr.EarthquakeEarlyWarning:
         lgll = self.extract_field(47, 3)
-        # 0 is no data: a code with a name, but no class for the report to show
-        self.long_period_ground_motion_lower_limit = None if lgll == 0 else long_period_ground_motion_lower_limit[lgll]
-        self.long_period_ground_motion_lower_limit_raw = lgll
-
         lgul = self.extract_field(50, 3)
-        self.long_period_ground_motion_upper_limit = None if lgul == 0 else long_period_ground_motion_upper_limit[lgul]
-        self.long_period_ground_motion_upper_limit_raw = lgul
-
-        self.notifications_on_disaster_prevention, self.notifications_on_disaster_prevention_raw =\
-            self.extract_notification_on_disaster_prevention_fields(53)
-        self.occurrence_time_of_earthquake, self.occurrence_time_of_earthquake_raw = self.extract_day_hour_min_field(80)
-        self.depth_of_hypocenter, self.depth_of_hypocenter_raw = self.extract_depth_field(96)
-        self.magnitude, self.magnitude_raw = self.extract_magnitude_field(105, eew_magnitude)
-        self.seismic_epicenter, self.seismic_epicenter_raw = self.extract_seismic_epicenter_field(112)
-
-        if self.depth_of_hypocenter_raw == 10 and self.magnitude_raw == 10:
-            self.assumptive = True
-        else:
-            self.assumptive = False
-
+        notifications, notifications_raw = self.extract_notification_on_disaster_prevention_fields(53)
+        occurrence_time, occurrence_time_raw = self.extract_day_hour_min_field(80)
+        de = self.extract_field(96, 9)
+        ma = self.extract_field(105, 7)
+        ep = self.extract_field(112, 10)
         ll = self.extract_field(122, 4)
-        self.seismic_intensity_lower_limit = seismic_intensity_lower_limit[ll]
-        self.seismic_intensity_lower_limit_raw = ll
-
         ul = self.extract_field(126, 4)
-        self.seismic_intensity_upper_limit = seismic_intensity_upper_limit[ul]
-        self.seismic_intensity_upper_limit_raw = ul
-
-        self.eew_forecast_regions: list[str] = []
-        self.eew_forecast_regions_raw: list[int] = []
-        for i in range(80):
-            if self.extract_field(130 + i, 1) == 1:
-                self.eew_forecast_regions.append(eew_forecast_region[i + 1])
-                self.eew_forecast_regions_raw.append(i + 1)
+        regions = [i + 1 for i in range(80) if self.extract_field(130 + i, 1) == 1]
 
         return dcr.EarthquakeEarlyWarning(
             **self.context.params(),
-            long_period_ground_motion_lower_limit=self.long_period_ground_motion_lower_limit,
-            long_period_ground_motion_lower_limit_raw=self.long_period_ground_motion_lower_limit_raw,
-            long_period_ground_motion_upper_limit=self.long_period_ground_motion_upper_limit,
-            long_period_ground_motion_upper_limit_raw=self.long_period_ground_motion_upper_limit_raw,
-            notifications_on_disaster_prevention=self.notifications_on_disaster_prevention,
-            notifications_on_disaster_prevention_raw=self.notifications_on_disaster_prevention_raw,
-            occurrence_time_of_earthquake=self.occurrence_time_of_earthquake,
-            occurrence_time_of_earthquake_raw=self.occurrence_time_of_earthquake_raw,
-            depth_of_hypocenter=self.depth_of_hypocenter,
-            depth_of_hypocenter_raw=self.depth_of_hypocenter_raw,
-            magnitude=self.magnitude,
-            magnitude_raw=self.magnitude_raw,
-            assumptive=self.assumptive,
-            seismic_epicenter=self.seismic_epicenter,
-            seismic_epicenter_raw=self.seismic_epicenter_raw,
-            seismic_intensity_lower_limit=self.seismic_intensity_lower_limit,
-            seismic_intensity_lower_limit_raw=self.seismic_intensity_lower_limit_raw,
-            seismic_intensity_upper_limit=self.seismic_intensity_upper_limit,
-            seismic_intensity_upper_limit_raw=self.seismic_intensity_upper_limit_raw,
-            eew_forecast_regions=self.eew_forecast_regions,
-            eew_forecast_regions_raw=self.eew_forecast_regions_raw,
+            # 0 is no data: a code with a name, but no class for the report to show
+            long_period_ground_motion_lower_limit=None if lgll == 0 else long_period_ground_motion_lower_limit[lgll],
+            long_period_ground_motion_lower_limit_raw=lgll,
+            long_period_ground_motion_upper_limit=None if lgul == 0 else long_period_ground_motion_upper_limit[lgul],
+            long_period_ground_motion_upper_limit_raw=lgul,
+            notifications_on_disaster_prevention=notifications,
+            notifications_on_disaster_prevention_raw=notifications_raw,
+            occurrence_time_of_earthquake=occurrence_time,
+            occurrence_time_of_earthquake_raw=occurrence_time_raw,
+            depth_of_hypocenter=depth_of_hypocenter[de],
+            depth_of_hypocenter_raw=de,
+            magnitude=eew_magnitude[ma],
+            magnitude_raw=ma,
+            assumptive=de == 10 and ma == 10,  # 10 km and M1.0, the fixed values of an assumed hypocenter
+            seismic_epicenter=epicenter_and_hypocenter[ep],
+            seismic_epicenter_raw=ep,
+            seismic_intensity_lower_limit=seismic_intensity_lower_limit[ll],
+            seismic_intensity_lower_limit_raw=ll,
+            seismic_intensity_upper_limit=seismic_intensity_upper_limit[ul],
+            seismic_intensity_upper_limit_raw=ul,
+            eew_forecast_regions=[eew_forecast_region[region] for region in regions],
+            eew_forecast_regions_raw=regions,
         )
 
 
 class Hypocenter(Common):
     def decode(self) -> dcr.Hypocenter:
-        self.notifications_on_disaster_prevention, self.notifications_on_disaster_prevention_raw =\
-            self.extract_notification_on_disaster_prevention_fields(53)
-        self.occurrence_time_of_earthquake, self.occurrence_time_of_earthquake_raw = self.extract_day_hour_min_field(80)
-        self.depth_of_hypocenter, self.depth_of_hypocenter_raw = self.extract_depth_field(96)
-        self.magnitude, self.magnitude_raw = self.extract_magnitude_field(105, hypocenter_magnitude)
-        self.seismic_epicenter, self.seismic_epicenter_raw = self.extract_seismic_epicenter_field(112)
-        self.coordinates_of_hypocenter, self.coordinates_of_hypocenter_raw = self.extract_lat_lon_field(122)
+        notifications, notifications_raw = self.extract_notification_on_disaster_prevention_fields(53)
+        occurrence_time, occurrence_time_raw = self.extract_day_hour_min_field(80)
+        de = self.extract_field(96, 9)
+        ma = self.extract_field(105, 7)
+        ep = self.extract_field(112, 10)
+        coordinates, coordinates_raw = self.extract_lat_lon_field(122)
+
         return dcr.Hypocenter(
             **self.context.params(),
-            notifications_on_disaster_prevention=self.notifications_on_disaster_prevention,
-            notifications_on_disaster_prevention_raw=self.notifications_on_disaster_prevention_raw,
-            occurrence_time_of_earthquake=self.occurrence_time_of_earthquake,
-            occurrence_time_of_earthquake_raw=self.occurrence_time_of_earthquake_raw,
-            depth_of_hypocenter=self.depth_of_hypocenter,
-            depth_of_hypocenter_raw=self.depth_of_hypocenter_raw,
-            magnitude=self.magnitude,
-            magnitude_raw=self.magnitude_raw,
-            seismic_epicenter=self.seismic_epicenter,
-            seismic_epicenter_raw=self.seismic_epicenter_raw,
-            coordinates_of_hypocenter=self.coordinates_of_hypocenter,
-            coordinates_of_hypocenter_raw=self.coordinates_of_hypocenter_raw,
+            notifications_on_disaster_prevention=notifications,
+            notifications_on_disaster_prevention_raw=notifications_raw,
+            occurrence_time_of_earthquake=occurrence_time,
+            occurrence_time_of_earthquake_raw=occurrence_time_raw,
+            depth_of_hypocenter=depth_of_hypocenter[de],
+            depth_of_hypocenter_raw=de,
+            magnitude=hypocenter_magnitude[ma],
+            magnitude_raw=ma,
+            seismic_epicenter=epicenter_and_hypocenter[ep],
+            seismic_epicenter_raw=ep,
+            coordinates_of_hypocenter=coordinates,
+            coordinates_of_hypocenter_raw=coordinates_raw,
         )
 
 
 class SeismicIntensity(Common):
     def decode(self) -> dcr.SeismicIntensity:
-        self.occurrence_time_of_earthquake, self.occurrence_time_of_earthquake_raw = self.extract_day_hour_min_field(53)
-        self.seismic_intensities: list[str] = []
-        self.seismic_intensities_raw: list[int] = []
-        self.prefectures: list[str] = []
-        self.prefectures_raw: list[int] = []
-        for i in range(16):
-            offset = 69 + i * 9
-            es = self.extract_field(offset, 3)
-            pl = self.extract_field(offset + 3, 6)
-            if es == 0 and pl == 0:
-                continue
-
-            self.seismic_intensities.append(seismic_intensity[es])
-            self.seismic_intensities_raw.append(es)
-
-            self.prefectures.append(prefecture[pl])
-            self.prefectures_raw.append(pl)
+        occurrence_time, occurrence_time_raw = self.extract_day_hour_min_field(53)
+        entries = self.extract_entries(69, 9, 16)
+        intensities = [self.extract_field(entry, 3) for entry in entries]
+        prefectures = [self.extract_field(entry + 3, 6) for entry in entries]
 
         return dcr.SeismicIntensity(
             **self.context.params(),
-            occurrence_time_of_earthquake=self.occurrence_time_of_earthquake,
-            occurrence_time_of_earthquake_raw=self.occurrence_time_of_earthquake_raw,
-            seismic_intensities=self.seismic_intensities,
-            seismic_intensities_raw=self.seismic_intensities_raw,
-            prefectures=self.prefectures,
-            prefectures_raw=self.prefectures_raw,
+            occurrence_time_of_earthquake=occurrence_time,
+            occurrence_time_of_earthquake_raw=occurrence_time_raw,
+            seismic_intensities=[seismic_intensity[es] for es in intensities],
+            seismic_intensities_raw=intensities,
+            prefectures=[prefecture[pl] for pl in prefectures],
+            prefectures_raw=prefectures,
         )
 
 
 class NankaiTroughEarthquake(Common):
     def decode(self) -> dcr.NankaiTroughEarthquake:
         ie = self.extract_field(53, 4)
-        self.information_serial_code = information_serial_code[ie]
-        self.information_serial_code_raw = ie
-
-        te: list[int] = []
-        for i in range(18):
-            te.append(self.extract_field(57 + i * 8, 8))
-
-        self.text_information = bytes(te)
-        self.page_number = self.extract_field(201, 6)
-        self.total_page = self.extract_field(207, 6)
-
         return dcr.NankaiTroughEarthquake(
             **self.context.params(),
-            information_serial_code=self.information_serial_code,
-            information_serial_code_raw=self.information_serial_code_raw,
-            text_information=self.text_information,
-            page_number=self.page_number,
-            total_page=self.total_page,
+            information_serial_code=information_serial_code[ie],
+            information_serial_code_raw=ie,
+            text_information=self.extract_field(57, 144).to_bytes(18, 'big'),
+            page_number=self.extract_field(201, 6),
+            total_page=self.extract_field(207, 6),
         )
 
 
 class Tsunami(Common):
     def decode(self) -> dcr.Tsunami:
-        self.notifications_on_disaster_prevention, self.notifications_on_disaster_prevention_raw =\
-            self.extract_notification_on_disaster_prevention_fields(53)
+        notifications, notifications_raw = self.extract_notification_on_disaster_prevention_fields(53)
         dw = self.extract_field(80, 4)
-        self.tsunami_warning_code = tsunami_warning_code[dw]
-        self.tsunami_warning_code_raw = dw
-
-        self.expected_tsunami_arrival_times: list[datetime | None] = []
-        self.expected_tsunami_arrival_times_raw: list[DayHourMinute] = []
-        self.expected_tsunami_arrival_time_types: list[str] = []
-        self.expected_tsunami_arrival_time_types_en: list[str] = []
-        self.tsunami_heights: list[str] = []
-        self.tsunami_heights_raw: list[int] = []
-        self.tsunami_forecast_regions: list[str] = []
-        self.tsunami_forecast_regions_raw: list[int] = []
-        for i in range(5):
-            offset = 84 + i * 26
-            if self.extract_field(offset, 26) == 0:
-                continue
-
-            ta, ta_raw, ta_type, ta_type_en = self.extract_expected_tsunami_arrival_time_field(offset)
-            self.expected_tsunami_arrival_times.append(ta)
-            self.expected_tsunami_arrival_times_raw.append(ta_raw)
-            self.expected_tsunami_arrival_time_types.append(ta_type)
-            self.expected_tsunami_arrival_time_types_en.append(ta_type_en)
-
-            th = self.extract_field(offset + 12, 4)
-            self.tsunami_heights.append(tsunami_height[th])
-            self.tsunami_heights_raw.append(th)
-
-            pl = self.extract_field(offset + 16, 10)
-            self.tsunami_forecast_regions.append(tsunami_forecast_region[pl])
-            self.tsunami_forecast_regions_raw.append(pl)
+        entries = self.extract_entries(84, 26, 5)
+        arrivals_raw = [self.extract_expected_tsunami_arrival_time_raw(entry) for entry in entries]
+        arrivals = [self.complete_expected_tsunami_arrival_time(raw) for raw in arrivals_raw]
+        kinds = [expected_tsunami_arrival_time_kind(raw, arrival is not None)
+                 for raw, arrival in zip(arrivals_raw, arrivals, strict=True)]
+        heights = [self.extract_field(entry + 12, 4) for entry in entries]
+        regions = [self.extract_field(entry + 16, 10) for entry in entries]
 
         return dcr.Tsunami(
             **self.context.params(),
-            notifications_on_disaster_prevention=self.notifications_on_disaster_prevention,
-            notifications_on_disaster_prevention_raw=self.notifications_on_disaster_prevention_raw,
-            tsunami_warning_code=self.tsunami_warning_code,
-            tsunami_warning_code_raw=self.tsunami_warning_code_raw,
-            expected_tsunami_arrival_times=self.expected_tsunami_arrival_times,
-            expected_tsunami_arrival_times_raw=self.expected_tsunami_arrival_times_raw,
-            expected_tsunami_arrival_time_types=self.expected_tsunami_arrival_time_types,
-            expected_tsunami_arrival_time_types_en=self.expected_tsunami_arrival_time_types_en,
-            tsunami_heights=self.tsunami_heights,
-            tsunami_heights_raw=self.tsunami_heights_raw,
-            tsunami_forecast_regions=self.tsunami_forecast_regions,
-            tsunami_forecast_regions_raw=self.tsunami_forecast_regions_raw,
+            notifications_on_disaster_prevention=notifications,
+            notifications_on_disaster_prevention_raw=notifications_raw,
+            tsunami_warning_code=tsunami_warning_code[dw],
+            tsunami_warning_code_raw=dw,
+            expected_tsunami_arrival_times=arrivals,
+            expected_tsunami_arrival_times_raw=arrivals_raw,
+            expected_tsunami_arrival_time_types=[ja for ja, _ in kinds],
+            expected_tsunami_arrival_time_types_en=[en for _, en in kinds],
+            tsunami_heights=[tsunami_height[th] for th in heights],
+            tsunami_heights_raw=heights,
+            tsunami_forecast_regions=[tsunami_forecast_region[pl] for pl in regions],
+            tsunami_forecast_regions_raw=regions,
         )
 
 
 class NorthwestPacificTsunami(Common):
     def decode(self) -> dcr.NorthwestPacificTsunami:
         tp = self.extract_field(53, 3)
-        self.tsunamigenic_potential_en = tsunamigenic_potential_en[tp]
-        self.tsunamigenic_potential_raw = tp
-
-        self.expected_tsunami_arrival_times: list[datetime | None] = []
-        self.expected_tsunami_arrival_times_raw: list[DayHourMinute] = []
-        self.expected_tsunami_arrival_time_types_en: list[str] = []
-        self.tsunami_heights_en: list[str] = []
-        self.tsunami_heights_raw: list[int] = []
-        self.coastal_regions_en: list[str] = []
-        self.coastal_regions_raw: list[int] = []
-        for i in range(5):
-            offset = 56 + i * 28
-
-            if self.extract_field(offset, 28) == 0:
-                continue
-
-            ta, ta_raw, ta_type = self.extract_northwest_pacific_tsunami_arrival_time_field(offset)
-            self.expected_tsunami_arrival_times.append(ta)
-            self.expected_tsunami_arrival_times_raw.append(ta_raw)
-            self.expected_tsunami_arrival_time_types_en.append(ta_type)
-
-            th = self.extract_field(offset + 12, 9)
-            self.tsunami_heights_en.append(northwest_pacific_tsunami_height_en[th])
-            self.tsunami_heights_raw.append(th)
-
-            pl = self.extract_field(offset + 21, 7)
-            self.coastal_regions_en.append(coastal_region_en[pl])
-            self.coastal_regions_raw.append(pl)
+        entries = self.extract_entries(56, 28, 5)
+        arrivals_raw = [self.extract_expected_tsunami_arrival_time_raw(entry) for entry in entries]
+        arrivals = [self.complete_expected_tsunami_arrival_time(raw) for raw in arrivals_raw]
+        heights = [self.extract_field(entry + 12, 9) for entry in entries]
+        regions = [self.extract_field(entry + 21, 7) for entry in entries]
 
         return dcr.NorthwestPacificTsunami(
             **self.context.params(),
-            tsunamigenic_potential_en=self.tsunamigenic_potential_en,
-            tsunamigenic_potential_raw=self.tsunamigenic_potential_raw,
-            expected_tsunami_arrival_times=self.expected_tsunami_arrival_times,
-            expected_tsunami_arrival_times_raw=self.expected_tsunami_arrival_times_raw,
-            expected_tsunami_arrival_time_types_en=self.expected_tsunami_arrival_time_types_en,
-            tsunami_heights_en=self.tsunami_heights_en,
-            tsunami_heights_raw=self.tsunami_heights_raw,
-            coastal_regions_en=self.coastal_regions_en,
-            coastal_regions_raw=self.coastal_regions_raw,
+            tsunamigenic_potential_en=tsunamigenic_potential_en[tp],
+            tsunamigenic_potential_raw=tp,
+            expected_tsunami_arrival_times=arrivals,
+            expected_tsunami_arrival_times_raw=arrivals_raw,
+            expected_tsunami_arrival_time_types_en=[
+                self._arrival_time_type(raw, arrival) for raw, arrival in zip(arrivals_raw, arrivals, strict=True)],
+            tsunami_heights_en=[northwest_pacific_tsunami_height_en[th] for th in heights],
+            tsunami_heights_raw=heights,
+            coastal_regions_en=[coastal_region_en[pl] for pl in regions],
+            coastal_regions_raw=regions,
         )
+
+    def _arrival_time_type(self, raw: DayHourMinute, arrival: datetime | None) -> str:
+        if arrival is not None:
+            return 'Expected Tsunami Arrival Time'
+        if has_arrived(raw):  # or the arrival time is unknown
+            return 'Arrived or Unknown'
+        return expected_tsunami_arrival_time_undefined_en % day_hour_minute_code(raw)
 
 
 class Volcano(Common):
     def decode(self) -> dcr.Volcano:
-        self.ambiguity_of_activity_time_no = self.extract_field(50, 3)
-        self.activity_time_raw = self.extract_day_hour_min_raw(53)
-        self.activity_time = self.extract_activity_time(self.activity_time_raw, self.ambiguity_of_activity_time_no)
-
+        du = self.extract_field(50, 3)
+        activity_time_raw = self.extract_day_hour_min_raw(53)
         dw = self.extract_field(69, 7)
-        self.volcanic_warning_code = volcanic_warning_code[dw]
-        self.volcanic_warning_code_raw = dw
-
         vo = self.extract_field(76, 12)
-        self.volcano_name = volcano_name[vo]
-        self.volcano_name_raw = vo
-
-        self.local_governments: list[str] = []
-        self.local_governments_raw: list[int] = []
-        for i in range(5):
-            offset = 88 + i * 23
-            if self.extract_field(offset, 23) == 0:
-                continue
-            local_government, lg = self.extract_local_government(offset)
-            self.local_governments.append(local_government)
-            self.local_governments_raw.append(lg)
+        governments = [self.extract_field(entry, 23) for entry in self.extract_entries(88, 23, 5)]
 
         return dcr.Volcano(
             **self.context.params(),
-            ambiguity_of_activity_time_no=self.ambiguity_of_activity_time_no,
-            activity_time=self.activity_time,
-            activity_time_raw=self.activity_time_raw,
-            volcanic_warning_code=self.volcanic_warning_code,
-            volcanic_warning_code_raw=self.volcanic_warning_code_raw,
-            volcano_name=self.volcano_name,
-            volcano_name_raw=self.volcano_name_raw,
-            local_governments=self.local_governments,
-            local_governments_raw=self.local_governments_raw,
+            ambiguity_of_activity_time_no=du,
+            activity_time=self._complete_activity_time(activity_time_raw, du),
+            activity_time_raw=activity_time_raw,
+            volcanic_warning_code=volcanic_warning_code[dw],
+            volcanic_warning_code_raw=dw,
+            volcano_name=volcano_name[vo],
+            volcano_name_raw=vo,
+            local_governments=[local_government[lg] for lg in governments],
+            local_governments_raw=governments,
         )
 
-    def extract_activity_time(self, raw: DayHourMinute, ambiguity: int) -> datetime | None:
+    def _complete_activity_time(self, raw: DayHourMinute, ambiguity: int) -> datetime | None:
         """Observed activity time (UTC) with the parts that the ambiguity marks as not valid set to 0.
 
         None when the ambiguity marks no part as valid, or when the valid parts are not a time.
@@ -569,221 +395,127 @@ class Volcano(Common):
         if day not in days or hour not in hours or minute not in minutes:
             return None
 
-        # the activity was observed by the time of the report: take the latest such date with this day
+        # the activity was observed before the report: take the last such day up to that of the report. The hour and
+        # minute do not count, as one that is a little ahead would put the activity a month back
         year, month = self.context.report_time.year, self.context.report_time.month
         if day > self.context.report_time.day:
-            year, month = (year, month - 1) if month > 1 else (year - 1, 12)
+            year, month = _shift_month(year, month, -1)
         while day > monthrange(year, month)[1]:
-            year, month = (year, month - 1) if month > 1 else (year - 1, 12)
+            year, month = _shift_month(year, month, -1)
 
-        return datetime(year=year, month=month, day=day, hour=hour, minute=minute, tzinfo=UTC)
+        return datetime(year, month, day, hour, minute, tzinfo=UTC)
 
 
 class AshFall(Common):
     def decode(self) -> dcr.AshFall:
-        self.activity_time, self.activity_time_raw = self.extract_day_hour_min_field(53)
-
+        activity_time, activity_time_raw = self.extract_day_hour_min_field(53)
         dw1 = self.extract_field(69, 2)
-        self.ash_fall_warning_type = ash_fall_warning_type[dw1]
-        self.ash_fall_warning_type_raw = dw1
-
         vo = self.extract_field(71, 12)
-        self.volcano_name = volcano_name[vo]
-        self.volcano_name_raw = vo
-
-        self.expected_ash_fall_times: list[str] = []
-        self.expected_ash_fall_times_raw: list[int] = []
-        self.ash_fall_warning_codes: list[str] = []
-        self.ash_fall_warning_codes_raw: list[int] = []
-        self.local_governments: list[str] = []
-        self.local_governments_raw: list[int] = []
-        for i in range(4):
-            offset = 83 + i * 29
-            if self.extract_field(offset, 29) == 0:
-                continue
-
-            ho = self.extract_field(offset, 3)
-            self.expected_ash_fall_times.append(expected_ash_fall_time[ho])
-            self.expected_ash_fall_times_raw.append(ho)
-
-            dw2 = self.extract_field(offset + 3, 3)
-            self.ash_fall_warning_codes.append(ash_fall_warning_code[dw2])
-            self.ash_fall_warning_codes_raw.append(dw2)
-
-            local_government, lg = self.extract_local_government(offset + 6)
-            self.local_governments.append(local_government)
-            self.local_governments_raw.append(lg)
+        entries = self.extract_entries(83, 29, 4)
+        times = [self.extract_field(entry, 3) for entry in entries]
+        warnings = [self.extract_field(entry + 3, 3) for entry in entries]
+        governments = [self.extract_field(entry + 6, 23) for entry in entries]
 
         return dcr.AshFall(
             **self.context.params(),
-            activity_time=self.activity_time,
-            activity_time_raw=self.activity_time_raw,
-            ash_fall_warning_type=self.ash_fall_warning_type,
-            ash_fall_warning_type_raw=self.ash_fall_warning_type_raw,
-            volcano_name=self.volcano_name,
-            volcano_name_raw=self.volcano_name_raw,
-            expected_ash_fall_times=self.expected_ash_fall_times,
-            expected_ash_fall_times_raw=self.expected_ash_fall_times_raw,
-            ash_fall_warning_codes=self.ash_fall_warning_codes,
-            ash_fall_warning_codes_raw=self.ash_fall_warning_codes_raw,
-            local_governments=self.local_governments,
-            local_governments_raw=self.local_governments_raw,
+            activity_time=activity_time,
+            activity_time_raw=activity_time_raw,
+            ash_fall_warning_type=ash_fall_warning_type[dw1],
+            ash_fall_warning_type_raw=dw1,
+            volcano_name=volcano_name[vo],
+            volcano_name_raw=vo,
+            expected_ash_fall_times=[expected_ash_fall_time[ho] for ho in times],
+            expected_ash_fall_times_raw=times,
+            ash_fall_warning_codes=[ash_fall_warning_code[dw2] for dw2 in warnings],
+            ash_fall_warning_codes_raw=warnings,
+            local_governments=[local_government[lg] for lg in governments],
+            local_governments_raw=governments,
         )
 
 
 class Weather(Common):
     def decode(self) -> dcr.Weather:
         ar = self.extract_field(53, 3)
-        self.weather_warning_state = weather_warning_state[ar]
-        self.weather_warning_state_raw = ar
-
-        self.weather_related_disaster_sub_categories: list[str] = []
-        self.weather_related_disaster_sub_categories_raw: list[int] = []
-        self.weather_forecast_regions: list[str] = []
-        self.weather_forecast_regions_raw: list[int] = []
-        for i in range(6):
-            offset = 56 + i * 24
-
-            if self.extract_field(offset, 24) == 0:
-                continue
-
-            ww = self.extract_field(offset, 5)
-            self.weather_related_disaster_sub_categories.append(
-                weather_related_disaster_sub_category[ww])
-            self.weather_related_disaster_sub_categories_raw.append(ww)
-
-            pl = self.extract_field(offset + 5, 19)
-            self.weather_forecast_regions.append(weather_forecast_region[pl])
-            self.weather_forecast_regions_raw.append(pl)
+        entries = self.extract_entries(56, 24, 6)
+        sub_categories = [self.extract_field(entry, 5) for entry in entries]
+        regions = [self.extract_field(entry + 5, 19) for entry in entries]
 
         return dcr.Weather(
             **self.context.params(),
-            weather_warning_state=self.weather_warning_state,
-            weather_warning_state_raw=self.weather_warning_state_raw,
-            weather_related_disaster_sub_categories=self.weather_related_disaster_sub_categories,
-            weather_related_disaster_sub_categories_raw=self.weather_related_disaster_sub_categories_raw,
-            weather_forecast_regions=self.weather_forecast_regions,
-            weather_forecast_regions_raw=self.weather_forecast_regions_raw,
+            weather_warning_state=weather_warning_state[ar],
+            weather_warning_state_raw=ar,
+            weather_related_disaster_sub_categories=[weather_related_disaster_sub_category[ww] for ww in sub_categories],
+            weather_related_disaster_sub_categories_raw=sub_categories,
+            weather_forecast_regions=[weather_forecast_region[pl] for pl in regions],
+            weather_forecast_regions_raw=regions,
         )
 
 
 class Flood(Common):
     def decode(self) -> dcr.Flood:
-        self.flood_warning_levels: list[str] = []
-        self.flood_warning_levels_raw: list[int] = []
-        self.flood_forecast_regions: list[str] = []
-        self.flood_forecast_regions_raw: list[int] = []
-        for i in range(3):
-            offset = 53 + i * 44
-
-            if self.extract_field(offset, 44) == 0:
-                continue
-
-            lv = self.extract_field(offset, 4)
-            self.flood_warning_levels.append(flood_warning_level[lv])
-            self.flood_warning_levels_raw.append(lv)
-
-            pl = self.extract_field(offset + 4, 40)
-            self.flood_forecast_regions.append(flood_forecast_region[pl])
-            self.flood_forecast_regions_raw.append(pl)
+        entries = self.extract_entries(53, 44, 3)
+        levels = [self.extract_field(entry, 4) for entry in entries]
+        regions = [self.extract_field(entry + 4, 40) for entry in entries]
 
         return dcr.Flood(
             **self.context.params(),
-            flood_warning_levels=self.flood_warning_levels,
-            flood_warning_levels_raw=self.flood_warning_levels_raw,
-            flood_forecast_regions=self.flood_forecast_regions,
-            flood_forecast_regions_raw=self.flood_forecast_regions_raw,
+            flood_warning_levels=[flood_warning_level[lv] for lv in levels],
+            flood_warning_levels_raw=levels,
+            flood_forecast_regions=[flood_forecast_region[pl] for pl in regions],
+            flood_forecast_regions_raw=regions,
         )
 
 
 class Marine(Common):
     def decode(self) -> dcr.Marine:
-        self.marine_warning_codes: list[str] = []
-        self.marine_warning_codes_raw: list[int] = []
-        self.marine_forecast_regions: list[str] = []
-        self.marine_forecast_regions_raw: list[int] = []
-        for i in range(8):
-            offset = 53 + i * 19
-            dw = self.extract_field(offset, 5)
-            pl = self.extract_field(offset + 5, 14)
-            if dw == 0 and pl == 0:
-                continue
-
-            self.marine_warning_codes.append(marine_warning_code[dw])
-            self.marine_warning_codes_raw.append(dw)
-
-            self.marine_forecast_regions.append(marine_forecast_region[pl])
-            self.marine_forecast_regions_raw.append(pl)
+        entries = self.extract_entries(53, 19, 8)
+        warnings = [self.extract_field(entry, 5) for entry in entries]
+        regions = [self.extract_field(entry + 5, 14) for entry in entries]
 
         return dcr.Marine(
             **self.context.params(),
-            marine_warning_codes=self.marine_warning_codes,
-            marine_warning_codes_raw=self.marine_warning_codes_raw,
-            marine_forecast_regions=self.marine_forecast_regions,
-            marine_forecast_regions_raw=self.marine_forecast_regions_raw,
+            marine_warning_codes=[marine_warning_code[dw] for dw in warnings],
+            marine_warning_codes_raw=warnings,
+            marine_forecast_regions=[marine_forecast_region[pl] for pl in regions],
+            marine_forecast_regions_raw=regions,
         )
 
 
 class Typhoon(Common):
     def decode(self) -> dcr.Typhoon:
-        self.reference_time, self.reference_time_raw = self.extract_day_hour_min_field(53)
-
+        reference_time, reference_time_raw = self.extract_day_hour_min_field(53)
         dt = self.extract_field(69, 3)
-        self.reference_time_type = typhoon_reference_time_type[dt]
-        self.reference_time_type_raw = dt
-
         du = self.extract_field(80, 7)
-        self.elapsed_time_from_reference_time = typhoon_elapsed_time_from_reference_time[du]
-        self.elapsed_time_from_reference_time_raw = du
-
         tn = self.extract_field(87, 7)
-        self.typhoon_number = typhoon_number[tn]
-        self.typhoon_number_raw = tn
-
         sr = self.extract_field(94, 4)
-        self.typhoon_scale_category = typhoon_scale_category[sr]
-        self.typhoon_scale_category_raw = sr
-
         lc = self.extract_field(98, 4)
-        self.typhoon_intensity_category = typhoon_intensity_category[lc]
-        self.typhoon_intensity_category_raw = lc
-
-        self.coordinates_of_typhoon, self.coordinates_of_typhoon_raw = self.extract_lat_lon_field(102)
-
+        coordinates, coordinates_raw = self.extract_lat_lon_field(102)
         pr = self.extract_field(143, 11)
-        self.central_pressure = typhoon_central_pressure[pr]
-        self.central_pressure_raw = pr
-
         w1 = self.extract_field(154, 7)
-        self.maximum_wind_speed = typhoon_maximum_wind_speed[w1]
-        self.maximum_wind_speed_raw = w1
-
         w2 = self.extract_field(161, 7)
-        self.maximum_gust_wind_speed = typhoon_maximum_gust_wind_speed[w2]
-        self.maximum_gust_wind_speed_raw = w2
 
         return dcr.Typhoon(
             **self.context.params(),
-            reference_time=self.reference_time,
-            reference_time_raw=self.reference_time_raw,
-            reference_time_type=self.reference_time_type,
-            reference_time_type_raw=self.reference_time_type_raw,
-            elapsed_time_from_reference_time=self.elapsed_time_from_reference_time,
-            elapsed_time_from_reference_time_raw=self.elapsed_time_from_reference_time_raw,
-            typhoon_number=self.typhoon_number,
-            typhoon_number_raw=self.typhoon_number_raw,
-            typhoon_scale_category=self.typhoon_scale_category,
-            typhoon_scale_category_raw=self.typhoon_scale_category_raw,
-            typhoon_intensity_category=self.typhoon_intensity_category,
-            typhoon_intensity_category_raw=self.typhoon_intensity_category_raw,
-            coordinates_of_typhoon=self.coordinates_of_typhoon,
-            coordinates_of_typhoon_raw=self.coordinates_of_typhoon_raw,
-            central_pressure=self.central_pressure,
-            central_pressure_raw=self.central_pressure_raw,
-            maximum_wind_speed=self.maximum_wind_speed,
-            maximum_wind_speed_raw=self.maximum_wind_speed_raw,
-            maximum_gust_wind_speed=self.maximum_gust_wind_speed,
-            maximum_gust_wind_speed_raw=self.maximum_gust_wind_speed_raw,
+            reference_time=reference_time,
+            reference_time_raw=reference_time_raw,
+            reference_time_type=typhoon_reference_time_type[dt],
+            reference_time_type_raw=dt,
+            elapsed_time_from_reference_time=typhoon_elapsed_time_from_reference_time[du],
+            elapsed_time_from_reference_time_raw=du,
+            typhoon_number=typhoon_number[tn],
+            typhoon_number_raw=tn,
+            typhoon_scale_category=typhoon_scale_category[sr],
+            typhoon_scale_category_raw=sr,
+            typhoon_intensity_category=typhoon_intensity_category[lc],
+            typhoon_intensity_category_raw=lc,
+            coordinates_of_typhoon=coordinates,
+            coordinates_of_typhoon_raw=coordinates_raw,
+            central_pressure=typhoon_central_pressure[pr],
+            central_pressure_raw=pr,
+            maximum_wind_speed=typhoon_maximum_wind_speed[w1],
+            maximum_wind_speed_raw=w1,
+            maximum_gust_wind_speed=typhoon_maximum_gust_wind_speed[w2],
+            maximum_gust_wind_speed_raw=w2,
         )
 
 

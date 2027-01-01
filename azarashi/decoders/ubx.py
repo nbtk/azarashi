@@ -1,15 +1,17 @@
 from ..reports import Report
 from .galileo import ewss
 from .qzss import l1s
-from .qzss.base import InputDecoder
+from .base import InputDecoder
+from ..definitions.ubx import DATA_AT, ENVELOPE, FIXED_PART, GNSS_ID_AT, NUM_WORDS_AT, SIG_ID_AT, SV_ID_AT
 from ..definitions.ubx import RXM_SFRBX_HEADER
+from ..definitions.ubx import checksum
 from ..definitions.galileo.ubx import GNSS_ID as GALILEO_GNSS_ID
 from ..definitions.qzss.ubx import GNSS_ID
 from ..definitions.qzss.ubx import L1S_SIGNAL_ID
 from ..definitions.qzss.ubx import svid_to_prn
 from ..exceptions import AzarashiInvalidMessageError
 
-SHORTEST_SENTENCE = len(RXM_SFRBX_HEADER) + 2 + 8 + 2  # SFRBX + Length + fixed part + CHK
+SHORTEST_SENTENCE = ENVELOPE + FIXED_PART
 MESSAGE_WORDS = 8  # the 250-bit message takes 8 data words
 
 
@@ -29,44 +31,39 @@ class Decoder(InputDecoder):
                 f'Too Short Sentence: expected at least {SHORTEST_SENTENCE} bytes, but got {len(self.sentence)}',
                 self)
 
-        if self.sentence[6] == GALILEO_GNSS_ID:  # the frames of a whole message, joined
+        gnss_id = self.sentence[GNSS_ID_AT]
+        if gnss_id == GALILEO_GNSS_ID:  # the frames of a whole message, joined
             return ewss.Decoder(self.sentence, timestamp=self.timestamp).decode()
 
-        sum_a = sum_b = 0
-        for b in self.sentence[2: -2]:
-            sum_a += b
-            sum_b += sum_a
-        sum_a &= 0xff
-        sum_b &= 0xff
-        if sum_a != self.sentence[-2] or sum_b != self.sentence[-1]:
+        expected, transmitted = checksum(self.sentence), self.sentence[-2:]
+        if transmitted != expected:
             raise AzarashiInvalidMessageError(
-                f'Checksum Mismatch: expected {sum_a:02X}{sum_b:02X}, but got {self.sentence[-2]:02X}{self.sentence[-1]:02X}',
+                f'Checksum Mismatch: expected {expected.hex().upper()}, but got {transmitted.hex().upper()}',
                 self)
 
-        gnss_id = self.sentence[6]
         if gnss_id != GNSS_ID:
             raise AzarashiInvalidMessageError(
                 f'This Sentence is not from QZSS: expected GNSS ID {GNSS_ID}, but got {gnss_id}',
                 self)
 
-        self.satellite_svid = self.sentence[7]
+        self.satellite_svid = self.sentence[SV_ID_AT]
         self.satellite_prn = svid_to_prn.get(self.satellite_svid)  # None while it has no PRN number
         self.satellite_id = None if self.satellite_prn is None else self.satellite_prn & 0x3f  # the lower 6 bits
 
-        sig_id = self.sentence[8]
+        sig_id = self.sentence[SIG_ID_AT]
         if sig_id != L1S_SIGNAL_ID:
             raise AzarashiInvalidMessageError(
                 f'The Sentence is not an L1S Signal: expected Signal ID {L1S_SIGNAL_ID}, but got {sig_id}',
                 self)
 
-        payload_length = len(self.sentence) - (len(RXM_SFRBX_HEADER) + 2 + 2)  # SFRBX + Length + CHK
+        payload_length = len(self.sentence) - ENVELOPE
         declared_length = int.from_bytes(self.sentence[4:6], 'little')
         if declared_length != payload_length:
             raise AzarashiInvalidMessageError(
                 f'Payload Length Mismatch: declared {declared_length} bytes, but got {payload_length}',
                 self)
-        num_data_word = self.sentence[10]
-        expected_length = 8 + num_data_word * 4  # fixed part + data words
+        num_data_word = self.sentence[NUM_WORDS_AT]
+        expected_length = FIXED_PART + num_data_word * 4
         if expected_length != payload_length:
             raise AzarashiInvalidMessageError(
                 f'Invalid Message Length: expected {expected_length} bytes for {num_data_word} data words, '
@@ -77,14 +74,9 @@ class Decoder(InputDecoder):
                 f'Invalid Message Length: expected at least {MESSAGE_WORDS} data words, but got {num_data_word}',
                 self)
 
-        data_offset = 14
-        data = b''
-        for i in range(num_data_word):
-            data += bytes((self.sentence[data_offset + 3 + i * 4],
-                           self.sentence[data_offset + 2 + i * 4],
-                           self.sentence[data_offset + 1 + i * 4],
-                           self.sentence[data_offset + 0 + i * 4]))
-        self.message = data[:31] + bytes((data[31] & 0xC0,))
+        words = (self.sentence[i:i + 4] for i in range(DATA_AT, DATA_AT + MESSAGE_WORDS * 4, 4))
+        data = b''.join(word[::-1] for word in words)  # a word is little-endian
+        self.message = data[:31] + bytes((data[31] & 0xC0,))  # 250 bits
 
         return l1s.Decoder(
             sentence=self.sentence,

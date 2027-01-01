@@ -11,30 +11,24 @@ from ..definitions.nmea import QZQSM_HEADER
 
 #: where a sentence begins on a line. It may follow noise, and a lost newline puts several on one line: each is handed
 #: out, so a cut one loses no other
-_BEGINNING = re.compile(f'(?={re.escape(QZQSM_HEADER)}|{re.escape(GARLM_HEADER)})')
-_QZQSM = re.compile(re.escape(QZQSM_HEADER))
+_BEGINNING = re.compile(r'(?=\$)')
 _EWSS = re.compile(f'{re.escape(GARLM_HEADER)},[^,]*,[^,]*,{MESSAGE_CODE:X},')  # the other codes are of SAR
 
 _pending_sentences: ReaderStore[list[str]] = ReaderStore(list)  # the sentences of a line not handed out yet
 
 
 def nmea_qzss_dcr_message_extractor(reader: Callable[..., str | bytes],
-                                    reader_args: tuple[Any, ...] | None = None,
+                                    reader_args: tuple[Any, ...] = (),
                                     ewss: bool = False) -> str:
     """The next sentence that carries a DCR or DCX message, or with ewss a Galileo EWSS message too."""
-    if reader_args is None:
-        reader_args = ()
     pending = _pending_sentences.get(reader)
     clock = data_clocks.get(reader)
     while not pending:
         msg = read_line(reader, reader_args)
-        line = msg if isinstance(msg, (bytes, bytearray)) else msg.encode(errors='replace')
+        if isinstance(msg, str):
+            line, text = msg.encode(errors='replace'), msg
+        else:
+            line, text = msg, msg.decode(errors='replace')  # line noise must not stop the stream; the checksum rejects it
         clock.read(line)
-        if isinstance(msg, (bytes, bytearray)):
-            msg = msg.decode(errors='replace')  # line noise must not stop the stream; the checksum rejects it
-        pending.extend(part for part in _BEGINNING.split(msg) if _QZQSM.match(part) or ewss and _EWSS.match(part))
+        pending.extend(part for part in _BEGINNING.split(text) if part.startswith(QZQSM_HEADER) or ewss and _EWSS.match(part))
     return pending.pop(0)
-
-
-def reset_pending_sentences(reader: Callable[..., Any]) -> None:
-    _pending_sentences.discard(reader)

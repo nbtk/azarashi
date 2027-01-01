@@ -457,7 +457,7 @@ flood_forecast_region = CodeTable(
         88: "四国地方の河川(コード番号：%d)",
         89: "九州地方の河川(コード番号：%d)",
     },
-    prefix_extractor=lambda x:int(x / 10 ** 10),
+    prefix_extractor=lambda x: x // 10 ** 10,
     undefined="河川(コード番号：%d)"
 )
 

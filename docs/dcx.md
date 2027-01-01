@@ -46,7 +46,7 @@ Only DCX has these items, and not the CAMF. They are `None` when the message doe
 
 ## Unused Items
 
-`ignore_a12_to_a16`, `ignore_a17_to_a18`, `ignore_ex1`, `ignore_ex2_to_ex7` and `ignore_ex8_to_ex9` are `True` when the message does not use the items in their names.
+`ignore_a12_to_a16`, `ignore_a17_to_a18`, `ignore_ex1`, `ignore_ex2_to_ex7` and `ignore_ex8_to_ex9` are `True` when the message does not use the items in their names. `ignore_a17_to_a18` can be `False` for a message without specific settings (A17 and A18) too. `a17_type_of_specific_settings` is `None` then.
 
 ## Example
 

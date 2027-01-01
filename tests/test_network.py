@@ -45,6 +45,12 @@ def test_transmitter_default_satellite_id(udp_sink):
     assert received.nmea == report.nmea
 
 
+def test_transmitter_sends_the_satellite_id_0(udp_sink):
+    report = azarashi.decode(bytes((0,)) + azarashi.decode(EEW).message, 'net')
+    transmitter.Transmitter('127.0.0.1', udp_sink.getsockname()[1], socket.AF_INET).handler(report)
+    assert udp_sink.recv(256)[0] == 0
+
+
 def test_transmitter_forwards_sentence_after_line_noise(monkeypatch, udp_sink):
     monkeypatch.setattr(sys, 'argv', ['transmitter', '-d', '127.0.0.1', '-p', str(udp_sink.getsockname()[1]),
                                       '-t', 'nmea'])
@@ -122,7 +128,7 @@ def test_receiver_filters_message_types(start_kwargs, expected_types):
     thread = threading.Thread(target=lambda: pytest.raises(_Enough, recver.start, callback, **start_kwargs),
                               daemon=True)
     thread.start()
-    payloads = [EWSS.encode(), *(bytes((55,)) + azarashi.decode(s).message for s in (EEW, L_ALERT))]
+    payloads = [bytes(300), EWSS.encode(), *(bytes((55,)) + azarashi.decode(s).message for s in (EEW, L_ALERT))]
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
         deadline = time.monotonic() + 5
         while thread.is_alive() and time.monotonic() < deadline:

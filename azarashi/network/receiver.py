@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 import argparse
 import logging
 import socket
@@ -47,6 +45,7 @@ class Receiver:
               ignore_dcx: bool | None = None,
               messages: Messages | None = None) -> None:
         chosen = select_messages(messages, 'net', ignore_dcr, ignore_dcx, stacklevel=2)
+        callback_args = tuple(callback_args)
         if callback_kwargs is None:
             callback_kwargs = {}
         callback = callback or self.default_handler
@@ -57,8 +56,7 @@ class Receiver:
                 sock.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, self.bind_iface)
             sock.bind(self.addr_info[-1])
             while True:
-                data = sock.recvfrom(256)
-                payload = data[0]
+                payload = sock.recv(65535)[:256]  # with a buffer of 256, a longer datagram is an error on Windows
                 try:
                     report = decode(payload, 'net')
                 except AzarashiDecodeError as e:

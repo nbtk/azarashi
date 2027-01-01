@@ -37,6 +37,7 @@ def _error(msg, msg_format='nmea'):
     (EEW[:-4] + '**05', 'Checksum Not Found'),
     (EEW[:-4] + '*005', 'Invalid Checksum Length: expected 2 characters, but got 3'),
     (EEW[:-2] + 'ZZ', 'Invalid Checksum'),
+    (EEW[:-2] + '+' + EEW[-1], 'Invalid Checksum'),
     (EEW[:-2] + '00', 'Checksum Mismatch: expected 05, but got 00'),
     (_nmea('QZQSM;55,' + EEW_HEX), 'Invalid Sentence'),
     (_nmea('GPQSM,55,' + EEW_HEX), 'Unknown Message Header: $GPQSM'),
@@ -110,6 +111,29 @@ def test_net_carries_the_satellite():
     report = azarashi.decode(bytes((58,)) + azarashi.decode(EEW).message, 'net')
     assert (report.satellite_id, report.satellite_prn, report.satellite_svid) == (58, 186, None)
     assert report.nmea == with_fields(EEW.replace(',55,', ',58,'), [])  # with the checksum recomputed
+
+
+@pytest.mark.parametrize('satellite_id', [9, 32])
+def test_a_satellite_id_can_be_the_byte_of_white_space(satellite_id):
+    report = azarashi.decode(bytes((satellite_id,)) + azarashi.decode(EEW).message, 'net')
+    assert report.satellite_id == satellite_id
+    assert azarashi.decode(report.nmea).nmea == report.nmea
+
+
+def test_net_takes_the_prn_for_the_satellite_id():
+    report = azarashi.decode(bytes((183,)) + azarashi.decode(EEW).message, 'net')
+    assert (report.satellite_id, report.satellite_prn) == (55, 183)
+    assert azarashi.decode(report.nmea) == report
+
+
+@pytest.mark.parametrize('msg, msg_format', [
+    (bytes((55,)) + azarashi.decode(EEW).message, 'net'), (sfrbx(EEW), 'ublox'), (EEW.encode(), 'nmea'), (EEW_HEX.encode(), 'hex')])
+def test_a_report_does_not_change_with_the_bytearray_it_was_read_from(msg, msg_format):
+    stamp, buffer = datetime.now(UTC), bytearray(msg)
+    report = azarashi.decode(buffer, msg_format, timestamp=stamp)
+    buffer[:] = bytes(len(buffer))
+    assert report.get_params() == azarashi.decode(msg, msg_format, timestamp=stamp).get_params()
+    assert hash(report) == hash(azarashi.decode(EEW)) and not isinstance(report.message_header, bytearray)
 
 
 # u-blox

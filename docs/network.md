@@ -15,6 +15,8 @@ $ python3 -m azarashi.network.transmitter -t ublox -f /dev/ttyS0 -b 9600
 `-d` gives the destination. By default it is every machine on the same network (IPv6 link-local multicast).
 
 All messages are sent by default. Choose the messages to send with `--messages`. `--messages`, `-f`, `-b`, `-u` and `--record` work as in the [azarashi command](cli.md).
+
+The receiver takes the time at which a packet arrives as the reception time, and completes the years and dates of messages from it. They are wrong when you send a file recorded in an earlier week or year. Replay such a file with the [azarashi command](cli.md#record-and-replay).
 ```
 usage: transmitter.py [-h] [-d DST_HOST] [-p DST_PORT] [-t {hex,nmea,ublox}]
                       [-f INPUT] [-b BAUDRATE] [--record RECORD] [-u]
@@ -83,5 +85,7 @@ from azarashi.network.receiver import Receiver
 Receiver().start(callback=print)
 ```
 As with [`decode_stream()`](api.md#decode_stream), every kind of message is received by default. Choose the messages to receive with `messages`.
+
+When the function raises an exception, `start()` ends, and the packets that wait to be received are lost. Catch exceptions inside the function.
 
 To receive the UDP packets yourself, without the receiver, give the content of each packet to `azarashi.decode(data, 'net')`.

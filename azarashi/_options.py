@@ -1,4 +1,4 @@
-"""What the commands share: the options that choose the kinds of messages, and the way they end."""
+"""What the commands share: their options, and the way they end."""
 import argparse
 import functools
 import sys
@@ -36,6 +36,12 @@ def quiet_on_interrupt(main: Callable[[], int]) -> Callable[[], int]:
             raise
 
     return wrapper
+
+
+def add_input(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument('-f', '--input', help='input serial device, file or pySerial URL', type=str, default='stdin')
+    parser.add_argument('-b', '--baudrate', help='baud rate of the serial device', type=int, default=9600)
+    parser.add_argument('--record', help='append the raw input to this file', type=str, default=None)
 
 
 def add_messages(parser: argparse.ArgumentParser, purpose: str) -> None:
