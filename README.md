@@ -140,6 +140,8 @@ In a program, pass a message to `decode()`, which returns a report. `print()` sh
 ('EWSS', 'Italy', 'Heat wave')
 ```
 To keep receiving, use `decode_stream()`. Open a serial device with pySerial and pass it in. `callback` is called with each report. With `unique=True`, the same message is passed on only once. To receive only some kinds of messages, name them, such as `message_types='DCR'` or `message_types=('DCR', 'DCX')`.
+
+While there is no DCX alert, null messages (`dcx.NullMsg`), which carry no alert, are passed on too. To handle alerts only, tell them by `isinstance(report, azarashi.reports.dcx.NullMsg)` and pass over them.
 ```python
 import azarashi
 import serial

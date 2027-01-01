@@ -140,6 +140,8 @@ $ azarashi ublox -f /dev/ttyS0 -b 38400 -u
 ('EWSS', 'Italy', 'Heat wave')
 ```
 連続して受信する場合は `decode_stream()` を使います。シリアルポートは pySerial で開いて渡してください。メッセージをデコードするたびに `callback` が呼び出されます。`unique=True` を指定すると、同じメッセージは1回だけ渡されます。一部の種類だけを受信する場合は、`message_types='DCR'` や `message_types=('DCR', 'DCX')` のように指定してください。
+
+DCX の警報が出ていない間は、警報を含まない空メッセージ（`dcx.NullMsg`）も渡されます。警報だけを処理する場合は、`isinstance(report, azarashi.reports.dcx.NullMsg)` で見分けて無視してください。
 ```python
 import azarashi
 import serial
