@@ -79,7 +79,8 @@ class AlertBase(Base, AlertFields):
         return self._text(japanese=True)
 
     def _texts(self) -> dict[str, str]:
-        return {'en': self._text(japanese=False)}
+        text, english = self._text(japanese=True), self._text(japanese=False)
+        return {'en': english} if text == english else {'ja': text, 'en': english}
 
     def _text(self, japanese: bool) -> str:
         """The report in English, with the Japanese of the fields that have it when japanese is set."""

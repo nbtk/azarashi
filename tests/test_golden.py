@@ -46,8 +46,8 @@ def render(log):
             if 'camf' in params:
                 params['camf'] = vars(params['camf'])
             text = f'{report}'
-            text_en = report.get_text('en')
-            if text_en is not None and text_en != report.get_text():  # the English, where it is not the text itself
+            text_en = report.get_text('en') if report.message_type == 'DCR' else None  # that of DCX is in its text
+            if text_en is not None and text_en != text:
                 text += f'\n--- en\n{text_en}'
             blocks.append(f'>>> {sentence}\n{type(report).__name__}\n{text}\n{pformat(params, width=120)}\n')
     return '\n'.join(blocks).translate(_CONTROLS)
