@@ -169,3 +169,19 @@ EX1 - Target area (ja): 東京都新宿区
 ```python
 {'sdmt': 0, 'sdm': 96, 'a1': 1, 'a2': 111, 'a3': 1, 'a4': 74, 'a5': 2, 'a6': 0, 'a7': 9421, 'a8': 2, 'a9': 1, 'a10': 0, 'a11': 773, 'a12': 45761, 'a13': 116395, 'a14': 13, 'a15': 11, 'a16': 48, 'a17': 0, 'a18': 0, 'ex1': 13104, 'ex2': 0, 'ex3': 0, 'ex4': 0, 'ex5': 0, 'ex6': 0, 'ex7': 0, 'ex8': 0, 'ex9': 7376896189632872448, 'ex10': 0, 'vn': 1, 'c1': 0, 'c2': 0, 'c3': 0, 'c4': 0}
 ```
+
+対象地域をコードで判定するには、[`to_json_dict()`](json.ja.md#areas) の `areas` を使用します。都道府県のコードは2桁、市区町村のコードは5桁で、市区町村のコードの先頭2桁は都道府県のコードです。以下は、J-Alert の対象地域に東京都（13）が含まれるかを調べる例です。東京都の市区町村だけが対象の場合も `True` になります。
+```python
+>>> report = azarashi.decode('$QZQSM,57,9AB0840DE2E21163208800000000000000002089A665A0000000000304C5408*78')
+>>> areas = report.to_json_dict().get('areas', [])
+>>> [(area['type'], area['code']) for area in areas]
+```
+```python
+[('municipality', '01101'), ('municipality', '13101')]
+```
+```python
+>>> any(area['code'][:2] == '13' for area in areas)
+```
+```python
+True
+```
