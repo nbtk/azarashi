@@ -1087,7 +1087,7 @@
         "longitude": 95.769926,
         "semi_major_axis_km": 165.324,
         "semi_minor_axis_km": 90.407,
-        "bearing_deg": 135.0
+        "bearing_deg": 135
       }
     ],
     "instructions": [
@@ -1752,7 +1752,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [
@@ -1805,7 +1805,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "evacuate_to": [
@@ -1814,7 +1814,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 1.105,
         "semi_minor_axis_km": 0.244,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [
@@ -1867,7 +1867,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [
@@ -1920,7 +1920,7 @@
       "place": {
         "type": "epicenter_offset",
         "offset": {
-          "azimuth_deg": 0.0,
+          "azimuth_deg": 0,
           "distance_km": 1.105
         }
       },
@@ -1942,7 +1942,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -1996,7 +1996,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2050,7 +2050,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2104,7 +2104,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2158,7 +2158,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2223,7 +2223,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2288,7 +2288,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2353,7 +2353,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2422,7 +2422,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2474,7 +2474,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2534,7 +2534,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2595,7 +2595,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2647,7 +2647,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2699,7 +2699,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2760,7 +2760,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2829,7 +2829,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2887,7 +2887,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -2948,7 +2948,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3000,7 +3000,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3052,7 +3052,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3104,7 +3104,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3165,7 +3165,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3217,7 +3217,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3269,7 +3269,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3321,7 +3321,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3373,7 +3373,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3425,7 +3425,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3477,7 +3477,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3529,7 +3529,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3581,7 +3581,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3639,7 +3639,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3697,7 +3697,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3752,7 +3752,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3804,7 +3804,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3859,7 +3859,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3914,7 +3914,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -3969,7 +3969,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -4024,7 +4024,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -4079,7 +4079,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -4131,7 +4131,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -4184,7 +4184,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -4237,7 +4237,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -4290,7 +4290,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -4346,7 +4346,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -4398,7 +4398,7 @@
         "longitude": 0.001373,
         "semi_major_axis_km": 4.421,
         "semi_minor_axis_km": 0.978,
-        "bearing_deg": 90.0
+        "bearing_deg": 90
       }
     ],
     "instructions": [],
@@ -4910,11 +4910,11 @@
     "areas": [],
     "ellipses": [
       {
-        "latitude": -90.0,
-        "longitude": -180.0,
+        "latitude": -90,
+        "longitude": -180,
         "semi_major_axis_km": 0.292,
         "semi_minor_axis_km": 0.216,
-        "bearing_deg": 0.0
+        "bearing_deg": 0
       }
     ],
     "instructions": [],
@@ -5291,11 +5291,11 @@
     },
     "ellipses": [
       {
-        "latitude": -90.0,
-        "longitude": -180.0,
+        "latitude": -90,
+        "longitude": -180,
         "semi_major_axis_km": 0.292,
         "semi_minor_axis_km": 0.216,
-        "bearing_deg": 0.0
+        "bearing_deg": 0
       }
     ],
     "instructions": [
@@ -5344,11 +5344,11 @@
     },
     "ellipses": [
       {
-        "latitude": -90.0,
-        "longitude": -180.0,
+        "latitude": -90,
+        "longitude": -180,
         "semi_major_axis_km": 0.292,
         "semi_minor_axis_km": 0.216,
-        "bearing_deg": 0.0
+        "bearing_deg": 0
       }
     ],
     "instructions": [
@@ -5397,11 +5397,11 @@
     },
     "ellipses": [
       {
-        "latitude": -90.0,
-        "longitude": -180.0,
+        "latitude": -90,
+        "longitude": -180,
         "semi_major_axis_km": 0.292,
         "semi_minor_axis_km": 0.216,
-        "bearing_deg": 0.0
+        "bearing_deg": 0
       }
     ],
     "instructions": [

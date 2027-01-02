@@ -304,7 +304,7 @@ A greater code does not mean a greater value. For example, 15 of the tsunami hei
 {"value": 40, "unit": "km"}
 ```
 
-An exact number has `value` and `unit`. A code that stands for a range has `min` and `max`, and one without the other when the range is open.
+A whole number has no fraction part anywhere in a record: 45 and not 45.0. An exact number has `value` and `unit`. A code that stands for a range has `min` and `max`, and one without the other when the range is open.
 
 ```json
 {"code": "3", "min": 1, "max": 3, "unit": "m", "ja": "3m", "en": "3 m"}

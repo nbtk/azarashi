@@ -102,6 +102,20 @@ def test_real_and_crafted_reports_conform(report):
     VALIDATOR.validate(report.to_json_dict())
 
 
+def _numbers(part):
+    if isinstance(part, dict | list):
+        return [number for each in (part.values() if isinstance(part, dict) else part) for number in _numbers(each)]
+    return [part] if isinstance(part, int | float) and not isinstance(part, bool) else []
+
+
+def test_a_whole_number_has_no_fraction_part():
+    found = [number for report in REPORTS for number in _numbers(report.to_json_dict())]
+    assert [number for number in found if isinstance(number, float) and number.is_integer()] == []
+    assert any(isinstance(number, float) for number in found)
+    lines = ''.join(report.to_ndjson() for report in REPORTS)
+    assert re.findall(r'":-?\d+\.0+[,}]', lines) == []
+
+
 def test_saved_examples_are_complete_reproducible_and_cover_all_types():
     rows = [json.loads(line) for line in (FOLDER / 'report-v3.examples.ndjson').read_text(encoding='utf-8').splitlines()]
     assert rows == json.loads((FOLDER / 'report-v3.examples.pretty.json').read_text(encoding='utf-8'))
@@ -923,7 +937,7 @@ def test_a_key_is_spelled_in_american_english():
 def test_no_position_is_minus_zero(name, coordinates):
     report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == name))
     getattr(report, coordinates).update(lat_ns=1, lat_d=0, lat_m=0, lat_s=0, lon_ew=1, lon_d=0, lon_m=0, lon_s=0)
-    assert '"position":{"latitude":0.0,"longitude":0.0}' in report.to_ndjson()
+    assert '"position":{"latitude":0,"longitude":0}' in report.to_ndjson()
     assert str(json_position(-1e-9, -1e-9)) == "{'latitude': 0.0, 'longitude': 0.0}"
 
 
