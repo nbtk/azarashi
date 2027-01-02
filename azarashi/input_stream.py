@@ -28,8 +28,6 @@ def open_input(path: str, baudrate: int = 9600) -> BinaryIO | serial.SerialBase:
 def open_streams(path: str, baudrate: int, record: str | None) -> 'BinaryIO | serial.SerialBase | RecordingStream':
     """Open the input, and the file that it is recorded to, or end the command with the reason that it cannot."""
     try:
-        if sys.stdin is None and path == 'stdin':
-            raise OSError('the standard input is closed')
         source = open_input(path, baudrate)
         if record is None:
             return source

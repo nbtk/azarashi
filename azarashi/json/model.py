@@ -1,5 +1,5 @@
 """The record of a report, whichever system sent it."""
-import math
+import json
 from typing import Any, TypeAlias, cast
 
 from .camf import camf_parts
@@ -56,28 +56,6 @@ def message_id(name: str, report: Any) -> str:
     return ".".join(TYPE_NAMES[name].split(".")[:2]) + ":" + raw.hex()
 
 
-def copy_json(value: Any) -> JsonValue:
-    """Detach mutable report values and reject values JSON cannot represent."""
-    if value is None or isinstance(value, (str, bool, int)):
-        return value
-    if isinstance(value, float):
-        if not math.isfinite(value):
-            raise ValueError("JSON numbers must be finite")
-        return value
-    if isinstance(value, list):
-        items = cast(list[object], value)
-        return [copy_json(v) for v in items]
-    if isinstance(value, dict):
-        result: dict[str, JsonValue] = {}
-        mapping = cast(dict[object, object], value)
-        for key, v in mapping.items():
-            if not isinstance(key, str):
-                raise TypeError("JSON object keys must be strings")
-            result[key] = copy_json(v)
-        return result
-    raise TypeError(f"Cannot serialize {type(value).__name__} as JSON")
-
-
 def record(report: reports.Report) -> dict[str, JsonValue]:
     """The record of a report, a new dict at each call: what report.to_json_dict() returns."""
     name = report_name(report)
@@ -98,4 +76,5 @@ def record(report: reports.Report) -> dict[str, JsonValue]:
             nmea=report.nmea,
         ),
     }
-    return cast(dict[str, JsonValue], copy_json(result))
+    # so that the record shares nothing with the report, and has only what JSON can
+    return cast(dict[str, JsonValue], json.loads(json.dumps(result, allow_nan=False)))

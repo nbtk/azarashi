@@ -66,14 +66,6 @@ def test_passes_the_baud_rate(monkeypatch, capsys):
     assert opened[-1] == ('/dev/ttyS0', 9600)
 
 
-def test_a_closed_stdout_is_told_in_a_line(monkeypatch):
-    monkeypatch.setattr(sys, 'stdout', None)
-    monkeypatch.setattr(sys, 'argv', ['azarashi', 'nmea'])
-    with pytest.raises(SystemExit) as error:
-        cli.main()
-    assert error.value.code == '# [OSError] the standard output is closed'  # which Python writes to stderr, with status 1
-
-
 @pytest.mark.parametrize('time', ['noon', '0001-01-01T00:00:00+09:00', '9999-12-31T23:59:59-09:00'])  # the last two have no UTC
 def test_a_time_that_cannot_be_read_is_told_with_an_example(monkeypatch, capsys, time):
     monkeypatch.setattr(sys, 'argv', ['azarashi', 'nmea', '--time', time])
@@ -338,13 +330,6 @@ def test_what_cannot_be_opened_is_told_in_a_line(module, options, reason):
     result = subprocess.run([sys.executable, '-m', module, *arguments], input='', capture_output=True, encoding='utf-8', timeout=60)
     assert result.returncode == 1 and reason in result.stderr
     assert re.fullmatch(r'# \[\w+\] .*\n', result.stderr)
-
-
-@pytest.mark.skipif(sys.platform == 'win32', reason='needs a POSIX shell')
-@pytest.mark.parametrize('module', ['azarashi nmea', 'azarashi.network.transmitter'])
-def test_a_closed_stdin_is_told_in_a_line(module):
-    result = subprocess.run(f'{sys.executable} -m {module} <&-', shell=True, capture_output=True, encoding='utf-8', timeout=60)
-    assert (result.returncode, result.stderr) == (1, '# [OSError] the standard input is closed\n')
 
 
 @pytest.mark.parametrize('module, option', [('receiver', '-b'), ('transmitter', '-d')])

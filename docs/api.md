@@ -259,8 +259,6 @@ For a pySerial device, **open the same object again** with `close()` and `open()
 
 azarashi raises AzarashiReopenStream in place of `serial.SerialException` of pySerial. `except serial.SerialException` does not catch it.
 
-If a stream class of your own uses `__slots__`, include `__weakref__` in it. Otherwise what is remembered of duplicates can be lost when the stream is closed.
-
 The next two classes tell what happened. After either, opening the stream again lets you go on receiving.
 
 ### AzarashiDisconnectedError
