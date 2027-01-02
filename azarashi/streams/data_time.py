@@ -35,11 +35,15 @@ class DataClock:
 
     def read(self, data: bytes | bytearray) -> None:
         """Take the last date and time in the data between two frames, or in a line."""
-        for match in _REPORTED.finditer(data):
+        position = 0
+        while match := _REPORTED.search(data, position):
             utc = _sentence_time(match) if match[1] else _frame_time(match[0])
             if utc is not None and utc.year in YEARS:
                 self.utc = utc
                 self._read_at = time.monotonic()
+                position = match.end()
+            else:
+                position = match.start() + 1  # it can be cut off, and the next one be in what was taken for its rest
 
     def pass_over(self, data: bytes) -> None:
         """Keep data that is not of an SFRBX frame until read_passed_over(), as a frame with the time comes in parts."""
