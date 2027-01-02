@@ -193,12 +193,14 @@ DCR を英語で表示するには、コマンドでは `--english` オプショ
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): テスト、静的解析、リリースの手順（英語）
 - [Releases](https://github.com/nbtk/azarashi/releases): リリースノート
 
+## Go
+
+Go で書かれた azarashi のクローン [gomafu](https://github.com/nbtk/gomafu) があります。ライブラリとコマンドで構成され、コマンドは Python のいらない単体の実行ファイルです。出力するテキストと JSON は azarashi と同じです。一方のコマンドで記録したデータをもう一方で再生したり、UDP で送信したメッセージをもう一方で受信したりすることもできます。
+
 ## Feedback
 
 イシュー報告、プルリクエスト、コメント等、なんでもよいのでフィードバックお待ちしています。星をもらうと開発が活発になります。
 
 ## Credits
-
-DCR の文言は、みちびきの仕様書と[気象庁](https://www.jma.go.jp/)の公表資料に基づいています。出典の一覧は [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md#sources) にあります。
 
 This project was originally developed during my time at BitMeister Inc., with support and resources generously provided by the company. I am really thankful for the people and the environment that helped make it happen. It is now maintained independently.

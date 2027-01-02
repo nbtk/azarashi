@@ -193,12 +193,14 @@ To show DCR in English, give `--english` to the command, or use `get_text('en')`
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): running the tests and static checks, and making a release
 - [Releases](https://github.com/nbtk/azarashi/releases): what changed in each version
 
+## Go
+
+[gomafu](https://github.com/nbtk/gomafu) is a clone of azarashi in Go: a library, and a command that is one executable file and needs no Python. It gives the same texts and the same JSON records. Either command can replay what the other has recorded, and receive what the other sends over UDP.
+
 ## Feedback
 
 Issues, pull requests, questions and comments are all welcome, in English or Japanese. Stars keep the development going.
 
 ## Credits
-
-The wording of DCR comes from the specification of QZSS and from what the [Japan Meteorological Agency](https://www.jma.go.jp/) publishes. The [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md#sources) lists the sources.
 
 This project was originally developed during my time at BitMeister Inc., with support and resources generously provided by the company. I am really thankful for the people and the environment that helped make it happen. It is now maintained independently.
