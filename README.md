@@ -193,10 +193,10 @@ To show DCR in English, give `--english` to the command, or use `get_text('en')`
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): running the tests and static checks, and making a release
 - [Releases](https://github.com/nbtk/azarashi/releases): what changed in each version
 
-## Ports
+## Related Projects
 
 - [gomafu](https://github.com/nbtk/gomafu) is a clone of azarashi in Go: a library, and a command that is one executable file and needs no Python. It gives the same texts and the same JSON records. Either command can replay what the other has recorded, and receive what the other sends over UDP.
-- [azaraC](https://github.com/A-vrice/azaraC) is a port to C++ for Arduino, which decodes DCR and DCX. It is developed by A-vrice.
+- [azaraC](https://github.com/A-vrice/azaraC) is a DCR and DCX decoder for Arduino, written in C++. It is developed by A-vrice.
 
 ## Feedback
 
