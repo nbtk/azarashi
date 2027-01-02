@@ -1,6 +1,5 @@
 import logging
 import numbers
-import time
 import warnings
 from collections.abc import Callable, Collection, Hashable, Iterable, Iterator
 from decimal import Decimal
@@ -322,10 +321,6 @@ def _log(error: AzarashiReadOn) -> None:
     logging.getLogger('azarashi').warning('[%s] %s', type(error).__name__, error)
 
 
-#: seconds. A read that times out sooner did not wait, as on a port with timeout=0, so the loop waits in its place
-_SHORTEST_WAIT = 0.01
-
-
 class _Reports:
     """The reports of a stream, one after another. After an exception it goes on, which a generator does not."""
 
@@ -339,12 +334,10 @@ class _Reports:
 
     def __next__(self) -> Report:
         while not self._has_ended:
-            began = time.monotonic()
             try:
                 return self._read()
             except AzarashiTimeoutError:  # the rest of the message is still to come
-                if time.monotonic() - began < _SHORTEST_WAIT:
-                    time.sleep(_SHORTEST_WAIT)
+                continue
             except AzarashiReadOn as e:
                 self._on_error(e)
             except AzarashiStopReading:

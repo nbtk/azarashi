@@ -74,8 +74,6 @@ def _arguments() -> tuple[argparse.Namespace, MessageTypes]:
 
 
 def _set_up_output(json: bool) -> None:
-    if sys.stdout is None:
-        sys.exit('# [OSError] the standard output is closed')
     # on Windows a file or a pipe gets the code page of the system, which lacks some characters of the reports
     if reconfigure := getattr(sys.stdout, 'reconfigure', None):
         if json:

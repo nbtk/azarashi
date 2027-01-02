@@ -259,8 +259,6 @@ pySerial を使用する場合は、新しいオブジェクトを作成せず�
 
 pySerial の `serial.SerialException` は AzarashiReopenStream に変換されます。`except serial.SerialException` では捕捉できません。
 
-独自のストリームクラスで `__slots__` を使用する場合は、`__weakref__` を含めてください。含まれていないと、ストリームを閉じたときに重複判定がリセットされることがあります。
-
 以下の2つのサブクラスがあります。どちらもストリームを開き直せば受信を再開できます。
 
 ### AzarashiDisconnectedError

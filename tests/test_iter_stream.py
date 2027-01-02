@@ -391,33 +391,3 @@ def test_it_gives_no_warning_of_its_own():
 def test_null_messages_are_given_too():
     reports = azarashi.iter_stream(io.BytesIO(RECORDING), 'ublox')
     assert any(isinstance(report, dcx.NullMsg) for report in itertools.islice(reports, 500))
-
-
-# what the reading must not lose or use up
-
-@needs_pty
-@pytest.mark.parametrize('timeout', [0, 0.001])
-def test_a_port_that_does_not_wait_does_not_use_up_the_cpu(timeout):
-    import tty
-    master, slave = os.openpty()
-    tty.setraw(slave)
-    reports = []
-    with serial.Serial(os.ttyname(slave), timeout=timeout) as port:
-        def read():
-            for report in azarashi.iter_stream(port, 'ublox'):
-                reports.append(report)
-                return
-        thread = threading.Thread(target=read, daemon=True)
-        used = time.process_time()
-        thread.start()
-        time.sleep(1)
-        used = time.process_time() - used
-        os.write(master, sfrbx(EEW))
-        thread.join(5)
-    os.close(master)
-    os.close(slave)
-    assert reports == [azarashi.decode(EEW)]
-    assert used < 0.5
-
-
-NOISY = f'{EEW}\n'.encode() + b'$GNG\xff\xfeA\n' + f'{L_ALERT}\n'.encode()

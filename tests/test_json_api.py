@@ -64,7 +64,7 @@ def test_nonfinite_numbers_are_rejected_by_both_apis(bad):
     report = copy.deepcopy(next(r for r in REPORTS if type(r) is reports.dcx.OutsideJapan))
     report.a16_ellipse_azimuth = bad
     for convert in (report.to_json_dict, report.to_ndjson):
-        with pytest.raises(ValueError, match='finite'):
+        with pytest.raises(ValueError, match='not JSON compliant'):
             convert()
 
 
