@@ -32,8 +32,8 @@ class Decoder(InputDecoder):
                 f'Invalid Record Length: expected {RECORD_LENGTH} bytes, but got {len(self.sentence)}',
                 self)
 
-        self.satellite_prn = self.sentence[0]
-        self.satellite_id = self.satellite_prn & 0x3f  # the lower 6 bits, as in the QZQSM sentence
+        self.satellite_prn = self.sentence[0] or None  # no satellite has 0
+        self.satellite_id = None if self.satellite_prn is None else self.satellite_prn & 0x3f  # the lower 6 bits, as in the QZQSM sentence
 
         time = int.from_bytes(self.sentence[1:5], 'big')
         week, seconds = time >> 20, time & 0xFFFFF

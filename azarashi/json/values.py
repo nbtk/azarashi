@@ -26,12 +26,16 @@ def time(at: datetime | None, **more: Any) -> dict[str, Any]:
     return {"state": UNRECOGNIZED} if at is None else {"at": utc(at), **more}
 
 
+def _rounded(degrees: float) -> float:
+    return round(degrees, 6) + 0.0  # which makes -0.0 into 0.0
+
+
 def dcr_position(raw: Coordinates) -> dict[str, Any]:
     if not is_position(raw):
         return {"state": UNRECOGNIZED}
 
     def degrees(negative: int, d: int, m: int, s: int) -> float:
-        return round((-1 if negative else 1) * (d + m / 60 + s / 3600), 6)
+        return _rounded((-1 if negative else 1) * (d + m / 60 + s / 3600))
     return {"latitude": degrees(raw["lat_ns"], raw["lat_d"], raw["lat_m"], raw["lat_s"]),
             "longitude": degrees(raw["lon_ew"], raw["lon_d"], raw["lon_m"], raw["lon_s"])}
 
@@ -42,7 +46,7 @@ def position(latitude: float, longitude: float) -> dict[str, float]:
         latitude, longitude = math.copysign(180, latitude) - latitude, longitude + 180
     if not -180 <= longitude <= 180:
         longitude = (longitude + 180) % 360 - 180
-    return {"latitude": round(latitude, 6), "longitude": round(longitude, 6)}
+    return {"latitude": _rounded(latitude), "longitude": _rounded(longitude)}
 
 
 def ellipse(latitude: float, longitude: float, semi_major_axis: float, semi_minor_axis: float,

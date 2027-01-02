@@ -360,9 +360,6 @@
             "properties": {
               "nmea": {
                 "pattern": "^\\$GARLM,"
-              },
-              "satellite_prn": {
-                "maximum": 36
               }
             }
           }

@@ -59,7 +59,7 @@ class Decoder(InputDecoder):
         if not isinstance(message_type, str) or message_type not in DIGITS:
             raise AzarashiInvalidMessageError(f'Unknown message_type: {message_type!r}', self)
         message = self._message(packet.get('message'), DIGITS[message_type])
-        satellite_prn = _satellite_number(packet.get('satellite_prn'))
+        satellite_prn = _satellite_number(packet.get('satellite_prn')) or None  # no satellite has 0
         satellite_svid = _satellite_number(packet.get('satellite_svid'))
         if not self._is_time_given:
             self.timestamp = _time(packet.get('timestamp')) or self.timestamp

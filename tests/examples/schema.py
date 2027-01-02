@@ -350,7 +350,7 @@ ENVELOPE = {
 branches = [{'if': {'properties': {'type': {'const': type_name}}, 'required': ['type']}, 'then': ref(name)}
             for name, type_name in TYPE_NAMES.items()]
 for system, reception in (('qzss', {'nmea': {'pattern': '^\\$QZQSM,'}}),
-                          ('galileo', {'nmea': {'pattern': '^\\$GARLM,'}, 'satellite_prn': {'maximum': 36}})):
+                          ('galileo', {'nmea': {'pattern': '^\\$GARLM,'}})):
     branches.append({'if': {'properties': {'type': {'pattern': f'^{system}\\.'}}, 'required': ['type']},
                      'then': {'properties': {'reception': {'properties': reception}}}})
 

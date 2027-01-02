@@ -68,7 +68,7 @@ def test_a_report_of_an_archive_with_any_prn_passes(prn):
     archive = bytes((prn,)) + bytes.fromhex('98800000') + azarashi.decode(EEW).message
     report = azarashi.decode_stream(io.BytesIO(archive), 'l1s')
     received = azarashi.decode(transmitter.packet_of(report), 'net')
-    assert received == report and received.satellite_prn == report.satellite_prn == prn
+    assert received == report and received.satellite_prn == report.satellite_prn == (prn or None)
 
 
 @pytest.mark.parametrize('satellite_id', range(100))
