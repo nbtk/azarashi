@@ -56,6 +56,12 @@ def message_id(name: str, report: Any) -> str:
     return ".".join(TYPE_NAMES[name].split(".")[:2]) + ":" + raw.hex()
 
 
+def _number(text: str) -> float:
+    """A number with a fraction part. A whole one has none in a record, as JSON Schema recommends: 45 and not 45.0."""
+    number = float(text)
+    return int(number) if number.is_integer() else number
+
+
 def record(report: reports.Report) -> dict[str, JsonValue]:
     """The record of a report, a new dict at each call: what report.to_json_dict() returns."""
     name = report_name(report)
@@ -77,4 +83,4 @@ def record(report: reports.Report) -> dict[str, JsonValue]:
         ),
     }
     # so that the record shares nothing with the report, and has only what JSON can
-    return cast(dict[str, JsonValue], json.loads(json.dumps(result, allow_nan=False)))
+    return cast(dict[str, JsonValue], json.loads(json.dumps(result, allow_nan=False), parse_float=_number))
