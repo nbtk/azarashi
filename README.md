@@ -193,6 +193,10 @@ To show DCR in English, give `--english` to the command, or use `get_text('en')`
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): running the tests and static checks, and making a release
 - [Releases](https://github.com/nbtk/azarashi/releases): what changed in each version
 
+## Go
+
+[gomafu](https://github.com/nbtk/gomafu) is a clone of azarashi in Go: a library, and a command that is one executable file and needs no Python. It gives the same texts and the same JSON records. Either command can replay what the other has recorded, and receive what the other sends over UDP.
+
 ## Feedback
 
 Issues, pull requests, questions and comments are all welcome, in English or Japanese. Stars keep the development going.

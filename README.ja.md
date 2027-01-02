@@ -193,6 +193,10 @@ DCR を英語で表示するには、コマンドでは `--english` オプショ
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): テスト、静的解析、リリースの手順（英語）
 - [Releases](https://github.com/nbtk/azarashi/releases): リリースノート
 
+## Go
+
+Go で書かれた azarashi のクローン [gomafu](https://github.com/nbtk/gomafu) があります。ライブラリとコマンドで構成され、コマンドは Python のいらない単体の実行ファイルです。出力するテキストと JSON は azarashi と同じです。一方のコマンドで記録したデータをもう一方で再生したり、UDP で送信したメッセージをもう一方で受信したりすることもできます。
+
 ## Feedback
 
 イシュー報告、プルリクエスト、コメント等、なんでもよいのでフィードバックお待ちしています。星をもらうと開発が活発になります。
