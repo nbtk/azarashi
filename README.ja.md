@@ -203,6 +203,4 @@ Go で書かれた azarashi のクローン [gomafu](https://github.com/nbtk/gom
 
 ## Credits
 
-DCR の文言は、みちびきの仕様書と[気象庁](https://www.jma.go.jp/)の公表資料に基づいています。出典の一覧は [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md#sources) にあります。
-
 This project was originally developed during my time at BitMeister Inc., with support and resources generously provided by the company. I am really thankful for the people and the environment that helped make it happen. It is now maintained independently.
