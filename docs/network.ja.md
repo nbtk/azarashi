@@ -124,7 +124,7 @@ Transmitter.start(stream=None, msg_format='ublox', unique=False, *, message_type
 |---|---|
 | `message_type` | `DCR`、`DCX`、`EWSS` のいずれか |
 | `message` | 16進数で表したメッセージ。DCR と DCX は63桁、EWSS は40桁です。 |
-| `timestamp` | 受信時刻。タイムゾーン付きの ISO 8601 形式です。省略した場合、レシーバーは現在時刻を使用します。 |
+| `timestamp` | 受信時刻。タイムゾーン付きの ISO 8601 形式です。省略した場合や読み取れない場合、レシーバーは現在時刻を使用します。 |
 | `satellite_prn` | 衛星の PRN。衛星が不明な場合は省略します。 |
 | `satellite_svid` | u-blox の受信機が出力する衛星番号。u-blox の受信機で受信したメッセージでない場合は省略します。 |
 

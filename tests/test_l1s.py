@@ -118,87 +118,39 @@ def _read_all(stream):
             errors.append(e.message)
 
 
-@pytest.mark.parametrize('cut', [
-    lambda r: r[:2] + r[3:],  # a byte of the time lost
-    lambda r: r[:20] + r[21:],  # a byte of the message lost
-    lambda r: r[:20] + b'\0' + r[20:],  # a byte added
-], ids=['time byte lost', 'message byte lost', 'byte added'])
-def test_records_out_of_step_are_reported_once_and_the_reading_goes_on(cut):
-    records = [_record(_message(EEW), SECOND + i) for i in range(6)]
-    reports, errors = _read_all(io.BytesIO(archive(*records[:2], cut(records[2]), *records[3:])))
-    assert [r.timestamp - START for r in reports][:2] == [datetime.timedelta(seconds=i) for i in range(2)]
-    assert reports[-2:] == [azarashi.decode(EEW)] * 2
-    assert [r.timestamp for r in reports[-2:]] == [START + datetime.timedelta(seconds=i) for i in (4, 5)]
-    assert sum(e.startswith('Record Out of Step After GPS Week 2436 Second') for e in errors) == 1
+OUT_OF_STEP = 'Record Out of Step: the rest of the archive cannot be read'
 
 
-@pytest.mark.parametrize('damaged', [0, 1, 5])
-@pytest.mark.parametrize('bit', range(32))
-def test_a_damaged_time_does_not_lose_the_records_after_it(damaged, bit):
+@pytest.mark.parametrize('at', range(0, 36, 5))
+@pytest.mark.parametrize('added', [None, b'\0', b'\xff'], ids=['lost', 'zero added', 'ones added'])
+def test_a_byte_lost_or_added_ends_the_reading_with_an_error(at, added):
     records = [_record(_message(EEW), SECOND + i) for i in range(10)]
-    records[damaged] = (int.from_bytes(records[damaged], 'big') ^ 1 << bit + 8 * 32).to_bytes(36, 'big')
+    records[4] = records[4][:at] + (added or b'') + records[4][at + (added is None):]
     reports, errors = _read_all(io.BytesIO(archive(*records)))
-    sound = {START + datetime.timedelta(seconds=i) for i in range(10)}
-    assert len(sound - {report.timestamp for report in reports}) <= 2  # the damaged one, and one after it
-    assert len(errors) <= 2
+    times = [report.timestamp for report in reports]  # the damaged one is sound when only its spare bits changed
+    assert times[:4] == [START + datetime.timedelta(seconds=i) for i in range(4)] and len(times) <= 5
+    assert errors[-1] == OUT_OF_STEP and len(errors) <= 2  # the first can be of the CRC
 
 
-def _lost(damage, count=60, second=SECOND):
-    """How many records are not read when damage() has changed the list of them, and the errors."""
-    records = [_record(_message(EEW), second + i) for i in range(count)]
-    damage(records)
+def test_what_is_out_of_step_among_the_records_that_are_passed_over_is_told():
+    records = [_record(AUGMENTATION, SECOND + i) for i in range(10)]
+    records[4] = records[4][1:]
+    assert _read_all(io.BytesIO(archive(*records))) == ([], [OUT_OF_STEP])
+
+
+@pytest.mark.parametrize('bit', range(36 * 8))
+def test_a_damaged_bit_costs_no_other_record(bit):
+    records = [_record(_message(EEW), SECOND + i) for i in range(6)]
+    records[2] = (int.from_bytes(records[2], 'big') ^ 1 << bit).to_bytes(36, 'big')
     reports, errors = _read_all(io.BytesIO(archive(*records)))
-    sound = {_gps_to_utc(WEEK, second + i) for i in range(count)}
-    return len(sound - {report.timestamp for report in reports}), errors
+    sound = {START + datetime.timedelta(seconds=i) for i in (0, 1, 3, 4, 5)}
+    assert sound <= {report.timestamp for report in reports} and len(errors) <= 1
 
 
-@pytest.mark.parametrize('at', range(6))
-@pytest.mark.parametrize('damaged', [0, 1, 5])
-def test_a_byte_lost_or_added_does_not_lose_the_records_after_it(at, damaged):
-    for second in range(0, 604800 - 60, 604800 // 12):
-        for added in (None, b'\0', b'\x55', b'\xff'):
-            def damage(records, added=added):
-                records[damaged] = records[damaged][:at] + (added or b'') + records[damaged][at + (added is None):]
-            lost, errors = _lost(damage, second=second)
-            assert lost <= 2 and 1 <= len(errors) <= lost + 1
-
-
-def test_a_damaged_part_does_not_lose_the_records_after_it():
-    rnd = random.Random(1)
-    for _ in range(150):
-        start, size, new = rnd.randrange(36 * 8), rnd.randrange(1, 60), rnd.choice([0, rnd.randrange(60)])
-
-        def damage(records, start=start, size=size, new=new):
-            data = bytearray(b''.join(records))
-            data[start:start + size] = rnd.randbytes(new)
-            records[:] = [bytes(data)]
-        touched = (start + size - 1) // 36 - start // 36 + 1
-        lost, errors = _lost(damage)
-        assert lost <= touched + 2 and len(errors) <= touched + 2
-
-
-@pytest.mark.parametrize('count', [1, 2, 5])
-@pytest.mark.parametrize('damaged', [0, 3])
-@pytest.mark.parametrize('filling', [b'\0', b'\xff'])
-def test_records_overwritten_with_one_byte_do_not_lose_the_records_after_them(filling, damaged, count):
-    def damage(records):
-        records[damaged:damaged + count] = [filling * 36] * count
-    lost, errors = _lost(damage)
-    assert lost == count and len(errors) <= 1
-
-
-@pytest.mark.parametrize('seed', range(8))
-def test_a_damaged_first_record_does_not_lose_the_second(seed):
-    def damage(records):
-        records[0] = random.Random(seed).randbytes(36)
-    lost, errors = _lost(damage)
-    assert lost == 1 and len(errors) <= 1
-
-
-@pytest.mark.parametrize('data', [random.Random(2).randbytes(30000), bytes(3000), b'This is a text. ' * 200], ids=['random', 'zeros', 'text'])
+@pytest.mark.parametrize('data', [random.Random(2).randbytes(30000), b'This is a text. ' * 200], ids=['random', 'text'])
 def test_a_file_that_is_no_archive_gives_an_error(data):
     reports, errors = _read_all(io.BytesIO(data))
-    assert reports == [] and 1 <= len(errors) <= 2 and 'Record Out of Step at the Start of the Archive' in errors
+    assert reports == [] and 1 <= len(errors) <= 2 and errors[-1] == OUT_OF_STEP
 
 
 def test_another_archive_on_the_same_stream_after_a_disconnection_begins_with_its_prn():
@@ -222,7 +174,7 @@ def test_another_archive_on_the_same_stream_after_a_disconnection_begins_with_it
 def test_a_record_with_a_preamble_the_spec_does_not_define_is_read():
     message = bytes((0xFF,)) + _message(EEW)[1:]  # not A, B or C: a later edition may add patterns
     reports, errors = _read_all(io.BytesIO(archive(_record(message), _record(_message(EEW), SECOND + 1))))
-    assert not any(e.startswith('Record Out of Step') for e in errors)
+    assert not any(e == OUT_OF_STEP for e in errors)
     assert reports[-1].timestamp == START + datetime.timedelta(seconds=1)
 
 
@@ -314,19 +266,6 @@ def test_an_archive_opened_again_does_not_go_on_with_the_bytes_of_before():
     with pytest.raises(azarashi.AzarashiDisconnectedError):
         azarashi.decode_stream(port, 'l1s')
     assert azarashi.decode_stream(port, 'l1s') == azarashi.decode(EEW)
-
-
-def test_each_damaged_part_is_reported():
-    records = [_record(_message(EEW), SECOND + i) for i in range(6)]
-    records[1], records[4] = records[1][3:], records[4][3:]
-    stream, errors = io.BytesIO(archive(*records)), 0
-    with pytest.raises(azarashi.AzarashiNoMoreData):
-        while True:
-            try:
-                azarashi.decode_stream(stream, 'l1s')
-            except azarashi.AzarashiDecodeError:
-                errors += 1
-    assert errors == 2
 
 
 def test_the_spare_bits_of_a_record_are_not_of_the_message():

@@ -180,7 +180,7 @@ To show DCR in English, give `--english` to the command, or use `get_text('en')`
 
 - [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.md): how to set up a u-blox receiver
 - [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.md): the options of the azarashi command, and how to record and replay received data
-- [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md): `decode()`, `decode_stream()`, exceptions, type hints and example programs
+- [API](https://github.com/nbtk/azarashi/blob/main/docs/api.md): `decode()`, `iter_stream()`, `decode_stream()`, exceptions, type hints and example programs
 - [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.md): the JSON API, NDJSON output, the JSON Schema and the code tables
 - [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md): where the English of DCR comes from, and what azarashi translated
 - [Reports](https://github.com/nbtk/azarashi/blob/main/docs/reports.md): the fields every report has, and the kinds of report

@@ -133,10 +133,29 @@ def test_the_time_of_a_packet(sent, given, expected):
     assert azarashi.decode(packet(timestamp=sent), 'net', timestamp=given).timestamp == expected
 
 
-@pytest.mark.parametrize('sent', ['1970-01-01T00:00:00Z', '2000-01-01T00:00:00Z', '9999-01-01T00:00:00Z'])
-def test_the_time_of_a_clock_that_is_not_set_is_not_taken(sent):
+@pytest.mark.parametrize('sent', [
+    '1970-01-01T00:00:00Z', '2000-01-01T00:00:00Z', '9999-01-01T00:00:00Z',  # a clock that is not set
+    None, 'yesterday', 1767077595, '2025-12-30T06:53:15', '2016-12-31T23:59:60Z', '0001-01-01T00:00:00+09:00',
+])
+def test_a_time_that_cannot_be_used_does_not_lose_the_message(sent):
     stamp = datetime.now(UTC)
     assert stamp <= azarashi.decode(packet(timestamp=sent), 'net').timestamp <= datetime.now(UTC)
+
+
+@pytest.mark.parametrize('key', ['satellite_prn', 'satellite_svid'])
+@pytest.mark.parametrize('sent, expected', [
+    (57, 57), (0, 0), (255, 255),  # also a number that azarashi does not know
+    (None, None), ('185', None), (True, None), (185.0, None), (-1, None), (256, None), (10 ** 4000, None), ([185], None),
+])
+def test_no_satellite_number_loses_the_message(key, sent, expected):
+    report = azarashi.decode(packet(**{key: sent}), 'net')
+    assert report == azarashi.decode(EEW) and getattr(report, key) == expected
+    report.to_ndjson()
+
+
+def test_a_warning_of_a_galileo_satellite_that_is_new_is_not_lost():
+    ewss = {'message_type': 'EWSS', 'message': '00D848E8835808C5BF27865C1CCF02A706F60000', 'satellite_prn': 37}
+    assert azarashi.decode(json.dumps(ewss).encode(), 'net').satellite_prn == 37
 
 
 @pytest.mark.parametrize('msg, message', [
@@ -156,15 +175,6 @@ def test_the_time_of_a_clock_that_is_not_set_is_not_taken(sent):
     (packet(message=EEW_HEX + '0'), 'Invalid message: expected 63 hexadecimal digits'),
     (packet(message=EEW_HEX[:-1] + ' '), 'Invalid message: expected 63 hexadecimal digits'),
     (packet(message=EEW_HEX[:-1] + '\n'), 'Invalid message: expected 63 hexadecimal digits'),
-    (packet(satellite_prn='185'), "Invalid satellite_prn: expected 129 to 255, but got '185'"),
-    (packet(satellite_prn=True), 'Invalid satellite_prn: expected 129 to 255, but got True'),
-    (packet(satellite_prn=57), 'Invalid satellite_prn: expected 129 to 255, but got 57'),
-    (packet(satellite_svid=True), 'Invalid satellite_svid: expected 0 to 255, but got True'),
-    (packet(satellite_svid=-1), 'Invalid satellite_svid: expected 0 to 255, but got -1'),
-    (packet(timestamp='2025-12-30T06:53:15'), "Invalid timestamp: '2025-12-30T06:53:15'"),
-    (packet(timestamp='yesterday'), "Invalid timestamp: 'yesterday'"),
-    (packet(timestamp=1767077595), 'Invalid timestamp: 1767077595'),
-    (packet(timestamp='0001-01-01T00:00:00+09:00'), "Invalid timestamp: '0001-01-01T00:00:00+09:00'"),
 ])
 def test_net_rejects(msg, message):
     assert _error(msg, 'net') == message

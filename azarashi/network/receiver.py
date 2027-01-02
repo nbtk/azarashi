@@ -14,7 +14,6 @@ from .._options import add_ignore_flags
 from .._options import add_message_types
 from .._options import add_unique
 from .._options import chosen_message_types
-from .._options import quiet_on_interrupt
 from ..api import History
 from ..api import MessageTypes
 from ..api import check_callback
@@ -23,6 +22,8 @@ from ..api import decode
 from ..api import select_message_types
 
 logger = logging.getLogger(__name__)
+
+LONGEST_LOG = 1024  # characters of an error, which quotes the packet, and a packet can have 64 KiB
 
 
 class Receiver:
@@ -78,24 +79,23 @@ class Receiver:
                     report = decode(payload, 'net')
                 except AzarashiDecodeError as e:
                     # a datagram that is not a message, e.g. from other software: leaving would drop what is queued
-                    logger.warning(f'[{type(e).__name__}] {e}')
+                    logger.warning(f'[{type(e).__name__}] {e}'[:LONGEST_LOG])
                     continue
                 if report.message_type not in chosen:
                     continue
                 arrived = datetime.now(UTC)  # the clocks of the senders can differ
-                keys = [] if history is None else history.begin(report, arrived)
+                keys = [] if history is None else history.news(report, arrived)
                 if history is not None and not keys:
                     continue
                 callback(report, *callback_args, **callback_kwargs)
                 if history is not None:
-                    history.end(keys, arrived)
+                    history.remember(keys, arrived)
 
 
 def _simple_handler(report: Report) -> None:
     logger.info('\n' + str(report) + '\n')
 
 
-@quiet_on_interrupt
 def main() -> int:
     configure_logging()
     parser = argparse.ArgumentParser(description='azarashi network receiver',

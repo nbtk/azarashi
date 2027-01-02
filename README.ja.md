@@ -180,7 +180,7 @@ DCR を英語で表示するには、コマンドでは `--english` オプショ
 
 - [Preparation](https://github.com/nbtk/azarashi/blob/main/docs/preparation.ja.md): u-blox の受信機の設定方法
 - [CLI](https://github.com/nbtk/azarashi/blob/main/docs/cli.ja.md): コマンドのオプション、受信データの記録と再生
-- [API](https://github.com/nbtk/azarashi/blob/main/docs/api.ja.md): `decode()`、`decode_stream()`、例外、型ヒント、サンプルコード
+- [API](https://github.com/nbtk/azarashi/blob/main/docs/api.ja.md): `decode()`、`iter_stream()`、`decode_stream()`、例外、型ヒント、サンプルコード
 - [JSON](https://github.com/nbtk/azarashi/blob/main/docs/json.ja.md): JSON 出力のフォーマット、JSON Schema、コード表
 - [English Translation Policy](https://github.com/nbtk/azarashi/blob/main/docs/english-translation-policy.md): DCR の英訳の方針と独自訳の一覧（英語）
 - [Reports](https://github.com/nbtk/azarashi/blob/main/docs/reports.ja.md): レポートの使い方と共通フィールド

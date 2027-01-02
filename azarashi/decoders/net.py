@@ -7,21 +7,36 @@ from ..reports import Report
 from .galileo import ewss
 from .qzss import l1s
 from .base import InputDecoder
-from ..definitions.galileo.ubx import SVIDS as GALILEO_SVIDS
 from ..definitions.qzss.l1s import UNKNOWN_SATELLITE_ID
 from ..exceptions import AzarashiInvalidMessageError
 from ..streams.data_time import YEARS
 
 #: the hexadecimal digits of a message, as in the format hex
 DIGITS = {'DCR': 63, 'DCX': 63, 'EWSS': 40}
-#: the PRN numbers that a report can have
-_PRNS = {'DCR': range(129, 256), 'DCX': range(129, 256), 'EWSS': GALILEO_SVIDS}
-_SVIDS = range(256)
+_SATELLITE_NUMBERS = range(256)  # an input gives them in a byte
 EARLIER_LENGTH = 33  # a packet of azarashi 0.17: the satellite id and 32 bytes of the message
 
 
+def _satellite_number(value: object) -> int | None:
+    return value if type(value) is int and value in _SATELLITE_NUMBERS else None
+
+
+def _time(text: object) -> datetime | None:
+    if not isinstance(text, str):
+        return None
+    try:
+        time = datetime.fromisoformat(text)
+        utc = None if time.tzinfo is None else time.astimezone(UTC)
+    except (ValueError, OverflowError):
+        return None
+    return utc if utc is not None and utc.year in YEARS else None  # the clock of the sender can be unset
+
+
 class Decoder(InputDecoder):
-    """Decodes a UDP packet: a JSON object whose keys are names of fields of the report."""
+    """Decodes a UDP packet: a JSON object whose keys are names of fields of the report.
+
+    A satellite or a time that cannot be used is taken as not known, so that the message is not lost for it.
+    """
 
     sentence: str | bytes
 
@@ -44,12 +59,10 @@ class Decoder(InputDecoder):
         if not isinstance(message_type, str) or message_type not in DIGITS:
             raise AzarashiInvalidMessageError(f'Unknown message_type: {message_type!r}', self)
         message = self._message(packet.get('message'), DIGITS[message_type])
-        satellite_prn = self._number(packet, 'satellite_prn', _PRNS[message_type])
-        satellite_svid = self._number(packet, 'satellite_svid', _SVIDS)
-        if not self._is_time_given and 'timestamp' in packet:
-            received = self._time(packet['timestamp'])
-            if received.year in YEARS:  # the clock of the sender can be unset
-                self.timestamp = received
+        satellite_prn = _satellite_number(packet.get('satellite_prn'))
+        satellite_svid = _satellite_number(packet.get('satellite_svid'))
+        if not self._is_time_given:
+            self.timestamp = _time(packet.get('timestamp')) or self.timestamp
 
         if message_type == 'EWSS':
             return ewss.PacketDecoder(self.sentence, timestamp=self.timestamp).decode(message, satellite_prn, satellite_svid)
@@ -62,23 +75,6 @@ class Decoder(InputDecoder):
         if not isinstance(digits, str) or re.fullmatch(f'[0-9A-Fa-f]{{{expected}}}', digits) is None:
             raise AzarashiInvalidMessageError(f'Invalid message: expected {expected} hexadecimal digits', self)
         return bytes.fromhex(digits + '0' * (expected % 2))
-
-    def _number(self, packet: dict[str, Any], key: str, numbers: range) -> int | None:
-        if key not in packet:
-            return None
-        number = packet[key]
-        if type(number) is not int or number not in numbers:
-            raise AzarashiInvalidMessageError(f'Invalid {key}: expected {numbers[0]} to {numbers[-1]}, but got {number!r}', self)
-        return number
-
-    def _time(self, text: object) -> datetime:
-        try:
-            time = datetime.fromisoformat(text)  # type: ignore[arg-type]
-            if time.tzinfo is None:
-                raise ValueError('no time zone')
-            return time.astimezone(UTC)
-        except (TypeError, ValueError, OverflowError) as err:
-            raise AzarashiInvalidMessageError(f'Invalid timestamp: {text!r}', self) from err
 
     def _decode_l1s(self, message: bytes, satellite_prn: int | None, satellite_svid: int | None = None) -> Report:
         return l1s.Decoder(

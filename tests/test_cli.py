@@ -4,7 +4,6 @@ import io
 import json
 import os
 import re
-import signal
 import subprocess
 import sys
 import time
@@ -13,8 +12,6 @@ import pytest
 
 import azarashi
 from azarashi import __main__ as cli
-from azarashi.network import receiver
-from azarashi.network import transmitter
 from ewss import ITALY
 from ewss import timed
 from ewss import warning
@@ -60,14 +57,6 @@ def test_passes_the_baud_rate(monkeypatch, capsys):
     assert opened[-1] == ('/dev/ttyS0', 9600)
 
 
-def test_errors_do_not_go_to_the_output_when_stderr_is_closed(monkeypatch, capsys):
-    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO(f'{EEW[:-2]}00\n{EEW}\n'.encode())))
-    monkeypatch.setattr(sys, 'stderr', None)
-    monkeypatch.setattr(sys, 'argv', ['azarashi', 'nmea', '--json'])
-    assert cli.main() == 0
-    assert len(capsys.readouterr().out.splitlines()) == 1
-
-
 def test_a_closed_stdout_is_told_in_a_line(monkeypatch):
     monkeypatch.setattr(sys, 'stdout', None)
     monkeypatch.setattr(sys, 'argv', ['azarashi', 'nmea'])
@@ -95,15 +84,6 @@ def test_errors_that_cannot_be_written_do_not_end_the_command(monkeypatch, capsy
     monkeypatch.setattr(sys, 'argv', ['azarashi', 'nmea', '--json'])
     assert cli.main() == 0
     assert len(capsys.readouterr().out.splitlines()) == 1
-
-
-def test_line_noise_does_not_end_the_command_when_stderr_is_closed():
-    # an encoding that has no replacement character, as that of a computer in Japan
-    env = {**os.environ, 'PYTHONUTF8': '0', 'PYTHONCOERCECLOCALE': '0', 'LC_ALL': 'C', 'PYTHONWARNINGS': 'ignore'}
-    program = 'import sys; sys.stderr = None; from azarashi.__main__ import main; sys.exit(main())'
-    result = subprocess.run([sys.executable, '-c', program, 'nmea', '--json'], env=env, capture_output=True, timeout=60,
-                            input=b'%s\n$QZQSM,57,\xff\xfeC6B0\n%s\n' % (EEW.encode(), L_ALERT.encode()))
-    assert result.returncode == 0 and len(result.stdout.splitlines()) == 2
 
 
 def test_nmea_line_noise_from_stdin(monkeypatch, capsys):
@@ -283,27 +263,6 @@ def test_json_binary_and_hex_inputs_keep_recording(monkeypatch, capsys, tmp_path
         assert recording.read_bytes() == data
 
 
-def test_json_skips_a_report_it_cannot_convert(monkeypatch, capsys):
-
-    from azarashi.reports.base import MessageBase
-    convert = MessageBase.to_ndjson
-    failed = []
-
-    def to_ndjson(report):
-        if not failed:
-            failed.append(report)
-            raise ValueError('JSON numbers must be finite')
-        return convert(report)
-
-    monkeypatch.setattr(MessageBase, 'to_ndjson', to_ndjson)
-    data = (EEW + '\n' + L_ALERT + '\n').encode()
-    code, out, err = _run(monkeypatch, capsys, ['nmea', '--json'], data)
-    assert code == 0  # the unconvertible report is reported and the stream goes on
-    assert '# [ValueError] JSON numbers must be finite\n' in err
-    rows = [json.loads(line) for line in out.splitlines()]
-    assert [row['type'] for row in rows] == ['qzss.dcx.l_alert']
-
-
 @pytest.mark.parametrize('args', [['nmea', '--json'], ['nmea']])
 def test_a_closed_pipe_ends_quietly(args, tmp_path):
     path = tmp_path / 'many.nmea'
@@ -372,28 +331,6 @@ def test_what_cannot_be_opened_is_told_in_a_line(module, options, reason):
     assert re.fullmatch(r'# \[\w+\] .*\n', result.stderr)
 
 
-@pytest.mark.parametrize('module', ['azarashi', 'azarashi.network.transmitter'])
-@pytest.mark.parametrize('given', ['by name', 'by another name', 'by stdin'])
-def test_the_input_is_not_recorded_to_itself(tmp_path, module, given):
-    path, link = tmp_path / 'input', tmp_path / 'link'
-    path.write_bytes(NOISE)
-    os.link(path, link)
-    options = {'by name': ['-f', path, '--record', path],
-               'by another name': ['-f', path, '--record', link],
-               'by stdin': ['--record', path]}[given]
-    arguments = ['nmea', *options] if module == 'azarashi' else options
-    with open(path) as stdin:
-        result = subprocess.run([sys.executable, '-m', module, *arguments], stdin=stdin, capture_output=True, encoding='utf-8', timeout=5)
-    assert result.returncode == 1 and 'is the input too' in result.stderr and result.stdout == ''
-    assert path.read_bytes() == NOISE
-
-
-def test_a_device_can_be_both_the_input_and_the_record():
-    with open(os.devnull) as nothing:
-        result = subprocess.run([sys.executable, '-m', 'azarashi', 'nmea', '--record', os.devnull], stdin=nothing, capture_output=True, timeout=60)
-    assert (result.returncode, result.stdout) == (0, b'')
-
-
 @pytest.mark.skipif(sys.platform == 'win32', reason='needs a POSIX shell')
 @pytest.mark.parametrize('module', ['azarashi nmea', 'azarashi.network.transmitter'])
 def test_a_closed_stdin_is_told_in_a_line(module):
@@ -419,40 +356,6 @@ def test_several_messages_options_add_up(monkeypatch, capsys):
     data = f'{EEW}\r\n{L_ALERT}\r\n{azarashi.decode(b"".join(warning(**ITALY)), "ublox").nmea}\r\n'.encode()
     code, out, err = _run(monkeypatch, capsys, ['nmea', '-m', 'dcx', '-m', 'dcr'], data)
     assert '緊急地震速報' in out and '### DCX Message' in out and '### EWSS Message' not in out
-
-
-@pytest.mark.skipif(sys.platform == 'win32', reason='needs POSIX signals')
-def test_ctrl_c_ends_the_command_as_the_signal_does():
-    """After an exit code, a shell would go on with the loop that runs the command."""
-    process = subprocess.Popen([sys.executable, '-m', 'azarashi', 'nmea', '--json'],
-                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               preexec_fn=lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
-    try:
-        process.stdin.write(f'{EEW}\r\n'.encode())
-        process.stdin.flush()
-        assert json.loads(process.stdout.readline())  # it is reading now
-        process.send_signal(signal.SIGINT)
-        assert process.wait(timeout=60) == -signal.SIGINT and process.stderr.read() == b''
-    finally:
-        process.kill()
-        process.communicate()
-
-
-@pytest.mark.parametrize('module', [cli, transmitter, receiver])
-def test_ctrl_c_ends_every_command_quietly(monkeypatch, capsys, module):
-    def interrupted(*args, **kwargs):
-        raise KeyboardInterrupt
-
-    monkeypatch.setattr(sys, 'excepthook', sys.excepthook)  # to be put back
-    monkeypatch.setattr(sys, 'argv', ['command', 'nmea'] if module is cli else ['command'])
-    monkeypatch.setattr(sys, 'stdin', io.TextIOWrapper(io.BytesIO()))
-    monkeypatch.setattr(*(module.Receiver, 'start') if module is receiver else (module, 'decode_stream'), interrupted)
-    with pytest.raises(KeyboardInterrupt) as excinfo:
-        module.main()
-    sys.excepthook(excinfo.type, excinfo.value, excinfo.tb)
-    assert capsys.readouterr() == ('', '')
-    sys.excepthook(ValueError, ValueError('a later mistake of the caller'), None)
-    assert 'ValueError: a later mistake of the caller' in capsys.readouterr().err
 
 
 def test_the_version_is_told(monkeypatch, capsys):

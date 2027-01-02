@@ -4,7 +4,7 @@ English | [日本語](reports.ja.md)
 
 # Reports
 
-This document describes the reports that `decode()` and `decode_stream()` return. [API](api.md) shows how to get them.
+This document describes the reports that `decode()`, `iter_stream()` and `decode_stream()` give. [API](api.md) shows how to get them.
 
 ## Kinds of Reports
 
@@ -81,16 +81,16 @@ The default language and the time zone of the times in the text depend on the re
 | DCR | Japanese | English | JST | 8月21日9時4分 (Japanese), 09:04 JST, 21 Aug. (English) |
 | Nankai Trough earthquake information of DCR | Japanese | none | JST | 8月21日9時4分 |
 | Northwest Pacific Tsunami information of DCR | English | none | UTC | --08-21T00:04Z |
-| DCX with Japanese | English, with lines in Japanese (`ja`) | English | UTC | 2026-09-17T01:00:00Z |
-| DCX without Japanese, EWSS | English | none | UTC | 2026-09-17T01:00:00Z |
+| DCX and EWSS with Japanese | English, with lines in Japanese (`ja`) | English | UTC | 2026-09-17T01:00:00Z |
+| DCX and EWSS without Japanese | English | none | UTC | 2026-09-17T01:00:00Z |
 
 - The English of DCR is the wording that JMA publishes. Where JMA has none, azarashi has translated it. See the [English Translation Policy](english-translation-policy.md) for the details.
-- A DCX text gives the instruction and the target areas in Japanese too, in lines marked "(ja)", when the message has them. `get_text('ja')` gives this text, and `get_text('en')` gives the text without these lines.
+- The text of DCX and EWSS gives the instruction and the target areas in Japanese too, in lines marked "(ja)", when the message has them. `get_text('ja')` gives this text, and `get_text('en')` gives the text without these lines.
 - The activity time of a volcano is shown as the UTC date when only the date is known.
 
 ## Construction, Mutation and Subclassing
 
-Make reports with `decode()` or `decode_stream()`. The arguments of the constructors change from version to version.
+Make reports with `decode()`, `iter_stream()` or `decode_stream()`. The arguments of the constructors change from version to version.
 
 The fields of a report can be changed. Only the field you change changes. For example, changing `magnitude` does not change `magnitude_raw`, `message`, `raw` or `nmea`. The JSON does not change either, because it is made from `magnitude_raw`.
 

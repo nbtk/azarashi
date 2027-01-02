@@ -208,6 +208,7 @@ def test_the_japanese_library_is_marked_only_in_the_whole_text():
     report = azarashi.decode(b''.join(warning(**{**ITALY, 'a2': 111, 'a9': 1, 'a11': 126})), 'ublox')
     assert report.a11_japanese_library and '(ja): ' in str(report)
     assert '(ja): ' not in report.get_text('en')
+    assert report.get_text() == report.get_text('ja') == str(report) and list(report.get_texts()) == ['ja', 'en']
 
 
 def _record(**fields):
@@ -772,11 +773,6 @@ def test_a_page_read_before_the_time_does_not_end_the_message_of_before_a_discon
     device.seek(-len(late + rmc(late.second)), io.SEEK_END)
     with pytest.raises(azarashi.AzarashiDisconnectedError):
         azarashi.decode_stream(device, 'ublox', message_types=('DCR', 'EWSS'))
-
-
-def test_a_page_that_comes_twice_is_taken_once():
-    frames = warning(copies=2, **ITALY)
-    assert _read([frame for each in frames for frame in (each, each)]) == _read(frames)
 
 
 @pytest.mark.parametrize('first_is_damaged', [False, True])

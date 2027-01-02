@@ -1,6 +1,6 @@
 import logging
 import numbers
-import threading
+import time
 import warnings
 from collections.abc import Callable, Collection, Hashable, Iterable, Iterator
 from decimal import Decimal
@@ -14,8 +14,6 @@ from .streams import l1s_message_extractor
 from .streams import ublox_message_extractor
 from .streams.state import StreamKeyedDict
 from .streams.state import discard_reading_state
-from .streams.state import reader_lock as _reader_lock
-from .streams.state import stream_lock
 from .streams.data_time import data_clocks
 from .decoders import hex as hex_decoder
 from .decoders import net as net_decoder
@@ -60,7 +58,6 @@ QzssDcrStream: TypeAlias = SupportsReadline | SupportsRead1 | SupportsRead
 
 ReportKey: TypeAlias = tuple[type[Report], Hashable]
 caches: StreamKeyedDict[dict[ReportKey, datetime]] = StreamKeyedDict()
-deliveries: StreamKeyedDict[set[ReportKey]] = StreamKeyedDict()
 cache_size = 4096
 #: seconds for unique=True. A DCX message has a day of the week and no date, so the same warning a week later is the same message
 UNIQUE_PERIOD = 24 * 60 * 60
@@ -72,10 +69,6 @@ def _cached(cache: dict[ReportKey, datetime], keys: Collection[ReportKey], recei
     return dict(list(updated.items())[-cache_size:])
 
 
-#: for caches and deliveries. The lock of the stream does not do, as another thread holds it while it waits for data
-_history_lock = threading.RLock()
-
-
 class History:
     """What a stream, or a receiver, has delivered, for unique."""
 
@@ -83,30 +76,22 @@ class History:
         self._stream = stream
         self._period = UNIQUE_PERIOD if unique is True else unique
 
-    def begin(self, report: Report, received: datetime) -> list[ReportKey]:
-        """The keys of the news in a report that is to be delivered, or none when it brings no news."""
-        news = [(type(report), part) for part in report._news()]  # pyright: ignore[reportPrivateUsage]
-        with _history_lock:
-            cache = caches.get(self._stream) or {}
-            in_delivery = deliveries.get(self._stream) or set()  # by another thread
-            keys = [key for key in news if key not in in_delivery]
-            # no keys are left when all of them are in delivery, and that is no news either
-            if all(self._is_recent(cache.get(key), received) for key in keys):
-                caches[self._stream] = _cached(cache, keys, received)
-                return []
-            deliveries[self._stream] = in_delivery | set(keys)
-            return keys
+    def news(self, report: Report, received: datetime) -> list[ReportKey]:
+        """The keys of what a report tells, or none when all of it was delivered before."""
+        keys = [(type(report), part) for part in report._news()]  # pyright: ignore[reportPrivateUsage]
+        cache = caches.get(self._stream) or {}
+        if all(self._is_recent(cache.get(key), received) for key in keys):
+            self.remember(keys, received)
+            return []
+        return keys
 
     def _is_recent(self, seen: datetime | None, received: datetime) -> bool:
         # one that is far ahead is not recent: its time was wrong, and would hide every later one
         return seen is not None and abs((received - seen).total_seconds()) <= self._period
 
-    def end(self, keys: list[ReportKey], delivered: datetime | None) -> None:
-        """Finish a delivery: of a report received at that time, or None when it failed, so that the next copy is delivered."""
-        with _history_lock:
-            if delivered is not None:
-                caches[self._stream] = _cached(caches.get(self._stream) or {}, keys, delivered)
-            deliveries[self._stream] = (deliveries.get(self._stream) or set()) - set(keys)
+    def remember(self, keys: list[ReportKey], received: datetime) -> None:
+        """To be called once the report is delivered, so that the next copy comes when that failed."""
+        caches[self._stream] = _cached(caches.get(self._stream) or {}, keys, received)
 
 
 def _check_format(msg_format: object, formats: tuple[str, ...]) -> None:
@@ -272,8 +257,7 @@ def reset_reading_state(stream: QzssDcrStream, msg_format: StreamFormat = 'nmea'
     End every decode_stream() and callback that uses the stream before you call this.
     """
     reader, _ = _select_reader(stream, msg_format)
-    with stream_lock(stream), _reader_lock(reader):
-        discard_reading_state(reader)
+    discard_reading_state(reader)
 
 
 @takes_msg_type
@@ -313,38 +297,33 @@ def decode_stream(stream: QzssDcrStream,
     if 'EWSS' in chosen and msg_format != 'hex':
         extractor = partial(extractor, ewss=True)
 
-    lock = stream_lock(stream)
-    reading_lock = _reader_lock(reader)
     while True:
-        with lock:  # the state of a stream belongs to one thread at a time, message by message
-            with reading_lock:  # shared buffers must yield one complete frame at a time
-                msg = extractor(reader, reader_args=reader_args)
-            report = _decode(msg, msg_format, timestamp or data_clocks.get(reader).now())
+        msg = extractor(reader, reader_args=reader_args)
+        report = _decode(msg, msg_format, timestamp or data_clocks.get(reader).now())
 
-            if report.message_type not in chosen:
+        if report.message_type not in chosen:
+            continue
+
+        received = report.timestamp  # the callback may change that of the report
+        if history is not None:
+            keys = history.news(report, received)
+            if not keys:
                 continue
 
-            received = report.timestamp  # the callback may change that of the report
-            if history is not None:
-                keys = history.begin(report, received)
-                if not keys:
-                    continue
-
-        delivered = None
-        try:  # the callback runs without the lock, so it cannot block or deadlock the other readers
-            if callback is not None:
-                callback(report, *callback_args, **callback_kwargs)
-            delivered = received
-        finally:
-            if history is not None:
-                history.end(keys, delivered)
-
+        if callback is not None:
+            callback(report, *callback_args, **callback_kwargs)
+        if history is not None:
+            history.remember(keys, received)
         if callback is None:
             return report
 
 
 def _log(error: AzarashiReadOn) -> None:
     logging.getLogger('azarashi').warning('[%s] %s', type(error).__name__, error)
+
+
+#: seconds. A read that times out sooner did not wait, as on a port with timeout=0, so the loop waits in its place
+_SHORTEST_WAIT = 0.01
 
 
 class _Reports:
@@ -360,10 +339,12 @@ class _Reports:
 
     def __next__(self) -> Report:
         while not self._has_ended:
+            began = time.monotonic()
             try:
                 return self._read()
-            except AzarashiTimeoutError:
-                pass  # the rest of the message is still to come
+            except AzarashiTimeoutError:  # the rest of the message is still to come
+                if time.monotonic() - began < _SHORTEST_WAIT:
+                    time.sleep(_SHORTEST_WAIT)
             except AzarashiReadOn as e:
                 self._on_error(e)
             except AzarashiStopReading:

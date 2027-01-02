@@ -165,7 +165,6 @@ Note these points.
 - After AzarashiTimeoutError, do not call it. The next `decode_stream()` receives the rest.
 - With `l1s`, begin again at the beginning of the archive, because the PRN of the satellite is there.
 - With `ublox` and `l1s`, when the stream has a `.buffer`, as `sys.stdin` does, the data of other streams that use the same `.buffer` is thrown away too.
-- While `decode_stream()` uses the same stream in another thread, `reset_reading_state()` waits until the message being received has been read and decoded. It does not wait for `decode_stream()` to end, so do step 1 first. The wait can be longer than the `timeout` of the stream.
 
 When the format or the stream is wrong, it throws nothing away and raises the same exceptions as `decode_stream()`.
 
@@ -244,7 +243,8 @@ AzarashiTimeoutError is raised when the time runs out before a message has come,
 **To receive over a TCP socket, do not combine `socket.makefile()` with `settimeout()`.** After one timeout, that file object can no longer be used, and [AzarashiReopenStream](#azarashireopenstream) is raised. Use `socket://` of pySerial instead.
 ```python
 port = serial.serial_for_url('socket://192.168.1.10:2000', timeout=1)
-azarashi.decode_stream(port, 'ublox', print)
+for report in azarashi.iter_stream(port, 'ublox'):
+    print(report)
 ```
 
 It does not inherit from `TimeoutError` or `OSError` of Python. A program that reconnects in `except OSError` does not reconnect for a timeout.

@@ -268,16 +268,28 @@ def test_the_io_stream_example_reads_a_recording_to_the_end(tmp_path, monkeypatc
     assert '防災気象情報' in capsys.readouterr().out
 
 
-class _Socket(io.BytesIO):
-    """What serial_for_url('socket://...', timeout=1) gives: bytes, until the read times out."""
+class _Socket:
+    """What serial_for_url('socket://...', timeout=1) gives: a time without bytes, the bytes, and at last the end."""
     timeout = 1
 
+    def __init__(self, data):
+        self._data = io.BytesIO(data)
+        self._has_timed_out = False
 
-def test_the_socket_example_reads_until_the_read_times_out(capsys):
+    def read(self, size):
+        if not self._has_timed_out:
+            self._has_timed_out = True
+            return b''
+        if data := self._data.read(size):
+            return data
+        raise OSError('the connection was closed')
+
+
+def test_the_socket_example_goes_on_after_a_timeout(capsys):
     opened = []
     fake = types.ModuleType('serial')
     fake.serial_for_url = lambda url, timeout: opened.append((url, timeout)) or _Socket(sfrbx(EEW))
-    with pytest.raises(azarashi.AzarashiTimeoutError):
+    with pytest.raises(azarashi.AzarashiReopenStream):
         _run('docs/api.md', "serial.serial_for_url('socket://", {'azarashi': azarashi, 'serial': fake})
     assert opened == [('socket://192.168.1.10:2000', 1)]
     assert '緊急地震速報' in capsys.readouterr().out

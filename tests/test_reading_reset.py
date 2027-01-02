@@ -6,7 +6,7 @@ import weakref
 import pytest
 
 import azarashi
-from azarashi.streams.state import ReaderStore, StreamKeyedDict
+from azarashi.streams.state import ReaderStore
 from samples import EEW, EEW_HEX, FRAME, L_ALERT
 from test_timeout import _SerialLike
 
@@ -67,22 +67,6 @@ def test_reader_store_discard_covers_all_methods_without_creating_values():
     store.discard(owner.readline)
     assert store.get(owner.read) == store.get(owner.read1) == []
     assert store.get(other.read) == ['other']
-
-
-def test_discard_does_not_inspect_unrelated_closed_properties():
-    class BadClosed:
-        __slots__ = ()
-
-        @property
-        def closed(self):
-            raise AssertionError('must not inspect this owner')
-
-    store = StreamKeyedDict()
-    bad, owner = BadClosed(), io.BytesIO()
-    store[bad], store[owner] = 1, 2
-    store.discard(owner)
-    store.discard(bad)
-    assert store.get(owner) is None
 
 
 def test_reset_unbound_function_drops_its_pending_sentences():

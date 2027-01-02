@@ -14,6 +14,11 @@ def set_fields(report: Base, fields: dict[str, Any]) -> None:
             report.__dict__[key] = as_utc(value) if isinstance(value, datetime) else value
 
 
+def texts_of(text: str, english: str) -> dict[str, str]:
+    """The text in each language: of the whole text, and of the one without the lines in Japanese."""
+    return {'en': english} if text == english else {'ja': text, 'en': english}
+
+
 def test_line(is_test: bool) -> str:
     """The line that begins the text of a test."""
     return '*** This is a test message ***\n' if is_test else ''

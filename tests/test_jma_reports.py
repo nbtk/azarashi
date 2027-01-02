@@ -578,6 +578,11 @@ def test_weather():
 神奈川県'''
 
 
+def test_a_weather_warning_that_is_lifted_nowhere_is_no_all_clear():
+    assert _decode(jma(10, [(53, 3, 2), (56, 5, 1), (61, 19, 11000)])).action == 'all_clear'
+    assert _decode(jma(10, [(53, 3, 2)])).action == 'issue'
+
+
 def test_weather_every_entry():
     entries = [field for i in range(6) for field in ((56 + i * 24, 5, 31), (61 + i * 24, 19, 11000))]
     report = _decode(jma(10, [(53, 3, 2), *entries]))

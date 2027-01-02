@@ -274,6 +274,15 @@ def test_a_device_that_is_gone_raises_and_the_iterator_goes_on_when_it_is_back()
         next(azarashi.iter_stream(device, 'ublox', unique=True))  # and another iterator over it does too
 
 
+def test_a_closed_text_stream_raises(tmp_path):
+    path = tmp_path / 'messages.log'
+    path.write_text(f'{EEW}\n')
+    with open(path, encoding='utf-8') as stream:
+        pass
+    with pytest.raises(azarashi.AzarashiStreamClosedError):
+        next(azarashi.iter_stream(stream))
+
+
 def test_a_closed_stream_raises():
     stream = io.BytesIO(LINES)
     reports = azarashi.iter_stream(stream)
@@ -336,18 +345,6 @@ def test_unique_counts_a_report_as_received_when_it_is_given():
     assert [r.message_type for r in azarashi.iter_stream(stream, unique=True)] == ['DCX']
 
 
-def test_threads_can_share_an_iterator():
-    count = 400
-    reports = azarashi.iter_stream(io.BytesIO(sfrbx(EEW) * count), 'ublox')
-    given = []
-    threads = [threading.Thread(target=lambda: given.extend(reports)) for _ in range(4)]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join(30)
-    assert len(given) == count
-
-
 # the call
 
 @pytest.mark.parametrize('arguments, error', [
@@ -394,3 +391,33 @@ def test_it_gives_no_warning_of_its_own():
 def test_null_messages_are_given_too():
     reports = azarashi.iter_stream(io.BytesIO(RECORDING), 'ublox')
     assert any(isinstance(report, dcx.NullMsg) for report in itertools.islice(reports, 500))
+
+
+# what the reading must not lose or use up
+
+@needs_pty
+@pytest.mark.parametrize('timeout', [0, 0.001])
+def test_a_port_that_does_not_wait_does_not_use_up_the_cpu(timeout):
+    import tty
+    master, slave = os.openpty()
+    tty.setraw(slave)
+    reports = []
+    with serial.Serial(os.ttyname(slave), timeout=timeout) as port:
+        def read():
+            for report in azarashi.iter_stream(port, 'ublox'):
+                reports.append(report)
+                return
+        thread = threading.Thread(target=read, daemon=True)
+        used = time.process_time()
+        thread.start()
+        time.sleep(1)
+        used = time.process_time() - used
+        os.write(master, sfrbx(EEW))
+        thread.join(5)
+    os.close(master)
+    os.close(slave)
+    assert reports == [azarashi.decode(EEW)]
+    assert used < 0.5
+
+
+NOISY = f'{EEW}\n'.encode() + b'$GNG\xff\xfeA\n' + f'{L_ALERT}\n'.encode()

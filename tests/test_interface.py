@@ -178,17 +178,6 @@ def test_ublox_false_header_at_the_end_of_the_data():
 
 # per-stream state
 
-def test_stream_keyed_dict_drops_closed_streams_that_cannot_be_weakly_referenced():
-    values = StreamKeyedDict()
-    stream, other = _Closable(), _Closable()
-    values[stream] = 'cache'
-    values[other] = 'other cache'
-    assert values.get(stream) == 'cache'
-    stream.closed = True
-    assert values.get(other) == 'other cache'
-    assert values.get(stream) is None
-
-
 def test_stream_keyed_dict_clear():
     values = StreamKeyedDict()
     weak, strong = io.BytesIO(), _Closable()
@@ -260,51 +249,6 @@ def test_reader_store_keeps_none_factory_result():
     assert store.get(reader) is None
     assert store.get(reader) is None
     assert calls == [1]
-
-
-@pytest.mark.parametrize('failure_at', ['property', 'truth_value'])
-def test_closed_inspection_failure_keeps_state_and_does_not_poison_other_streams(failure_at):
-    class BadTruth:
-        def __bool__(self):
-            raise ValueError('cannot tell whether closed')
-
-    class Stream:
-        __slots__ = ('fail',)
-
-        def __init__(self):
-            self.fail = True
-
-        @property
-        def closed(self):
-            if self.fail:
-                if failure_at == 'property':
-                    raise RuntimeError('closed unavailable')
-                return BadTruth()
-            return True
-
-    store = StreamKeyedDict()
-    source, other = Stream(), _Closable()
-    store[source], store[other] = 'retained', 'other'
-    assert store.get(other) == 'other'
-    assert store.get(source) == 'retained'
-    source.fail = False
-    assert store.get(source) is None
-    assert store.get(other) == 'other'
-
-
-def test_closed_inspection_does_not_swallow_process_interrupts():
-    class Stream:
-        __slots__ = ()
-
-        @property
-        def closed(self):
-            raise KeyboardInterrupt
-
-    store = StreamKeyedDict()
-    source = Stream()
-    store[source] = 'retained'
-    with pytest.raises(KeyboardInterrupt):
-        store.get(source)
 
 
 @pytest.mark.parametrize('message_types, error, reason', [

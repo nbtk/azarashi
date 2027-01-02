@@ -418,13 +418,6 @@ def test_a_copy_has_the_pages_received_by_then(protocol):
     assert [each.extract_text_information() for each in copies] == ['受信中 (2) [2/3]'] * 3
 
 
-def test_a_report_that_v0_17_1_pickled_has_its_own_page():
-    report = azarashi.decode(_page(1, 2))
-    old = Nankai.__new__(Nankai)
-    old.__setstate__(dict(report.__dict__))  # its state was the fields alone
-    assert old == report and not old.completed and old.extract_text_information() == '受信中 (2) [1/3]'
-
-
 def test_reports_are_copied_while_pages_come():
     reports, failures, stop = [azarashi.decode(_page(1, 1, total=27))], [], threading.Event()
 

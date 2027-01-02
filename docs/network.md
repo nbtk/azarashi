@@ -124,7 +124,7 @@ One packet has one message. It is a JSON object, and its keys are names of the [
 |---|---|
 | `message_type` | `DCR`, `DCX` or `EWSS` |
 | `message` | the message in hexadecimal: 63 digits for DCR and DCX, 40 for EWSS |
-| `timestamp` | the reception time in ISO 8601, with the time zone. The receiver takes the current time when it is left out. |
+| `timestamp` | the reception time in ISO 8601, with the time zone. The receiver takes the current time when it is left out or cannot be read. |
 | `satellite_prn` | the PRN of the satellite. It is left out when the satellite is not known. |
 | `satellite_svid` | the number a u-blox receiver gives the satellite. It is left out when the message did not come from a u-blox receiver. |
 
