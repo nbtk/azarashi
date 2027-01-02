@@ -112,7 +112,7 @@ def test_ublox_from_stdin_with_source(monkeypatch, capsys):
     code, out, err = _run(monkeypatch, capsys, ['ublox', '-s'], FRAME)
     assert code == 0
     assert '\n緊急地震速報\n' in out
-    assert "# src: b'\\xB5\\x62\\x02\\x13" in out
+    assert f'\n# src: {FRAME.hex().upper()}\n# hex: {EEW_HEX}\n' in out
 
 
 def test_header_time_is_utc_with_z(monkeypatch, capsys):
@@ -141,15 +141,18 @@ def test_given_time_replaces_the_clock(monkeypatch, capsys):
     code, out, err = _run(monkeypatch, capsys, args, NOISE + EEW_HEX.encode() + b'\n')
     assert code == 0
     assert out.startswith('2019-05-01T00:00:00.000000Z -')
-    assert "'report_time': datetime.datetime(2019, 3, 10, 1, 0," in out
+    assert '"report_time": "2019-03-10T01:00:00Z"' in out
     assert err.startswith('2019-05-01T00:00:00.000000Z -')  # the noise, dated as the input it came with
 
 
 def test_verbose_prints_every_field(monkeypatch, capsys):
     code, out, err = _run(monkeypatch, capsys, ['nmea', '-v'], EEW.encode() + b'\r\n')
     assert code == 0
-    assert "'disaster_category': '緊急地震速報'," in out
-    assert "'magnitude': '7.2'," in out
+    fields = json.loads(out.split('\n', 1)[1])
+    report = azarashi.decode(EEW)
+    assert list(fields) == list(report.get_params())
+    assert fields['disaster_category'] == '緊急地震速報' and fields['magnitude'] == '7.2'
+    assert fields['raw'] == report.raw.hex().upper() and fields['report_time'] == f'{report.report_time:%Y-%m-%dT%H:%M:%SZ}'
 
 
 def test_source_of_a_text_message(monkeypatch, capsys):

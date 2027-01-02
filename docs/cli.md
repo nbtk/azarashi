@@ -38,7 +38,7 @@ options:
                         dcx, ewss (default: all)
   -r, --ignore-dcr      deprecated, use --message-types (default: False)
   -x, --ignore-dcx      deprecated, use --message-types (default: False)
-  -v, --verbose         verbose mode (default: False)
+  -v, --verbose         output all fields as JSON (default: False)
   --json                output one JSON record per line (NDJSON) (default:
                         False)
   --english             output the text in English where the report has it
@@ -51,6 +51,8 @@ options:
 By default the command shows DCR, DCX and [EWSS](ewss.md). To show only some of them, give `--message-types` one or more of `dcr`, `dcx` and `ewss`, separated by commas, such as `--message-types ewss` or `--message-types dcr,dcx`. `-r` and `-x` are deprecated, and will be removed in v2.0.0.
 
 Satellites send the same message many times. While there is no DCX alert, they also keep sending null messages of DCX. Give `-u` to show the same message only once. It is shown again when it comes after a gap of more than 24 hours. An update of a warning that says the same as an earlier update is not shown either when it comes within 24 hours of it.
+
+`-v` shows all fields of each message as JSON in place of the text. They are [those of the report](reports.md#common-fields), with bytes in hexadecimal and times in UTC. For a program that reads the output, use [`--json`](#json-output). `-s` adds what the message was decoded from after `# src:`, and the message itself after `# hex:`. The source is in hexadecimal for `ublox` and `l1s`.
 
 The format of the input is one of `ublox`, `nmea`, `hex` and `l1s`.
 

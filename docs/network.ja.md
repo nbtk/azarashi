@@ -81,7 +81,7 @@ options:
                         dcx, ewss (default: all)
   -r, --ignore-dcr      deprecated, use --message-types (default: False)
   -x, --ignore-dcx      deprecated, use --message-types (default: False)
-  -v, --verbose         verbose mode (default: False)
+  -v, --verbose         output all fields as JSON (default: False)
 ```
 デコードできないパケットを受信した場合は、警告をログに出力して受信を続けます。終了するには、Ctrl-C を押すか、シグナル SIGTERM を送信してください。受信に使用するアドレスまたはポートを使用できない場合は、終了ステータス 1 で終了します。
 
@@ -97,7 +97,7 @@ from azarashi.network.receiver import Receiver
 
 Receiver().start(callback=print)
 ```
-[`decode_stream()`](api.ja.md#decode_stream) と同様に、デフォルトではすべての種類のメッセージを受信します。受信するメッセージは `message_types` で選択でき、重複したメッセージは `unique` で無視できます。コールバック関数を渡さない場合は、各レポートのフィールドをログに出力します。引数に誤りがある場合は、`decode_stream()` と同じ例外が送出されます。アドレスを使用できない場合は `OSError` が送出されます。
+[`decode_stream()`](api.ja.md#decode_stream) と同様に、デフォルトではすべての種類のメッセージを受信します。受信するメッセージは `message_types` で選択でき、重複したメッセージは `unique` で無視できます。コールバック関数を渡さない場合は、各レポートのフィールドを JSON でログに出力します。引数に誤りがある場合は、`decode_stream()` と同じ例外が送出されます。アドレスを使用できない場合は `OSError` が送出されます。
 
 コールバック関数が例外を送出すると `start()` は終了し、受信待ちのパケットは失われます。例外はコールバック関数の中で処理してください。
 

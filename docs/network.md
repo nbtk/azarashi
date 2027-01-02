@@ -81,7 +81,7 @@ options:
                         dcx, ewss (default: all)
   -r, --ignore-dcr      deprecated, use --message-types (default: False)
   -x, --ignore-dcx      deprecated, use --message-types (default: False)
-  -v, --verbose         verbose mode (default: False)
+  -v, --verbose         output all fields as JSON (default: False)
 ```
 When a packet comes that cannot be decoded, the receiver logs a warning and goes on receiving. Ctrl-C or the signal SIGTERM ends it. When it cannot use the address or the port to receive on, it ends with the exit status 1.
 
@@ -97,7 +97,7 @@ from azarashi.network.receiver import Receiver
 
 Receiver().start(callback=print)
 ```
-As with [`decode_stream()`](api.md#decode_stream), every kind of message is received by default. Choose the messages to receive with `message_types`, and leave out duplicates with `unique`. Without a function, the receiver writes the fields of each report to the log. Wrong arguments raise the same exceptions as with `decode_stream()`. An address that cannot be used raises `OSError`.
+As with [`decode_stream()`](api.md#decode_stream), every kind of message is received by default. Choose the messages to receive with `message_types`, and leave out duplicates with `unique`. Without a function, the receiver writes the fields of each report to the log as JSON. Wrong arguments raise the same exceptions as with `decode_stream()`. An address that cannot be used raises `OSError`.
 
 When the function raises an exception, `start()` ends, and the packets that wait to be received are lost. Catch exceptions inside the function.
 
