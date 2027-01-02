@@ -110,6 +110,17 @@ def test_without_a_valid_time_it_is_that_of_the_computer(data):
         assert is_now(received(data + b'\r\n', SENTENCE.encode(), msg_format='nmea'))
 
 
+@pytest.mark.parametrize('kept', [6, 20, 40, 99])
+@pytest.mark.parametrize('report', [pvt, rmc])
+def test_a_frame_that_is_cut_off_does_not_hide_the_next_time(report, kept):
+    later = RECEIVED + datetime.timedelta(seconds=2)
+    cut = pvt(RECEIVED + datetime.timedelta(seconds=1))[:kept]
+    assert received(pvt(RECEIVED), cut, report(later), FRAME) == later
+    assert received(cut, cut, report(later), FRAME) == later
+    if report is rmc:
+        assert received(cut.replace(b'\n', b''), rmc(later), SENTENCE.encode(), msg_format='nmea') == later
+
+
 def test_an_ewss_report_has_it_too():
     frames = warning(first=0, **ITALY)
     utc = datetime.datetime(2026, 12, 1, 9, tzinfo=UTC)
