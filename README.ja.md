@@ -193,10 +193,10 @@ DCR を英語で表示するには、コマンドでは `--english` オプショ
 - [Development](https://github.com/nbtk/azarashi/blob/main/docs/development.md): テスト、静的解析、リリースの手順（英語）
 - [Releases](https://github.com/nbtk/azarashi/releases): リリースノート
 
-## Ports
+## Related Projects
 
 - [gomafu](https://github.com/nbtk/gomafu): Go で書かれた azarashi のクローンです。ライブラリとコマンドで構成され、コマンドは Python のいらない単体の実行ファイルです。出力するテキストと JSON は azarashi と同じです。一方のコマンドで記録したデータをもう一方で再生したり、UDP で送信したメッセージをもう一方で受信したりすることもできます。
-- [azaraC](https://github.com/A-vrice/azaraC): C++ で書かれた Arduino 向けの移植版で、DCR と DCX をデコードします。A-vrice 氏が開発しています。
+- [azaraC](https://github.com/A-vrice/azaraC): C++ で書かれた Arduino 向けの DCR と DCX のデコーダーです。A-vrice 氏が開発しています。
 
 ## Feedback
 
