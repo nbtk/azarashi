@@ -10,9 +10,9 @@ from ..reports.camf import CAMF
 
 def _plain(value: Any) -> Any:
     if isinstance(value, dict):
-        return {str(name): _plain(each) for name, each in value.items()}
+        return {str(k): _plain(v) for k, v in value.items()}  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
     if isinstance(value, (list, tuple)):
-        return [_plain(each) for each in value]
+        return [_plain(each) for each in value]  # pyright: ignore[reportUnknownVariableType]
     if isinstance(value, CAMF):
         return value.get_params()
     if isinstance(value, bytes):
