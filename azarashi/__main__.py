@@ -4,6 +4,7 @@ import datetime
 import errno
 import importlib.metadata
 import os
+import signal
 import sys
 from pprint import pformat
 
@@ -109,6 +110,7 @@ def _print_error(error: Exception, time: str) -> None:
 
 
 def main() -> int:
+    signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the command without a traceback
     args, message_types = _arguments()
     _set_up_output(args.json)
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder

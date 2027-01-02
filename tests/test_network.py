@@ -32,6 +32,11 @@ class _Enough(Exception):
     pass
 
 
+@pytest.fixture(autouse=True)
+def commands_in_threads(monkeypatch):
+    monkeypatch.setattr('signal.signal', lambda *_: None)  # which only the main thread can call
+
+
 @pytest.fixture
 def udp_sink():
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
