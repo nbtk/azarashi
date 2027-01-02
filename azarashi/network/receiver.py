@@ -5,9 +5,9 @@ import socket
 import sys
 from collections.abc import Callable
 from datetime import UTC, datetime
-from pprint import pformat
 from typing import Any
 
+from ..json.fields import fields_as_json
 from ..reports import Report
 from .log import configure_logging
 from ..exceptions import AzarashiDecodeError
@@ -42,7 +42,7 @@ class Receiver:
 
     @staticmethod
     def default_handler(report: Report) -> None:
-        logger.info('- - - - - - - - - - - - - - - - - - - - - - - - - - - -\n' + pformat(report.get_params()) + '\n')
+        logger.info('- - - - - - - - - - - - - - - - - - - - - - - - - - - -\n' + fields_as_json(report) + '\n')
 
     def start(self,
               callback: Callable[..., object] | None = None,
@@ -108,7 +108,7 @@ def main() -> int:
     add_unique(parser)
     add_message_types(parser, 'output')
     add_ignore_flags(parser)
-    parser.add_argument('-v', '--verbose', help="verbose mode", action='store_true')
+    parser.add_argument('-v', '--verbose', help='output all fields as JSON', action='store_true')
     args = parser.parse_args()
     message_types = chosen_message_types(parser, args, 'net')
     try:

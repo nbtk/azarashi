@@ -6,7 +6,6 @@ import importlib.metadata
 import os
 import signal
 import sys
-from pprint import pformat
 
 from azarashi import AzarashiReadOn
 from azarashi import decode_stream
@@ -17,8 +16,8 @@ from azarashi._options import add_unique
 from azarashi._options import chosen_message_types
 from azarashi.api import MessageTypes
 from azarashi.api import data_time
-from azarashi.exceptions import escaped
 from azarashi.input_stream import open_streams
+from azarashi.json.fields import fields_as_json
 from azarashi.reports import Report
 
 
@@ -59,7 +58,7 @@ def _arguments() -> tuple[argparse.Namespace, MessageTypes]:
     add_unique(parser)
     add_message_types(parser, 'output')
     add_ignore_flags(parser)
-    parser.add_argument('-v', '--verbose', help="verbose mode", action='store_true')
+    parser.add_argument('-v', '--verbose', help='output all fields as JSON', action='store_true')
     parser.add_argument('--json', help='output one JSON record per line (NDJSON)', action='store_true')
     parser.add_argument('--english', help='output the text in English where the report has it', action='store_true')
     args = parser.parse_args()
@@ -85,13 +84,13 @@ def _set_up_output(json: bool) -> None:
 def _print_report(report: Report, args: argparse.Namespace) -> None:
     received = _utc(report.timestamp)  # decode_stream() waits for a message: this is when it arrived
     if args.verbose:
-        text = pformat(report.get_params())
+        text = fields_as_json(report)
     else:
         english = report.get_text('en') if args.english else None
         text = str(report) if english is None else english
     print(f'{received} --------------------------------\n{text}\n')
     if args.source:
-        source = escaped(report.sentence) if isinstance(report.sentence, bytes) else report.sentence
+        source = report.sentence.hex().upper() if isinstance(report.sentence, bytes) else report.sentence
         digits = report.message.hex().upper()
         if report.message_type != 'EWSS':
             digits = digits[:-1]  # 250 bits are 63 digits

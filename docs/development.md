@@ -106,6 +106,7 @@ The code of the JSON output is in `azarashi/json/`.
 | `tables.py` | the code tables: the names of each code, its `state`, and how the code is spelled |
 | `quantities.py`, `hazard_types.py` | the numbers that codes stand for, and the words of `event.type` |
 | `values.py` | times, positions and ellipses |
+| `fields.py` | all the fields of a report, which `--verbose` writes. It is not part of the record. |
 | `schemas/` | the schema that is distributed |
 
 `json_code_tables()` makes the code tables from `tables.py` when it is called, so the package does not have a file of them.

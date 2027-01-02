@@ -38,7 +38,7 @@ options:
                         dcx, ewss (default: all)
   -r, --ignore-dcr      deprecated, use --message-types (default: False)
   -x, --ignore-dcx      deprecated, use --message-types (default: False)
-  -v, --verbose         verbose mode (default: False)
+  -v, --verbose         output all fields as JSON (default: False)
   --json                output one JSON record per line (NDJSON) (default:
                         False)
   --english             output the text in English where the report has it
@@ -51,6 +51,8 @@ options:
 デフォルトでは DCR、DCX、[EWSS](ewss.ja.md) をすべて表示します。一部だけを表示する場合は、`--message-types dcr,dcx` のように、表示するメッセージをカンマ区切りで指定してください。指定できるのは `dcr`、`dcx`、`ewss` です。`-r` と `-x` は非推奨です。v2.0.0 で削除される予定です。
 
 同じメッセージは繰り返し放送されます。DCX の警報が出ていない間は、空メッセージも繰り返し放送されます。`-u` オプションを指定すると、同じメッセージは1回だけ表示されます。24時間を超えて途切れたあとに再び受信した場合は、もう一度表示されます。警報の更新が24時間以内の以前の更新と同じ内容の場合も、表示されません。
+
+`-v` オプションを指定すると、テキストの代わりに、各メッセージのすべてのフィールドを JSON で表示します。内容は[レポートのフィールド](reports.ja.md#common-fields)と同じで、バイト列は16進数、時刻は UTC です。出力をプログラムで処理する場合は [`--json`](#json-output) を使ってください。`-s` オプションを指定すると、`# src:` の行にデコード元のデータ、`# hex:` の行にメッセージを追加で表示します。`ublox` と `l1s` では、デコード元のデータも16進数です。
 
 入力フォーマットは `ublox`、`nmea`、`hex`、`l1s` のいずれかを指定します。
 

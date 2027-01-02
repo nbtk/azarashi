@@ -276,7 +276,7 @@ def test_receiver_handlers_log_the_report(caplog):
         receiver.Receiver.default_handler(report)
         receiver._simple_handler(report)
     verbose, simple = [r.getMessage() for r in caplog.records]
-    assert "'disaster_category': '緊急地震速報'," in verbose
+    assert json.loads(verbose.split('\n', 1)[1])['disaster_category'] == '緊急地震速報'
     assert simple == f'\n{report}\n'
 
 
