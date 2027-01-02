@@ -257,7 +257,7 @@ def test_a_test_message_has_a_series():
 
 
 @pytest.mark.parametrize('change', [
-    {'satellite_prn': 37}, {'nmea': '$QZQSM,55,' + '0' * 63 + '*00'},
+    {'satellite_prn': 0}, {'nmea': '$QZQSM,55,' + '0' * 63 + '*00'},
 ])
 def test_the_schema_holds_the_reception_to_galileo(change):
     jsonschema = pytest.importorskip('jsonschema')

@@ -17,6 +17,7 @@ from azarashi.json.quantities import PROFILES
 from azarashi.json.tables import DCX, DETAIL_TABLES, DETAILS, TABLES
 from azarashi.json.tables import code_tables as built_code_tables
 from azarashi.json.values import moved
+from azarashi.json.values import position as json_position
 import ewss
 from examples.generate import code_tables_text, fixtures
 from qzqsm import jma, nmea_checksum, with_fields
@@ -827,12 +828,11 @@ def test_the_additional_ellipse_is_to_be_left_or_to_go_to(ex2, key):
 
 
 def test_a_position_over_a_pole_or_the_180th_meridian_is_on_the_globe():
-    from azarashi.json.values import moved, position
-    assert position(91, 10) == {'latitude': 89, 'longitude': -170}
-    assert position(-91, -10) == {'latitude': -89, 'longitude': 170}
-    assert position(0, 225) == {'latitude': 0, 'longitude': -135}
-    assert position(0, 180) == {'latitude': 0, 'longitude': 180}
-    assert position(0, -180.5) == {'latitude': 0, 'longitude': 179.5}
+    assert json_position(91, 10) == {'latitude': 89, 'longitude': -170}
+    assert json_position(-91, -10) == {'latitude': -89, 'longitude': 170}
+    assert json_position(0, 225) == {'latitude': 0, 'longitude': -135}
+    assert json_position(0, 180) == {'latitude': 0, 'longitude': 180}
+    assert json_position(0, -180.5) == {'latitude': 0, 'longitude': 179.5}
     assert moved(0, 0, 90, 111.19508) == pytest.approx((0, 1), abs=1e-6)
     assert moved(0, 0, 0, 111.19508) == pytest.approx((1, 0), abs=1e-6)
 
@@ -916,6 +916,25 @@ def test_a_key_is_spelled_in_american_english():
                 yield from keys(value)
     words = {key for report in REPORTS for key in keys(report.to_json_dict())} | set(DETAILS.values())
     assert sorted(word for word in words if british.search(word)) == []
+
+
+@pytest.mark.parametrize('name, coordinates', [('Hypocenter', 'coordinates_of_hypocenter_raw'),
+                                               ('Typhoon', 'coordinates_of_typhoon_raw')])
+def test_no_position_is_minus_zero(name, coordinates):
+    report = copy.deepcopy(next(r for r in REPORTS if type(r).__name__ == name))
+    getattr(report, coordinates).update(lat_ns=1, lat_d=0, lat_m=0, lat_s=0, lon_ew=1, lon_d=0, lon_m=0, lon_s=0)
+    assert '"position":{"latitude":0.0,"longitude":0.0}' in report.to_ndjson()
+    assert str(json_position(-1e-9, -1e-9)) == "{'latitude': 0.0, 'longitude': 0.0}"
+
+
+@pytest.mark.parametrize('name', ['EarthquakeEarlyWarning', 'EWSS'])
+def test_every_satellite_number_of_a_packet_is_in_the_schema(name):
+    message = {'EarthquakeEarlyWarning': {'message_type': 'DCR', 'message': decode(EEW).message.hex()[:63]},
+               'EWSS': {'message_type': 'EWSS', 'message': '00D848E8835808C5BF27865C1CCF02A706F60000'}}[name]
+    for prn in range(256):
+        row = decode(json.dumps({**message, 'satellite_prn': prn}).encode(), 'net').to_json_dict()
+        assert row['reception'].get('satellite_prn') == (prn or None)  # no satellite has 0
+        VALIDATOR.validate(row)
 
 
 @pytest.mark.parametrize('south,west', [(0, 0), (1, 0), (0, 1), (1, 1)])

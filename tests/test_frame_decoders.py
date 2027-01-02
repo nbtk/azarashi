@@ -1,4 +1,5 @@
 """Frame decoder tests: NMEA, hex, net and u-blox framing, and the checks shared by every message."""
+import io
 import json
 import random
 from datetime import UTC, datetime
@@ -144,13 +145,20 @@ def test_a_time_that_cannot_be_used_does_not_lose_the_message(sent):
 
 @pytest.mark.parametrize('key', ['satellite_prn', 'satellite_svid'])
 @pytest.mark.parametrize('sent, expected', [
-    (57, 57), (0, 0), (255, 255),  # also a number that azarashi does not know
+    (57, 57), (255, 255),  # also a number that azarashi does not know
     (None, None), ('185', None), (True, None), (185.0, None), (-1, None), (256, None), (10 ** 4000, None), ([185], None),
 ])
 def test_no_satellite_number_loses_the_message(key, sent, expected):
     report = azarashi.decode(packet(**{key: sent}), 'net')
     assert report == azarashi.decode(EEW) and getattr(report, key) == expected
     report.to_ndjson()
+
+
+def test_satellite_0_is_one_that_is_not_known():
+    archive = bytes(1) + bytes.fromhex('98800000') + azarashi.decode(EEW).message
+    for report in (azarashi.decode(packet(satellite_prn=0), 'net'), azarashi.decode_stream(io.BytesIO(archive), 'l1s')):
+        assert report == azarashi.decode(EEW) and report.nmea.startswith('$QZQSM,00,')
+        assert (report.satellite_id, report.satellite_prn) == (None, None)
 
 
 def test_a_warning_of_a_galileo_satellite_that_is_new_is_not_lost():
