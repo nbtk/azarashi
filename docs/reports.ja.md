@@ -63,7 +63,7 @@ DCX と EWSS では、メッセージで使用されていないフィールド�
 
 `hex` フォーマットのようにヘッダーや衛星の情報を含まない入力では、`message_header`、`satellite_id`、`satellite_prn` は `None` になります。`satellite_svid` は u-blox の受信機で受信したメッセージでのみ設定されます。
 
-プログラムでレポートを処理するときは、先に `is_test` を確認し、次に `action` を確認してください。DCR の訓練/試験のレポートの `action` は、実際の警報と同じ値になります。
+DCR の訓練/試験のレポートの `action` は、実際の警報と同じ値になります。DCX と EWSS では、Alert でも、指示文や災害の種類がテストであることを示している場合、`is_test` は `True` になります。
 
 ## Text
 

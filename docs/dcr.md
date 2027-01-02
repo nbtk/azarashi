@@ -37,7 +37,7 @@ Every class inherits from `dcr.Base`. Besides [the fields that every report has]
 | `information_type_en` | `str` | |
 | `information_type_no` | `int` | 0, 1 and 2 in the order above |
 
-A report of training or a test has the same content as a real one. Check that `is_test` is `False` before you act on a report.
+A report of training or a test has the same content as a real one. Its `is_test` is `True`.
 
 `information_type_no` of 2 withdraws an earlier report. A warning that ends is an issue (0), and these fields tell that it is lifted, or that there is none. When a report says only this, its `action` is `all_clear`.
 
@@ -49,8 +49,6 @@ A report of training or a test has the same content as a real one. Check that `i
 | `dcr.Weather` | `weather_warning_state_raw` | 2 |
 | `dcr.Flood` | an element of `flood_warning_levels_raw` | 1 |
 | `dcr.Marine` | an element of `marine_warning_codes_raw` | 0 |
-
-[Warnings in Force](json.md#warnings-in-force) tells which warnings end then, and how else a warning can end. It is the same for the reports.
 
 The sections below give the fields of each class.
 

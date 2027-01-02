@@ -63,7 +63,7 @@ Every report has the following fields. The table is for DCR and DCX. The [EWSS d
 
 `message_header`, `satellite_id` and `satellite_prn` are `None` for a message without a header or a satellite, as in the `hex` format. `satellite_svid` has a value only when the message came from a u-blox receiver.
 
-Before your program acts on a report, check `is_test` first, and then `action`. A DCR report for training or a test has the same `action` as a real one.
+A DCR report for training or a test has the same `action` as a real one. In DCX and EWSS, `is_test` is `True` also for an Alert whose instruction or hazard says that it is a test.
 
 ## Text
 

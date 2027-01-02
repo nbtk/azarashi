@@ -13,7 +13,7 @@ CAMF, the Common Alert Message Format, is the format of warnings that [DCX](dcx.
 | Field | Type | Content |
 |---|---|---|
 | `a1_message_type` | `str` | `Test`, `Alert`, `Update` or `All Clear` |
-| `a2_country_region_name` | `str` | the country or region that issued the warning |
+| `a2_country_region_name` | `str` | the country or region that issued the warning. For a code that azarashi does not know, it is a text such as `Undefined Country/Region (Code: 300)`. |
 | `a3_provider_identifier` | `str` | the organization that issued the warning |
 | `a4_hazard_category` | `str` | the category of the hazard, such as `MET` for meteorological and `GEO` for geophysical ones |
 | `a4_hazard_type` | `str` | the type of the hazard |
@@ -40,7 +40,7 @@ CAMF, the Common Alert Message Format, is the format of warnings that [DCX](dcx.
 | `a16_ellipse_azimuth` | `float \| None` | the azimuth of the main ellipse, in degrees from east to north |
 | `a17_type_of_specific_settings` | `str \| None` | the kind of details that follow. It decides which of the C or D fields are used. |
 
-`a6a7_hazard_onset_datetime` is worked out from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, the date can therefore be a week or more after that of the first warning. Until the warning is over, keep the first date while A6 and A7 stay the same. A warning that is first received in a later week has such a late date too, so do not wait for the date to show a warning. In DCX, an all clear can have another A7 than its warning.
+`a6a7_hazard_onset_datetime` is worked out from the week of the reception. A6 has only "this week" or "next week", and a warning is repeated with the same A6 and A7. In EWSS, an update and an all clear have the same A6 and A7 too. When one of them is received in a later week, the date can therefore be a week or more after that of the first warning. A warning that is first received in a later week has such a late date too. In DCX, an all clear can have another A7 than its warning.
 
 A12 to A16 give the main ellipse.
 
@@ -66,7 +66,7 @@ azarashi supports #1 of the international library and #1 of the Japanese library
 
 The second ellipse is the main ellipse shifted, scaled and turned. `a16_ellipse_azimuth` plus `c9_bearing_angle_of_second_ellipse` is the azimuth of the second ellipse. It is also the direction in which the centre of the second ellipse lies from that of the main one.
 
-The second ellipse has one of two meanings. When C10 is `IC-C-01`, no instruction, it is a safe place to go to. The text of `IC-A-03` calls it "the area plotted in yellow". With any other instruction it is an area near the hazard, and C10 is the instruction for the people there. People who are in both ellipses follow A11.
+When C10 is `IC-C-01`, no instruction, the second ellipse is the one that the text of `IC-A-03` calls "the area plotted in yellow". Otherwise C10 is the instruction for the second ellipse.
 
 The instruction in C10 is `None` too for a version that is not supported. `str(report)` then shows the numbers as received, as in `C10 - Instruction library for second ellipse: Unsupported library (A10: 1, C10: 7)`.
 

@@ -13,7 +13,7 @@ CAMF（Common Alert Message Format）は、[DCX](dcx.ja.md) と [EWSS](ewss.ja.m
 | フィールド | 型 | 内容 |
 |---|---|---|
 | `a1_message_type` | `str` | メッセージの種別（`Test`、`Alert`、`Update`、`All Clear` のいずれか） |
-| `a2_country_region_name` | `str` | 発信元の国・地域 |
+| `a2_country_region_name` | `str` | 発信元の国・地域。azarashi が対応していないコードでは、`Undefined Country/Region (Code: 300)` のような文字列 |
 | `a3_provider_identifier` | `str` | 発信元の機関 |
 | `a4_hazard_category` | `str` | 災害のカテゴリー（気象は `MET`、地球物理は `GEO` など） |
 | `a4_hazard_type` | `str` | 災害の種類 |
@@ -40,7 +40,7 @@ CAMF（Common Alert Message Format）は、[DCX](dcx.ja.md) と [EWSS](ewss.ja.m
 | `a16_ellipse_azimuth` | `float \| None` | 主楕円の方位角（度）。東を0度として反時計回り |
 | `a17_type_of_specific_settings` | `str \| None` | 追加情報の種類。C と D のどのフィールドが使用されるかを示します。 |
 
-`a6a7_hazard_onset_datetime` は、受信した週を基準に計算した値です。A6 には「今週」か「翌週」かの情報しかなく、同じ警報は同じ A6 と A7 のまま繰り返し送信されます。EWSS では、更新や解除のメッセージの A6 と A7 も同じ値です。そのため、週をまたいで受信すると、最初の警報より1週間以上あとの日時になることがあります。警報が終わるまでは、A6 と A7 が同じ間、最初に受信したレポートの日時を使ってください。週が変わってから初めて受信した警報も、同じように遅い日時になります。この日時を待たずに警報を表示してください。DCX では、解除のメッセージの A7 が元の警報と異なることがあります。
+`a6a7_hazard_onset_datetime` は、受信した週を基準に計算した値です。A6 には「今週」か「翌週」かの情報しかなく、同じ警報は同じ A6 と A7 のまま繰り返し送信されます。EWSS では、更新や解除のメッセージの A6 と A7 も同じ値です。そのため、週をまたいで受信すると、最初の警報より1週間以上あとの日時になることがあります。週が変わってから初めて受信した警報も、同じように遅い日時になります。DCX では、解除のメッセージの A7 が元の警報と異なることがあります。
 
 A12 から A16 は主楕円を表します。
 
@@ -66,7 +66,7 @@ A11 は、災害時に取るべき行動を示す指示文です。国際ライ�
 
 第二楕円は、主楕円を移動、拡大・縮小、回転させたものです。方位角は `a16_ellipse_azimuth` と `c9_bearing_angle_of_second_ellipse` の和になります。主楕円の中心から第二楕円の中心への方向も、この角度と一致します。
 
-第二楕円の意味は2通りあります。C10 が `IC-C-01`（指示なし）の場合、第二楕円は避難先となる安全な場所を表します。`IC-A-03` の指示文にある "the area plotted in yellow" は、この場所のことです。C10 がそれ以外の場合、第二楕円は災害の周辺の地域を表し、C10 はそこにいる人への指示文です。両方の楕円の範囲にいる人は、A11 の指示に従います。
+C10 が `IC-C-01`（指示なし）の場合、第二楕円は、`IC-A-03` の指示文にある "the area plotted in yellow" を表します。それ以外の場合、C10 は第二楕円に対する指示文です。
 
 C10 の指示文も、未対応のバージョンでは `None` になります。`str(report)` は `C10 - Instruction library for second ellipse: Unsupported library (A10: 1, C10: 7)` のように受信したコードを表示します。
 

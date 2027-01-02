@@ -37,7 +37,7 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `information_type_en` | `str` | |
 | `information_type_no` | `int` | 上の並びの順に 0、1、2 |
 
-訓練/試験のレポートの内容は、実際の警報と同じです。処理する前に、`is_test` が `False` であることを確認してください。
+訓練/試験のレポートの内容は、実際の警報と同じです。`is_test` は `True` になります。
 
 `information_type_no` の 2 は、以前のレポートの取消を表します。警報が解除されたことや、警報がないことは、発表（0）として送信され、以下のフィールドで示されます。レポートの内容がこれだけの場合、`action` は `all_clear` になります。
 
@@ -49,8 +49,6 @@ DCR は、気象庁が発表する防災気象情報です。L1S の Message Typ
 | `dcr.Weather` | `weather_warning_state_raw` | 2 |
 | `dcr.Flood` | `flood_warning_levels_raw` の要素 | 1 |
 | `dcr.Marine` | `marine_warning_codes_raw` の要素 | 0 |
-
-解除によって終わる警報の範囲と、解除以外で警報が終わる条件は、[Warnings in Force](json.ja.md#warnings-in-force) を参照してください。レポートを使用する場合も同じです。
 
 以下は、クラスごとのフィールドの一覧です。
 
