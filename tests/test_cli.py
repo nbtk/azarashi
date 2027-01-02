@@ -4,6 +4,7 @@ import io
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import time
@@ -21,6 +22,14 @@ from samples import FRAME
 from samples import L_ALERT
 
 NOISE = b'\xff\xfe\r\n'
+
+
+@pytest.fixture(autouse=True)
+def ctrl_c():
+    """main() changes what Ctrl-C does, and that of pytest must stay."""
+    handler = signal.getsignal(signal.SIGINT)
+    yield
+    signal.signal(signal.SIGINT, handler)
 
 
 def _run(monkeypatch, capsys, args, stdin=b''):
@@ -356,6 +365,30 @@ def test_several_messages_options_add_up(monkeypatch, capsys):
     data = f'{EEW}\r\n{L_ALERT}\r\n{azarashi.decode(b"".join(warning(**ITALY)), "ublox").nmea}\r\n'.encode()
     code, out, err = _run(monkeypatch, capsys, ['nmea', '-m', 'dcx', '-m', 'dcr'], data)
     assert '緊急地震速報' in out and '### DCX Message' in out and '### EWSS Message' not in out
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='needs POSIX signals')
+@pytest.mark.parametrize('module, options', [
+    ('azarashi', ['nmea']), ('azarashi.network.transmitter', ['-d', '::1']), ('azarashi.network.receiver', ['-b', '::1', '-p', '21120']),
+])
+def test_ctrl_c_ends_the_command_without_a_traceback(tmp_path, module, options):
+    """It ends by the signal. After an exit code, a shell would go on with the loop that runs the command."""
+    record = tmp_path / 'record'
+    if module != 'azarashi.network.receiver':
+        options = [*options, '--record', record]
+    process = subprocess.Popen([sys.executable, '-m', module, *options], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                               stderr=subprocess.PIPE, preexec_fn=lambda: signal.signal(signal.SIGINT, signal.default_int_handler))
+    try:
+        process.stdin.write(f'{EEW}\n'.encode())
+        process.stdin.flush()
+        (process.stdout if module == 'azarashi' else process.stderr).readline()  # it is running now
+        process.send_signal(signal.SIGINT)
+        _, errors = process.communicate(timeout=60)
+    finally:
+        process.kill()
+    assert process.returncode == -signal.SIGINT and b'Traceback' not in errors
+    if '--record' in options:
+        assert record.read_bytes() == f'{EEW}\n'.encode()
 
 
 def test_the_version_is_told(monkeypatch, capsys):

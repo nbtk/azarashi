@@ -1,6 +1,7 @@
 import argparse
 import json
 import logging
+import signal
 import socket
 import sys
 from datetime import UTC
@@ -62,6 +63,7 @@ class Transmitter:
 
 
 def main() -> int:
+    signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the command without a traceback
     configure_logging()
     parser = argparse.ArgumentParser(description='azarashi network transmitter',
                                      formatter_class=argparse.ArgumentDefaultsHelpFormatter)

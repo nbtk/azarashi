@@ -1,5 +1,6 @@
 import argparse
 import logging
+import signal
 import socket
 import sys
 from collections.abc import Callable
@@ -97,6 +98,7 @@ def _simple_handler(report: Report) -> None:
 
 
 def main() -> int:
+    signal.signal(signal.SIGINT, signal.SIG_DFL)  # Ctrl-C ends the command without a traceback
     configure_logging()
     parser = argparse.ArgumentParser(description='azarashi network receiver',
                                      formatter_class=argparse.ArgumentDefaultsHelpFormatter)
