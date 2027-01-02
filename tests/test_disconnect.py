@@ -1,7 +1,6 @@
 """What decode_stream() reports when the device goes away, e.g. a USB serial adapter pulled out."""
 import contextlib
 import errno
-import http.client
 import io
 import os
 import pathlib
@@ -215,27 +214,27 @@ def test_a_stream_that_fails_midway_through_a_frame_is_a_stream_error():
         azarashi.decode_stream(HalfFrame(), msg_format='ublox')
 
 
-@pytest.mark.parametrize('says_so_once', [False, True], ids=['device', 'connection'])
-def test_sound_frames_behind_a_damaged_length_are_read_before_the_stream_error(says_so_once):
-    class Device(io.BytesIO):
+def test_a_failure_behind_a_damaged_length_is_told_at_once():
+    class Connection(io.BytesIO):
         read1 = None
         has_failed = False
 
         def read(self, size=-1):
             data = super().read(size)
-            if data or self.has_failed and says_so_once:  # a connection that was reset looks like one that ended then
+            if data or self.has_failed:  # a connection that was reset says so once, and then looks like one that ended
                 return data
             self.has_failed = True
-            raise OSError('the device was unplugged')
+            raise OSError('the connection was reset')
 
     damaged = bytearray(FRAME)
     damaged[5] ^= 2  # the length, by 512 bytes more
-    device = Device(bytes(damaged) + FRAME * 5)
-    assert [azarashi.decode_stream(device, 'ublox') for _ in range(5)] == [azarashi.decode(EEW)] * 5
+    connection = Connection(bytes(damaged) + FRAME * 5)
     with pytest.raises(azarashi.AzarashiDisconnectedError):
-        azarashi.decode_stream(device, 'ublox')
-    device.seek(0)  # opened again
-    assert azarashi.decode_stream(device, 'ublox') == azarashi.decode(EEW)
+        azarashi.decode_stream(connection, 'ublox')
+    connection.seek(0)
+    connection.write(FRAME)
+    connection.seek(0)  # opened again
+    assert azarashi.decode_stream(connection, 'ublox') == azarashi.decode(EEW)
 
 
 class _Spun(BaseException):
@@ -636,25 +635,6 @@ def test_how_the_system_ends_the_read_of_a_port(msg_format, error, expected):
 
     with pytest.raises(expected):
         azarashi.decode_stream(Port(), msg_format)
-
-
-@pytest.mark.parametrize('msg_format', ['nmea', 'ublox'])
-@pytest.mark.parametrize('error, closes', [
-    (type('ProtocolError', (Exception,), {})('Connection broken'), True),  # of urllib3, which is not an OSError
-    (http.client.IncompleteRead(b'', 10), False),  # of urllib.request
-])
-def test_an_http_response_that_breaks_off_is_a_lost_connection(msg_format, error, closes):
-    class Response:
-        closed = False
-
-        def read(self, size=-1):
-            self.closed = closes
-            raise error
-
-        readline = read1 = read
-
-    with pytest.raises(azarashi.AzarashiDisconnectedError, match=type(error).__name__):
-        azarashi.decode_stream(Response(), msg_format)
 
 
 def test_a_type_error_of_the_stream_itself_is_not_taken_for_a_closed_one():

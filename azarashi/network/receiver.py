@@ -14,7 +14,6 @@ from .._options import add_ignore_flags
 from .._options import add_message_types
 from .._options import add_unique
 from .._options import chosen_message_types
-from .._options import quiet_on_interrupt
 from ..api import History
 from ..api import MessageTypes
 from ..api import check_callback
@@ -85,19 +84,18 @@ class Receiver:
                 if report.message_type not in chosen:
                     continue
                 arrived = datetime.now(UTC)  # the clocks of the senders can differ
-                keys = [] if history is None else history.begin(report, arrived)
+                keys = [] if history is None else history.news(report, arrived)
                 if history is not None and not keys:
                     continue
                 callback(report, *callback_args, **callback_kwargs)
                 if history is not None:
-                    history.end(keys, arrived)
+                    history.remember(keys, arrived)
 
 
 def _simple_handler(report: Report) -> None:
     logger.info('\n' + str(report) + '\n')
 
 
-@quiet_on_interrupt
 def main() -> int:
     configure_logging()
     parser = argparse.ArgumentParser(description='azarashi network receiver',

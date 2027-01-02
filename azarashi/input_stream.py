@@ -25,14 +25,6 @@ def open_input(path: str, baudrate: int = 9600) -> BinaryIO | serial.SerialBase:
     return serial.serial_for_url(path, baudrate=baudrate, timeout=None)
 
 
-def _is_same_file(source: BinaryIO | serial.SerialBase, copy: BinaryIO) -> bool:
-    try:
-        copied = os.fstat(copy.fileno())
-        return not stat.S_ISCHR(copied.st_mode) and os.path.samestat(os.fstat(source.fileno()), copied)  # e.g. /dev/null
-    except (AttributeError, OSError, ValueError):  # a stream without a file descriptor
-        return False
-
-
 def open_streams(path: str, baudrate: int, record: str | None) -> 'BinaryIO | serial.SerialBase | RecordingStream':
     """Open the input, and the file that it is recorded to, or end the command with the reason that it cannot."""
     try:
@@ -41,10 +33,7 @@ def open_streams(path: str, baudrate: int, record: str | None) -> 'BinaryIO | se
         source = open_input(path, baudrate)
         if record is None:
             return source
-        copy = open(record, mode='ab')
-        if _is_same_file(source, copy):
-            raise ValueError(f'{record} is the input too, and would grow without end')
-        return RecordingStream(source, copy)
+        return RecordingStream(source, open(record, mode='ab'))
     except (OSError, ValueError, OverflowError) as e:  # the last two for a port or a baud rate that pySerial does not take
         sys.exit(f'# [{type(e).__name__}] {e}')
 

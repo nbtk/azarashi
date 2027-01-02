@@ -5,7 +5,7 @@ from typing import TypeAlias
 from .state import ReaderStore
 from ..decoders.galileo.inav import is_e1b, part_of
 from ..definitions.galileo.ewss import MESSAGE_CODE, MESSAGE_CODE_PART, PART_BITS, PARTS
-from ..definitions.ubx import DATA_AT, SV_ID_AT
+from ..definitions.ubx import SV_ID_AT
 from ..exceptions import AzarashiInvalidMessageError
 
 #: seconds from the first page of a message to the last, by the time that the receiver reports. They are 14, and with a
@@ -42,11 +42,6 @@ def add_frame(pending: Pending, now: datetime | None, frame: bytes) -> bytes | N
         return None
     svid = frame[SV_ID_AT]
     began, frames = pending.pop(svid, (None, []))
-    # the same page again, as when two receivers are read as one. A first page begins the message anew all the same: it can
-    # be that of a later copy, after a loss
-    if frames and not part.starts and frame[DATA_AT:-2] == frames[-1][DATA_AT:-2]:
-        pending[svid] = began, frames
-        return None
     if not part.is_long:
         return None
     if part.starts:

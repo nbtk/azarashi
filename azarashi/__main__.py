@@ -14,12 +14,10 @@ from azarashi._options import add_input
 from azarashi._options import add_message_types
 from azarashi._options import add_unique
 from azarashi._options import chosen_message_types
-from azarashi._options import quiet_on_interrupt
 from azarashi.api import MessageTypes
 from azarashi.api import data_time
 from azarashi.exceptions import escaped
 from azarashi.input_stream import open_streams
-from azarashi._input_watch import InputWatch
 from azarashi.reports import Report
 
 
@@ -75,8 +73,6 @@ def _arguments() -> tuple[argparse.Namespace, MessageTypes]:
 
 
 def _set_up_output(json: bool) -> None:
-    if sys.stderr is None:  # closed: print() would write the errors to stdout
-        sys.stderr = open(os.devnull, 'w', errors='backslashreplace')
     if sys.stdout is None:
         sys.exit('# [OSError] the standard output is closed')
     # on Windows a file or a pipe gets the code page of the system, which lacks some characters of the reports
@@ -112,13 +108,11 @@ def _print_error(error: Exception, time: str) -> None:
     _print_to_stderr(f'{time} --------------------------------\n# [{type(error).__name__}] {error}')
 
 
-@quiet_on_interrupt
 def main() -> int:
     args, message_types = _arguments()
     _set_up_output(args.json)
     # read bytes so that line noise reaches the decoder instead of failing in a text decoder
-    stream = InputWatch(open_streams(args.input, args.baudrate, args.record), args.msg_format, message_types,
-                        named='message_types' in args, tell=lambda text: _print_to_stderr(f'# {text}'))
+    stream = open_streams(args.input, args.baudrate, args.record)
 
     def now() -> str:
         return _utc(args.time or data_time(stream, args.msg_format) or datetime.datetime.now(datetime.UTC))
@@ -129,21 +123,14 @@ def main() -> int:
                                    unique=args.unique,
                                    timestamp=args.time,
                                    message_types=message_types)
-            stream.has_given(report.message_type)
             if args.json:
-                try:
-                    record = report.to_ndjson()  # built before it is written: stdout gets whole records only
-                except Exception as e:  # a report that cannot be converted must not end the stream
-                    _print_error(e, now())
-                    continue
-                sys.stdout.write(record)
+                sys.stdout.write(report.to_ndjson())
             else:
                 _print_report(report, args)
             sys.stdout.flush()
         except AzarashiReadOn as e:
             _print_error(e, now())
         except EOFError as e:
-            stream.tell_at_end()
             _print_to_stderr(str(e))
             stream.close()
             return 0

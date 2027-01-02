@@ -11,7 +11,6 @@ import sys
 import threading
 import time
 import warnings
-import zipfile
 from datetime import UTC, datetime
 
 import pytest
@@ -275,6 +274,15 @@ def test_a_device_that_is_gone_raises_and_the_iterator_goes_on_when_it_is_back()
         next(azarashi.iter_stream(device, 'ublox', unique=True))  # and another iterator over it does too
 
 
+def test_a_closed_text_stream_raises(tmp_path):
+    path = tmp_path / 'messages.log'
+    path.write_text(f'{EEW}\n')
+    with open(path, encoding='utf-8') as stream:
+        pass
+    with pytest.raises(azarashi.AzarashiStreamClosedError):
+        next(azarashi.iter_stream(stream))
+
+
 def test_a_closed_stream_raises():
     stream = io.BytesIO(LINES)
     reports = azarashi.iter_stream(stream)
@@ -335,18 +343,6 @@ def test_unique_counts_a_report_as_received_when_it_is_given():
         for _ in azarashi.iter_stream(stream, unique=True):
             raise RuntimeError('the program could not handle it')
     assert [r.message_type for r in azarashi.iter_stream(stream, unique=True)] == ['DCX']
-
-
-def test_threads_can_share_an_iterator():
-    count = 400
-    reports = azarashi.iter_stream(io.BytesIO(sfrbx(EEW) * count), 'ublox')
-    given = []
-    threads = [threading.Thread(target=lambda: given.extend(reports)) for _ in range(4)]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join(30)
-    assert len(given) == count
 
 
 # the call
@@ -425,61 +421,3 @@ def test_a_port_that_does_not_wait_does_not_use_up_the_cpu(timeout):
 
 
 NOISY = f'{EEW}\n'.encode() + b'$GNG\xff\xfeA\n' + f'{L_ALERT}\n'.encode()
-
-
-def _types(stream, msg_format='nmea', **options):
-    return [report.message_type for report in azarashi.iter_stream(stream, msg_format, **options)]
-
-
-def test_line_noise_in_a_text_stream_loses_no_message(tmp_path):
-    path = tmp_path / 'messages.log'
-    path.write_bytes(NOISY)
-    with open(path, encoding='utf-8') as f:
-        assert _types(f) == ['DCR', 'DCX']
-    with open(path, encoding='utf-8') as f:
-        assert azarashi.decode_stream(f).message_type == 'DCR'
-        assert azarashi.decode_stream(f).message_type == 'DCX'
-
-
-def test_a_text_stream_keeps_its_encoding_and_what_the_program_has_read(tmp_path):
-    path = tmp_path / 'messages.log'
-    path.write_text(f'title\n{EEW}\n{L_ALERT}\n', encoding='utf-16')
-    with open(path, encoding='utf-16') as f:
-        assert _types(f) == ['DCR', 'DCX']
-    with open(path, encoding='utf-16') as f:
-        assert f.readline() == 'title\n'
-        assert _types(f) == ['DCR', 'DCX'] and f.errors == 'strict'
-
-
-class _Interrupted(io.RawIOBase):
-    """A stream whose read raises once, when it comes to a place in the data."""
-
-    def __init__(self, data, at, error):
-        self._data, self._at, self._error = io.BytesIO(data), at, error
-
-    def readable(self):
-        return True
-
-    def read(self, size=-1):
-        if self._error is not None and self._data.tell() == self._at:
-            error, self._error = self._error, None
-            raise error
-        return self._data.read(size)
-
-
-@pytest.mark.parametrize('error', [KeyboardInterrupt, RuntimeError])
-@pytest.mark.parametrize('at', range(len(sfrbx(EEW))))
-def test_an_exception_while_a_frame_is_read_loses_nothing(at, error):
-    stream, kinds = _Interrupted(sfrbx(EEW) + sfrbx(L_ALERT), at, error()), []
-    with pytest.raises(error):
-        for report in azarashi.iter_stream(stream, 'ublox'):
-            kinds.append(report.message_type)
-    assert kinds + _types(stream, 'ublox') == ['DCR', 'DCX']
-
-
-@pytest.mark.parametrize('msg_format, data', [('ublox', sfrbx(EEW) + sfrbx(L_ALERT)), ('nmea', f'{EEW}\n{L_ALERT}\n'.encode())])
-def test_a_file_in_a_zip_archive_is_read(tmp_path, msg_format, data):
-    with zipfile.ZipFile(tmp_path / 'recordings.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr('recording', data)
-    with zipfile.ZipFile(tmp_path / 'recordings.zip') as archive, archive.open('recording') as f:
-        assert _types(f, msg_format) == ['DCR', 'DCX']

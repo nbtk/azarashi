@@ -775,11 +775,6 @@ def test_a_page_read_before_the_time_does_not_end_the_message_of_before_a_discon
         azarashi.decode_stream(device, 'ublox', message_types=('DCR', 'EWSS'))
 
 
-def test_a_page_that_comes_twice_is_taken_once():
-    frames = warning(copies=2, **ITALY)
-    assert _read([frame for each in frames for frame in (each, each)]) == _read(frames)
-
-
 @pytest.mark.parametrize('first_is_damaged', [False, True])
 def test_a_damaged_page_costs_nothing_when_a_sound_copy_comes_too(first_is_damaged):
     frames, damaged = warning(**ITALY), page('01' + '0' * 20, crc='0' * 24)

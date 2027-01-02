@@ -462,15 +462,9 @@ class NankaiTroughEarthquake(Base):
         # can come under the same announcement, and is news too
         return (self.raw, (self._get_announcement(), self.extract_text_information())) if self.completed else (self.raw,)
 
-    def __getstate__(self) -> tuple[dict[str, Any], dict[int, bytes]]:
+    def __getstate__(self) -> tuple[dict[str, Any], dict[str, Any]]:
         with _assembly_lock:  # another thread may add a page while they are copied
-            return self.__dict__, dict(self._pages)
-
-    def __setstate__(self, state: tuple[dict[str, Any], dict[int, bytes]] | dict[str, Any]) -> None:
-        # a report pickled by an earlier version has its fields alone, and so the text of its own page
-        fields, pages = state if isinstance(state, tuple) else (state, {})
-        self.__dict__.update(fields)
-        self._pages = pages or ({self.page_number: self.text_information} if self._has_page_position() else {})
+            return self.__dict__, {'_pages': dict(self._pages)}
 
     def _has_page_position(self) -> bool:
         """Whether the page number and the total page place this page in the text."""

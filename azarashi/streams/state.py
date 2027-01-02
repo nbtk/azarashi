@@ -1,5 +1,4 @@
 import errno
-import threading
 import weakref
 from collections.abc import Callable
 from typing import Any, Generic, TypeVar
@@ -15,93 +14,36 @@ _T = TypeVar('_T')
 
 
 class StreamKeyedDict(Generic[_T]):
-    """Values keyed by stream identity, with weak references where supported.
+    """Values keyed by stream identity, whatever its equality and hash. They are dropped when the stream is collected.
 
-    Streams are keyed by identity, regardless of their equality or hash. Weakly referenced
-    streams are dropped when collected; the others are kept until a later lookup confirms
-    they are closed. If closure cannot be confirmed, their state and owners remain retained.
+    Those of a stream that cannot be weakly referenced are kept, and the stream with them.
     """
 
     def __init__(self) -> None:
-        self._weak: dict[int, tuple[weakref.ReferenceType[object], _T]] = {}
-        self._strong: dict[int, tuple[object, _T]] = {}
+        self._values: dict[int, tuple[Callable[[], object], _T]] = {}
 
     def get(self, stream: object, default: _T | None = None) -> _T | None:
-        key = id(stream)
-        weak_entry = self._weak.get(key)
-        if weak_entry is not None:
-            return weak_entry[1] if weak_entry[0]() is stream else default
-        self._discard_closed()
-        entry = self._strong.get(key)
-        return entry[1] if entry is not None and entry[0] is stream else default
+        owner, value = self._values.get(id(stream), (None, None))
+        return value if owner is not None and owner() is stream else default
 
     def __setitem__(self, stream: object, value: _T) -> None:
         key = id(stream)
         try:
-            ref = weakref.ref(stream, lambda _: self._weak.pop(key, None))
-        except TypeError:  # not weakly referenceable: kept until closed
-            self._strong[key] = (stream, value)
-        else:
-            self._weak[key] = (ref, value)
+            self._values[key] = weakref.ref(stream, lambda _: self._values.pop(key, None)), value
+        except TypeError:
+            self._values[key] = lambda: stream, value
 
     def discard(self, stream: object) -> None:
-        """Remove only this identity, without inspecting other owners' closed properties."""
-        key = id(stream)
-        weak_entry = self._weak.get(key)
-        if weak_entry is not None and weak_entry[0]() is stream:
-            del self._weak[key]
-        strong_entry = self._strong.get(key)
-        if strong_entry is not None and strong_entry[0] is stream:
-            del self._strong[key]
+        self._values.pop(id(stream), None)
 
     def clear(self) -> None:
-        self._weak.clear()
-        self._strong.clear()
-
-    def _discard_closed(self) -> None:
-        for key, (stream, _) in list(self._strong.items()):
-            try:
-                closed = bool(getattr(stream, 'closed', False))
-            except Exception:
-                # Cleanup is best-effort: an owner's property must not break other readers.
-                # Keep its state unless closure can be confirmed. BaseException still propagates.
-                continue
-            if closed:
-                self._strong.pop(key, None)
-
-
-_locks: StreamKeyedDict['threading.RLock'] = StreamKeyedDict()
-_reader_locks: StreamKeyedDict['threading.RLock'] = StreamKeyedDict()
-_locks_guard = threading.Lock()
-
-
-def _lock_for(locks: StreamKeyedDict['threading.RLock'], owner: object) -> 'threading.RLock':
-    with _locks_guard:  # concurrent callers must get the same lock
-        lock = locks.get(owner)
-        if lock is None:
-            lock = threading.RLock()
-            locks[owner] = lock
-        return lock
-
-
-def stream_lock(stream: object) -> 'threading.RLock':
-    """The lock that keeps the state of one stream to one thread at a time."""
-    return _lock_for(_locks, stream)
+        self._values.clear()
 
 
 def _owner_of(reader: Callable[..., Any]) -> object:
     """The stream that a reader is a method of, or the reader itself when it is not a method."""
     owner: object = getattr(reader, '__self__', None)
     return reader if owner is None else owner
-
-
-def reader_lock(reader: Callable[..., Any]) -> 'threading.RLock':
-    """Serialize extraction from a reader's owner, even through different wrappers.
-
-    Separate from stream locks: decode_stream acquires its stream lock first, then this
-    lock, and releases both before calling user callbacks. Owner retention follows StreamKeyedDict.
-    """
-    return _lock_for(_reader_locks, _owner_of(reader))
 
 
 class ReaderStore(Generic[_T]):
@@ -157,7 +99,7 @@ def _is_of_closed_fd(error: Exception) -> bool:
 def _empty_read_error(reader: Callable[..., Any]) -> AzarashiTimeoutError | AzarashiReopenStream | AzarashiNoMoreData:
     """The error for a read that delivered nothing."""
     owner = getattr(reader, '__self__', None)
-    if _is_closed_port(owner):  # not by closed, which an HTTP response sets itself at the end of its body
+    if _is_closed_port(owner):
         return AzarashiStreamClosedError('the stream was closed')
     if _has_read_timeout(reader):
         return AzarashiTimeoutError('Timed Out')
@@ -186,26 +128,9 @@ def _read_stream(reader: Callable[..., _T], reader_args: tuple[Any, ...]) -> _T:
         # AttributeError when it is closed amid the read. On macOS that read fails as one of a closed fd
         if _is_closed_port(owner) or closed and isinstance(e, ValueError) or _is_of_closed_fd(e):
             raise AzarashiStreamClosedError(f'{type(e).__name__}: {e}') from e
-        # e.g. serial.SerialException once the device is unplugged. An HTTP response that breaks off raises an error of its
-        # library: that of http.client has a class of its own, and urllib3 closes the response
-        from http.client import HTTPException  # here, since it is slow to import
-        if closed or isinstance(e, (OSError, HTTPException)):
+        if isinstance(e, OSError):  # e.g. serial.SerialException once the device is unplugged
             raise AzarashiDisconnectedError(f'{type(e).__name__}: {e}') from e
         raise  # an error from somewhere else is not the stream failing
-
-
-def fill(size: int,
-         buf: bytearray,
-         reader: Callable[..., bytes | None],
-         reader_args: tuple[Any, ...],
-         msg_format: str) -> None:
-    """Read the binary stream until buf holds size bytes. What was read stays in buf when a read fails."""
-    while size > len(buf):
-        data = _read_stream(reader, reader_args)
-        _check_read_kind(data, (bytes, bytearray, memoryview), f'{msg_format} reads bytes: open the stream in binary mode')
-        if not data:
-            raise _empty_read_error(reader)
-        buf += data
 
 
 def pop_bytes(size: int,
@@ -213,8 +138,13 @@ def pop_bytes(size: int,
               reader: Callable[..., bytes | None],
               reader_args: tuple[Any, ...],
               msg_format: str) -> bytes:
-    """Take size bytes from buf, once it holds them."""
-    fill(size, buf, reader, reader_args, msg_format)
+    """Read the binary stream until buf holds size bytes, and take them. What was read stays in buf when a read fails."""
+    while size > len(buf):
+        data = _read_stream(reader, reader_args)
+        _check_read_kind(data, (bytes, bytearray, memoryview), f'{msg_format} reads bytes: open the stream in binary mode')
+        if not data:
+            raise _empty_read_error(reader)
+        buf += data
     ret = bytes(buf[:size])
     del buf[:size]
     return ret

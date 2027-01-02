@@ -8,8 +8,6 @@ import datetime
 import functools
 import io
 import operator
-import queue
-import threading
 
 import pytest
 
@@ -167,75 +165,6 @@ def test_history_does_not_keep_the_delivered_report_alive():
     assert ref() is None
 
 
-def test_callback_mutation_keeps_inflight_suppression():
-    stream = io.StringIO(MSG * 2)
-    entered, release = threading.Event(), threading.Event()
-    errors, completed = [], []
-
-    def callback(report):
-        report.raw = b'edited'
-        entered.set()
-        completed.append(release.wait(5))
-
-    def deliver():
-        try:
-            azarashi.decode_stream(stream, unique=True, callback=callback)
-        except EOFError:
-            pass
-        except BaseException as error:
-            errors.append(error)
-
-    thread = threading.Thread(target=deliver)
-    thread.start()
-    try:
-        assert entered.wait(5)
-        with pytest.raises(EOFError):
-            azarashi.decode_stream(stream, unique=True)
-    finally:
-        release.set()
-        thread.join(5)
-    assert not thread.is_alive() and errors == [] and completed == [True]
-
-
-def test_a_delivery_that_failed_is_over_while_another_thread_waits_for_data():
-    lines, waiting, failed = queue.Queue(), threading.Event(), threading.Event()
-    delivered = []
-
-    class Stream:
-        def readline(self):
-            waiting.set()
-            return lines.get(timeout=10)
-
-    stream = Stream()
-
-    def fail(report):
-        waiting.clear()
-        other.start()
-        assert waiting.wait(5)  # the other thread has the lock of the stream now
-        raise OSError('cannot be delivered')
-
-    def read_first():
-        with pytest.raises(OSError, match='cannot be delivered'):
-            azarashi.decode_stream(stream, unique=True, callback=fail)
-        failed.set()
-
-    def read_on():
-        with pytest.raises(EOFError):
-            azarashi.decode_stream(stream, unique=True, callback=delivered.append)
-
-    first, other = threading.Thread(target=read_first), threading.Thread(target=read_on)
-    lines.put(MSG)
-    first.start()
-    try:
-        assert failed.wait(5)  # it does not wait for the next data
-        lines.put(MSG)
-    finally:
-        lines.put('')
-        first.join(5)
-        other.join(5)
-    assert delivered == [azarashi.decode(MSG)]
-
-
 def test_report_reference_to_its_stream_does_not_leak_through_history():
     import gc
     import weakref
@@ -247,11 +176,3 @@ def test_report_reference_to_its_stream_does_not_leak_through_history():
     del report, stream
     gc.collect()
     assert ref() is None
-
-
-def test_a_message_in_delivery_stays_so_when_another_is_delivered():
-    history = DI.History(io.StringIO(), True)  # of a stream that several threads read
-    first, second = azarashi.decode(MSG), azarashi.decode(J_ALERT)
-    assert history.begin(first, first.timestamp)
-    history.end(history.begin(second, second.timestamp), second.timestamp)
-    assert not history.begin(first, first.timestamp)
